@@ -15,6 +15,7 @@
 
 import { questId, questSlug } from '@/utils/questSlug'
 import { QUEST_DATA } from '@/data/questData.generated'
+import { levelAtXp } from '@/utils/xpLevels'
 
 /**
  * Minutes for a first run by the Wiki's length class. The Wiki's classes describe an average player who knows the quest; someone doing it
@@ -136,4 +137,53 @@ export function plannedQuestReqIds(goals) {
 /** Total minutes the not-yet-done quests in this list take. */
 export function questMinutes(ids, done = null) {
   return withPrerequisites(ids).reduce((sum, id) => sum + (done?.has?.(id) ? 0 : getQuest(id)?.minutes || 0), 0)
+}
+
+/**
+ * The order to do a list of quests in so the early levels are skipped soonest: [{ id, name, why, ok }], each quest after whatever it needs.
+ * A quest that asks for a level in `skill` comes after the quests whose XP gets you there (`startXp` is the XP you have now, each placed quest
+ * adds its reward); `ok` is false only when its level is still out of reach at that point. Among the quests that can be done now, the ones other
+ * quests are waiting on go first, then the most XP for the minutes it takes, so the quick wins land early. Quests in `done` are not part of it.
+ * Without a skill (a plan across skills) every reward counts the same and there is no level to wait for.
+ */
+export function questOrder(ids, { skill = null, startXp = 0, done = null } = {}) {
+  const left = new Map()
+  for (const id of withPrerequisites(ids)) {
+    const q = getQuest(id)
+    if (q && !done?.has?.(q.id)) left.set(q.id, q)
+  }
+  const gain = (q) => (skill ? q.rewards[skill] || 0 : Object.values(q.rewards).reduce((a, b) => a + b, 0))
+  const rate = (q) => gain(q) / Math.max(q.minutes || 0, 1)
+  const need = (q) => (skill ? q.reqs[skill] ?? null : null)
+  const startLevel = levelAtXp(startXp, true)
+  const chains = new Map([...left.keys()].map((id) => [id, questChain(id)]))
+  const out = []
+  let xp = startXp
+  while (left.size) {
+    const rest = [...left.values()]
+    const level = levelAtXp(xp, true)
+    const ready = rest.filter((q) => q.requires.every((r) => !left.has(r)))
+    const open = ready.filter((q) => need(q) == null || level >= need(q))
+    const pool = open.length ? open : ready.length ? ready : rest
+    const waiting = (q) => rest.filter((r) => r.id !== q.id && chains.get(r.id).includes(q.id))
+    const lowestFirst = open.length ? 0 : 1
+    const pick = [...pool].sort((a, b) => (lowestFirst ? (need(a) ?? 0) - (need(b) ?? 0) : 0) || waiting(b).length - waiting(a).length || rate(b) - rate(a) || (a.name < b.name ? -1 : 1))[0]
+    const after = waiting(pick)
+    const n = need(pick)
+    let why = ''
+    if (after.length) why = `Needed first by ${after[0].name}${after.length > 1 ? ` and ${after.length - 1} more` : ''}`
+    else if (n != null) why = startLevel < n ? `Needs ${n} ${skill}, which the quests before it give you` : `Needs ${n} ${skill}, which you have`
+    else if (out.length === 0 && pool.length > 1 && gain(pick)) why = `Quickest ${skill || ''} XP for its time`.replace('  ', ' ')
+    out.push({ id: pick.id, name: pick.name, why, ok: n == null || level >= n })
+    xp += gain(pick)
+    left.delete(pick.id)
+  }
+  return out
+}
+
+/** A list of quest ids without any whose level in `skill` is out of reach (not enough XP from what comes before it), and whatever needs those. */
+export function withoutUnreachable(ids, opts) {
+  let out = ids || []
+  for (let bad = questOrder(out, opts).find((o) => !o.ok); bad; bad = questOrder(out, opts).find((o) => !o.ok)) out = withoutQuest(out, bad.id)
+  return out
 }

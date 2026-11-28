@@ -352,7 +352,9 @@ function purposePhases(states, profile, settings, done, mode, sink = {}) {
   // Asked for quests, they are worth doing for the quest itself even when they take about as long as the training they replace.
   const evaluated = evaluateQuests(states, profile, done, { minNet: mode === 'quests' ? -1.2 : 0.5 })
   sink.skipped = evaluated.skipped
-  const picks = evaluated.rows.slice(0, nQuests)
+  // Done in the order that skips the early levels soonest: quests that need nothing first (the quickest XP for the time), then the ones that
+  // first need a level trained.
+  const picks = evaluated.rows.slice(0, nQuests).sort((a, b) => a.unmet.length - b.unmet.length || a.reqHours - b.reqHours || b.net - a.net)
 
   // 1. The levels the quests need.
   const questRows = []

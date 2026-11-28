@@ -8659,3 +8659,14 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .modal-card.spm { height: min(700px, calc(100dvh - max(16px, 7dvh) - 16px)); min-height: 0; }
 /* phones: the Feedback reminder bubble sits over the page's own buttons, so only its round button is shown */
 @media (max-width: 699px) { .fb-nudge { display: none; } }
+
+/* Quest order: the quests a plan does first, listed in the order to do them (flat: a hairline and space, no box). */
+.pd-order { margin: 12px 0 4px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pd-order h5 { margin: 0 0 6px; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.pd-order ol { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.pd-order li { padding-left: 2px; }
+.pd-order li b { margin-right: 8px; }
+.pd-order li small { display: block; color: var(--muted); font-size: 0.78rem; }
+.planner-quest-step { border-color: var(--border); color: var(--muted); }
+.planner-quests-order { margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; }
+.planner-quests-order b { color: var(--text); }

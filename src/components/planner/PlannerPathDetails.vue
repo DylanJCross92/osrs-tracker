@@ -39,6 +39,12 @@
             <button v-if="!r.on" class="pd-q-done" type="button" title="Mark this quest as finished. It is saved and skipped everywhere in the planner." @click="markDone(r)">Already done</button>
           </li>
         </ul>
+        <div v-if="plan.questList?.length > 1" class="pd-order">
+          <h5>Do them in this order</h5>
+          <ol>
+            <li v-for="q in plan.questList" :key="q.id"><b>{{ q.name }}</b><span class="stat-gain">+{{ formatNum(q.xp) }} xp</span><small v-if="q.why">{{ q.why }}</small></li>
+          </ol>
+        </div>
         <p v-if="plan.questList?.length" class="planner-hint">These quests are done first, which takes {{ formatHours(plan.questHours || 0) }} and skips part of the training below.</p>
         <p v-if="quests.done.length" class="pd-done">
           <span class="pd-done-label"><svg class="pd-tick" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Already finished</span>
@@ -67,7 +73,7 @@ import PlannerMaterials from '@/components/planner/PlannerMaterials.vue'
 import RequirementList from '@/components/planner/RequirementList.vue'
 import { useRouteRequirements } from '@/composables/useRouteRequirements'
 import { materialsForPlan } from '@/utils/plannerTools'
-import { getQuest, questsForSkill, withPrerequisites, withoutQuest } from '@/data/quests'
+import { getQuest, questsForSkill, withPrerequisites, withoutQuest, withoutUnreachable } from '@/data/quests'
 import { track } from '@/utils/analytics'
 import { useRequirements } from '@/composables/useRequirements'
 import { formatHours, formatNum, levelAtXp } from '@/utils/planner'
@@ -98,7 +104,7 @@ const quests = computed(() => {
   const plannedList = props.plan.questList || []
   const planned = new Set(plannedList.map((q) => q.id))
   const remaining = Math.max((props.plan.targetXp || 0) - (props.plan.currentXp || 0), 0)
-  const level = levelAtXp(props.plan.currentXp || 0, true)
+  const plannedXp = plannedList.reduce((sum, q) => sum + q.xp, 0)
   // The same few quests are always offered (the four biggest rewards you can still use), so ticking one never brings new ones in. The only rows
   // that can be added are the quests a ticked one needs first, which the plan has to do too: those say so.
   const offered = new Set(all.filter((x) => !done.has(x.id) && x.rewards[skill] <= remaining).slice(0, 4).map((x) => x.id))
@@ -107,7 +113,8 @@ const quests = computed(() => {
     for (const quest of all.filter((x) => offered.has(x.id))) {
       const on = planned.has(quest.id)
       const need = quest.reqs[skill]
-      rows.push({ id: quest.id, name: quest.name, xp: quest.rewards[skill], need, needs: quest.needs, minutes: quest.minutes, on, locked: !on && need != null && level < need, first: false })
+      // A level the quest asks for can come from the quests already ticked: they are done first.
+      rows.push({ id: quest.id, name: quest.name, xp: quest.rewards[skill], need, needs: quest.needs, minutes: quest.minutes, on, locked: !on && need != null && levelAtXp((props.plan.currentXp || 0) + plannedXp, true) < need, first: false })
     }
   }
   for (const q of plannedList) {
@@ -124,7 +131,8 @@ function toggleQuest(id) {
   const current = props.goal.quests || []
   const on = !current.includes(id)
   track('planner_quest_toggled', { quest: id, skill: props.goal.skill, enabled: on, source: 'details' })
-  emit('patch', { quests: on ? withPrerequisites([...current, id]) : withoutQuest(current, id) })
+  // Unticking one also drops a quest that only had its level because of it.
+  emit('patch', { quests: on ? withPrerequisites([...current, id]) : withoutUnreachable(withoutQuest(current, id), { skill: props.goal.skill, startXp: props.plan.currentXp || 0, done: new Set(doneQuestIds.value) }) })
 }
 function markDone(row) {
   track('planner_quest_marked_done', { quest: row.id, skill: props.goal.skill, source: 'details' })

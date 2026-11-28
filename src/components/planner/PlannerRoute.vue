@@ -6,7 +6,7 @@
       <div class="rtl-level"><b>Quests</b><small>done first</small></div>
       <div class="rtl-card rtl-quest" :title="questTitle">
         <span class="rtl-main">
-          <span class="rtl-name">{{ questList.length === 1 ? questList[0].name : `${questList.length} quests first` }}</span>
+          <span class="rtl-name">{{ questList.length === 1 ? questList[0].name : `${questList.length} quests first, in order` }}</span>
           <small class="rtl-meta">{{ questList.length === 1 ? 'it skips the early levels' : questNames }} · {{ formatNum(questXp) }} xp</small>
         </span>
         <span class="rtl-nums"><span class="planner-step-gp">Free</span><span class="planner-step-hours">{{ formatQuestTime(questMinutes) }}</span></span>
@@ -64,7 +64,7 @@
     <li v-if="questList.length" class="planner-step planner-step-quest" :title="questTitle">
       <span class="planner-step-levels">Quests</span>
       <span class="planner-step-name">
-        {{ questList.length === 1 ? questList[0].name : `${questList.length} quests first` }}
+        {{ questList.length === 1 ? questList[0].name : `${questList.length} quests first, in order` }}
         <em>{{ questList.length === 1 ? 'done first, it skips the early levels' : questNames }}</em>
       </span>
       <span class="planner-step-meta">{{ formatNum(questXp) }} xp</span>
@@ -172,8 +172,9 @@ const emit = defineEmits(['set'])
 const questList = computed(() => props.quests || [])
 const questXp = computed(() => questList.value.reduce((sum, x) => sum + x.xp, 0))
 const questMinutes = computed(() => questList.value.reduce((sum, x) => sum + x.minutes, 0))
-const questNames = computed(() => questList.value.map((x) => x.name).join(', '))
-const questTitle = computed(() => questList.value.map((x) => `${x.name}: +${formatNum(x.xp)} xp`).join('\n'))
+// In the order they are done, so the line reads as the route: each one after what it needs.
+const questNames = computed(() => questList.value.map((x) => x.name).join(' → '))
+const questTitle = computed(() => questList.value.map((x, i) => `${i + 1}. ${x.name}: +${formatNum(x.xp)} xp${x.why ? ` (${x.why})` : ''}`).join('\n'))
 const formatQuestTime = (min) => (min >= 60 ? formatHours(min / 60) : `~${min} min`)
 
 const editing = ref(-1)
