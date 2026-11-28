@@ -8708,3 +8708,6 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .po-card.is-done .po-prog-top { flex-wrap: wrap; gap: 2px 12px; }
 .po-card.is-done .po-prog-label { flex: 1 1 auto; min-width: 0; }
 .po-card.is-done .po-prog-top b { margin-left: auto; }
+/* The quests row has a "Details" arrow like the method steps, which needs the same room on the right. */
+.rtl-quest.is-pick { padding-right: 100px; }
+@media (max-width: 640px) { .rtl-quest.is-pick { padding-right: 12px; } }
