@@ -4,12 +4,13 @@
     <li v-if="questList.length" class="rtl-stop">
       <span class="rtl-dot" aria-hidden="true" />
       <div class="rtl-level"><b>Quests</b><small>done first</small></div>
-      <div class="rtl-card rtl-quest" :title="questTitle">
+      <div class="rtl-card rtl-quest" :class="{ 'is-pick': canEditQuests }" :title="canEditQuests ? 'See and change the quests' : questTitle" v-bind="canEditQuests ? { role: 'button', tabindex: 0, 'aria-haspopup': 'dialog', 'aria-label': `See and change the ${questList.length === 1 ? 'quest' : 'quests'}` } : {}" @click="canEditQuests && (questOpen = true)" @keydown.enter.self.prevent="canEditQuests && (questOpen = true)" @keydown.space.self.prevent="canEditQuests && (questOpen = true)">
         <span class="rtl-main">
           <span class="rtl-name">{{ questList.length === 1 ? questList[0].name : `${questList.length} quests first, in order` }}</span>
           <small class="rtl-meta">{{ questList.length === 1 ? 'it skips the early levels' : questNames }} · {{ formatNum(questXp) }} xp</small>
         </span>
         <span class="rtl-nums"><span class="planner-step-gp">Free</span><span class="planner-step-hours">{{ formatQuestTime(questMinutes) }}</span></span>
+        <span v-if="canEditQuests" class="planner-step-chev"><span class="planner-step-change">Details</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
       </div>
     </li>
     <template v-for="(seg, k) in segments" :key="k">
@@ -99,6 +100,8 @@
     <span>for example, Red chinchompas from 63 to 99</span>
   </p>
 
+  <PlannerQuestSheet v-if="canEditQuests && questOpen" :skill="skill" :planned="questList" :ids="questGoal.quests || []" :current-xp="questGoal.currentXp || 0" :target-xp="questGoal.targetXp || 0" :rate="routeRate" @update="(ids) => emit('quests', ids)" @close="questOpen = false" />
+
   <!-- The choices open over the page, so nothing underneath moves -->
   <Teleport to="body">
     <div v-if="skill && current" class="modal-overlay msheet-overlay" @click.self="close">
@@ -151,6 +154,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import GpTip from '@/components/planner/GpTip.vue'
 import MethodPicker from '@/components/planner/MethodPicker.vue'
+import PlannerQuestSheet from '@/components/planner/PlannerQuestSheet.vue'
 import { routeFlag } from '@/utils/requirements'
 import { averageBetween, segmentMethod, stepRangeText } from '@/utils/methodRates'
 import RouteReqTip from '@/components/planner/RouteReqTip.vue'
@@ -166,8 +170,18 @@ const props = defineProps({
   skill: { type: String, default: '' },
   // The quests done before the route starts: [{ id, name, xp, minutes }] (from planGoal's questList).
   quests: { type: Array, default: () => [] },
+  // With this ({ quests: ids, currentXp, targetXp }) the quests row opens a window to see each quest and add or remove them; the parent stores the ids ('quests').
+  questGoal: { type: Object, default: null },
 })
-const emit = defineEmits(['set'])
+const emit = defineEmits(['set', 'quests'])
+const questOpen = ref(false)
+const canEditQuests = computed(() => !!props.questGoal && !!props.skill && questList.value.length > 0)
+// xp an hour over the whole route, to say how much training time the quests save.
+const routeRate = computed(() => {
+  const xp = props.segments.reduce((sum, s) => sum + (s.hours ? s.xp : 0), 0)
+  const hours = props.segments.reduce((sum, s) => sum + (s.hours || 0), 0)
+  return hours > 0 ? xp / hours : 0
+})
 
 const questList = computed(() => props.quests || [])
 const questXp = computed(() => questList.value.reduce((sum, x) => sum + x.xp, 0))

@@ -116,7 +116,7 @@
         </template>
       </div>
 
-      <PlannerRoute :segments="routeSegments" :quests="plan.questList" :skill="goal.skill" @set="setRange" />
+      <PlannerRoute :segments="routeSegments" :quests="plan.questList" :quest-goal="{ quests: goal.quests || [], currentXp: planned.currentXp, targetXp: goal.targetXp }" :skill="goal.skill" @quests="(ids) => $emit('patch', { quests: ids })" @set="setRange" />
       <p v-if="doneRoute && doneRoute.netGp != null" class="se-hint se-made">
         Levels {{ doneStart }} → {{ doneEnd }} already trained: <b :class="doneRoute.netGp >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(doneRoute.netGp) }}</b> made with the methods above. Change a step to say what you really used.
       </p>
