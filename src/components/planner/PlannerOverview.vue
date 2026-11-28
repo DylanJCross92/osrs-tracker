@@ -33,7 +33,7 @@
             </span>
           </span>
           <span v-if="progress[p.id]" class="po-prog" :class="{ done: progress[p.id].pct >= 1 }">
-            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? (progress[p.id].completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed') : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
+            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? (progress[p.id].completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}${tookText(p)}` : 'Completed') : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
             <span class="po-bar" role="progressbar" :aria-valuenow="Math.round(progress[p.id].pct * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${p.name} progress`"><i :style="{ width: progress[p.id].pct * 100 + '%' }" /></span>
           </span>
           <span v-else class="po-prog po-prog-none"><small>{{ progressLoading && p.hasPlayer ? 'Checking progress…' : p.hasPlayer ? 'This player is not tracked yet' : 'No player linked, so progress is not tracked' }}</small></span>
@@ -164,6 +164,14 @@ const fmtDate = (iso) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
+// How long a finished plan took, from the day it was made to the day it was completed: " · took 12 days".
+const tookText = (r) => {
+  const done = Date.parse(props.progress[r.id]?.completedAt || '')
+  const made = Date.parse(r.created || '')
+  if (!done || !made) return ''
+  const days = Math.max(0, Math.round((done - made) / 86_400_000))
+  return days < 1 ? ' · same day' : ` · took ${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`
+}
 // A plan whose every skill has reached its goal moves out of the way into the history below the active ones (nothing is deleted); raising a goal brings it back.
 const isDone = (id) => (props.progress[id]?.pct ?? 0) >= 1
 const whenDone = (r) => Date.parse(props.progress[r.id]?.completedAt || '') || 0
@@ -179,6 +187,7 @@ const rows = computed(() =>
     return {
       id: p.id,
       name: p.name,
+      created: p.createdAt,
       hasPlayer: !!p.player?.rsn,
       sub: [p.player?.rsn, `${goals.length} skill${goals.length === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
       icons: skills.slice(0, MAX_ICONS),
