@@ -270,7 +270,8 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
     pct: totalXp > 0 ? Math.min(1, gainedXp / totalXp) : per.length && completedGoals === per.length ? 1 : 0,
     // How much of the planned training time is behind the player. This is what the progress bar shows: a goal that takes twice
     // as long takes twice the room, so the bar reads like a timeline.
-    timePct: originalHours > 0 ? Math.min(1, Math.max(0, (originalHours - liveHours) / originalHours)) : totalXp > 0 ? Math.min(1, gainedXp / totalXp) : 0,
+    // Every goal reached is always 100%, whatever hours were planned (a plan finished before it started, or time left over for quests that no longer matter).
+    timePct: per.length > 0 && completedGoals === per.length ? 1 : originalHours > 0 ? Math.min(1, Math.max(0, (originalHours - liveHours) / originalHours)) : totalXp > 0 ? Math.min(1, gainedXp / totalXp) : 0,
     completedGoals,
     goalCount: per.length,
     complete: per.length > 0 && completedGoals === per.length,

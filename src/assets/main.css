@@ -8670,3 +8670,13 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .planner-quest-step { border-color: var(--border); color: var(--muted); }
 .planner-quests-order { margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; }
 .planner-quests-order b { color: var(--text); }
+
+/* Completed plans: a quiet history under the active ones (flat, dimmer, no progress bar or schedule). */
+.po-hist-head { margin: 36px 0 12px; padding-top: 18px; border-top: 1px solid var(--border); }
+.po-hist-head h2 { margin: 0; font-size: 1.1rem; color: var(--muted); }
+.po-hist-head h2 span { margin-left: 6px; font-size: 0.8rem; font-weight: 600; }
+.po-hist-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.84rem; }
+.po-card.is-done { background: none; }
+.po-card.is-done .po-title b { color: var(--text); }
+.po-card.is-done .po-bar, .po-card.is-done .po-left, .po-card.is-done .po-badge { display: none; }
+.po-card.is-done .po-prog-label { color: var(--xp-green); }

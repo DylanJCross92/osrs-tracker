@@ -2023,7 +2023,16 @@ function cardProgress(p) {
   const left = planTotals(now, p.hoursPerDay)
   // On schedule, ahead or behind, from the same schedule the plan page shows (null once the plan is complete or has no schedule yet).
   const badge = planBadge({ tracked: true, progress: prog, projection: null, start })
-  return { start: start.state, startManual: start.manual, pct: prog.timePct, done: prog.per.filter((x) => x.done).length, total: p.goals.length, hoursLeft: left.totalHours, daysLeft: left.days, badge }
+  // When a finished plan was finished: the first tracked snapshot with every goal reached (never before the plan was made), for the completed history.
+  let completedAt = null
+  if (prog.timePct >= 1) {
+    const reached = [...(overviewHistory.value[found?.id] || [])]
+      .sort((a, b) => String(a.capturedAt).localeCompare(String(b.capturedAt)))
+      .find((snap) => p.goals.every((g) => (snap.skills?.[g.skill]?.xp ?? 0) >= g.targetXp))
+    const t = Math.max(Date.parse(reached?.capturedAt || '') || 0, Date.parse(baseline) || 0)
+    completedAt = reached && t ? new Date(t).toISOString() : null
+  }
+  return { completedAt, start: start.state, startManual: start.manual, pct: prog.timePct, done: prog.per.filter((x) => x.done).length, total: p.goals.length, hoursLeft: left.totalHours, daysLeft: left.days, badge }
 }
 // Time and gp for each card, from the plan's own start, skipping methods the player cannot use (as the plan page does).
 const overviewSummaries = computed(() => {

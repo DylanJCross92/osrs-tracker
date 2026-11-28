@@ -263,7 +263,8 @@ export function planGoal(goal) {
   const doneQuests = Array.isArray(goal.doneQuestIds) && goal.doneQuestIds.length ? new Set(goal.doneQuestIds) : null
   // The quests still to do, with what each one needs in front of it. They take a little time of their own.
   // In the order that skips the early levels soonest (see questOrder): what a quest needs first, then each one's level requirement met by the ones before it.
-  const ordered = questOrder(goal.quests, { skill: goal.skill, startXp: currentXp, done: doneQuests })
+  // A goal already reached has nothing left to skip, so its quests are not done (and their time is not counted as still to do).
+  const ordered = currentXp >= targetXp ? [] : questOrder(goal.quests, { skill: goal.skill, startXp: currentXp, done: doneQuests })
   const todo = ordered.map((o) => o.id)
   const questList = ordered.map((o) => ({ o, q: getQuest(o.id) })).filter(({ q }) => q.rewards[goal.skill]).map(({ o, q }) => ({ id: q.id, name: q.name, xp: q.rewards[goal.skill], minutes: q.minutes || 0, why: o.why }))
   const questHours = questList.reduce((sum, x) => sum + x.minutes, 0) / 60

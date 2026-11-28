@@ -7,15 +7,20 @@
       </div>
     </header>
 
-    <ul class="po-grid">
-      <li class="po-new">
+    <template v-for="sec in sections" :key="sec.id">
+    <header v-if="sec.id === 'done'" class="po-hist-head">
+      <h2>Completed <span>{{ sec.rows.length }}</span></h2>
+      <p>Plans you have finished. They stay here to look back on, to duplicate or to delete.</p>
+    </header>
+    <ul class="po-grid" :class="{ 'po-grid-done': sec.id === 'done' }">
+      <li v-if="sec.id === 'active'" class="po-new">
         <RouterLink class="po-new-link" :to="{ name: 'plannerNew' }">
           <span class="po-new-plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span>
           <b>New plan</b>
           <small>Start from a ready-made plan, a skill or the Smart Planner</small>
         </RouterLink>
       </li>
-      <li v-for="p in rows" :key="p.id" class="po-card">
+      <li v-for="p in sec.rows" :key="p.id" class="po-card" :class="{ 'is-done': sec.id === 'done' }">
         <RouterLink class="po-main" :to="{ name: 'plannerPlan', params: { id: p.id } }" :aria-label="`Open ${p.name}`">
           <span class="po-title">
             <b>{{ p.name }}<span v-if="onProfile.isOn(p.id)" class="po-onprofile" title="This plan is the goal on your profile">On profile</span></b>
@@ -28,7 +33,7 @@
             </span>
           </span>
           <span v-if="progress[p.id]" class="po-prog" :class="{ done: progress[p.id].pct >= 1 }">
-            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? 'Complete' : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
+            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? (progress[p.id].completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed') : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
             <span class="po-bar" role="progressbar" :aria-valuenow="Math.round(progress[p.id].pct * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${p.name} progress`"><i :style="{ width: progress[p.id].pct * 100 + '%' }" /></span>
           </span>
           <span v-else class="po-prog po-prog-none"><small>{{ progressLoading && p.hasPlayer ? 'Checking progress…' : p.hasPlayer ? 'This player is not tracked yet' : 'No player linked, so progress is not tracked' }}</small></span>
@@ -57,6 +62,7 @@
         <div class="po-foot"><small>Updated {{ p.updated }}</small></div>
       </li>
     </ul>
+    </template>
 
     <!-- Deleting asks first, in a window -->
     <Teleport to="body">
@@ -158,6 +164,14 @@ const fmtDate = (iso) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
+// A plan whose every skill has reached its goal moves out of the way into the history below the active ones (nothing is deleted); raising a goal brings it back.
+const isDone = (id) => (props.progress[id]?.pct ?? 0) >= 1
+const whenDone = (r) => Date.parse(props.progress[r.id]?.completedAt || '') || 0
+const sections = computed(() => {
+  const active = rows.value.filter((r) => !isDone(r.id))
+  const done = rows.value.filter((r) => isDone(r.id)).sort((a, b) => whenDone(b) - whenDone(a))
+  return [{ id: 'active', rows: active }, ...(done.length ? [{ id: 'done', rows: done }] : [])]
+})
 const rows = computed(() =>
   props.plans.map((p) => {
     const goals = p.goals || []

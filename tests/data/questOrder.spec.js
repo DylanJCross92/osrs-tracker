@@ -54,4 +54,12 @@ describe('questOrder', () => {
     expect(plan.questList.at(-1).why).toBeTruthy()
     expect(getQuest(GATED)).toBeTruthy()
   })
+
+  it('counts no quest time once the goal is already reached', () => {
+    const goal = { skill: 'Crafting', targetXp: xpAtLevel(40), methodId: 'auto-fast', quests: [GATED, ...FEEDERS] }
+    const reached = planGoal({ ...goal, currentXp: xpAtLevel(40) })
+    expect(reached.questList).toEqual([])
+    expect(reached.hours).toBe(0)
+    expect(planGoal({ ...goal, currentXp: 0 }).questList.length).toBe(3)
+  })
 })
