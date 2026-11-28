@@ -43,3 +43,11 @@ describe('Motherlode Mine', () => {
     expect(seg.netGp / seg.hours).toBeGreaterThan(60000)
   })
 })
+
+describe('a method with a gp table', () => {
+  it('shows the average of that table as its plain gp an hour, not the old typed figure', () => {
+    const mlm = getMethod('mining-motherlode')
+    expect(mlm.gpPerHour).toBe(averageGpRate(mlm.rates, mlm.gpRates, mlm.minLevel, mlm.maxLevel))
+    expect(mlm.gpPerHour).toBeGreaterThan(60000)
+  })
+})

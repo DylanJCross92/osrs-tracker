@@ -26,6 +26,8 @@ import { averageGpRate, averageRate } from '@/utils/methodRates'
 const m = (skill, id, name, minLevel, xpPerHourGiven, gpPerHour, intensity, description, requirements = '', maxLevel = null, fastest = false, rates = null, gpRates = null) => {
   const fullId = `${skill.toLowerCase()}-${id}`
   const xpPerHour = rates ? averageRate(rates, minLevel, maxLevel) : xpPerHourGiven
+  // With a gp table the typed figure is replaced by the average over the method's levels, as the xp figure is.
+  const savedGp = rates && gpRates ? averageGpRate(rates, gpRates, minLevel, maxLevel) : gpPerHour
   return {
     id: fullId,
     skill,
@@ -39,9 +41,9 @@ const m = (skill, id, name, minLevel, xpPerHourGiven, gpPerHour, intensity, desc
     // The figure typed in above is the saved one. A method with a recipe in data/methodEconomy.js is worked out from live Grand Exchange
     // prices instead whenever there are prices, so everything that reads gpPerHour (the planner, calculators and guides) follows them.
     get gpPerHour() {
-      return gpPerHourFor(fullId, xpPerHour, gpPerHour)
+      return gpPerHourFor(fullId, xpPerHour, savedGp)
     },
-    savedGpPerHour: rates && gpRates ? averageGpRate(rates, gpRates, minLevel, maxLevel) : gpPerHour,
+    savedGpPerHour: savedGp,
     intensity,
     requirements,
     fastest,

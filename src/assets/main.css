@@ -4860,12 +4860,8 @@ button.pc-seg { border: 0; padding: 0; font: inherit; color: inherit; cursor: po
 @media (max-width: 640px) { .planner-step-change { display: none; } .planner-step.is-pick { padding-right: 34px; } }
 .planner-step.is-pick:hover .planner-step-chev, .planner-step.is-pick:focus-visible .planner-step-chev { color: var(--gold-bright); }
 .msheet-overlay { z-index: 80; }
-.msheet.modal-card { width: min(820px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 40px); overflow-y: auto; padding: 20px; }
-@media (max-width: 640px) { .msheet.modal-card { padding: 14px; } }
 
 /* method choices window: tall enough to read, pinned to the top so it does not jump between views */
-.msheet-overlay { align-items: flex-start; padding-top: 5vh; overflow-y: auto; }
-.msheet.modal-card { max-height: calc(100vh - 5vh - 20px); }
 .msheet .mpick.inline .mpick-panel { max-height: none; overflow: visible; }
 .msheet-tabs { margin: 0 0 12px; }
 .mpick-first { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -8547,12 +8543,6 @@ body:has(.gsb) .se-foot { bottom: 44px; }
 /* Choosing one method for a range of levels: a link under the route steps, and the level range in the chooser */
 .planner-route-range { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 8px 0 0; padding: 0 2px; color: var(--muted); font-size: 0.82rem; }
 .planner-route-range .btn-text { color: var(--gold-bright); font-size: 0.9rem; }
-.msheet-apply { position: sticky; bottom: -20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 12px -20px -20px; padding: 14px 20px; background: var(--panel, #1f1b14); border-top: 1px solid var(--gold); box-shadow: 0 -10px 18px rgba(0, 0, 0, 0.35); }
-.msheet-apply-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 0.92rem; line-height: 1.2; }
-.msheet-apply-line b { color: var(--text); }
-.msheet-apply-line select { min-width: 4.4em; padding: 6px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-weight: 600; }
-.msheet-apply .btn { flex: none; margin-left: auto; white-space: nowrap; }
-@media (max-width: 640px) { .msheet-apply { margin: 12px -14px -14px; padding: 12px 14px; bottom: -14px; } .msheet-apply-line { flex: 1 1 100%; } }
 
 /* An editable route as a timeline of levels (same look as What's next): a stop per method, the line between two stops takes a new method */
 .rtl { position: relative; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -8629,3 +8619,43 @@ body:has(.gsb) .se-foot { bottom: 44px; }
   .kind-max a, .kind-max .disc-event-icon, .kind-max .disc-event-text em.gold { animation: none; }
   .kind-max .disc-event-text em.gold { -webkit-text-fill-color: var(--gold-bright); background: none; }
 }
+
+/* ---------- Modals on phones: always sized to what is on screen, with their buttons in view ----------
+   `vh` is the screen with Safari's toolbars hidden, so a window sized with it ran under the bottom toolbar and its buttons were out of reach
+   until the page was scrolled "just so". `dvh` follows the toolbars. The title and the buttons stay put and only the middle scrolls. */
+.modal-overlay { height: 100vh; height: 100dvh; }
+.msheet-overlay { z-index: 80; align-items: flex-start; padding-top: 5vh; padding-top: 5dvh; overflow: hidden; }
+.msheet.modal-card { display: flex; flex-direction: column; width: min(820px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 5vh - 20px); max-height: calc(100dvh - 5dvh - 20px); padding: 20px; overflow: hidden; }
+.msheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0 -20px; padding: 0 20px 6px; }
+.msheet-apply { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 8px -20px -20px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); background: var(--panel, #1f1b14); border-top: 1px solid var(--gold); box-shadow: 0 -10px 18px rgba(0, 0, 0, 0.35); }
+.msheet-apply-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 0.92rem; line-height: 1.2; }
+.msheet-apply-line b { color: var(--text); }
+.msheet-apply-line select { min-width: 4.4em; padding: 6px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-weight: 600; }
+.msheet-apply .btn { flex: none; margin-left: auto; white-space: nowrap; }
+@media (max-width: 640px) {
+  .msheet-overlay { padding: 8px 8px 0; }
+  .msheet.modal-card { width: 100%; max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); padding: 14px 14px 0; border-radius: 14px 14px 0 0; }
+  .msheet-body { margin: 0 -14px; padding: 0 14px 6px; }
+  /* the levels and the button share the bar: the words and the two levels on the left, the button at the right */
+  .msheet-apply { flex-wrap: nowrap; align-items: flex-end; gap: 10px; margin: 8px -14px 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .msheet-apply-line { flex: 1 1 0; min-width: 0; }
+  .msheet-apply .btn { margin-left: 0; align-self: flex-end; min-height: 44px; padding-left: 22px; padding-right: 22px; }
+}
+/* the other planner windows follow the screen the same way, with Cancel and Save (or Add) kept at the bottom */
+.add-goal-modal.agm { max-height: calc(100vh - 7vh - 20px); max-height: calc(100dvh - 7dvh - 20px); overscroll-behavior: contain; --mpad: 24px; }
+.agm-overlay { overflow: hidden; padding-top: 7vh; padding-top: 7dvh; }
+.plans-modal.modal-card { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overscroll-behavior: contain; }
+.ps-settings { max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; --mpad: 24px; }
+.add-goal-modal .modal-actions, .ps-settings .save-plan-actions { position: sticky; bottom: calc(var(--mpad) * -1); z-index: 3; margin: 14px calc(var(--mpad) * -1) calc(var(--mpad) * -1); padding: 12px var(--mpad) calc(12px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .add-goal-modal.agm, .ps-settings { --mpad: 16px; padding: var(--mpad); }
+  .add-goal-modal .modal-actions .btn, .ps-settings .save-plan-actions .btn { min-height: 44px; flex: 1 1 0; }
+}
+/* A window is open: the signed-out bar and the Feedback button would sit over its buttons, so they step aside until it closes */
+html.modal-open .gsb, html.modal-open .fb { display: none; }
+/* the Smart Planner window follows the screen too (vh is taller than the visible page under Safari's toolbars) */
+.modal-card.spm { max-height: calc(100dvh - 32px); }
+.modal-card.spm { min-height: min(600px, calc(100dvh - max(16px, 7dvh) - 16px)); max-height: calc(100dvh - max(16px, 7dvh) - 16px); }
+.modal-card.spm { height: min(700px, calc(100dvh - max(16px, 7dvh) - 16px)); min-height: 0; }
+/* phones: the Feedback reminder bubble sits over the page's own buttons, so only its round button is shown */
+@media (max-width: 699px) { .fb-nudge { display: none; } }

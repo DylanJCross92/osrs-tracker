@@ -111,6 +111,8 @@
           <button type="button" role="tab" :aria-selected="tab === 'best'" :class="{ active: tab === 'best' }" @click="tab = 'best'">Recommended<small>the best options for these levels</small></button>
           <button type="button" role="tab" :aria-selected="tab === 'all'" :class="{ active: tab === 'all' }" @click="tab = 'all'">All training methods<small>{{ catalogue.length }} you can use in this route</small></button>
         </div>
+        <!-- Only this part scrolls: the title and tabs above and the levels bar below stay in view -->
+        <div class="msheet-body">
         <p v-if="current.kind === 'manual'" class="msheet-reset">
           You picked <b>{{ current.method?.name }}</b> for these levels.
           <button class="btn-text" type="button" @click="apply(null)">Let the planner pick instead</button>
@@ -129,6 +131,7 @@
           :allow-custom="false"
           @update:model-value="(id) => select(current, id)"
         />
+        </div>
         <!-- A method is picked first; then the levels it is used for are chosen here and confirmed with one button -->
         <div v-if="picked" class="msheet-apply" role="group" aria-label="Levels to use it for">
           <div class="msheet-apply-line">
