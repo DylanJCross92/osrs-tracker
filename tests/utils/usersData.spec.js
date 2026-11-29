@@ -9,7 +9,17 @@ describe('activityLevel', () => {
     expect(activityLevel(acct({ activeDays: 3 }), 30).level).toBe('light')
     expect(activityLevel(acct({ activeDays: 5 }), 30).level).toBe('regular')
     expect(activityLevel(acct({ activeDays: 12 }), 30).level).toBe('high')
-    expect(activityLevel(acct({ activeDays: 3 }), 7).level).toBe('high')
+    expect(activityLevel(acct({ activeDays: 5 }), 7).level).toBe('high')
+  })
+  it('measures a new account against the days it has existed, not the whole range', () => {
+    const now = new Date('2026-11-29T12:00:00Z')
+    // Made 5 days ago, back on 4 of them: not "light" just because the range is 30 days.
+    expect(activityLevel(acct({ createdAt: '2026-11-24T08:00:00Z', activeDays: 4 }), 30, now).level).toBe('regular')
+    expect(activityLevel(acct({ createdAt: '2026-11-24T08:00:00Z', activeDays: 5 }), 30, now).level).toBe('high')
+    // One day in a week-old account is still light.
+    expect(activityLevel(acct({ createdAt: '2026-11-22T08:00:00Z', activeDays: 1 }), 30, now).level).toBe('light')
+    // An old account is judged against the whole range, as before.
+    expect(activityLevel(acct({ createdAt: '2026-01-01T00:00:00Z', activeDays: 3 }), 30, now).level).toBe('light')
   })
   it('labels team accounts instead of judging them', () => {
     expect(activityLevel(acct({ team: true, activeDays: 20 }), 30)).toMatchObject({ level: 'team', share: 0 })

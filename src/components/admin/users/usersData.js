@@ -1,17 +1,21 @@
 // What the Users tab works out from the account list. Pure functions, so they are easy to test.
 
 /**
- * How active an account was over a range of `days`, from how many different days it did anything:
- * 'team' (admins are not counted), 'high' (about 2 days in 5 or more), 'regular' (about 1 day in 7 or more), 'light' (some)
- * or 'quiet' (nothing recorded). { level, label, share } where share is 0 to 1 for a small meter.
+ * How active an account was over a range of `days`, from how many different days it did anything, measured against the days it could have been
+ * active: the range, or since it signed up when that is shorter (an account made 4 days ago that came back on 4 days is not "light", it only had 4).
+ * 'team' (admins are not counted), 'high' (on about 2 days in 5 or more, and at least 5 days), 'regular' (on about 1 day in 7 or more, and at least 2
+ * days), 'light' (anything less) or 'quiet' (nothing recorded). { level, label, share } where share is 0 to 1 for a small meter.
  */
-export function activityLevel(account, days) {
+export function activityLevel(account, days, now = new Date()) {
   if (account.team) return { level: 'team', label: 'Team', share: 0 }
   const active = Math.max(0, Number(account.activeDays) || 0)
-  const share = days ? Math.min(1, active / days) : 0
+  const made = account.createdAt ? new Date(account.createdAt).getTime() : NaN
+  const age = Number.isFinite(made) ? Math.max(1, Math.ceil((now.getTime() - made) / 86_400_000)) : days
+  const window = Math.max(1, Math.min(days || age, age))
+  const share = Math.min(1, active / window)
   if (!active) return { level: 'quiet', label: 'Quiet', share: 0 }
-  if (share >= 0.4) return { level: 'high', label: 'Very active', share }
-  if (share >= 0.15) return { level: 'regular', label: 'Regular', share }
+  if (share >= 0.4 && active >= 5) return { level: 'high', label: 'Very active', share }
+  if (share >= 0.15 && active >= 2) return { level: 'regular', label: 'Regular', share }
   return { level: 'light', label: 'Light', share }
 }
 
