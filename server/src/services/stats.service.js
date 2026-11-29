@@ -102,8 +102,7 @@ export async function dailyPlayers(days = 30) {
 
 /**
  * XP gained across every tracked player on each of the last `days` game days (6 AM to 6 AM Eastern), oldest first, ending with
- * today so far, and in each of that day's 24 hours. Worked out from the gains between saved snapshots, so a day's figure is what players gained
- * during it, and an hour's is what was found by the checks made in it.
+ * today so far. Worked out from the gains between saved snapshots, so a day's figure is what players gained during it.
  */
 export async function dailyXp(days = 30) {
   const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 60)
@@ -118,14 +117,11 @@ export async function dailyXp(days = 30) {
      ), deltas AS (
        SELECT player_id,
               (date_trunc('day', (captured_at AT TIME ZONE $1) - interval '6 hours'))::date AS day,
-              -- Which hour of the game day the check was made in (0 is 6 AM Eastern): the gain since the check before it is counted there.
-              EXTRACT(HOUR FROM ((captured_at AT TIME ZONE $1) - interval '6 hours'))::int AS hr,
               overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS delta
        FROM tracked
      )
-     -- One row per day (hr is null) and one per hour of each day.
-     SELECT to_char(day, 'YYYY-MM-DD') AS day, hr, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players
-     FROM deltas WHERE delta IS NOT NULL GROUP BY GROUPING SETS ((day), (day, hr))`,
+     SELECT to_char(day, 'YYYY-MM-DD') AS day, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players
+     FROM deltas WHERE delta IS NOT NULL GROUP BY day`,
     [APP_TIMEZONE, n],
   )
   return { days: fillDailyXp(rows, n, localDay(Date.now())) }

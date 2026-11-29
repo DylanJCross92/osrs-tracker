@@ -15,22 +15,4 @@ describe('fillDailyXp', () => {
   it('works across a month end', () => {
     expect(fillDailyXp([], 3, '2026-03-01').map((d) => d.day)).toEqual(['2026-02-27', '2026-02-28', '2026-03-01'])
   })
-  it('fills each day\'s 24 hours from the rows that have an hour', () => {
-    const out = fillDailyXp(
-      [
-        { day: '2026-01-10', hr: null, xp: 300, players: 2 },
-        { day: '2026-01-10', hr: 0, xp: 100, players: 1 },
-        { day: '2026-01-10', hr: 5, xp: '200', players: 2 },
-      ],
-      2,
-      '2026-01-10',
-    )
-    expect(out[1].xp).toBe(300)
-    expect(out[1].hours).toHaveLength(24)
-    expect(out[1].hours[0]).toBe(100)
-    expect(out[1].hours[5]).toBe(200)
-    expect(out[1].hours.reduce((a, b) => a + b, 0)).toBe(300)
-    // A day with nothing still has 24 zeros.
-    expect(out[0].hours).toEqual(new Array(24).fill(0))
-  })
 })

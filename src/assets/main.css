@@ -5333,20 +5333,13 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dxc-grid { position: absolute; left: 0; right: 0; top: 14px; border-top: 1px dashed var(--border); }
 .dxc-cols { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 100%; }
 .dxc-col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; cursor: default; }
-.dxc-stack { display: flex; flex-direction: column-reverse; gap: 1px; width: 100%; min-height: 2px; border-radius: 3px 3px 1px 1px; overflow: hidden; opacity: 0.7; transition: opacity 0.12s; }
-.dxc-stack i { display: block; flex-basis: 0; min-height: 1px; }
-.dxc-col.is-today .dxc-stack { opacity: 0.85; }
-.dxc-col.is-on .dxc-stack, .dxc-col:hover .dxc-stack { opacity: 1; }
-.dxc-hour { display: inline-flex; align-items: center; gap: 5px; }
-.dxc-hour i { width: 9px; height: 9px; border-radius: 2px; }
-.dxc-hour b { color: var(--xp-green); }
-.dxc-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; color: var(--muted); font-size: 0.72rem; }
-.dxc-ramp { width: 80px; height: 6px; border-radius: 3px; }
-.dxc-key small { flex-basis: 100%; font-size: 0.72rem; }
+.dxc-col i { display: block; width: 100%; border-radius: 3px 3px 1px 1px; background: var(--xp-green); opacity: 0.55; transition: opacity 0.12s; }
+.dxc-col.is-today i { opacity: 0.8; }
+.dxc-col.is-on i, .dxc-col:hover i { opacity: 1; }
 .dxc-col:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
 .dxc-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 0.72rem; }
 .dxc-sk { height: 128px; border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .dxc-stack { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dxc-col i { transition: none; } }
 
 /* Players tracked per day (admin recent players modal) */
 .dpc { margin: 12px 0 4px; }
