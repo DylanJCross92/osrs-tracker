@@ -1,29 +1,47 @@
-import { describe, expect, it } from 'vitest'
-import { getMethod } from '@/data/trainingMethods'
-import { methodsForSkill } from '@/data/trainingMethods'
-import { planGoal, xpAtLevel } from '@/utils/planner'
+import { describe, it, expect } from 'vitest'
+import { maxHitAt, meleeRates } from '@/utils/combatRates'
+import { averageRate, rateAt } from '@/utils/methodRates'
+import { TRAINING_METHODS } from '@/data/trainingMethods'
 
-describe('Gemstone Crab rates', () => {
-  it('rise with level in three steps that do not overlap, for each melee skill', () => {
-    for (const skill of ['attack', 'strength', 'defence']) {
-      const [low, mid, high] = ['gemstone-crab', 'gemstone-crab-mid', 'gemstone-crab-high'].map((id) => getMethod(`${skill}-${id}`))
-      expect(low.maxLevel + 1).toBe(mid.minLevel)
-      expect(mid.maxLevel + 1).toBe(high.minLevel)
-      expect(high.maxLevel).toBeNull()
-      expect(low.xpPerHour).toBeLessThan(mid.xpPerHour)
-      expect(mid.xpPerHour).toBeLessThan(high.xpPerHour)
-      // A strong account should see the 75K-110K a player expects, not the rate of a level 40.
-      expect(high.xpPerHour).toBeGreaterThanOrEqual(75000)
-      expect(high.xpPerHour).toBeLessThanOrEqual(110000)
+describe('maxHitAt', () => {
+  it('follows the wiki formula', () => {
+    // 99 Strength, no gear, aggressive: effective 110, 0.5 + 110 × 64 / 640 = 11.5, so 11.
+    expect(maxHitAt(99, 0)).toBe(11)
+    expect(maxHitAt(1, 0)).toBe(1)
+  })
+  it('rises with level in the same set', () => {
+    expect(maxHitAt(70)).toBeGreaterThan(maxHitAt(40))
+    expect(maxHitAt(40)).toBeGreaterThan(maxHitAt(10))
+  })
+})
+
+describe('meleeRates', () => {
+  it('climbs with level and keeps the method\'s average', () => {
+    const rates = meleeRates(1, 69, 35000)
+    expect(rates[0][0]).toBe(1)
+    expect(rates.at(-1)[1]).toBeGreaterThan(rates[0][1] * 2)
+    for (let i = 1; i < rates.length; i++) expect(rates[i][1]).toBeGreaterThanOrEqual(rates[i - 1][1])
+    expect(Math.abs(averageRate(rates, 1, 69) - 35000) / 35000).toBeLessThan(0.015)
+  })
+  it('runs to level 99 for a method with no cap', () => {
+    const rates = meleeRates(75, null, 200000)
+    expect(rates.at(-1)[0]).toBe(95)
+  })
+  it('has no steps when the range is too short', () => {
+    expect(meleeRates(41, 43, 40000)).toBeNull()
+  })
+})
+
+describe('the melee methods in the catalog', () => {
+  const crabs = TRAINING_METHODS.find((x) => x.id === 'attack-crabs')
+  it('give less xp an hour at low levels than at high ones', () => {
+    expect(rateAt(crabs, 20)).toBeLessThan(rateAt(crabs, 60))
+    expect(Math.abs(crabs.xpPerHour - 35000) / 35000).toBeLessThan(0.015)
+  })
+  it('do the same for Strength and Defence', () => {
+    for (const skill of ['strength', 'defence']) {
+      const c = TRAINING_METHODS.find((x) => x.id === `${skill}-crabs`)
+      expect(rateAt(c, 20)).toBeLessThan(rateAt(c, 60))
     }
-  })
-
-  it('every melee skill lists the three', () => {
-    expect(methodsForSkill('Strength').filter((m) => m.id.startsWith('strength-gemstone-crab')).length).toBe(3)
-  })
-
-  it('keeps the planner finite with them in the catalogue', () => {
-    const plan = planGoal({ skill: 'Strength', currentXp: xpAtLevel(30), targetXp: xpAtLevel(99), methodId: 'auto-fast' })
-    expect(Number.isFinite(plan.hours)).toBe(true)
   })
 })

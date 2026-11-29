@@ -15,6 +15,7 @@
 //          xpPerHour, gpPerHour|null, intensity, requirements }
 import { gpPerHourFor } from '@/utils/methodPricing'
 import { averageGpRate, averageRate } from '@/utils/methodRates'
+import { meleeRates } from '@/utils/combatRates'
 
 // intensity: 'AFK' | 'Low' | 'Medium' | 'High'
 // A method only contributes xp between xpForLevel(minLevel) and
@@ -51,8 +52,11 @@ const m = (skill, id, name, minLevel, xpPerHourGiven, gpPerHour, intensity, desc
 }
 
 // Melee methods train Attack, Strength or Defence depending on your combat style, so each is listed for all three.
-const melee = (id, name, minLevel, xpPerHour, gpPerHour, intensity, description, requirements = '', maxLevel = null, fastest = false) =>
-  ['Attack', 'Strength', 'Defence'].map((skill) => m(skill, id, name, minLevel, xpPerHour, gpPerHour, intensity, description, requirements, maxLevel, fastest))
+// The figure typed in is the average over the method's levels; the steps follow the max hit as the level climbs (utils/combatRates.js).
+const melee = (id, name, minLevel, xpPerHour, gpPerHour, intensity, description, requirements = '', maxLevel = null, fastest = false) => {
+  const rates = meleeRates(minLevel, maxLevel, xpPerHour)
+  return ['Attack', 'Strength', 'Defence'].map((skill) => m(skill, id, name, minLevel, xpPerHour, gpPerHour, intensity, description, requirements, maxLevel, fastest, rates))
+}
 
 // --- Free-to-play combat ---------------------------------------------------------------------------------------------
 // The wiki's free-to-play Melee and Ranged guides name the monsters to fight at each level but give no hourly rates, except two for Ranged (Brutus,
