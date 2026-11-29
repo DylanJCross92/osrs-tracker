@@ -8728,3 +8728,35 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 @media (max-width: 560px) { .cmt-byskill li { grid-template-columns: minmax(0, 1fr); } }
 .po-won { grid-template-columns: repeat(3, auto); justify-content: space-between; }
 .po-won dd { white-space: nowrap; font-size: 1.15rem; }
+
+/* The xp bar as a range: solid to the rate at the first level, lighter up to the rate at the last. */
+.mpick-bar.is-range { position: relative; }
+.mpick-bar.is-range span { position: absolute; top: 0; bottom: 0; height: auto; border-radius: 0; }
+.mpick-bar.is-range .mpick-bar-lo { left: 0; background: #8fb8e8; border-radius: 999px 0 0 999px; }
+.mpick-bar.is-range .mpick-bar-hi { background: rgba(143, 184, 232, 0.38); border-radius: 0 999px 999px 0; }
+.mpick-bar.is-range .mpick-bar-lo:only-child { border-radius: 999px; }
+.mpick-bar-key { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; color: var(--muted); font-size: 0.7rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mpick-bar-key span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mpick-bar-key i { width: 8px; height: 8px; border-radius: 2px; }
+.mpick-bar-key i.is-lo { background: #8fb8e8; }
+.mpick-bar-key i.is-hi { background: rgba(143, 184, 232, 0.38); }
+
+/* Hover on the xp bar for every step by level (placed against the window, like the requirement tip). */
+.mrb { display: block; }
+.mrb-tip { display: none; position: fixed; z-index: 400; width: 200px; max-width: 80vw; flex-direction: column; gap: 0; padding: 8px 12px 10px; text-align: left; font-size: 0.82rem; font-weight: 400; line-height: 1.3; color: var(--text); background: var(--panel); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); white-space: normal; pointer-events: none; }
+.mrb-tip.is-open { display: flex; }
+.mrb-tip > b { margin-bottom: 4px; color: var(--muted); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.mrb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 4px 0; border-top: 1px solid var(--border); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mrb-row b { color: var(--text); font-weight: 600; }
+.mrb-note { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.72rem; }
+
+/* The detail line under a route step's method: xp, the rate that matters, and the climb as a quiet tag. */
+.rm-xp { color: var(--muted); }
+.rm-dot { display: inline-block; width: 3px; height: 3px; margin: 0 8px; border-radius: 50%; background: var(--muted); opacity: 0.7; vertical-align: middle; }
+.rm-rate { color: var(--text); font-weight: 600; }
+.rm-range { display: inline-block; margin-left: 10px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.92em; line-height: 1.55; white-space: nowrap; }
+.rm-range::before { content: '\2197'; margin-right: 5px; color: var(--gold-bright); font-size: 0.9em; }
+/* A route step: the picture on its own at the left, the method name and the line under it lined up in the next column. */
+.rtl-main { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
+.rtl-main > .route-ico { grid-row: 1 / span 2; grid-column: 1; align-self: center; flex: none; display: block; width: 22px; height: 22px; margin: 0; object-fit: contain; image-rendering: pixelated; }
+.rtl-main > .rtl-name, .rtl-main > .rtl-meta { grid-column: 2; min-width: 0; }

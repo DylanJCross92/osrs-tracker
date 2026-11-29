@@ -34,13 +34,15 @@
           @keydown.space.self.prevent="editing = k"
         >
           <span class="rtl-main">
+            <!-- The picture stands alone on the left; the name and the line under it start at the same place -->
+            <img v-if="iconOf(seg.method)" class="route-ico" :src="iconOf(seg.method)" alt="" width="22" height="22" loading="lazy" /><span v-else class="route-ico" aria-hidden="true" />
             <span class="rtl-name">
-              <img v-if="iconOf(seg.method)" class="route-ico" :src="iconOf(seg.method)" alt="" width="22" height="22" loading="lazy" /><span v-else class="route-ico" aria-hidden="true" />{{ seg.method ? seg.method.name : 'No catalog method' }}
+              {{ seg.method ? seg.method.name : 'No catalog method' }}
               <RouteReqTip v-if="flag(seg)" :flag="flag(seg)" />
               <em v-if="badgeOf(seg)" class="rtl-badge" :class="`is-${badgeOf(seg).kind}`" :title="badgeOf(seg).title">{{ badgeOf(seg).text }}</em>
             </span>
             <small class="rtl-meta">
-              {{ formatNum(seg.xp) }} xp<template v-if="seg.xpPerHour"> · ~{{ formatNum(seg.xpPerHour) }} xp/h<template v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)"> ({{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level)</template></template>
+              <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><span v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" class="rm-range" title="What it gives at the first and the last of these levels">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</span></template>
             </small>
           </span>
           <span class="rtl-nums">
@@ -88,7 +90,7 @@
         <em v-if="badgeOf(seg)" class="rtl-badge" :class="`is-${badgeOf(seg).kind}`" :title="badgeOf(seg).title">{{ badgeOf(seg).text }}</em>
       </span>
       <span class="planner-step-meta">
-        {{ formatNum(seg.xp) }} xp<template v-if="seg.xpPerHour"> · ~{{ formatNum(seg.xpPerHour) }} xp/h<template v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)"> ({{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level)</template></template>
+        <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><span v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" class="rm-range" title="What it gives at the first and the last of these levels">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</span></template>
       </span>
       <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : formatGp(seg.netGp) }}</GpTip></span>
       <span class="planner-step-hours">{{ seg.hours == null ? '-' : formatHours(seg.hours) }}</span>

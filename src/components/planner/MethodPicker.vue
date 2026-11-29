@@ -52,20 +52,14 @@
             <span class="mpick-cell mpick-lvl"><small>Level</small>{{ m.minLevel }}{{ m.maxLevel != null ? `-${m.maxLevel}` : '+' }}</span>
             <span class="mpick-cell mpick-xp">
               <small>XP/hr</small>{{ rateText(m) }}
-              <span class="mpick-bar"><span :style="{ width: `${(rateOf(m) / maxXp) * 100}%` }" /></span>
+              <MethodRangeBar :method="m" :from-level="fromLevel" :to-level="toLevel" :max="maxXp" />
             </span>
             <span class="mpick-cell mpick-gp gp-figure" :class="gpClass(m.gpPerHour)">
               <small>GP/hr</small>{{ gpText(m.gpPerHour) }}
               <span v-if="m.gpPerHour != null" class="mpick-bar" :class="m.gpPerHour >= 0 ? 'pos' : 'neg'"><span :style="{ width: `${(Math.abs(m.gpPerHour) / maxGp) * 100}%` }" /></span>
             </span>
             <span class="mpick-cell mpick-int"><small>Effort</small>{{ m.intensity }}</span>
-            <span v-if="ladder(m).length || avail(m).items.length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
-              <span v-if="ladder(m).length" class="mpick-ladder" role="group" aria-label="XP per hour by level">
-                <span class="mpick-ladder-h">XP/hr as you level</span>
-                <span class="mpick-ladder-rungs">
-                  <span v-for="s in ladder(m)" :key="s.level" class="mpick-rung"><small>Lv {{ s.level }}</small><b>{{ shortRate(s.rate) }}</b></span>
-                </span>
-              </span>
+            <span v-if="avail(m).items.length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
               <small v-if="avail(m).items.length" class="mpick-req">
                 <span class="mpick-ladder-h">Needs</span>
                 <span v-for="(i, k) in avail(m).items" :key="i.req.id" class="mpick-req-item" :class="[`is-${i.status}`, { 'has-how': i.req.how && i.status !== 'met' }]">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><span v-if="i.req.how && i.status !== 'met'" class="mpick-req-how">{{ i.req.how }}</span><template v-else-if="k < avail(m).items.length - 1">, </template></span>
@@ -83,8 +77,9 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import NewTag from '@/components/NewTag.vue'
+import MethodRangeBar from '@/components/planner/MethodRangeBar.vue'
 import { formatNum, formatGp } from '@/utils/planner'
-import { averageBetween, hasTiers, rateRange, rateRangeBetween, ladderSteps, shortRate } from '@/utils/methodRates'
+import { averageBetween, hasTiers, rateRange, rateRangeBetween } from '@/utils/methodRates'
 import { methodAvailability, unmetText } from '@/utils/requirements'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
@@ -152,14 +147,18 @@ const rateText = (m) => {
   const r = hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
   return r.text
 }
-const ladder = (m) => (hasTiers(m) ? ladderSteps(m) : [])
+// The lowest and highest rate over the levels in question, for the bar (one rate twice for a method without steps).
+const spanOf = (m) => {
+  if (!hasTiers(m)) return { min: m.xpPerHour, max: m.xpPerHour }
+  return hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
+}
 const valueOf = (m) => (sortKey.value === 'level' ? m.minLevel : sortKey.value === 'xp' ? rateOf(m) : m.gpPerHour ?? -Infinity)
 const sorted = computed(() => {
   const dir = sortDir.value === 'asc' ? 1 : -1
   return [...props.methods].sort((a, b) => Number(!!off(a)) - Number(!!off(b)) || (valueOf(a) - valueOf(b)) * dir || a.minLevel - b.minLevel)
 })
 
-const maxXp = computed(() => Math.max(...usable.value.map(rateOf), 1))
+const maxXp = computed(() => Math.max(...usable.value.map((m) => spanOf(m).max), 1))
 const maxGp = computed(() => Math.max(...usable.value.map((m) => Math.abs(m.gpPerHour ?? 0)), 1))
 const fastestId = computed(() => usable.value.reduce((a, b) => (rateOf(b) > (a ? rateOf(a) : 0) ? b : a), null)?.id)
 const topProfitId = computed(() => {
