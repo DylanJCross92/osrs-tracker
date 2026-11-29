@@ -8,6 +8,7 @@
       <span class="req-main">
         <span class="req-label">{{ item.req.label }} <small class="req-kind">{{ KINDS[item.req.kind] }}</small></span>
         <span class="req-state">{{ stateText(item) }}</span>
+        <span v-if="item.req.how" class="req-how">{{ item.req.how }} <a v-if="item.req.url" :href="item.req.url" target="_blank" rel="noopener noreferrer">Wiki</a></span>
         <span v-if="item.req.quests?.length" class="req-quests">
           <span class="req-quests-lead">{{ item.req.covers ? 'Unlocked by' : 'Comes from' }}</span>
           <button v-for="qr in behind(item.req)" :key="qr.id" type="button" class="req-quest" :class="{ done: qr.done }" :aria-pressed="qr.done" :title="qr.done ? 'Marked done. Click to undo' : 'Click to mark this quest done'" @click="toggleQuest(qr)">

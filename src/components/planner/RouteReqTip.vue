@@ -7,7 +7,7 @@
       <ul>
         <li v-for="i in listed" :key="i.req.id" :class="`is-${i.status}`">
           <i aria-hidden="true">{{ ICONS[i.status] }}</i>
-          <span>{{ i.req.label }}<small v-if="i.req.quests?.length"> from {{ i.req.quests.map((q) => q.label).join(' and ') }}</small></span>
+          <span>{{ i.req.label }}<small v-if="i.req.quests?.length"> from {{ i.req.quests.map((q) => q.label).join(' and ') }}</small><small v-if="i.req.how" class="rqt-how">{{ i.req.how }}</small></span>
           <small class="rqt-state">{{ STATES[i.status] }}</small>
         </li>
       </ul>

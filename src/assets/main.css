@@ -8711,3 +8711,10 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 /* The quests row has a "Details" arrow like the method steps, which needs the same room on the right. */
 .rtl-quest.is-pick { padding-right: 100px; }
 @media (max-width: 640px) { .rtl-quest.is-pick { padding-right: 12px; } }
+
+/* How to get what a method needs: a line under the requirement in the method list, and in the plan's requirements. */
+.mpick-req-item.has-how { display: block; margin-top: 3px; }
+.mpick-req-how { display: block; margin-top: 1px; color: var(--muted); font-weight: 400; }
+.req-how { display: block; margin-top: 2px; color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
+.req-how a { margin-left: 4px; }
+.rqt-bubble .rqt-how { display: block; margin-top: 2px; }

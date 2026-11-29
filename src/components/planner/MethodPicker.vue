@@ -68,7 +68,7 @@
               </span>
               <small v-if="avail(m).items.length" class="mpick-req">
                 <span class="mpick-ladder-h">Needs</span>
-                <span v-for="(i, k) in avail(m).items" :key="i.req.id" class="mpick-req-item" :class="`is-${i.status}`">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><template v-if="k < avail(m).items.length - 1">, </template></span>
+                <span v-for="(i, k) in avail(m).items" :key="i.req.id" class="mpick-req-item" :class="[`is-${i.status}`, { 'has-how': i.req.how && i.status !== 'met' }]">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><span v-if="i.req.how && i.status !== 'met'" class="mpick-req-how">{{ i.req.how }}</span><template v-else-if="k < avail(m).items.length - 1">, </template></span>
               </small>
             </span>
           </button>

@@ -11,6 +11,7 @@
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { QUEST_LIST } from '@/data/questList'
 import { REQUIREMENT_QUESTS } from '@/data/requirementQuests'
+import { UNLOCK_INFO } from '@/data/unlockInfo'
 import { questId } from '@/utils/questSlug'
 
 // Every quest we know (data/questList.js), so a quest named in a method's requirement text is a quest and not an "unlock".
@@ -67,7 +68,9 @@ function parseTokenBase(raw) {
 
 /** One token as a requirement. An item or unlock that a quest opens carries `quests` (and `covers`: the quests alone give the unlock). */
 function parseToken(raw) {
-  const req = parseTokenBase(raw)
+  const base = parseTokenBase(raw)
+  // What getting it takes, in words, with the wiki page it came from (data/unlockInfo.js).
+  const req = base && UNLOCK_INFO[base.id] ? { ...base, how: UNLOCK_INFO[base.id].how, url: UNLOCK_INFO[base.id].url } : base
   const known = req && REQUIREMENT_QUESTS[req.id]
   if (!known) return req
   return { ...req, covers: known.covers, quests: known.quests.map((x) => ({ id: `${questId(x.name)}${x.partial ? ':partial' : ''}`, kind: 'quest', label: x.name, partial: x.partial })) }
