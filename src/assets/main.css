@@ -8805,3 +8805,13 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .claim-msg-toggle { margin-top: 12px; }
 .claim-discord { margin: 14px 0 0; max-width: none; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
 .claim-discord a, .doc-discord { color: var(--gold-bright); text-decoration: underline; }
+
+/* Finished plan cards: one tidy block (medal beside the name and who it is for), the date and how it went, the three figures */
+.po-card.is-done .po-main { gap: 12px; padding: 16px 18px 18px; border-radius: 14px; }
+.po-card.is-done .po-head { align-items: center; gap: 14px; }
+.po-card.is-done .po-title { gap: 4px; }
+.po-card.is-done .po-title b { padding-right: 30px; line-height: 1.25; }
+.po-card.is-done .po-sub { justify-content: flex-start; flex-wrap: wrap; gap: 4px 10px; margin-top: 0; }
+.po-card.is-done .po-sub .po-onprofile { margin-left: 0; }
+.po-card.is-done .po-achieved { flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 0.9rem; letter-spacing: 0.01em; text-transform: none; }
+.po-card.is-done .po-ahead { flex-basis: 100%; margin: 0 0 0 22px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0; }

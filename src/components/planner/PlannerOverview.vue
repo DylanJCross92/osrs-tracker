@@ -28,13 +28,14 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3" /><path d="M12 13v4M9 20h6M10 17h4" /></svg>
           </span>
           <span class="po-title">
-            <b>{{ p.name }}<span v-if="onProfile.isOn(p.id)" class="po-onprofile" title="This plan is the goal on your profile">On profile</span></b>
+            <b>{{ p.name }}<span v-if="sec.id !== 'done' && onProfile.isOn(p.id)" class="po-onprofile" title="This plan is the goal on your profile">On profile</span></b>
             <span class="po-sub">
               <small>{{ p.sub }}</small>
               <span class="po-icons" aria-hidden="true">
                 <img v-for="s in p.icons" :key="s" :src="skillIconSrc(s)" alt="" width="20" height="20" />
                 <em v-if="p.more">+{{ p.more }}</em>
               </span>
+              <span v-if="sec.id === 'done' && onProfile.isOn(p.id)" class="po-onprofile" title="This plan is the goal on your profile">On profile</span>
             </span>
           </span>
           </span>
@@ -42,7 +43,7 @@
           <template v-if="sec.id === 'done'">
             <span class="po-achieved">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              {{ progress[p.id]?.completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed' }}
+              <span>{{ progress[p.id]?.completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed' }}</span>
               <em v-if="aheadDays(p) >= 1" class="po-ahead">{{ aheadDays(p) }} {{ aheadDays(p) === 1 ? 'day' : 'days' }} ahead of plan</em>
             </span>
             <dl class="po-stats po-won">
@@ -80,7 +81,7 @@
             <button class="po-item po-item-danger" role="menuitem" type="button" @click="askDelete(p)">Delete</button>
           </div>
         </div>
-        <div class="po-foot"><small>Updated {{ p.updated }}</small></div>
+        <div v-if="sec.id !== 'done'" class="po-foot"><small>Updated {{ p.updated }}</small></div>
       </li>
     </ul>
     </template>
