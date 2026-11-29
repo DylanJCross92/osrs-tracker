@@ -15,6 +15,9 @@
       <small v-if="!members">Free-to-play shows the free quests. Achievement diaries need members.</small>
     </div>
 
+    <!-- Open for someone who has not ticked anything yet, tucked away once the tracker is in use -->
+    <TrackerPresets :members="members" :start-open="questStats.done + diaryStats.done === 0" />
+
     <TrackerSuggest @focus="onFocus" />
 
     <div class="trk-tabs" role="tablist" aria-label="Tracker">
@@ -38,6 +41,7 @@ import { useRequirements } from '@/composables/useRequirements'
 import { questPoints } from '@/utils/questProgress'
 import { track } from '@/utils/analytics'
 import TrackerRing from '@/components/tracker/TrackerRing.vue'
+import TrackerPresets from '@/components/tracker/TrackerPresets.vue'
 import TrackerSuggest from '@/components/tracker/TrackerSuggest.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { useAccountType } from '@/composables/useAccountType'
