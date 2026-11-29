@@ -8815,3 +8815,34 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .po-card.is-done .po-sub .po-onprofile { margin-left: 0; }
 .po-card.is-done .po-achieved { flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 0.9rem; letter-spacing: 0.01em; text-transform: none; }
 .po-card.is-done .po-ahead { flex-basis: 100%; margin: 0 0 0 22px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0; }
+
+/* Quest tracker: Quick set-up (one-click groups of quests, diaries and areas). Flat: hairlines and space. */
+.tpre { margin: 0 0 18px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.tpre > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; padding: 12px 28px 12px 0; position: relative; cursor: pointer; list-style: none; }
+.tpre > summary::-webkit-details-marker { display: none; }
+.tpre-title { color: var(--gold-bright); font-weight: 700; }
+.tpre-sub { color: var(--muted); font-size: 0.86rem; }
+.tpre-chev { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--muted); transition: transform 0.15s; }
+.tpre[open] .tpre-chev { transform: translateY(-50%) rotate(180deg); }
+.tpre-body { padding: 0 0 16px; }
+.tpre-note { margin: 0 0 12px; max-width: 64ch; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
+.tpre-group { display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 6px 16px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); }
+.tpre-group h3 { margin: 0; color: var(--text); font-size: 0.86rem; font-weight: 700; }
+.tpre-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tpre-chip { display: inline-flex; align-items: baseline; gap: 7px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.tpre-chip small { color: var(--muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.tpre-chip:hover { border-color: var(--gold); }
+.tpre-chip.on { border-color: var(--gold); background: rgba(217, 175, 82, 0.14); color: var(--gold-bright); }
+.tpre-chip.done { color: var(--muted); }
+.tpre-chip.done small::before { content: '✓ '; color: var(--xp-green); }
+.tpre-confirm, .tpre-done { margin-top: 10px; padding: 12px 0 0; border-top: 1px solid var(--border); }
+.tpre-confirm p { margin: 0 0 10px; max-width: none; color: var(--text); font-size: 0.94rem; }
+.tpre-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.tpre-actions .btn { min-height: 38px; padding-block: 0; }
+.tpre-done { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; color: var(--text); font-size: 0.92rem; }
+.tpre-done span > span { color: var(--xp-green); font-weight: 700; }
+.tpre-done .btn-text { color: var(--gold-bright); text-decoration: underline; }
+@media (max-width: 620px) { .tpre-group { grid-template-columns: minmax(0, 1fr); } }
+
+/* Admin: an account named by its player, with the email small underneath */
+.su-table th small.su-email { display: block; margin-top: 2px; font-weight: 400; overflow-wrap: anywhere; }

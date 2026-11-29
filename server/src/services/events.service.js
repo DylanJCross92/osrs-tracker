@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents } from '../utils/events.js'
 import { fillDailyActive } from '../utils/dailyActive.js'
 import { ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
+import { personLabel } from '../utils/personLabel.js'
 import { hasRole } from '../utils/roles.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { describeOwners, findPlanOwners } from '../utils/planMatch.js'
@@ -76,8 +77,8 @@ export async function visitors(days) {
   if (ids.length) {
     const { rows: accounts } = await pool.query(
       `SELECT u.id, u.email,
-              (SELECT string_agg(p.display_name, ', ' ORDER BY p.display_name) FROM profile_claims c JOIN players p ON p.id = c.player_id
-                WHERE c.user_id = u.id AND c.status = 'verified') AS players
+              coalesce((SELECT array_agg(p.display_name ORDER BY p.display_name) FROM profile_claims c JOIN players p ON p.id = c.player_id
+                WHERE c.user_id = u.id AND c.status = 'verified'), '{}') AS players
        FROM users u WHERE u.id = ANY($1::int[])`,
       [ids],
     )
@@ -95,11 +96,12 @@ export async function visitors(days) {
     days,
     visitors: [...unfollowed, ...rows.map((r) => {
       const a = r.account_id ? who.get(r.account_id) : null
+      const name = personLabel({ players: a?.players, email: a?.email, visitorId: r.key.slice(2), accountId: r.account_id })
       return {
         key: r.key,
         kind: r.account_id ? 'account' : 'visitor',
-        label: a ? a.email : `Visitor ${r.key.slice(2, 8)}`,
-        players: a?.players || '',
+        label: name.label,
+        sub: name.sub,
         events: r.events,
         pages: r.pages,
         first: new Date(r.first).toISOString(),
@@ -118,7 +120,9 @@ async function addPlanOwners(rows, viewedKey) {
   const opened = rows.filter((r) => r.name === 'planner_share_link_opened' && typeof r.props?.plan === 'string' && r.props.plan)
   if (!opened.length) return
   const [{ rows: accounts }, { rows: visitorRows }] = await Promise.all([
-    pool.query(`SELECT id, email, data->'plans' AS plans, data->'planner' AS planner FROM users WHERE data ? 'plans' OR data ? 'planner'`),
+    pool.query(`SELECT u.id, u.email, u.data->'plans' AS plans, u.data->'planner' AS planner,
+                  coalesce((SELECT array_agg(p.display_name ORDER BY p.display_name) FROM profile_claims c JOIN players p ON p.id = c.player_id WHERE c.user_id = u.id AND c.status = 'verified'), '{}') AS players
+           FROM users u WHERE u.data ? 'plans' OR u.data ? 'planner'`),
     pool.query('SELECT visitor_id AS id, plans, planner FROM visitor_data'),
   ])
   for (const r of opened) {
@@ -155,8 +159,8 @@ export async function journeyOf(key, days) {
     ),
     person.kind === 'account'
       ? pool.query(
-          `SELECT u.email, (SELECT string_agg(p.display_name, ', ' ORDER BY p.display_name) FROM profile_claims c JOIN players p ON p.id = c.player_id
-                             WHERE c.user_id = u.id AND c.status = 'verified') AS players FROM users u WHERE u.id = $1`,
+          `SELECT u.email, coalesce((SELECT array_agg(p.display_name ORDER BY p.display_name) FROM profile_claims c JOIN players p ON p.id = c.player_id
+                             WHERE c.user_id = u.id AND c.status = 'verified'), '{}') AS players FROM users u WHERE u.id = $1`,
           [person.id],
         )
       : Promise.resolve({ rows: [] }),
@@ -164,11 +168,12 @@ export async function journeyOf(key, days) {
   await addPlanOwners(rows, key)
   const a = info[0]
   const journey = buildJourney(rows, days, today())
+  const name = person.kind === 'anon' ? { label: 'Not followed', sub: '' } : personLabel({ players: a?.players, email: a?.email, visitorId: person.kind === 'visitor' ? person.id : '', accountId: person.kind === 'account' ? person.id : null })
   return {
     key,
     kind: person.kind,
-    label: person.kind === 'anon' ? 'Not followed' : a ? a.email : `Visitor ${String(person.id).slice(0, 6)}`,
-    players: a?.players || '',
+    label: name.label,
+    sub: name.sub,
     days,
     ...journey,
     silent: silentVisitor({ interacted: journey.interacted, first: journey.first, last: journey.last, shipAt: await interactionShipped(), kind: person.kind }),
@@ -278,16 +283,16 @@ export async function dailyActive(days = 30) {
 }
 
 /**
- * Which accounts were active on one Eastern day (YYYY-MM-DD): { day, accounts: [{ email, players, logins, returned, lastSeen }] }, busiest
- * first. For the site owner only. players is the OSRS names the account has claimed, if any.
+ * Which accounts were active on one Eastern day (YYYY-MM-DD): { day, accounts: [{ label, sub, email, logins, returned, lastSeen }] }, busiest
+ * first. For the site owner only. label is the first player the account has claimed (else its email), sub the rest (see utils/personLabel.js).
  */
 export async function activeAccounts(day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) return null
   const { rows } = await pool.query(
-    `SELECT u.email,
-            (SELECT string_agg(p.display_name, ', ' ORDER BY p.display_name)
+    `SELECT u.id, u.email,
+            coalesce((SELECT array_agg(p.display_name ORDER BY p.display_name)
                FROM profile_claims c JOIN players p ON p.id = c.player_id
-              WHERE c.user_id = u.id AND c.status = 'verified') AS players,
+              WHERE c.user_id = u.id AND c.status = 'verified'), '{}') AS players,
             count(*) FILTER (WHERE e.name = 'login')::int AS logins,
             coalesce(bool_or(e.name = 'session_resumed'), false) AS returned,
             coalesce(u.last_seen_at, u.last_login_at) AS last_seen,
@@ -299,5 +304,5 @@ export async function activeAccounts(day) {
      LIMIT 100`,
     [day],
   )
-  return { day, accounts: rows.map((r) => ({ email: r.email, players: r.players || '', logins: r.logins, returned: r.returned, lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null })) }
+  return { day, accounts: rows.map((r) => ({ ...personLabel({ players: r.players, email: r.email, accountId: r.id }), email: r.email, logins: r.logins, returned: r.returned, lastSeen: r.last_seen ? new Date(r.last_seen).toISOString() : null })) }
 }

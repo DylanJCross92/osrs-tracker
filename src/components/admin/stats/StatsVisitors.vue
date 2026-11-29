@@ -22,7 +22,7 @@
                 <span class="vz-av" :class="v.kind" aria-hidden="true">{{ v.kind === 'account' ? v.label.charAt(0).toUpperCase() : v.kind === 'anon' ? '≈' : '?' }}</span>
                 <span class="vz-who">
                   <b>{{ v.label }}</b>
-                  <small v-if="v.players">{{ v.players }}</small>
+                  <small v-if="v.sub">{{ v.sub }}</small>
                   <small v-else-if="v.note">{{ v.note }}</small>
                   <small>{{ count(v.events, 'step') }} · {{ ago(v.last) }}<template v-if="v.silent"> · no interaction</template></small>
                 </span>
@@ -40,7 +40,7 @@
               <div class="st-card-head">
                 <div>
                   <h2 id="vz-head">{{ journey.label }}</h2>
-                  <p v-if="journey.players" class="vz-sub">{{ journey.players }}</p>
+                  <p v-if="journey.sub" class="vz-sub">{{ journey.sub }}</p>
                 </div>
                 <div class="vz-head-side">
                   <span class="vz-kind">{{ journey.kind === 'account' ? 'Signed-in account' : journey.kind === 'anon' ? 'Several people, not told apart' : 'Not signed in' }}</span>
@@ -142,7 +142,7 @@ const silentCount = computed(() => (list.value?.visitors || []).filter((v) => v.
 const shown = computed(() => {
   const q = filter.value.toLowerCase()
   const all = (list.value?.visitors || []).filter((v) => !(hideSilent.value && v.silent))
-  return q ? all.filter((v) => v.label.toLowerCase().includes(q) || v.players.toLowerCase().includes(q)) : all
+  return q ? all.filter((v) => v.label.toLowerCase().includes(q) || (v.sub || '').toLowerCase().includes(q)) : all
 })
 
 watch(() => props.days, (d) => people.load(d), { immediate: true })

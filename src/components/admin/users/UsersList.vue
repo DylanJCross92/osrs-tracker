@@ -53,8 +53,9 @@
             <tbody>
               <tr v-for="a in rows" :key="a.id">
                 <th scope="row">
-                  <button type="button" class="su-who" :title="`See what ${a.email} did`" @click="emit('go', `a:${a.id}`)">{{ a.email }}</button>
+                  <button type="button" class="su-who" :title="`See what ${nameOf(a)} did`" @click="emit('go', `a:${a.id}`)">{{ nameOf(a) }}</button>
                   <span v-if="a.team" class="su-team">Team</span>
+                  <small v-if="a.players.length" class="su-sub su-email">{{ a.email }}</small>
                 </th>
                 <td data-label="Email">
                   <span v-if="a.verifiedAt" class="su-flag is-yes" :title="`Confirmed ${longDate(a.verifiedAt)}`"><i aria-hidden="true">✓</i> Confirmed</span>
@@ -122,7 +123,7 @@
             <h2 id="su-confirm-title">Delete this account?</h2>
             <button class="btn-text" type="button" aria-label="Close" :disabled="deleting" @click="cancelDelete">✕</button>
           </div>
-          <p id="su-confirm-text" class="su-confirm-text"><b>{{ confirming.email }}</b> and everything tied to it will be deleted for good: sign-in, saved plans, profile claims<template v-if="confirming.players.length"> (including {{ confirming.players.join(', ') }})</template>, and any clans they own. This cannot be undone.</p>
+          <p id="su-confirm-text" class="su-confirm-text"><b>{{ confirming.players.length ? `${confirming.players[0]} (${confirming.email})` : confirming.email }}</b> and everything tied to it will be deleted for good: sign-in, saved plans, profile claims<template v-if="confirming.players.length"> (including {{ confirming.players.join(', ') }})</template>, and any clans they own. This cannot be undone.</p>
           <p v-if="deleteError" class="cl-banner is-error" role="alert">{{ deleteError }}</p>
           <div class="save-plan-actions">
             <button ref="cancelBtn" class="btn-text" type="button" :disabled="deleting" @click="cancelDelete">Cancel</button>
@@ -154,6 +155,8 @@ const filter = ref('all')
 const sort = ref('seen')
 
 const accounts = computed(() => data.value?.accounts || [])
+// How an account is named: its first claimed player, else its email (the email also shows small under a player).
+const nameOf = (a) => a.players[0] || a.email
 const summary = computed(() => usersSummary(accounts.value, props.days))
 const rows = computed(() => filterUsers(accounts.value, { query: query.value, filter: filter.value, sort: sort.value }))
 // How many accounts each filter would show, so the chips say what is behind them.

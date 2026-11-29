@@ -40,7 +40,7 @@
             <p v-else-if="!who || who.day !== chartDays[index]" class="st-pop-note">Loading…</p>
             <ul v-else-if="who.accounts.length" class="st-pop-list">
               <li v-for="a in who.accounts.slice(0, POP_ROWS)" :key="a.email" class="st-pop-acct">
-                <span class="st-pop-who"><b>{{ a.email }}</b><em v-if="a.players">{{ a.players }}</em></span>
+                <span class="st-pop-who"><b>{{ a.label }}</b><em v-if="a.sub">{{ a.sub }}</em></span>
                 <small class="st-pop-meta">{{ a.logins ? 'Signed in' : 'Came back' }}<template v-if="a.lastSeen"> · <span :title="new Date(a.lastSeen).toLocaleString()">last seen {{ seenAgo(a.lastSeen) }}</span></template></small>
               </li>
               <li v-if="who.accounts.length > POP_ROWS" class="st-pop-more">and {{ who.accounts.length - POP_ROWS }} more</li>
@@ -72,7 +72,7 @@
           <ul class="so-people">
             <li v-for="v in pplSummary.busiest" :key="v.key">
               <button type="button" @click="$emit('go', 'visitors', v.key)">
-                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.players">{{ v.players }}</em></span>
+                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.sub">{{ v.sub }}</em></span>
                 <small>{{ count(v.events, 'step') }}</small>
               </button>
             </li>
@@ -81,7 +81,7 @@
           <ul class="so-people">
             <li v-for="v in pplSummary.latest" :key="v.key">
               <button type="button" @click="$emit('go', 'visitors', v.key)">
-                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.players">{{ v.players }}</em></span>
+                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.sub">{{ v.sub }}</em></span>
                 <small>{{ ago(v.last) }}</small>
               </button>
             </li>

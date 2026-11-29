@@ -1,6 +1,7 @@
 // Finds whose saved plan a shared planner link most likely came from. The browser records a short code for the plan in the link
 // (goalsCode in src/utils/goalsCode.js, which this must match); here the same code is worked out for the plans people have saved.
 // Only for the site owner's visitor timeline. Matching is by skills and target XP, so a very common plan can match several people.
+import { personLabel, visitorName } from './personLabel.js'
 
 /** The code for a list of goals ({ skill, targetXp }), or '' when there is nothing to describe. */
 export function goalsCode(goals) {
@@ -29,7 +30,7 @@ function goalLists(plans, planner) {
 
 /**
  * The people whose plans carry this code: [{ key, label }] with keys like the visitor list ('a:7' for an account, 'v:<id>' for a
- * browser). accounts: [{ id, email, plans, planner }], visitors: [{ id, plans, planner }]. `skipKey` is the person being looked at,
+ * browser). accounts: [{ id, email, players, plans, planner }] (a claimed player names the account, see personLabel), visitors: [{ id, plans, planner }]. `skipKey` is the person being looked at,
  * who may have saved the plan after opening it.
  */
 export function findPlanOwners(fingerprint, accounts = [], visitors = [], skipKey = '') {
@@ -38,11 +39,11 @@ export function findPlanOwners(fingerprint, accounts = [], visitors = [], skipKe
   const has = (a) => goalLists(a.plans, a.planner).some((goals) => goalsCode(goals) === fingerprint)
   for (const a of accounts) {
     const key = `a:${a.id}`
-    if (key !== skipKey && has(a)) out.push({ key, label: a.email || `Account ${a.id}` })
+    if (key !== skipKey && has(a)) out.push({ key, label: personLabel({ players: a.players, email: a.email, accountId: a.id }).label })
   }
   for (const v of visitors) {
     const key = `v:${v.id}`
-    if (key !== skipKey && /^[a-f0-9]{32}$/.test(String(v.id)) && has(v)) out.push({ key, label: `Visitor ${String(v.id).slice(0, 6)}` })
+    if (key !== skipKey && /^[a-f0-9]{32}$/.test(String(v.id)) && has(v)) out.push({ key, label: visitorName(v.id) })
   }
   return out
 }

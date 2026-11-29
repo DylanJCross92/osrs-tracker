@@ -31,7 +31,7 @@ export function trendLabel(t) {
 const dayOf = (iso) => String(iso).slice(0, 10)
 
 /**
- * A summary of the people the Visitors tab lists ({ visitors: [{ key, kind, label, players, events, first, last }] }, newest
+ * A summary of the people the Visitors tab lists ({ visitors: [{ key, kind, label, sub, events, first, last }] }, newest
  * first): how many, how many signed in, how many came back on another day, and who to look at.
  */
 export function peopleSummary(list, limit = 150) {

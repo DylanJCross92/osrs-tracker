@@ -8,15 +8,15 @@ vi.mock('@/api/stats', () => ({
     visitors: vi.fn(async () => ({
       days: 30,
       visitors: [
-        { key: 'a:9', kind: 'account', label: 'me@example.com', players: 'Zezima', events: 12, pages: 7, first: '2026-11-17T10:00:00Z', last: new Date().toISOString() },
-        { key: `v:${'ab'.repeat(16)}`, kind: 'visitor', label: 'Visitor ababab', players: '', events: 3, pages: 3, first: '2026-11-18T10:00:00Z', last: '2026-11-18T10:05:00Z' },
+        { key: 'a:9', kind: 'account', label: 'Zezima', sub: 'me@example.com', events: 12, pages: 7, first: '2026-11-17T10:00:00Z', last: new Date().toISOString() },
+        { key: `v:${'ab'.repeat(16)}`, kind: 'visitor', label: 'Visitor ababab', sub: '', events: 3, pages: 3, first: '2026-11-18T10:00:00Z', last: '2026-11-18T10:05:00Z' },
       ],
     })),
     journey: vi.fn(async (key) => ({
       key,
       kind: key.startsWith('v:') ? 'visitor' : 'account',
-      label: 'me@example.com',
-      players: 'Zezima',
+      label: 'Zezima',
+      sub: 'me@example.com',
       days: 30,
       count: 3,
       pages: 2,
@@ -46,8 +46,10 @@ describe('Visitors tab', () => {
     await flushPromises()
     const rows = w.findAll('.vz-person')
     expect(rows).toHaveLength(2)
+    // A person with a claimed player is named by it, with the email small underneath.
+    expect(rows[0].find('b').text()).toBe('Zezima')
     expect(rows[0].text()).toContain('me@example.com')
-    expect(rows[0].text()).toContain('Zezima')
+    expect(rows[0].find('.vz-av').text()).toBe('Z')
     expect(rows[1].text()).toContain('Visitor ababab')
     // The most recent visitor is open without a click.
     expect(rows[0].classes()).toContain('on')
@@ -70,6 +72,9 @@ describe('Visitors tab', () => {
     const w = mount(StatsVisitors, { props: { days: 30 }, global: { stubs: { StatChart: true } } })
     await flushPromises()
     await w.find('input[type=search]').setValue('zezima')
+    expect(w.findAll('.vz-person')).toHaveLength(1)
+    // The email is still searchable.
+    await w.find('input[type=search]').setValue('me@example')
     expect(w.findAll('.vz-person')).toHaveLength(1)
   })
 

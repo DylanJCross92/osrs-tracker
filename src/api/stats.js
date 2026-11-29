@@ -22,7 +22,7 @@ export const statsApi = {
   dailyPlayers: (days = 30) => api.get(`/admin/stats/daily-players?days=${days}`),
   // Site owner only: { days: [{ day, active, logins, resumed }] }.
   dailyActive: (days = 30) => api.get(`/admin/stats/daily-active?days=${days}`),
-  // Site owner only: { day, accounts: [{ email, players, logins, returned }] }.
+  // Site owner only: { day, accounts: [{ label, sub, email, logins, returned }] } (label is the first claimed player, else the email).
   // Site owner only: { totals, players: [{ key, name, accounts, plans }] }.
   plans: () => api.get('/admin/plans'),
   activeAccounts: (day) => api.get(`/admin/stats/daily-active/${day}`),
