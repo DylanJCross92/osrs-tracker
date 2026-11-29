@@ -91,6 +91,23 @@ function normalizeEntry(entry) {
 }
 
 /**
+ * The hiscores leave the Overall row unranked (level 0, 0 xp, no rank) for some accounts even though their skills have real xp (a player
+ * can be ranked in Hunter but too low in the rest to make the overall table). Showing that as "Total XP 0" is wrong, so when the overall
+ * is missing or below what the skills add up to, the totals are worked out from the skills instead: total xp is their sum and total level
+ * is the sum of their levels. The rank stays empty, since it is not ranked. A real overall is never changed.
+ */
+export function completeOverall(overall, skills) {
+  let xp = 0
+  let level = 0
+  for (const s of Object.values(skills)) {
+    xp += s.xp
+    level += s.level
+  }
+  if (overall.xp >= xp && overall.level >= level) return overall
+  return { level: Math.max(overall.level, level), xp: Math.max(overall.xp, xp), rank: overall.rank }
+}
+
+/**
  * Fetches a single player's current hiscores and returns
  * { overall: {level, xp, rank}, skills: { [skillName]: {level, xp, rank} } }.
  * Throws PlayerNotFoundError for an unknown/never-logged-in RSN.
@@ -116,7 +133,7 @@ export async function fetchHiscores(username, mode = 'main') {
   }
 
   return {
-    overall: normalizeEntry(byName.Overall),
+    overall: completeOverall(normalizeEntry(byName.Overall), skills),
     skills,
   }
 }

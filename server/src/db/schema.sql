@@ -659,3 +659,15 @@ CREATE TABLE IF NOT EXISTS hardcore_events (
   summary JSONB
 );
 CREATE INDEX IF NOT EXISTS hardcore_events_player_idx ON hardcore_events (player_id, occurred_at);
+
+-- Snapshots saved while the hiscores had no overall row for an account (level 0, 0 xp) even though its skills had xp: fill the overall in
+-- from the skills (see completeOverall in osrsHiscores.service.js). Only rows with an overall of 0 are touched, so it is safe to run again.
+UPDATE snapshots s SET overall_xp = t.xp, overall_level = t.lvl
+FROM (
+  SELECT sn.id, sum(GREATEST((e.value->>'xp')::bigint, 0)) AS xp, sum(COALESCE((e.value->>'level')::int, 1)) AS lvl
+  FROM snapshots sn, jsonb_each(sn.skills) e
+  WHERE sn.overall_xp = 0
+  GROUP BY sn.id
+  HAVING sum(GREATEST((e.value->>'xp')::bigint, 0)) > 0
+) t
+WHERE s.id = t.id;
