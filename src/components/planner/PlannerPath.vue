@@ -12,6 +12,25 @@
       <p v-else>Your skills in the order the plan trains them, with every step.<template v-if="goals.length > 1">{{ fits ? ' Ordered to suit your levels.' : '' }}{{ ' ' }}Drag a skill, or use the arrow beside its Edit button (Train earlier / Train later), to change the order.</template></p>
     </header>
 
+    <!-- Attack, Strength and Defence are raised together, not one skill after another -->
+    <section v-if="melee" class="path-melee" aria-labelledby="path-melee-h">
+      <button class="path-melee-bar" type="button" :aria-expanded="meleeOpen" aria-controls="path-melee-body" @click="meleeOpen = !meleeOpen">
+        <span id="path-melee-h" class="path-melee-title">Train {{ meleeNames }} together</span>
+        <span class="path-melee-sub">Not one skill after another: see which levels to train first</span>
+        <svg class="pd-chev" :class="{ open: meleeOpen }" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      <div v-if="meleeOpen" id="path-melee-body" class="path-melee-body">
+        <p>
+          Keep these levels close until {{ melee.balancedTo }}, where the weapons worth having open up ({{ melee.balancedTo === 40 ? 'rune weapons need 40 Attack' : 'dragon weapons need 60 Attack' }}). After that, finish Strength first, then Attack<template v-if="meleeHasDefence">, then Defence, which can lag behind (bring more food)</template>.
+          <template v-if="melee.hitpoints"> Hitpoints gets XP from every hit too.</template>
+          Each skill keeps its own goal and its own time here, so this changes the order, not the total.
+        </p>
+        <ol class="path-melee-stages">
+          <li v-for="(st, k) in melee.stages" :key="k"><b>{{ st.skill }}</b> <span>{{ st.from }} → {{ st.to }}</span></li>
+        </ol>
+      </div>
+    </section>
+
     <ol class="path-list" :class="{ reordering: !!dragging }">
       <li
         v-for="(g, i) in goals"
@@ -111,13 +130,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import PlannerRoute from '@/components/planner/PlannerRoute.vue'
 import PlannerPathDetails from '@/components/planner/PlannerPathDetails.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import ShareRouteModal from '@/components/planner/ShareRouteModal.vue'
 import SmartOrderModal from '@/components/planner/SmartOrderModal.vue'
 import { smartOrder } from '@/utils/smartOrder'
+import { MELEE, meleeOrder } from '@/utils/meleeOrder'
+import { plannerAccountContext } from '@/composables/plannerAccountContext'
 import { track } from '@/utils/analytics'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { formatHours, isAuto, levelAtXp, setOverrideRange } from '@/utils/planner'
@@ -141,6 +162,17 @@ const props = defineProps({
   playerLabel: { type: String, default: '' },
 })
 const emit = defineEmits(['edit', 'cancel', 'add', 'reorder', 'remove', 'patch', 'reorder-all'])
+
+// --- Attack, Strength and Defence together (utils/meleeOrder.js) ---------------------------------------------------------------------
+// Left out for what the account never trains (Defence for a 1 Defence pure, every combat skill for a skiller) and for goals already done.
+const account = inject(plannerAccountContext, null)
+const melee = computed(() => meleeOrder(props.goals.filter((_, i) => !isDone(i)), account?.value || {}))
+const meleeNames = computed(() => {
+  const names = [...new Set(melee.value?.stages.map((st) => st.skill))].sort((a, b) => MELEE.indexOf(a) - MELEE.indexOf(b))
+  return names.length === 3 ? 'Attack, Strength and Defence' : names.sort().join(' and ')
+})
+const meleeHasDefence = computed(() => !!melee.value?.stages.some((st) => st.skill === 'Defence'))
+const meleeOpen = ref(false)
 
 // --- The suggested order (utils/smartOrder.js): a window with the reasons, and a button to use it --------------------------------------
 const suggestionOpen = ref(false)

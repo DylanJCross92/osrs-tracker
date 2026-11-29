@@ -8718,3 +8718,17 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .req-how { display: block; margin-top: 2px; color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
 .req-how a { margin-left: 4px; }
 .rqt-bubble .rqt-how { display: block; margin-top: 2px; }
+
+/* Train the melee skills together: a quiet bar under the path heading that opens the order (flat: hairlines and space). */
+.path-melee { margin: 0 0 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.path-melee-bar { width: 100%; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; padding: 10px 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; position: relative; padding-right: 30px; }
+.path-melee-bar .pd-chev { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--muted); transition: transform 0.15s; }
+.path-melee-bar .pd-chev.open { transform: translateY(-50%) rotate(180deg); }
+.path-melee-title { color: var(--gold-bright); font-weight: 700; }
+.path-melee-sub { color: var(--muted); font-size: 0.84rem; }
+.path-melee-body { padding: 0 0 12px; }
+.path-melee-body p { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+.path-melee-stages { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; counter-reset: stage; }
+.path-melee-stages li { counter-increment: stage; font-size: 0.9rem; }
+.path-melee-stages li::before { content: counter(stage) '.'; margin-right: 6px; color: var(--muted); }
+.path-melee-stages li span { color: var(--muted); }
