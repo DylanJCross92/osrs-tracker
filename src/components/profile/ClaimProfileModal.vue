@@ -17,6 +17,17 @@
       </template>
 
       <!-- Already yours -->
+      <template v-else-if="state.mine === 'owner' && state.provisionalUntil">
+        <p class="claim-lead">You can use <b>{{ displayName }}</b> for now, until {{ tempUntil }}. It only becomes yours for good once your code is checked, so send it in game before then.</p>
+        <div class="claim-code-box">
+          <span class="claim-code" aria-label="Your code">{{ state.code }}</span>
+          <button class="btn btn-ghost" type="button" @click="copyCode">Copy code</button>
+        </div>
+        <ol class="claim-steps">
+          <li>Log in to Old School RuneScape as <b>{{ displayName }}</b>.</li>
+          <li>Send a private message to <b class="claim-contact">{{ state.contact }}</b> with just the code above.</li>
+        </ol>
+      </template>
       <p v-else-if="state.mine === 'owner'" class="claim-lead"><b>{{ displayName }}</b> is your profile. More owner features are on the way.</p>
 
       <!-- Someone else's -->
@@ -96,6 +107,7 @@ const draft = ref(null)
 
 const next = computed(() => `/player/${encodeURIComponent(props.username)}`)
 const expires = computed(() => (props.state.expiresAt ? new Date(props.state.expiresAt).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''))
+const tempUntil = computed(() => (props.state.provisionalUntil ? new Date(props.state.provisionalUntil).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''))
 const title = computed(() => {
   if (props.state.mine === 'owner') return 'Your profile'
   if (props.state.claimed) return 'Already claimed'

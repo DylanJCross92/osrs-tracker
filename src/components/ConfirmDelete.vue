@@ -9,7 +9,7 @@
         <p :id="`${uid}-d`" class="save-plan-note"><template v-if="name"><b class="po-del-name">{{ name }}</b>{{ ' ' }}</template>{{ text }}</p>
         <div class="save-plan-actions po-del-actions">
           <button ref="cancelBtn" class="btn btn-ghost" type="button" @click="$emit('cancel')">{{ cancelLabel }}</button>
-          <button class="btn po-delete" type="button" @click="$emit('confirm')">{{ confirmLabel }}</button>
+          <button class="btn" :class="primary ? 'btn-primary' : 'po-delete'" type="button" @click="$emit('confirm')">{{ confirmLabel }}</button>
         </div>
       </div>
     </div>
@@ -28,6 +28,8 @@ const props = defineProps({
   text: { type: String, default: 'This cannot be undone.' },
   cancelLabel: { type: String, default: 'Keep it' },
   confirmLabel: { type: String, default: 'Delete' },
+  // A go-ahead that is not destructive (the button is the site's gold one instead of red).
+  primary: { type: Boolean, default: false },
 })
 const emit = defineEmits(['confirm', 'cancel'])
 const uid = `cd-${Math.random().toString(36).slice(2, 8)}`

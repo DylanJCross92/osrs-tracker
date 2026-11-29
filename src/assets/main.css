@@ -8767,3 +8767,15 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .cl-temp.is-low { color: #d98a78; }
 .cl-actions .btn-ghost { min-height: 42px; }
 @media (max-width: 520px) { .cl-actions { flex-wrap: wrap; } }
+
+/* "You're in for now" banner: let in before the claim code was checked */
+.ctb { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, rgba(217, 175, 82, 0.13), rgba(217, 175, 82, 0.05)); }
+.ctb-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(217, 175, 82, 0.18); color: var(--gold-bright); }
+.ctb-main { min-width: 0; }
+.ctb-title { margin: 0 0 6px; color: var(--gold-bright); font-size: 1.05rem; line-height: 1.3; }
+.ctb-text { margin: 0; max-width: 72ch; color: var(--text); font-size: 0.95rem; line-height: 1.7; }
+.ctb-text b { font-weight: 700; }
+.ctb-code { display: inline-block; margin: 0 2px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--gold-bright); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.18em; user-select: all; }
+.ctb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.ctb-actions .btn { min-height: 40px; padding-block: 0; }
+@media (max-width: 520px) { .ctb { padding: 14px; gap: 10px; } .ctb-ico { display: none; } .ctb-actions .btn { flex: 1 1 auto; } }

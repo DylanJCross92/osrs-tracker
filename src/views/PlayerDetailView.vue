@@ -1,4 +1,5 @@
 <template>
+  <ClaimTempBanner v-if="player && claim?.provisionalUntil" :username="player.username" :display-name="player.displayName" :code="claim.code" :provisional-until="claim.provisionalUntil" :contact="claim.contact" :last-ping-at="claim.lastPingAt" />
   <div class="card detail-header">
     <div class="profile-banner">
       <a href="#" class="btn-text back-link" @click.prevent="router.push({ name: 'players' })">← Home</a>
@@ -318,6 +319,7 @@ import ShareCardModal from '@/components/ShareCardModal.vue'
 import Level99ShareModal from '@/components/profile/Level99ShareModal.vue'
 import ChallengeModal from '@/components/profile/ChallengeModal.vue'
 import ClaimProfileModal from '@/components/profile/ClaimProfileModal.vue'
+import ClaimTempBanner from '@/components/profile/ClaimTempBanner.vue'
 import CustomizeProfileModal from '@/components/profile/CustomizeProfileModal.vue'
 import ProfileFlair from '@/components/profile/ProfileFlair.vue'
 import AccountBadge from '@/components/profile/AccountBadge.vue'

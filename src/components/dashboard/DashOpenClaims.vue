@@ -1,4 +1,5 @@
 <template>
+  <ClaimTempBanner v-for="c in provisionalClaims" :key="`t${c.id}`" :username="c.player.username" :display-name="c.player.displayName" :code="c.code" :provisional-until="c.provisionalUntil" :contact="contact" :last-ping-at="c.lastPingAt" @pinged="refreshProfiles" />
   <section v-if="claims.length" class="doc" aria-labelledby="doc-h">
     <h2 id="doc-h" class="doc-title">{{ claims.length === 1 ? 'A claim is still open' : `${claims.length} claims are still open` }}</h2>
     <ul class="doc-list">
@@ -24,6 +25,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ClaimTempBanner from '@/components/profile/ClaimTempBanner.vue'
 import ClaimProfileModal from '@/components/profile/ClaimProfileModal.vue'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
@@ -33,7 +35,7 @@ import { track } from '@/utils/analytics'
 import { closesIn, pingWaitLeft } from '@/utils/claimWindow'
 
 // A reminder for every profile claim that is still waiting for its code: the code to copy, a ping to the owner, and the full claim window.
-const { pendingClaims, claimContact } = useAuth()
+const { pendingClaims, provisionalClaims, claimContact } = useAuth()
 const { showToast } = useToast()
 const claims = computed(() => pendingClaims.value.filter((c) => c.code))
 const contact = computed(() => claimContact.value)

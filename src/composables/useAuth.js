@@ -22,6 +22,8 @@ const profiles = ref([])
 const profilesReady = ref(false)
 // Claims this account has started and not finished yet (a code is waiting to be sent in game): [{ player, expiresAt }].
 const pendingClaims = ref([])
+// Claims the site owner let in for now, before the code was checked: [{ player, code, provisionalUntil, lastPingAt }].
+const provisionalClaims = ref([])
 // Who to message in game to finish a claim.
 const claimContact = ref('')
 // Things that need this account's attention (see the avatar's red badge): { items, total }.
@@ -80,6 +82,7 @@ export async function refreshProfiles() {
   if (!user.value) {
     profiles.value = []
     pendingClaims.value = []
+    provisionalClaims.value = []
     profilesReady.value = true
     return
   }
@@ -87,6 +90,7 @@ export async function refreshProfiles() {
     const res = await claimsApi.mine()
     profiles.value = res.claims.filter((c) => c.status === 'verified').map((c) => c.player)
     pendingClaims.value = res.claims.filter((c) => c.status === 'pending' && !c.expired)
+    provisionalClaims.value = res.claims.filter((c) => c.status === 'verified' && c.provisionalUntil && c.code)
     claimContact.value = res.contact || claimContact.value
     // An account that owns a profile is that profile: a name saved earlier (or by the "I am" button) cannot stay as "you".
     const mine = meForProfiles(profiles.value, me.value)
@@ -232,5 +236,5 @@ export const authReady = () => initAuth()
 
 export function useAuth() {
   const isAdmin = computed(() => !!user.value?.roles?.some((r) => r === 'admin' || r === 'owner'))
-  return { user, ready, loggedIn: computed(() => !!user.value), isAdmin, syncState, profiles, pendingClaims, claimContact, profilesReady, notifications }
+  return { user, ready, loggedIn: computed(() => !!user.value), isAdmin, syncState, profiles, pendingClaims, provisionalClaims, claimContact, profilesReady, notifications }
 }

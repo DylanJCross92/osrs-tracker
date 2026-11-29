@@ -9,8 +9,8 @@ import { CLAIM_EMAIL_AFTER_HOURS } from '../utils/claimExpiryEmail.js'
 export const claimContact = () => process.env.CLAIM_CONTACT_RSN || 'Dylanz297'
 
 export const CLAIM_DAYS = 14
-// How long a temporary grant lasts, from the day it is given (or extended), to finish the code check.
-export const PROVISIONAL_DAYS = 7
+// How long a temporary grant lasts from the day it is given, and how many days each extension adds to its end date.
+export const PROVISIONAL_DAYS = 3
 export const PING_COOLDOWN_MINUTES = 30
 const MAX_PENDING_PER_USER = 3
 const MAX_OWNED_PER_USER = 5
@@ -52,7 +52,7 @@ const CLAIM_SELECT = `SELECT c.*, p.username, p.display_name, u.email,
 async function ownerRow(playerId) {
   // A claim covers the name, so a normal and a Hardcore Worlds character of it have the same owner.
   const { rows } = await pool.query(
-    `SELECT c.user_id, c.code, c.provisional_until FROM profile_claims c JOIN players p ON p.id = c.player_id
+    `SELECT c.user_id, c.code, c.provisional_until, c.last_ping_at FROM profile_claims c JOIN players p ON p.id = c.player_id
      WHERE c.status = 'verified' AND p.username = (SELECT username FROM players WHERE id = $1) LIMIT 1`,
     [playerId],
   )
@@ -69,7 +69,7 @@ export async function getClaimState(player, user) {
   if (!user) return state
   if (owner && owner.user_id === user.id) {
     // A temporary owner still has to send their code in game, so they get it back along with the deadline.
-    if (owner.provisional_until) return { ...state, mine: 'owner', provisionalUntil: owner.provisional_until, code: owner.code }
+    if (owner.provisional_until) return { ...state, mine: 'owner', provisionalUntil: owner.provisional_until, code: owner.code, lastPingAt: owner.last_ping_at || null, pingWaitMinutes: pingWaitMinutes(owner.last_ping_at, PING_COOLDOWN_MINUTES) }
     return { ...state, mine: 'owner' }
   }
   if (owner) return { ...state, mine: 'taken' }
@@ -140,13 +140,13 @@ export async function saveAvailability(user, player, window) {
 export async function reservePing(user, player) {
   const { rows } = await pool.query(
     `UPDATE profile_claims SET last_ping_at = now()
-     WHERE user_id = $1 AND player_id = $2 AND status = 'pending' AND expires_at > now()
+     WHERE user_id = $1 AND player_id = $2 AND ((status = 'pending' AND expires_at > now()) OR (status = 'verified' AND provisional_until IS NOT NULL))
        AND (last_ping_at IS NULL OR last_ping_at < now() - make_interval(mins => $3))
      RETURNING id, online_from, online_until`,
     [user.id, player.id, PING_COOLDOWN_MINUTES],
   )
   if (!rows[0]) {
-    const { rows: pending } = await pool.query(`SELECT last_ping_at FROM profile_claims WHERE user_id = $1 AND player_id = $2 AND status = 'pending' AND expires_at > now()`, [user.id, player.id])
+    const { rows: pending } = await pool.query(`SELECT last_ping_at FROM profile_claims WHERE user_id = $1 AND player_id = $2 AND ((status = 'pending' AND expires_at > now()) OR (status = 'verified' AND provisional_until IS NOT NULL))`, [user.id, player.id])
     if (!pending[0]) throw new ClaimError('Start the claim first.', 400)
     const wait = pingWaitMinutes(pending[0].last_ping_at, PING_COOLDOWN_MINUTES) || 1
     throw new ClaimError(`You already pinged recently. You can ping again in ${wait} minute${wait === 1 ? '' : 's'}.`, 429)
@@ -210,7 +210,7 @@ export async function approveByCode(admin, rawCode) {
 
 /**
  * Lets a claimant in for now, before their code has been checked. A waiting claim becomes the profile's owner for PROVISIONAL_DAYS;
- * granting one that is already temporary starts the days again (an extension). The code stays on the claim so the check can still
+ * granting one that is already temporary adds PROVISIONAL_DAYS to its end date (an extension). The code stays on the claim so the check can still
  * finish it. Returns the claim, with the new deadline.
  */
 export async function grantProvisional(admin, id) {
@@ -226,7 +226,7 @@ export async function grantProvisional(admin, id) {
       await client.query(`UPDATE profile_claims SET status = 'rejected', decided_at = now(), decided_by = $2 WHERE player_id = $3 AND status = 'pending' AND id <> $1`, [id, admin.id, c.player_id])
     }
     const { rows: done } = await client.query(
-      `UPDATE profile_claims SET status = 'verified', provisional_until = now() + make_interval(days => $3), decided_at = now(), decided_by = $2 WHERE id = $1 RETURNING provisional_until`,
+      `UPDATE profile_claims SET status = 'verified', provisional_until = greatest(now(), COALESCE(provisional_until, now())) + make_interval(days => $3), decided_at = now(), decided_by = $2 WHERE id = $1 RETURNING provisional_until`,
       [id, admin.id, PROVISIONAL_DAYS],
     )
     await client.query('COMMIT')

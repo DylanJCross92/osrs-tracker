@@ -26,7 +26,7 @@
           <div v-if="openId !== c.id" class="cl-actions">
             <button class="btn btn-primary" type="button" :disabled="c.expired && !c.provisionalUntil" @click="startVerify(c)">Verify</button>
             <button v-if="!c.provisionalUntil" class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Lets them use the profile now, for a few days, before you have checked their code. You can still verify it with the code any time." @click="grant(c)">{{ granting === c.id ? 'Letting in…' : `Let in for ${PROVISIONAL_DAYS} days` }}</button>
-            <button v-else class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Gives them another week from today" @click="grant(c)">Extend {{ PROVISIONAL_DAYS }} days</button>
+            <button v-else class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Adds 3 more days to the end date" @click="grant(c)">Extend {{ PROVISIONAL_DAYS }} days</button>
             <button class="btn-text cl-reject" type="button" @click="c.provisionalUntil ? revoke(c) : reject(c)">{{ c.provisionalUntil ? 'Take back' : 'Reject' }}</button>
           </div>
         </div>
@@ -54,11 +54,14 @@
         </li>
       </ul>
     </details>
+
+    <ConfirmDelete v-if="ask" open :title="ask.title" :name="ask.name" :text="ask.text" :confirm-label="ask.confirmLabel" :cancel-label="ask.cancelLabel" :primary="ask.primary" @cancel="ask = null" @confirm="runAsk" />
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import ConfirmDelete from '@/components/ConfirmDelete.vue'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
 import { profilePageApi } from '@/api/profilePage'
@@ -69,11 +72,18 @@ import { describeWindow } from '@/utils/claimWindow'
 
 setPageMeta({ title: 'Profile claims', description: 'Verify profile claims.', path: '/admin/claims', noindex: true })
 
-const PROVISIONAL_DAYS = 7
+const PROVISIONAL_DAYS = 3
 const data = reactive({ pending: [], provisional: [], verified: [], emailing: false })
 // Claims waiting for the code check: new ones first, then the ones already let in for now (closest to ending first).
 const cards = computed(() => [...data.pending, ...[...data.provisional].sort((a, b) => new Date(a.provisionalUntil) - new Date(b.provisionalUntil))])
 const granting = ref(null)
+// The site's own confirmation window instead of the browser's: { title, name, text, confirmLabel, cancelLabel, primary, run }.
+const ask = ref(null)
+function runAsk() {
+  const run = ask.value?.run
+  ask.value = null
+  run?.()
+}
 const loading = ref(true)
 const openId = ref(null)
 const code = ref('')
@@ -178,10 +188,21 @@ async function approve(c) {
   }
 }
 
-async function grant(c) {
+function grant(c) {
   if (granting.value) return
+  if (c.provisionalUntil) return doGrant(c)
+  ask.value = {
+    title: `Let ${c.player.displayName} in for now?`,
+    name: c.email,
+    text: `can use ${c.player.displayName} for ${PROVISIONAL_DAYS} days before you check their code. You can still verify it with the code any time, and it ends by itself if the code is never checked.`,
+    confirmLabel: `Let in for ${PROVISIONAL_DAYS} days`,
+    cancelLabel: 'Not yet',
+    primary: true,
+    run: () => doGrant(c),
+  }
+}
+async function doGrant(c) {
   const extend = Boolean(c.provisionalUntil)
-  if (!extend && !window.confirm(`Let ${c.email} use ${c.player.displayName} for ${PROVISIONAL_DAYS} days before checking their code? It ends by itself if the code is never checked.`)) return
   granting.value = c.id
   error.value = ''
   try {
@@ -197,8 +218,10 @@ async function grant(c) {
   }
 }
 
-async function reject(c) {
-  if (!window.confirm(`Reject ${c.email}'s claim on ${c.player.displayName}?`)) return
+function reject(c) {
+  ask.value = { title: 'Reject this claim?', name: c.email, text: `will lose their claim on ${c.player.displayName}. They can start again from the profile page.`, confirmLabel: 'Reject', cancelLabel: 'Keep it', run: () => doReject(c) }
+}
+async function doReject(c) {
   try {
     await claimsApi.admin.reject(c.id)
     if (openId.value === c.id) close()
@@ -208,8 +231,10 @@ async function reject(c) {
   }
 }
 
-async function resetPage(c) {
-  if (!window.confirm(`Remove all custom content (picture, bio, links, status) from ${c.player.displayName}?`)) return
+function resetPage(c) {
+  ask.value = { title: 'Remove their custom content?', name: c.player.displayName, text: 'loses the picture, bio, links and status they added. This cannot be undone.', confirmLabel: 'Remove', cancelLabel: 'Keep it', run: () => doResetPage(c) }
+}
+async function doResetPage(c) {
   try {
     await profilePageApi.adminReset(c.player.username)
     done.value = `${c.player.displayName}'s custom content was removed.`
@@ -218,8 +243,10 @@ async function resetPage(c) {
   }
 }
 
-async function revoke(c) {
-  if (!window.confirm(`Take ${c.player.displayName} away from ${c.email}? The profile becomes unclaimed.`)) return
+function revoke(c) {
+  ask.value = { title: 'Take this profile back?', name: c.player.displayName, text: `will be taken away from ${c.email} and become unclaimed.`, confirmLabel: 'Take it back', cancelLabel: 'Keep it', run: () => doRevoke(c) }
+}
+async function doRevoke(c) {
   try {
     await claimsApi.admin.revoke(c.id)
     await load()
