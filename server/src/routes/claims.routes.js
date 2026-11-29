@@ -3,10 +3,11 @@ import { getPlayerByUsername } from '../services/players.service.js'
 import { rateLimit } from '../utils/rateLimit.js'
 import { sendMail } from '../utils/mailer.js'
 import { renderEmail } from '../utils/emailTemplate.js'
+import { deadlineLabel } from '../utils/claimExpiryEmail.js'
 import { notifyClaimStarted } from '../services/notify.service.js'
 import { attachUser, requireRole, requireUser } from './auth.routes.js'
 import { addNotification } from '../services/inbox.service.js'
-import { ClaimError, adminOverview, approveByCode, cancelClaim, claimContact, getClaimState, listMyClaims, lookupByCode, readAvailability, notifyOwnersOfPing, rejectClaim, reservePing, revokeClaim, saveAvailability, startClaim } from '../services/claims.service.js'
+import { ClaimError, adminOverview, approveByCode, cancelClaim, claimContact, getClaimState, grantProvisional, listMyClaims, lookupByCode, readAvailability, notifyOwnersOfPing, rejectClaim, reservePing, revokeClaim, saveAvailability, startClaim } from '../services/claims.service.js'
 import { pingMessage, postToDiscord, startedMessage, windowMessage } from '../services/discord.service.js'
 
 export const claimsRouter = Router()
@@ -179,6 +180,25 @@ claimsRouter.post(
       }),
     }).catch(() => false)
     res.json({ claim, emailed })
+  }),
+)
+
+// Lets the claimant in for now, before the code is checked (the owner and the claimant are rarely awake together). The code check
+// still finishes it; if nobody does within the days given, the access ends by itself. Granting again extends it.
+claimsRouter.post(
+  '/admin/claims/:id/grant',
+  ...admin,
+  handle(async (req, res) => {
+    const claim = await grantProvisional(req.user, Number(req.params.id))
+    const until = deadlineLabel(claim.provisionalUntil)
+    await addNotification(claim.userId, {
+      type: 'claim_granted',
+      text: `You can use ${claim.player.displayName} for now, until ${until}. Send your code in game before then to keep it.`,
+      link: `/player/${encodeURIComponent(claim.player.username)}`,
+      dedupeKey: `claim-granted:${claim.id}:${new Date(claim.provisionalUntil).getTime()}`,
+      subject: claim.player.username,
+    })
+    res.json({ claim })
   }),
 )
 

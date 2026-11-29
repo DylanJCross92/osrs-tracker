@@ -9,6 +9,8 @@ import { CLAIM_EMAIL_AFTER_HOURS } from '../utils/claimExpiryEmail.js'
 export const claimContact = () => process.env.CLAIM_CONTACT_RSN || 'Dylanz297'
 
 export const CLAIM_DAYS = 14
+// How long a temporary grant lasts, from the day it is given (or extended), to finish the code check.
+export const PROVISIONAL_DAYS = 7
 export const PING_COOLDOWN_MINUTES = 30
 const MAX_PENDING_PER_USER = 3
 const MAX_OWNED_PER_USER = 5
@@ -31,6 +33,8 @@ const shape = (r) => ({
   onlineFrom: r.online_from || null,
   onlineUntil: r.online_until || null,
   lastPingAt: r.last_ping_at || null,
+  decidedAt: r.decided_at || null,
+  provisionalUntil: r.status === 'verified' ? r.provisional_until || null : null,
 })
 
 /** Checks the availability part of a request body. Throws a ClaimError when it is not usable; null means no window. */
@@ -48,7 +52,7 @@ const CLAIM_SELECT = `SELECT c.*, p.username, p.display_name, u.email,
 async function ownerRow(playerId) {
   // A claim covers the name, so a normal and a Hardcore Worlds character of it have the same owner.
   const { rows } = await pool.query(
-    `SELECT c.user_id FROM profile_claims c JOIN players p ON p.id = c.player_id
+    `SELECT c.user_id, c.code, c.provisional_until FROM profile_claims c JOIN players p ON p.id = c.player_id
      WHERE c.status = 'verified' AND p.username = (SELECT username FROM players WHERE id = $1) LIMIT 1`,
     [playerId],
   )
@@ -63,7 +67,11 @@ export async function getClaimState(player, user) {
   const owner = await ownerRow(player.id)
   const state = { claimed: Boolean(owner), mine: 'none', contact: claimContact(), canPing: true }
   if (!user) return state
-  if (owner && owner.user_id === user.id) return { ...state, mine: 'owner' }
+  if (owner && owner.user_id === user.id) {
+    // A temporary owner still has to send their code in game, so they get it back along with the deadline.
+    if (owner.provisional_until) return { ...state, mine: 'owner', provisionalUntil: owner.provisional_until, code: owner.code }
+    return { ...state, mine: 'owner' }
+  }
   if (owner) return { ...state, mine: 'taken' }
   const { rows } = await pool.query(`SELECT * FROM profile_claims WHERE user_id = $1 AND player_id = $2 AND status = 'pending'`, [user.id, player.id])
   const pending = rows[0]
@@ -158,16 +166,19 @@ export async function cancelClaim(user, player) {
 /** Everything an account has claimed or is waiting on, newest first. */
 export async function listMyClaims(user) {
   const { rows } = await pool.query(`${CLAIM_SELECT} WHERE c.user_id = $1 AND c.status IN ('pending', 'verified') ORDER BY c.created_at DESC`, [user.id])
-  return rows.map((r) => ({ ...shape(r), ...(r.status === 'pending' && !shape(r).expired ? { code: r.code } : {}) }))
+  return rows.map((r) => ({ ...shape(r), ...((r.status === 'pending' && !shape(r).expired) || (r.status === 'verified' && r.provisional_until) ? { code: r.code } : {}) }))
 }
 
 // --- for the site owner --------------------------------------------------------------------------------------------
 
-/** The waiting claim a code belongs to, for the owner to check before approving. Null when no live claim has that code. */
+/**
+ * The claim a code belongs to, for the owner to check before approving: a waiting one, or one that was temporarily granted and
+ * still needs its code check. Null when no live claim has that code.
+ */
 export async function lookupByCode(rawCode) {
   const code = normalizeClaimCode(rawCode)
   if (!code) return null
-  const { rows } = await pool.query(`${CLAIM_SELECT} WHERE c.code = $1 AND c.status = 'pending' AND c.expires_at > now()`, [code])
+  const { rows } = await pool.query(`${CLAIM_SELECT} WHERE c.code = $1 AND ((c.status = 'pending' AND c.expires_at > now()) OR (c.status = 'verified' AND c.provisional_until IS NOT NULL))`, [code])
   return rows[0] ? { ...shape(rows[0]), email: rows[0].email, userId: rows[0].user_id } : null
 }
 
@@ -175,6 +186,11 @@ export async function lookupByCode(rawCode) {
 export async function approveByCode(admin, rawCode) {
   const claim = await lookupByCode(rawCode)
   if (!claim) throw new ClaimError('No waiting claim has that code. It may be wrong, expired or already used.', 404)
+  if (claim.provisionalUntil) {
+    // Already the owner for now: the code check makes it permanent.
+    await pool.query(`UPDATE profile_claims SET provisional_until = NULL, decided_at = now(), decided_by = $2 WHERE id = $1 AND status = 'verified'`, [claim.id, admin.id])
+    return { ...claim, provisionalUntil: null }
+  }
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -190,6 +206,39 @@ export async function approveByCode(admin, rawCode) {
     client.release()
   }
   return { ...claim, status: 'verified' }
+}
+
+/**
+ * Lets a claimant in for now, before their code has been checked. A waiting claim becomes the profile's owner for PROVISIONAL_DAYS;
+ * granting one that is already temporary starts the days again (an extension). The code stays on the claim so the check can still
+ * finish it. Returns the claim, with the new deadline.
+ */
+export async function grantProvisional(admin, id) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const { rows } = await client.query(`SELECT * FROM profile_claims WHERE id = $1 FOR UPDATE`, [id])
+    const c = rows[0]
+    const temporary = c?.status === 'verified' && c.provisional_until
+    if (!c || (c.status !== 'pending' && !temporary)) throw new ClaimError('That claim is not waiting any more.', 404)
+    if (c.status === 'pending') {
+      // Another account's claim on the same profile is closed, the same as when a claim is fully approved.
+      await client.query(`UPDATE profile_claims SET status = 'rejected', decided_at = now(), decided_by = $2 WHERE player_id = $3 AND status = 'pending' AND id <> $1`, [id, admin.id, c.player_id])
+    }
+    const { rows: done } = await client.query(
+      `UPDATE profile_claims SET status = 'verified', provisional_until = now() + make_interval(days => $3), decided_at = now(), decided_by = $2 WHERE id = $1 RETURNING provisional_until`,
+      [id, admin.id, PROVISIONAL_DAYS],
+    )
+    await client.query('COMMIT')
+    const { rows: full } = await pool.query(`${CLAIM_SELECT} WHERE c.id = $1`, [id])
+    return { ...shape(full[0]), email: full[0].email, userId: full[0].user_id, provisionalUntil: done[0].provisional_until, extended: Boolean(temporary) }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    if (err.code === '23505') throw new ClaimError('This profile already has an owner.', 409)
+    throw err
+  } finally {
+    client.release()
+  }
 }
 
 export async function rejectClaim(admin, id) {
@@ -218,11 +267,13 @@ export async function adminOverview() {
     expiryEmailAt: r.expiry_email_at || null,
     emailDueAt: new Date(new Date(r.created_at).getTime() + CLAIM_EMAIL_AFTER_HOURS * 3_600_000).toISOString(),
   }))
-  return { pending: all.filter((c) => c.status === 'pending'), verified: all.filter((c) => c.status === 'verified'), emailing: mailConfigured() && Boolean(process.env.NOTIFY_FROM) }
+  const temporary = (c) => c.status === 'verified' && c.provisionalUntil
+  return { pending: all.filter((c) => c.status === 'pending'), provisional: all.filter(temporary), verified: all.filter((c) => c.status === 'verified' && !c.provisionalUntil), emailing: mailConfigured() && Boolean(process.env.NOTIFY_FROM) }
 }
 
 export async function countPending() {
-  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM profile_claims WHERE status = 'pending' AND expires_at > now()`)
+  // Temporary grants count too: they are waiting for the code check.
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM profile_claims WHERE (status = 'pending' AND expires_at > now()) OR (status = 'verified' AND provisional_until IS NOT NULL)`)
   return rows[0].n
 }
 

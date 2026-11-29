@@ -2,7 +2,7 @@
   <div class="cl">
     <header class="cl-head">
       <h1>Profile claims</h1>
-      <p>{{ data.pending.length ? `${data.pending.length} waiting for a code check` : 'Nothing waiting right now' }}</p>
+      <p>{{ cards.length ? `${cards.length} waiting for a code check` : 'Nothing waiting right now' }}</p>
     </header>
 
     <p v-if="done" class="cl-banner is-ok" role="status"><span aria-hidden="true">✓</span> {{ done }}</p>
@@ -10,21 +10,24 @@
 
     <section class="cl-list" aria-label="Claims waiting">
       <p v-if="loading" class="cl-empty">Loading…</p>
-      <p v-else-if="!data.pending.length" class="cl-empty">No requests waiting. New claims show up here, and as a red number on your avatar.</p>
+      <p v-else-if="!cards.length" class="cl-empty">No requests waiting. New claims show up here, and as a red number on your avatar.</p>
 
-      <article v-for="c in data.pending" :key="c.id" class="cl-card" :class="{ 'is-open': openId === c.id, 'is-expired': c.expired }">
+      <article v-for="c in cards" :key="c.id" class="cl-card" :class="{ 'is-open': openId === c.id, 'is-expired': c.expired, 'is-temp': c.provisionalUntil }">
         <div class="cl-row">
           <div class="cl-who">
             <RouterLink class="cl-name" :to="{ name: 'playerDetail', params: { username: c.player.username } }" target="_blank">{{ c.player.displayName }}</RouterLink>
-            <span class="cl-meta">{{ c.email }} · {{ c.expired ? 'expired' : `started ${ago(c.createdAt)}` }}</span>
+            <span class="cl-meta">{{ c.email }} · {{ c.provisionalUntil ? `let in ${ago(c.decidedAt || c.createdAt)}` : c.expired ? 'expired' : `started ${ago(c.createdAt)}` }}</span>
+            <span v-if="c.provisionalUntil" class="cl-temp" :class="{ 'is-low': daysLeft(c) <= 1 }">Using it for now · {{ leftText(c) }} (until {{ stamp(c.provisionalUntil) }}). Needs the code check.</span>
             <span v-if="!c.expired && presence(c)" class="cl-presence" :class="`is-${presence(c).kind}`">{{ presence(c).text }}</span>
-            <dl v-if="!c.expired" class="cl-times" aria-label="When this claim was started, reminded and closes">
+            <dl v-if="!c.expired && !c.provisionalUntil" class="cl-times" aria-label="When this claim was started, reminded and closes">
               <div v-for="t in times(c)" :key="t.label"><dt>{{ t.label }}</dt><dd :class="t.cls">{{ t.value }}</dd></div>
             </dl>
           </div>
           <div v-if="openId !== c.id" class="cl-actions">
-            <button class="btn btn-primary" type="button" :disabled="c.expired" @click="startVerify(c)">Verify</button>
-            <button class="btn-text cl-reject" type="button" @click="reject(c)">Reject</button>
+            <button class="btn btn-primary" type="button" :disabled="c.expired && !c.provisionalUntil" @click="startVerify(c)">Verify</button>
+            <button v-if="!c.provisionalUntil" class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Lets them use the profile now, for a few days, before you have checked their code. You can still verify it with the code any time." @click="grant(c)">{{ granting === c.id ? 'Letting in…' : `Let in for ${PROVISIONAL_DAYS} days` }}</button>
+            <button v-else class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Gives them another week from today" @click="grant(c)">Extend {{ PROVISIONAL_DAYS }} days</button>
+            <button class="btn-text cl-reject" type="button" @click="c.provisionalUntil ? revoke(c) : reject(c)">{{ c.provisionalUntil ? 'Take back' : 'Reject' }}</button>
           </div>
         </div>
 
@@ -55,7 +58,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
 import { profilePageApi } from '@/api/profilePage'
@@ -66,7 +69,11 @@ import { describeWindow } from '@/utils/claimWindow'
 
 setPageMeta({ title: 'Profile claims', description: 'Verify profile claims.', path: '/admin/claims', noindex: true })
 
-const data = reactive({ pending: [], verified: [], emailing: false })
+const PROVISIONAL_DAYS = 7
+const data = reactive({ pending: [], provisional: [], verified: [], emailing: false })
+// Claims waiting for the code check: new ones first, then the ones already let in for now (closest to ending first).
+const cards = computed(() => [...data.pending, ...[...data.provisional].sort((a, b) => new Date(a.provisionalUntil) - new Date(b.provisionalUntil))])
+const granting = ref(null)
 const loading = ref(true)
 const openId = ref(null)
 const code = ref('')
@@ -79,6 +86,14 @@ function ago(iso) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
   if (days <= 0) return 'today'
   return days === 1 ? 'yesterday' : `${days} days ago`
+}
+
+const daysLeft = (c) => (new Date(c.provisionalUntil).getTime() - Date.now()) / 86_400_000
+function leftText(c) {
+  const d = daysLeft(c)
+  if (d <= 0) return 'ends any moment'
+  if (d < 1) return `${Math.max(1, Math.round(d * 24))} h left`
+  return `${Math.ceil(d)} ${Math.ceil(d) === 1 ? 'day' : 'days'} left`
 }
 
 // "Nov 21, 3:25 PM EST": date and time in the viewer's own zone.
@@ -160,6 +175,25 @@ async function approve(c) {
     error.value = message(err)
   } finally {
     busy.value = false
+  }
+}
+
+async function grant(c) {
+  if (granting.value) return
+  const extend = Boolean(c.provisionalUntil)
+  if (!extend && !window.confirm(`Let ${c.email} use ${c.player.displayName} for ${PROVISIONAL_DAYS} days before checking their code? It ends by itself if the code is never checked.`)) return
+  granting.value = c.id
+  error.value = ''
+  try {
+    const { claim } = await claimsApi.admin.grant(c.id)
+    done.value = `${c.player.displayName} is ${extend ? 'extended' : 'theirs for now'} until ${stamp(claim.provisionalUntil)}. Verify it with their code when you can.`
+    track(extend ? 'claim_extended' : 'claim_granted')
+    if (openId.value === c.id) close()
+    await load()
+  } catch (err) {
+    error.value = message(err)
+  } finally {
+    granting.value = null
   }
 }
 

@@ -19,10 +19,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 /** True once email is set up with the site's own sender, which is when the 24 hour email and the 48 hour deadline apply. */
 export const emailReady = () => mailConfigured() && Boolean(process.env.NOTIFY_FROM)
 
-/** Closes every waiting claim whose time has run out. Returns how many were closed. */
+/**
+ * Closes every waiting claim whose time has run out, and every temporary grant whose days ran out without a code check (the profile
+ * is free again, and its person is told). Returns how many were closed.
+ */
 export async function closeExpiredClaims() {
   const { rowCount } = await pool.query(`UPDATE profile_claims SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at <= now()`)
-  return rowCount
+  const { rows: lapsed } = await pool.query(
+    `UPDATE profile_claims c SET status = 'expired', decided_at = now(), provisional_until = NULL FROM players p
+     WHERE c.status = 'verified' AND c.provisional_until IS NOT NULL AND c.provisional_until <= now() AND p.id = c.player_id
+     RETURNING c.id, c.user_id, p.username, p.display_name`,
+  )
+  for (const c of lapsed) {
+    await addNotification(c.user_id, {
+      type: 'claim_lapsed',
+      text: `Your temporary access to ${c.display_name} ended because the code was not checked in time. You can start a new claim from the profile page.`,
+      link: `/player/${encodeURIComponent(c.username)}`,
+      dedupeKey: `claim-lapsed:${c.id}`,
+      subject: c.username,
+    }).catch(() => {})
+  }
+  return rowCount + lapsed.length
 }
 
 /**

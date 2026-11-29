@@ -223,6 +223,10 @@ CREATE INDEX IF NOT EXISTS profile_claims_user_idx ON profile_claims (user_id);
 ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS online_from TIMESTAMPTZ;
 ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS online_until TIMESTAMPTZ;
 ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS last_ping_at TIMESTAMPTZ;
+-- A temporary grant: the owner lets a claimant in before the in-game code check (for example when they are in another timezone). The
+-- row is 'verified' (so it owns the profile) with provisional_until set; the code check clears it, and when it passes the claim is closed
+-- ('expired') and the profile is free again. NULL means a fully verified claim.
+ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS provisional_until TIMESTAMPTZ;
 
 -- The notification inbox. Unlike the live items on the avatar (waiting claims, codes still to send), these are stored
 -- events with a read state: "your claim was approved", "a player you follow reached 99". dedupe_key stops the same

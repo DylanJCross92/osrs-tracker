@@ -29,6 +29,8 @@ const KINDS = {
   new_follower: { icon: 'userPlus', tone: 'green' },
   challenge_accepted: { icon: 'bolt', tone: 'blue' },
   claim_approved: { icon: 'shieldCheck', tone: 'green' },
+  claim_granted: { icon: 'shieldCheck', tone: 'gold', action: 'Finish' },
+  claim_lapsed: { icon: 'shieldX', tone: 'rose' },
   claim_rejected: { icon: 'shieldX', tone: 'rose' },
   claims_waiting: { icon: 'clock', tone: 'gold', action: 'Review' },
   claim_ping: { icon: 'clock', tone: 'gold', action: 'Review' },

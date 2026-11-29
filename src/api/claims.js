@@ -19,6 +19,8 @@ export const claimsApi = {
     overview: () => api.get('/admin/claims'),
     lookup: (code) => api.post('/admin/claims/lookup', { code }),
     approve: (code) => api.post('/admin/claims/approve', { code }),
+    // Lets the claimant in for now (or, if already let in, gives them more days) before their code has been checked.
+    grant: (id) => api.post(`/admin/claims/${id}/grant`),
     reject: (id) => api.post(`/admin/claims/${id}/reject`),
     revoke: (id) => api.post(`/admin/claims/${id}/revoke`),
   },
