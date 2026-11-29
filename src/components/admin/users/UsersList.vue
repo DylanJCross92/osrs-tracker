@@ -79,7 +79,9 @@
                   <template v-if="a.team"><span class="su-level is-team">Team</span><small class="su-sub">Not counted</small></template>
                   <template v-else>
                     <span class="su-level" :class="`is-${level(a).level}`">{{ level(a).label }}</span>
-                    <span class="su-meter" aria-hidden="true"><i :style="{ width: `${Math.round(level(a).share * 100)}%` }" /></span>
+                    <span class="su-strip" role="img" :aria-label="`Steps each day over the last ${days} days`">
+                      <i v-for="(b, k) in strip(a)" :key="k" :class="{ on: b.n > 0 }" :style="{ height: b.n ? `${Math.round(b.h * 100)}%` : '' }" :title="stripTip(b)" />
+                    </span>
                     <small class="su-sub">{{ a.activeDays ? `${count(a.activeDays, 'day')} · ${count(a.steps, 'step')}` : 'Nothing recorded' }}</small>
                   </template>
                 </td>
@@ -129,7 +131,7 @@
         </div>
       </div>
     </Teleport>
-    <p class="st-foot">Last seen is the last time the account signed in or came back to the site. Activity counts the different days in the chosen range that the account did anything (a page opened, a button used), and the steps behind it: Very active is about 2 days in 5 or more, Regular is about 1 day in 7 or more. Browsers that send Do Not Track or Global Privacy Control, and team accounts, are not counted, so they can show as Quiet or Team.</p>
+    <p class="st-foot">Last seen is the last time the account signed in or came back to the site. Activity counts the different days in the chosen range that the account did anything (a page opened, a button used), and the steps behind it. The strip shows each day, oldest to today, taller for more steps (hover a bar for the day), so a pattern shows: every day, a burst and then gone, or just once. The label counts the days since signing up for a new account: Very active is about 2 days in 5 or more, Regular is about 1 day in 7 or more. Browsers that send Do Not Track or Global Privacy Control, and team accounts, are not counted, so they can show as Quiet or Team.</p>
   </div>
 </template>
 
@@ -138,7 +140,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'
 import { ago, count, fmt } from '../stats/statsFormat'
-import { activityLevel, CLAIM_EMAIL_COOLDOWN_MS, claimEmailWait, FILTERS, filterUsers, SORTS, usersSummary } from './usersData'
+import { activityLevel, activityStrip, CLAIM_EMAIL_COOLDOWN_MS, claimEmailWait, FILTERS, filterUsers, SORTS, usersSummary } from './usersData'
 import { useStatsLoad } from '../stats/useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })
@@ -157,6 +159,12 @@ const rows = computed(() => filterUsers(accounts.value, { query: query.value, fi
 // How many accounts each filter would show, so the chips say what is behind them.
 const counts = computed(() => Object.fromEntries(FILTERS.map((f) => [f.key, filterUsers(accounts.value, { filter: f.key }).length])))
 const level = (a) => activityLevel(a, props.days)
+// One thin bar per day (grouped when the range is long), tallest on the busiest day; the hover says how long ago and how many steps.
+const strip = (a) => activityStrip(a.daily)
+const stripTip = (b) => {
+  const when = b.span > 1 ? `${b.ago + b.span} to ${b.ago + 1} days ago` : b.ago === 0 ? 'Today' : b.ago === 1 ? 'Yesterday' : `${b.ago} days ago`
+  return `${when}: ${b.n ? `${b.n.toLocaleString('en-US')} ${b.n === 1 ? 'step' : 'steps'}` : 'nothing'}`
+}
 
 // The row menu: one popover for the whole table, placed beside the button that opened it (the table scrolls sideways, so it
 // cannot live inside it).

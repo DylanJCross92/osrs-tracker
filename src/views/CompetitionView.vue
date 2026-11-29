@@ -91,6 +91,13 @@
                 <span v-if="r.joinedLate" class="clan-chip" title="Joined after the start; counted from when they joined">Joined late</span>
               </span>
               <span class="cmt-bar" aria-hidden="true"><i :style="{ width: barWidth(r) }" /></span>
+              <!-- Where their XP came from: the skills they gained most in -->
+              <span v-if="topSkills(r).length" class="cmt-skills">
+                <span v-for="s in topSkills(r)" :key="s.skill" class="cmt-gain" :title="`${s.skill}: +${s.gain.toLocaleString('en-US')} XP`">
+                  <img :src="skillIconSrc(s.skill)" alt="" width="16" height="16" />{{ s.skill }} <b>+{{ formatXp(s.gain) }}</b>
+                </span>
+                <span v-if="moreSkills(r) > 0" class="cmt-skill-more">and {{ moreSkills(r) }} more</span>
+              </span>
             </div>
             <div class="cmt-score">
               <template v-if="r.pending"><small>{{ c.status === 'scheduled' ? 'Starting soon' : 'Waiting for a start' }}</small></template>
@@ -103,6 +110,27 @@
           </li>
         </ol>
         <p class="clan-note">{{ note }}</p>
+      </section>
+
+      <!-- Who is gaining in which skill -->
+      <section v-if="bySkill.length" class="card clan-card" aria-labelledby="cmt-skills-h">
+        <header class="dash-card-head">
+          <h2 id="cmt-skills-h">Gains by skill</h2>
+          <span class="dash-hint">Who gained the most in each skill</span>
+        </header>
+        <ol class="cmt-byskill">
+          <li v-for="k in shownSkills" :key="k.skill">
+            <span class="cmt-bs-skill"><img :src="skillIconSrc(k.skill)" alt="" width="22" height="22" /><b>{{ k.skill }}</b></span>
+            <span class="cmt-bs-who">
+              <template v-for="(g, i) in k.gainers.slice(0, 3)" :key="g.username">
+                <span :class="{ 'is-lead': i === 0 }"><RouterLink :to="profileRoute(g)">{{ g.displayName }}</RouterLink> <b :class="{ 'stat-gain': i === 0 }">+{{ formatXp(g.gain) }}</b></span>
+              </template>
+              <span v-if="k.gainers.length > 3" class="cmt-skill-more">and {{ k.gainers.length - 3 }} more</span>
+            </span>
+          </li>
+        </ol>
+        <button v-if="bySkill.length > SKILLS_SHOWN" class="btn-text cmt-bs-more" type="button" @click="allSkills = !allSkills">{{ allSkills ? 'Show fewer skills' : `Show all ${bySkill.length} skills` }}</button>
+        <p class="clan-note">Worked out from each player's hiscores at the start and now, so a skill appears once someone has gained XP in it.</p>
       </section>
     </template>
   </div>
@@ -208,6 +236,28 @@ const rows = computed(() =>
 const winners = computed(() => rows.value.filter((r) => r.rank === 1 && r.gain > 0 && !r.pending))
 const top = computed(() => Math.max(...rows.value.map((r) => r.gain), 0))
 const barWidth = (r) => (top.value > 0 && !r.pending ? `${Math.max((r.gain / top.value) * 100, r.gain > 0 ? 3 : 0)}%` : '0%')
+
+// The skills each entrant gained the most in (the three biggest), and how many more they gained in.
+const TOP_SKILLS = 3
+const gainsOf = (r) => Object.entries(r.skillGains || {}).map(([skill, gain]) => ({ skill, gain })).sort((a, b) => b.gain - a.gain || a.skill.localeCompare(b.skill))
+const topSkills = (r) => gainsOf(r).slice(0, TOP_SKILLS)
+const moreSkills = (r) => Math.max(gainsOf(r).length - TOP_SKILLS, 0)
+// Every skill anyone gained in, biggest total first, with the players who gained in it, biggest first.
+const SKILLS_SHOWN = 8
+const allSkills = ref(false)
+const bySkill = computed(() => {
+  const map = new Map()
+  for (const r of rows.value) {
+    for (const g of gainsOf(r)) {
+      if (!map.has(g.skill)) map.set(g.skill, { skill: g.skill, total: 0, gainers: [] })
+      const k = map.get(g.skill)
+      k.total += g.gain
+      k.gainers.push({ username: r.username, displayName: r.displayName, gain: g.gain })
+    }
+  }
+  return [...map.values()].map((k) => ({ ...k, gainers: k.gainers.sort((a, b) => b.gain - a.gain) })).sort((a, b) => b.total - a.total || a.skill.localeCompare(b.skill))
+})
+const shownSkills = computed(() => (allSkills.value ? bySkill.value : bySkill.value.slice(0, SKILLS_SHOWN)))
 
 const note = computed(() => {
   if (c.value.status === 'scheduled') return 'The leaderboard starts moving once the competition begins. Everyone is measured from their XP at the start.'

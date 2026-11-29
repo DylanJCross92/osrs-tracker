@@ -137,7 +137,7 @@ describe('results', () => {
   )
   it('freezes the standing without live fields', () => {
     const frozen = freezeResults(rows)
-    expect(frozen[0]).toEqual({ playerId: 1, username: 'a', displayName: 'A', rank: 1, gain: 500, startXp: 0, endXp: 500, joinedLate: false, pending: false })
+    expect(frozen[0]).toEqual({ playerId: 1, username: 'a', displayName: 'A', rank: 1, gain: 500, startXp: 0, endXp: 500, joinedLate: false, pending: false, skillGains: null })
   })
   it('names every player tied for first as a winner, and nobody when no one gained', () => {
     expect(winnersOf(freezeResults(rows)).map((r) => r.username)).toEqual(['a', 'b'])

@@ -83,3 +83,23 @@ export function claimEmailWait(account, now = Date.now()) {
   if (!account?.nudgedAt) return 0
   return Math.max(0, new Date(account.nudgedAt).getTime() + CLAIM_EMAIL_COOLDOWN_MS - now)
 }
+
+/**
+ * The bars of an account's activity strip, from its steps per day (oldest first, ending today): at most `max` bars, so a long range groups days
+ * together. Each bar is { n, h, ago, span }: the steps in it, a height from 0 to 1 (a log scale so a heavy day does not flatten the quiet ones, and any
+ * day with something in it shows), how many days ago it ends, and how many days it covers.
+ */
+export function activityStrip(daily, max = 30) {
+  const list = (daily || []).map((n) => Math.max(0, Number(n) || 0))
+  if (!list.length) return []
+  const size = Math.max(1, Math.ceil(list.length / max))
+  const bars = []
+  for (let end = list.length; end > 0; end -= size) {
+    const from = Math.max(0, end - size)
+    const n = list.slice(from, end).reduce((a, b) => a + b, 0)
+    bars.unshift({ n, ago: list.length - end, span: end - from })
+  }
+  // Heights scale with the busiest bar of the account (log), at least a quarter of the height for any bar with activity.
+  const top = Math.log1p(Math.max(...bars.map((b) => b.n), 1))
+  return bars.map((b) => ({ ...b, h: b.n ? Math.max(0.25, Math.log1p(b.n) / top) : 0 }))
+}

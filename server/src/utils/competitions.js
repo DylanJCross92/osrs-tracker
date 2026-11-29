@@ -26,6 +26,22 @@ export function metricValue(metric, skill, snap) {
 }
 
 /**
+ * XP gained in each skill between two snapshots' skills ({ Mining: { xp } }): only the skills that gained, as { Mining: 123 }. Null when either
+ * is missing (a start that was never taken), so a missing start is never read as "gained everything". Overall is left out (it is the sum).
+ */
+export function skillGainsBetween(startSkills, endSkills) {
+  if (!startSkills || !endSkills) return null
+  const out = {}
+  for (const [name, skill] of Object.entries(endSkills)) {
+    if (name === 'Overall') continue
+    const now = Number(skill?.xp)
+    const was = Number(startSkills[name]?.xp ?? now)
+    if (Number.isFinite(now) && Number.isFinite(was) && now > was) out[name] = now - was
+  }
+  return out
+}
+
+/**
  * Checks a new competition's body. Returns { ok: true, value: { title, metric, skill, startsAt, endsAt } } (dates as Date) or
  * { ok: false, error }. A start in the recent past means "now"; the end must be at least an hour later and within 60 days.
  */
@@ -75,6 +91,8 @@ export function standings(members, { startsAt }) {
       startXp: start,
       currentXp: now,
       gain: pending ? 0 : Math.max(now - start, 0),
+      // XP gained in each skill over the same time (see skillGainsBetween); null when it could not be worked out.
+      skillGains: m.skillGains || null,
       pending,
       joinedLate: new Date(m.joinedAt).getTime() > new Date(startsAt).getTime() + LATE_GRACE_MS,
     }
@@ -92,7 +110,7 @@ export function standings(members, { startsAt }) {
 
 /** What is stored when a competition finishes: the final standing, with no live fields. */
 export function freezeResults(rows) {
-  return rows.map((r) => ({ playerId: r.playerId, username: r.username, displayName: r.displayName, rank: r.rank, gain: r.gain, startXp: r.startXp, endXp: r.currentXp, joinedLate: r.joinedLate, pending: r.pending }))
+  return rows.map((r) => ({ playerId: r.playerId, username: r.username, displayName: r.displayName, rank: r.rank, gain: r.gain, startXp: r.startXp, endXp: r.currentXp, joinedLate: r.joinedLate, pending: r.pending, skillGains: r.skillGains || null }))
 }
 
 /** The winner or winners (a tie for first), from standings or frozen results. A competition nobody gained in has none. */

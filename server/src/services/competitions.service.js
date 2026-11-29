@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { SKILL_NAMES, fetchHiscores } from './osrsHiscores.service.js'
 import { recordSnapshot } from './players.service.js'
-import { FINALIZE_DEADLINE_MS, cleanCompetitionInput, freezeResults, metricValue, standings } from '../utils/competitions.js'
+import { FINALIZE_DEADLINE_MS, cleanCompetitionInput, freezeResults, metricValue, skillGainsBetween, standings } from '../utils/competitions.js'
 import { MAX_ACTIVE_COMPETITIONS } from '../utils/clans.js'
 
 /** An error that is safe to show as-is. */
@@ -85,10 +85,13 @@ export async function createCompetition(clan, user, body) {
 /** Entrants with their start, end and current XP in the competition's metric. */
 async function loadMembers(c) {
   const { rows } = await pool.query(
-    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.end_xp, ls.overall_xp, ls.skills
+    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.end_xp, cm.end_at, ls.overall_xp, ls.skills, ss.skills AS start_skills, es.skills AS end_skills
      FROM competition_members cm
      JOIN players p ON p.id = cm.player_id
      LEFT JOIN LATERAL (SELECT overall_xp, skills FROM snapshots WHERE player_id = cm.player_id ORDER BY captured_at DESC LIMIT 1) ls ON true
+     -- The skills at the moment each entrant's start (and end) was taken: the newest snapshot up to then (a check that finds nothing new saves none, so it is the same numbers).
+     LEFT JOIN LATERAL (SELECT skills FROM snapshots WHERE player_id = cm.player_id AND cm.start_at IS NOT NULL AND captured_at <= cm.start_at + interval '2 minutes' ORDER BY captured_at DESC LIMIT 1) ss ON true
+     LEFT JOIN LATERAL (SELECT skills FROM snapshots WHERE player_id = cm.player_id AND cm.end_at IS NOT NULL AND captured_at <= cm.end_at + interval '2 minutes' ORDER BY captured_at DESC LIMIT 1) es ON true
      WHERE cm.competition_id = $1`,
     [c.id],
   )
@@ -100,6 +103,7 @@ async function loadMembers(c) {
     startXp: r.start_xp == null ? null : Number(r.start_xp),
     endXp: r.end_xp == null ? null : Number(r.end_xp),
     currentXp: r.overall_xp == null ? null : metricValue(c.metric, c.skill, { overallXp: Number(r.overall_xp), skills: r.skills }),
+    skillGains: skillGainsBetween(r.start_skills, r.end_at ? r.end_skills : r.skills),
   }))
 }
 

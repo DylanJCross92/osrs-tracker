@@ -11,7 +11,7 @@ const iso = (d) => (d ? new Date(d).toISOString() : null)
  * Admins and owners are never counted in the events, so they carry a `team` flag and no activity.
  */
 export async function accountsOverview(days) {
-  const [{ rows }, { rows: totals }] = await Promise.all([
+  const [{ rows }, { rows: totals }, { rows: perDay }] = await Promise.all([
     pool.query(
       `SELECT u.id, u.email, u.created_at, u.email_verified_at, u.roles,
               coalesce(u.last_seen_at, u.last_login_at) AS last_seen,
@@ -32,7 +32,21 @@ export async function accountsOverview(days) {
       [days],
     ),
     pool.query('SELECT count(*)::int AS n FROM users'),
+    // Steps on each day of the range for every account: how many days ago the day was (0 is today) and how many steps, for the activity strip.
+    pool.query(
+      `SELECT account_id, (${SQL_STATS_TODAY} - day)::int AS ago, count(*)::int AS n
+       FROM events
+       WHERE day > (${SQL_STATS_TODAY} - $1::int) AND account_id IS NOT NULL
+       GROUP BY account_id, day`,
+      [days],
+    ),
   ])
+  const daily = new Map()
+  for (const r of perDay) {
+    if (r.ago < 0 || r.ago >= days) continue
+    if (!daily.has(r.account_id)) daily.set(r.account_id, new Array(days).fill(0))
+    daily.get(r.account_id)[days - 1 - r.ago] = r.n
+  }
   return {
     days,
     total: totals[0].n,
@@ -48,6 +62,8 @@ export async function accountsOverview(days) {
       optedOut: Boolean(r.email_optout_at),
       steps: r.steps,
       activeDays: r.active_days,
+      // Steps per day over the range, oldest first and ending today: [0, 0, 12, 40, ...].
+      daily: daily.get(r.id) || new Array(days).fill(0),
       team: Array.isArray(r.roles) && (r.roles.includes('admin') || r.roles.includes('owner')),
     })),
   }

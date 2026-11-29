@@ -5333,13 +5333,20 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dxc-grid { position: absolute; left: 0; right: 0; top: 14px; border-top: 1px dashed var(--border); }
 .dxc-cols { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 100%; }
 .dxc-col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; cursor: default; }
-.dxc-col i { display: block; width: 100%; border-radius: 3px 3px 1px 1px; background: var(--xp-green); opacity: 0.55; transition: opacity 0.12s; }
-.dxc-col.is-today i { opacity: 0.8; }
-.dxc-col.is-on i, .dxc-col:hover i { opacity: 1; }
+.dxc-stack { display: flex; flex-direction: column-reverse; gap: 1px; width: 100%; min-height: 2px; border-radius: 3px 3px 1px 1px; overflow: hidden; opacity: 0.7; transition: opacity 0.12s; }
+.dxc-stack i { display: block; flex-basis: 0; min-height: 1px; }
+.dxc-col.is-today .dxc-stack { opacity: 0.85; }
+.dxc-col.is-on .dxc-stack, .dxc-col:hover .dxc-stack { opacity: 1; }
+.dxc-hour { display: inline-flex; align-items: center; gap: 5px; }
+.dxc-hour i { width: 9px; height: 9px; border-radius: 2px; }
+.dxc-hour b { color: var(--xp-green); }
+.dxc-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; color: var(--muted); font-size: 0.72rem; }
+.dxc-ramp { width: 80px; height: 6px; border-radius: 3px; }
+.dxc-key small { flex-basis: 100%; font-size: 0.72rem; }
 .dxc-col:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
 .dxc-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 0.72rem; }
 .dxc-sk { height: 128px; border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .dxc-col i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dxc-stack { transition: none; } }
 
 /* Players tracked per day (admin recent players modal) */
 .dpc { margin: 12px 0 4px; }
@@ -5948,8 +5955,9 @@ b.path-name { font-size: 1.12rem; }
 .su-level.is-regular { color: var(--gold-bright); }
 .su-level.is-light { color: var(--text); }
 .su-level.is-quiet, .su-level.is-team { color: var(--muted); }
-.su-meter { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--border); vertical-align: middle; overflow: hidden; }
-.su-meter i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.su-strip { display: flex; align-items: flex-end; gap: 1px; width: 120px; height: 18px; margin-top: 4px; }
+.su-strip i { flex: 1 1 0; min-width: 2px; height: 2px; border-radius: 1px; background: var(--border); }
+.su-strip i.on { background: var(--gold); min-height: 4px; }
 /* On a phone each account becomes a small card instead of a wide table. */
 @media (max-width: 700px) {
   .su-table thead { display: none; }
@@ -8732,3 +8740,16 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .path-melee-stages li { counter-increment: stage; font-size: 0.9rem; }
 .path-melee-stages li::before { content: counter(stage) '.'; margin-right: 6px; color: var(--muted); }
 .path-melee-stages li span { color: var(--muted); }
+
+/* Competition: the skills each entrant gained in, and who leads each skill (flat: space and hairlines). */
+.cmt-skills { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--muted); font-size: 0.82rem; }
+.cmt-gain { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cmt-gain b { color: var(--xp-green); font-weight: 700; }
+.cmt-skill-more { color: var(--muted); font-size: 0.8rem; }
+.cmt-byskill { margin: 0; padding: 0; list-style: none; }
+.cmt-byskill li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: baseline; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.cmt-bs-skill { display: inline-flex; align-items: center; gap: 8px; }
+.cmt-bs-who { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); }
+.cmt-bs-who .is-lead { color: var(--text); font-weight: 600; }
+.cmt-bs-more { margin-top: 8px; }
+@media (max-width: 560px) { .cmt-byskill li { grid-template-columns: minmax(0, 1fr); } }

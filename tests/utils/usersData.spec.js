@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityLevel, claimEmailWait, filterUsers, usersSummary } from '@/components/admin/users/usersData'
+import { activityLevel, activityStrip, claimEmailWait, filterUsers, usersSummary } from '@/components/admin/users/usersData'
 
 const acct = (o = {}) => ({ id: 1, email: 'a@x.com', createdAt: '2026-01-01T00:00:00Z', verifiedAt: null, lastSeen: null, players: [], pending: 0, steps: 0, activeDays: 0, team: false, ...o })
 
@@ -76,5 +76,24 @@ describe('claimEmailWait', () => {
     expect(claimEmailWait(acct({ nudgedAt: '2026-11-19T06:00:00Z' }), now)).toBe(18 * 3_600_000)
     expect(claimEmailWait(acct({ nudgedAt: '2026-11-18T12:00:00Z' }), now)).toBe(0)
     expect(claimEmailWait(acct({ nudgedAt: '2026-11-10T12:00:00Z' }), now)).toBe(0)
+  })
+})
+
+describe('activityStrip', () => {
+  it('makes one bar per day, oldest first, and marks days with nothing as empty', () => {
+    const bars = activityStrip([0, 5, 0, 40])
+    expect(bars.map((b) => b.n)).toEqual([0, 5, 0, 40])
+    expect(bars.map((b) => b.ago)).toEqual([3, 2, 1, 0])
+    expect(bars[0].h).toBe(0)
+    expect(bars[3].h).toBe(1)
+    expect(bars[1].h).toBeGreaterThanOrEqual(0.25)
+  })
+  it('groups days into at most 30 bars for a long range, ending with today', () => {
+    const bars = activityStrip(Array.from({ length: 90 }, (_, i) => (i === 89 ? 7 : 0)))
+    expect(bars.length).toBe(30)
+    expect(bars.at(-1)).toMatchObject({ n: 7, ago: 0, span: 3 })
+  })
+  it('is empty without data', () => {
+    expect(activityStrip(undefined)).toEqual([])
   })
 })
