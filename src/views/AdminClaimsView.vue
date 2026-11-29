@@ -27,6 +27,9 @@
             <button class="btn btn-primary" type="button" :disabled="c.expired && !c.provisionalUntil" @click="startVerify(c)">Verify</button>
             <button v-if="!c.provisionalUntil" class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Lets them use the profile now, for a few days, before you have checked their code. You can still verify it with the code any time." @click="grant(c)">{{ granting === c.id ? 'Letting in…' : `Let in for ${PROVISIONAL_DAYS} days` }}</button>
             <button v-else class="btn btn-ghost" type="button" :disabled="granting === c.id" title="Adds 3 more days to the end date" @click="grant(c)">Extend {{ PROVISIONAL_DAYS }} days</button>
+            <button class="btn btn-ghost cl-msg-btn" type="button" :aria-expanded="chatId === c.id" title="Write to them to agree a time to meet in game" @click="toggleChat(c)">
+              Messages<span v-if="c.unread" class="cl-msg-count" :aria-label="`${c.unread} unread`">{{ c.unread }}</span><span v-else-if="c.messageCount" class="cl-msg-n">({{ c.messageCount }})</span>
+            </button>
             <button class="btn-text cl-reject" type="button" @click="c.provisionalUntil ? revoke(c) : reject(c)">{{ c.provisionalUntil ? 'Take back' : 'Reject' }}</button>
           </div>
         </div>
@@ -40,6 +43,7 @@
           </div>
           <p v-if="error" class="cl-error" role="alert">{{ error }}</p>
         </form>
+        <ClaimChat v-if="chatId === c.id" mode="owner" :claim-id="c.id" :other-name="c.player.displayName" @read="markRead(c)" @sent="c.messageCount = (c.messageCount || 0) + 1" />
       </article>
     </section>
 
@@ -61,6 +65,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
@@ -77,6 +82,16 @@ const data = reactive({ pending: [], provisional: [], verified: [], emailing: fa
 // Claims waiting for the code check: new ones first, then the ones already let in for now (closest to ending first).
 const cards = computed(() => [...data.pending, ...[...data.provisional].sort((a, b) => new Date(a.provisionalUntil) - new Date(b.provisionalUntil))])
 const granting = ref(null)
+// The claim whose conversation is open, if any.
+const chatId = ref(null)
+const toggleChat = (c) => (chatId.value = chatId.value === c.id ? null : c.id)
+// Opening a thread reads it, so its red number goes (the page's own copy, no reload needed).
+const markRead = (c) => {
+  if (c.unread) {
+    c.unread = 0
+    refreshNotifications()
+  }
+}
 // The site's own confirmation window instead of the browser's: { title, name, text, confirmLabel, cancelLabel, primary, run }.
 const ask = ref(null)
 function runAsk() {

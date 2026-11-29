@@ -6,21 +6,30 @@
     <div class="ctb-main">
       <h2 id="ctb-h" class="ctb-title">You're in for now, but {{ displayName }} is not yours yet</h2>
       <p class="ctb-text">
-        You can use it until <b>{{ until }}</b> ({{ left }}). It only becomes yours for good once your code is checked. Send
-        <code class="ctb-code" aria-label="Claim code">{{ code }}</code> in game to <b>{{ contact || 'the owner' }}</b> from {{ displayName }}. If the code is not checked in time, access ends and the profile is unclaimed again.
+        You can use it until <b>{{ until }}</b> <span class="ctb-left">· {{ left }}</span>. To keep it, send this code in game to <b>{{ contact || 'the owner' }}</b> from {{ displayName }}. If it is not checked in time, access ends.
       </p>
+      <div class="ctb-codebar">
+        <code class="ctb-code" aria-label="Claim code">{{ code }}</code>
+        <button class="btn btn-ghost" type="button" @click="copy">Copy code</button>
+      </div>
       <div class="ctb-actions">
         <button class="btn btn-primary" type="button" :disabled="pinging || wait > 0" @click="ping">
           {{ wait > 0 ? `Pinged, again in ${wait} min` : pinging ? 'Pinging…' : `I'm online, ping ${contact || 'the owner'}` }}
         </button>
-        <button class="btn btn-ghost" type="button" @click="copy">Copy code</button>
+        <button class="btn btn-ghost" type="button" :aria-expanded="chatOpen" @click="chatOpen = !chatOpen">
+          Message {{ contact || 'the owner' }}<span v-if="unread && !chatOpen" class="cl-msg-count" :aria-label="`${unread} unread`">{{ unread }}</span>
+        </button>
+        <a class="btn btn-ghost" :href="DISCORD_URL" target="_blank" rel="noopener">Join the Discord</a>
       </div>
+      <ClaimChat v-if="chatOpen" mode="claimant" :username="username" :other-name="contact || 'the owner'" @read="emit('read')" />
     </div>
   </section>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ClaimChat from '@/components/claims/ClaimChat.vue'
+import { DISCORD_URL } from '@/config'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
 import { useToast } from '@/composables/useToast'
@@ -36,8 +45,10 @@ const props = defineProps({
   provisionalUntil: { type: String, required: true },
   contact: { type: String, default: '' },
   lastPingAt: { type: String, default: null },
+  unread: { type: Number, default: 0 },
 })
-const emit = defineEmits(['pinged'])
+const emit = defineEmits(['pinged', 'read'])
+const chatOpen = ref(false)
 const { showToast } = useToast()
 
 const now = ref(new Date())

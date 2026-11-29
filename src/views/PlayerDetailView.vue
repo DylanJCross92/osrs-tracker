@@ -1,5 +1,5 @@
 <template>
-  <ClaimTempBanner v-if="player && claim?.provisionalUntil" :username="player.username" :display-name="player.displayName" :code="claim.code" :provisional-until="claim.provisionalUntil" :contact="claim.contact" :last-ping-at="claim.lastPingAt" />
+  <ClaimTempBanner v-if="player && claim?.provisionalUntil" :username="player.username" :display-name="player.displayName" :code="claim.code" :provisional-until="claim.provisionalUntil" :contact="claim.contact" :last-ping-at="claim.lastPingAt" :unread="claim.unread || 0" />
   <div class="card detail-header">
     <div class="profile-banner">
       <a href="#" class="btn-text back-link" @click.prevent="router.push({ name: 'players' })">← Home</a>

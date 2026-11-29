@@ -12,6 +12,7 @@ const I = {
   shieldX: ['M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z', 'M9.5 9.5l5 5M14.5 9.5l-5 5'],
   clock: ['M12 3a9 9 0 100 18 9 9 0 000-18z', 'M12 7v5l3 2'],
   users: ['M16 20v-1.5a3.5 3.5 0 00-3.5-3.5h-5A3.5 3.5 0 004 18.5V20', 'M10 12a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4z', 'M20 20v-1.4a3.5 3.5 0 00-2.5-3.3M15.5 5.8a3.2 3.2 0 010 6'],
+  chat: ['M20 15a2 2 0 01-2 2H8l-4 4V6a2 2 0 012-2h12a2 2 0 012 2z'],
   bell: ['M6 8a6 6 0 0112 0c0 7 3 8.5 3 8.5H3S6 15 6 8', 'M10.3 20a1.9 1.9 0 003.4 0'],
 }
 
@@ -30,6 +31,8 @@ const KINDS = {
   challenge_accepted: { icon: 'bolt', tone: 'blue' },
   claim_approved: { icon: 'shieldCheck', tone: 'green' },
   claim_granted: { icon: 'shieldCheck', tone: 'gold', action: 'Finish' },
+  claim_message: { icon: 'chat', tone: 'gold', action: 'Reply' },
+  claim_message_in: { icon: 'chat', tone: 'gold', action: 'Reply' },
   claim_lapsed: { icon: 'shieldX', tone: 'rose' },
   claim_rejected: { icon: 'shieldX', tone: 'rose' },
   claims_waiting: { icon: 'clock', tone: 'gold', action: 'Review' },

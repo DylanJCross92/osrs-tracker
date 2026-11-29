@@ -228,6 +228,18 @@ ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS last_ping_at TIMESTAMPTZ;
 -- ('expired') and the profile is free again. NULL means a fully verified claim.
 ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS provisional_until TIMESTAMPTZ;
 
+-- Messages between the site owner and the person claiming a profile, to arrange a time to meet in game. from_owner says which side wrote
+-- it; read_at is when the OTHER side opened it (NULL = unread).
+CREATE TABLE IF NOT EXISTS claim_messages (
+  id SERIAL PRIMARY KEY,
+  claim_id INTEGER NOT NULL REFERENCES profile_claims(id) ON DELETE CASCADE,
+  from_owner BOOLEAN NOT NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  read_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS claim_messages_claim_idx ON claim_messages (claim_id, id);
+
 -- The notification inbox. Unlike the live items on the avatar (waiting claims, codes still to send), these are stored
 -- events with a read state: "your claim was approved", "a player you follow reached 99". dedupe_key stops the same
 -- event from being added twice for one account.

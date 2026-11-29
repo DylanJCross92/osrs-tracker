@@ -54,6 +54,11 @@
           <p class="claim-ping-hint">Notifies {{ state.contact }} on Discord and in the TickGains app that you are in game and sending your code. Stay logged in.</p>
         </div>
         <p class="empty-hint share-modal-hint">The message has to come from {{ displayName }}, since that is how we know it is you. The code works until {{ expires }}. If the claim is not confirmed by then it closes, and you can open a new one. You can close this and come back any time, your code stays on your profile page and your account page.</p>
+        <button class="btn btn-ghost claim-msg-toggle" type="button" :aria-expanded="chatOpen" @click="chatOpen = !chatOpen">
+          Message {{ state.contact }} to arrange a time<span v-if="state.unread && !chatOpen" class="cl-msg-count">{{ state.unread }}</span>
+        </button>
+        <ClaimChat v-if="chatOpen" mode="claimant" :username="username" :other-name="state.contact" />
+        <p class="claim-discord">Prefer Discord? <a :href="DISCORD_URL" target="_blank" rel="noopener">Join the TickGains Discord</a> and message {{ state.contact }} there to arrange a time.</p>
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
         <button class="btn-text claim-cancel" type="button" :disabled="busy" @click="cancel">Cancel this claim</button>
       </template>
@@ -76,15 +81,22 @@
           <p class="claim-ping-hint">Starts the claim and notifies {{ state.contact }} on Discord and in the TickGains app, so they can log on and check your code.</p>
         </div>
       </template>
+
+      <!-- Another way to reach the owner, for anyone still waiting on the code check -->
+      <p v-if="loggedIn && (state.provisionalUntil || (!state.claimed && state.mine === 'none'))" class="claim-discord">
+        Prefer Discord? <a :href="DISCORD_URL" target="_blank" rel="noopener">Join the TickGains Discord</a> and message {{ state.contact }} there to arrange a time.
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ClaimAvailability from '@/components/profile/ClaimAvailability.vue'
 import ClaimHours from '@/components/profile/ClaimHours.vue'
 import { CLAIM_BENEFITS } from '@/data/claimBenefits'
+import { DISCORD_URL } from '@/config'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
 import { refreshNotifications } from '@/composables/useAuth'
@@ -101,6 +113,7 @@ const emit = defineEmits(['close', 'update'])
 const { showToast } = useToast()
 
 const busy = ref(false)
+const chatOpen = ref(false)
 const error = ref('')
 // The window being picked in the form ({ onlineFrom, onlineUntil } or null).
 const draft = ref(null)

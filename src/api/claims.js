@@ -12,6 +12,9 @@ export const claimsApi = {
   online: (username, window) => api.post(`/players/${enc(username)}/claim/online`, window || {}),
   // "I'm online now": pings the owner in the app and on Discord.
   ping: (username) => api.post(`/players/${enc(username)}/claim/ping`),
+  // The conversation with the owner about your claim: { open, messages: [{ id, fromOwner, body, createdAt, read }], contact }.
+  messages: (username) => api.get(`/players/${enc(username)}/claim/messages`),
+  sendMessage: (username, body) => api.post(`/players/${enc(username)}/claim/messages`, { body }),
   cancel: (username) => api.post(`/players/${enc(username)}/claim/cancel`),
   mine: () => api.get('/claims/mine'),
   // Site owner only.
@@ -20,6 +23,8 @@ export const claimsApi = {
     lookup: (code) => api.post('/admin/claims/lookup', { code }),
     approve: (code) => api.post('/admin/claims/approve', { code }),
     // Lets the claimant in for now (or, if already let in, gives them more days) before their code has been checked.
+    messages: (id) => api.get(`/admin/claims/${id}/messages`),
+    sendMessage: (id, body) => api.post(`/admin/claims/${id}/messages`, { body }),
     grant: (id) => api.post(`/admin/claims/${id}/grant`),
     reject: (id) => api.post(`/admin/claims/${id}/reject`),
     revoke: (id) => api.post(`/admin/claims/${id}/revoke`),

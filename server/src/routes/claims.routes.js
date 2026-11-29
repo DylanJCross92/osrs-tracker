@@ -8,6 +8,7 @@ import { notifyClaimStarted } from '../services/notify.service.js'
 import { attachUser, requireRole, requireUser } from './auth.routes.js'
 import { addNotification } from '../services/inbox.service.js'
 import { ClaimError, adminOverview, approveByCode, cancelClaim, claimContact, getClaimState, grantProvisional, listMyClaims, lookupByCode, readAvailability, notifyOwnersOfPing, rejectClaim, reservePing, revokeClaim, saveAvailability, startClaim } from '../services/claims.service.js'
+import { claimantThread, ownerThread, sendFromClaimant, sendFromOwner } from '../services/claimMessages.service.js'
 import { pingMessage, postToDiscord, startedMessage, windowMessage } from '../services/discord.service.js'
 
 export const claimsRouter = Router()
@@ -15,6 +16,7 @@ export const claimsRouter = Router()
 const startLimiter = rateLimit({ windowMs: 3_600_000, max: 12, message: 'Too many claim requests, please try again later.' })
 const pingLimiter = rateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many pings, please try again later.' })
 const windowLimiter = rateLimit({ windowMs: 3_600_000, max: 30, message: 'Too many changes, please try again later.' })
+const messageLimiter = rateLimit({ windowMs: 3_600_000, max: 20, message: 'Too many messages, please try again later.' })
 const adminLimiter = rateLimit({ windowMs: 60_000, max: 90 })
 
 const handle = (fn) => async (req, res, next) => {
@@ -116,6 +118,31 @@ claimsRouter.post(
   }),
 )
 
+// The conversation with the site owner about this claim, to agree a time to meet in game.
+claimsRouter.get(
+  '/players/:username/claim/messages',
+  attachUser,
+  requireUser,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.set('Cache-Control', 'no-store')
+    res.json(await claimantThread(req.user, player))
+  }),
+)
+
+claimsRouter.post(
+  '/players/:username/claim/messages',
+  attachUser,
+  requireUser,
+  messageLimiter,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.status(201).json({ message: await sendFromClaimant(req.user, player, req.body?.body) })
+  }),
+)
+
 claimsRouter.post(
   '/players/:username/claim/cancel',
   attachUser,
@@ -199,6 +226,24 @@ claimsRouter.post(
       subject: claim.player.username,
     })
     res.json({ claim })
+  }),
+)
+
+// The conversation with a claimant: read it (which marks their replies as read) and write to them.
+claimsRouter.get(
+  '/admin/claims/:id/messages',
+  ...admin,
+  handle(async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    res.json(await ownerThread(Number(req.params.id)))
+  }),
+)
+
+claimsRouter.post(
+  '/admin/claims/:id/messages',
+  ...admin,
+  handle(async (req, res) => {
+    res.status(201).json({ message: await sendFromOwner(Number(req.params.id), req.body?.body) })
   }),
 )
 

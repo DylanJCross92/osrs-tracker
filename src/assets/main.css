@@ -8771,11 +8771,37 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 /* "You're in for now" banner: let in before the claim code was checked */
 .ctb { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, rgba(217, 175, 82, 0.13), rgba(217, 175, 82, 0.05)); }
 .ctb-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(217, 175, 82, 0.18); color: var(--gold-bright); }
-.ctb-main { min-width: 0; }
+.ctb-main { flex: 1; min-width: 0; }
 .ctb-title { margin: 0 0 6px; color: var(--gold-bright); font-size: 1.05rem; line-height: 1.3; }
 .ctb-text { margin: 0; max-width: 72ch; color: var(--text); font-size: 0.95rem; line-height: 1.7; }
 .ctb-text b { font-weight: 700; }
-.ctb-code { display: inline-block; margin: 0 2px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--gold-bright); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.18em; user-select: all; }
-.ctb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
-.ctb-actions .btn { min-height: 40px; padding-block: 0; }
+.ctb-left { color: var(--muted); }
+.ctb-codebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 12px; }
+.ctb-code { display: inline-block; padding: 4px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg); color: var(--gold-bright); font-size: 1.3rem; font-weight: 800; letter-spacing: 0.2em; line-height: 1.4; user-select: all; }
+.ctb-codebar .btn { min-height: 36px; padding-block: 0; }
+.ctb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ctb-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding-block: 0; text-decoration: none; }
+.ctb-actions { padding-top: 12px; margin-top: 12px; border-top: 1px solid rgba(217, 175, 82, 0.25); }
 @media (max-width: 520px) { .ctb { padding: 14px; gap: 10px; } .ctb-ico { display: none; } .ctb-actions .btn { flex: 1 1 auto; } }
+
+/* Claim messages: a small conversation between the owner and the person claiming */
+.cchat { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.cchat-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding: 2px 2px 6px; }
+.cchat-empty, .cchat-closed { margin: 0; padding: 8px 0; max-width: none; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.cchat-msg { display: flex; flex-direction: column; gap: 3px; max-width: min(520px, 88%); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
+.cchat-msg.is-mine { align-self: flex-end; border-color: rgba(217, 175, 82, 0.5); background: rgba(217, 175, 82, 0.1); }
+.cchat-msg.is-theirs { align-self: flex-start; }
+.cchat-body { margin: 0; max-width: none; color: var(--text); font-size: 0.94rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cchat-time { color: var(--muted); font-size: 0.74rem; }
+.cchat-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cchat-input { width: 100%; min-height: 56px; resize: vertical; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.94rem; line-height: 1.5; }
+.cchat-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.cchat-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.cchat-hint { color: var(--muted); font-size: 0.8rem; }
+.cchat-row .btn { min-height: 38px; padding-block: 0; }
+.cchat-error { margin: 6px 0 0; color: #d98a78; font-size: 0.88rem; }
+.cl-msg-btn { position: relative; }
+.cl-msg-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #c9604d; color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 18px; text-align: center; }
+.claim-msg-toggle { margin-top: 12px; }
+.claim-discord { margin: 14px 0 0; max-width: none; color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+.claim-discord a, .doc-discord { color: var(--gold-bright); text-decoration: underline; }

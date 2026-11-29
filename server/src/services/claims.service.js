@@ -45,6 +45,9 @@ export function readAvailability(body) {
 }
 
 const CLAIM_SELECT = `SELECT c.*, p.username, p.display_name, u.email,
+  (SELECT count(*)::int FROM claim_messages m WHERE m.claim_id = c.id) AS message_count,
+  (SELECT count(*)::int FROM claim_messages m WHERE m.claim_id = c.id AND NOT m.from_owner AND m.read_at IS NULL) AS unread_for_owner,
+  (SELECT count(*)::int FROM claim_messages m WHERE m.claim_id = c.id AND m.from_owner AND m.read_at IS NULL) AS unread_for_claimant,
   (SELECT extract(epoch from pp.avatar_updated_at)::bigint FROM profile_pages pp WHERE pp.player_id = p.id AND pp.avatar IS NOT NULL) AS avatar_v
   FROM profile_claims c
   JOIN players p ON p.id = c.player_id JOIN users u ON u.id = c.user_id`
@@ -52,11 +55,17 @@ const CLAIM_SELECT = `SELECT c.*, p.username, p.display_name, u.email,
 async function ownerRow(playerId) {
   // A claim covers the name, so a normal and a Hardcore Worlds character of it have the same owner.
   const { rows } = await pool.query(
-    `SELECT c.user_id, c.code, c.provisional_until, c.last_ping_at FROM profile_claims c JOIN players p ON p.id = c.player_id
+    `SELECT c.id, c.user_id, c.code, c.provisional_until, c.last_ping_at FROM profile_claims c JOIN players p ON p.id = c.player_id
      WHERE c.status = 'verified' AND p.username = (SELECT username FROM players WHERE id = $1) LIMIT 1`,
     [playerId],
   )
   return rows[0] || null
+}
+
+/** How many messages from the owner this claim's person has not opened yet. */
+async function unreadFor(claimId) {
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM claim_messages WHERE claim_id = $1 AND from_owner AND read_at IS NULL`, [claimId])
+  return rows[0].n
 }
 
 /**
@@ -69,7 +78,7 @@ export async function getClaimState(player, user) {
   if (!user) return state
   if (owner && owner.user_id === user.id) {
     // A temporary owner still has to send their code in game, so they get it back along with the deadline.
-    if (owner.provisional_until) return { ...state, mine: 'owner', provisionalUntil: owner.provisional_until, code: owner.code, lastPingAt: owner.last_ping_at || null, pingWaitMinutes: pingWaitMinutes(owner.last_ping_at, PING_COOLDOWN_MINUTES) }
+    if (owner.provisional_until) return { ...state, unread: await unreadFor(owner.id), mine: 'owner', provisionalUntil: owner.provisional_until, code: owner.code, lastPingAt: owner.last_ping_at || null, pingWaitMinutes: pingWaitMinutes(owner.last_ping_at, PING_COOLDOWN_MINUTES) }
     return { ...state, mine: 'owner' }
   }
   if (owner) return { ...state, mine: 'taken' }
@@ -82,6 +91,7 @@ export async function getClaimState(player, user) {
     return {
       ...state,
       mine: 'pending',
+      unread: await unreadFor(pending.id),
       code: pending.code,
       expiresAt: pending.expires_at,
       onlineFrom: live ? pending.online_from : null,
@@ -166,7 +176,7 @@ export async function cancelClaim(user, player) {
 /** Everything an account has claimed or is waiting on, newest first. */
 export async function listMyClaims(user) {
   const { rows } = await pool.query(`${CLAIM_SELECT} WHERE c.user_id = $1 AND c.status IN ('pending', 'verified') ORDER BY c.created_at DESC`, [user.id])
-  return rows.map((r) => ({ ...shape(r), ...((r.status === 'pending' && !shape(r).expired) || (r.status === 'verified' && r.provisional_until) ? { code: r.code } : {}) }))
+  return rows.map((r) => ({ ...shape(r), unread: r.unread_for_claimant, ...((r.status === 'pending' && !shape(r).expired) || (r.status === 'verified' && r.provisional_until) ? { code: r.code } : {}) }))
 }
 
 // --- for the site owner --------------------------------------------------------------------------------------------
@@ -264,6 +274,8 @@ export async function adminOverview() {
   const all = rows.map((r) => ({
     ...shape(r),
     email: r.email,
+    messageCount: r.message_count,
+    unread: r.unread_for_owner,
     expiryEmailAt: r.expiry_email_at || null,
     emailDueAt: new Date(new Date(r.created_at).getTime() + CLAIM_EMAIL_AFTER_HOURS * 3_600_000).toISOString(),
   }))
