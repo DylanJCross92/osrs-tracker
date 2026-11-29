@@ -22,6 +22,11 @@
       </li>
       <li v-for="p in sec.rows" :key="p.id" class="po-card" :class="{ 'is-done': sec.id === 'done' }">
         <RouterLink class="po-main" :to="{ name: 'plannerPlan', params: { id: p.id } }" :aria-label="`Open ${p.name}`">
+          <span class="po-head">
+          <!-- A finished plan wears a medal -->
+          <span v-if="sec.id === 'done'" class="po-medal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z" /><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3" /><path d="M12 13v4M9 20h6M10 17h4" /></svg>
+          </span>
           <span class="po-title">
             <b>{{ p.name }}<span v-if="onProfile.isOn(p.id)" class="po-onprofile" title="This plan is the goal on your profile">On profile</span></b>
             <span class="po-sub">
@@ -32,8 +37,23 @@
               </span>
             </span>
           </span>
+          </span>
+          <!-- Finished: when, and how it went against the plan -->
+          <template v-if="sec.id === 'done'">
+            <span class="po-achieved">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              {{ progress[p.id]?.completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed' }}
+              <em v-if="aheadDays(p) >= 1" class="po-ahead">{{ aheadDays(p) }} {{ aheadDays(p) === 1 ? 'day' : 'days' }} ahead of plan</em>
+            </span>
+            <dl class="po-stats po-won">
+              <div v-if="tookDays(p) != null"><dt>Took</dt><dd>{{ tookDays(p) < 1 ? 'Same day' : `${tookDays(p).toLocaleString('en-US')} ${tookDays(p) === 1 ? 'day' : 'days'}` }}</dd></div>
+              <div><dt>Training</dt><dd>{{ formatHours(p.summary.totalHours) }}</dd></div>
+              <div v-if="p.summary.netGp != null" class="gp-figure"><dt>{{ p.summary.netGp >= 0 ? 'Profit' : 'GP cost' }}</dt><dd :class="p.summary.netGp >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(p.summary.netGp) }}</dd></div>
+            </dl>
+          </template>
+          <template v-else>
           <span v-if="progress[p.id]" class="po-prog" :class="{ done: progress[p.id].pct >= 1 }">
-            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? (progress[p.id].completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}${tookText(p)}` : 'Completed') : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
+            <span class="po-prog-top"><span class="po-prog-label">{{ progress[p.id].pct >= 1 ? (progress[p.id].completedAt ? `Completed ${fmtDate(progress[p.id].completedAt)}` : 'Completed') : `${progress[p.id].done} of ${progress[p.id].total} done` }}</span><span v-if="progress[p.id].badge" class="dash-badge po-badge" :class="`is-${progress[p.id].badge.kind}`">{{ progress[p.id].badge.text }}</span><b>{{ pctText(progress[p.id].pct) }}</b></span>
             <span class="po-bar" role="progressbar" :aria-valuenow="Math.round(progress[p.id].pct * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${p.name} progress`"><i :style="{ width: progress[p.id].pct * 100 + '%' }" /></span>
           </span>
           <span v-else class="po-prog po-prog-none"><small>{{ progressLoading && p.hasPlayer ? 'Checking progress…' : p.hasPlayer ? 'This player is not tracked yet' : 'No player linked, so progress is not tracked' }}</small></span>
@@ -42,6 +62,7 @@
             <div><dt>At {{ p.hours }} h/day</dt><dd>{{ p.summary.days == null ? '-' : formatDays(p.summary.days) }}<small v-if="progress[p.id] && progress[p.id].start !== 'not-started' && progress[p.id].daysLeft != null" class="po-left">{{ progress[p.id].hoursLeft > 0 ? `${progress[p.id].daysLeft.toLocaleString('en-US')} ${progress[p.id].daysLeft === 1 ? 'day' : 'days'} left` : 'Nothing left' }}</small></dd></div>
             <div v-if="p.summary.netGp != null" class="gp-figure"><dt>{{ p.summary.netGp >= 0 ? 'Profit' : 'GP cost' }}</dt><dd :class="p.summary.netGp >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(p.summary.netGp) }}</dd></div>
           </dl>
+          </template>
         </RouterLink>
         <div class="po-menu" :class="{ open: menuFor === p.id }">
           <button class="po-dots" type="button" aria-haspopup="menu" :aria-expanded="menuFor === p.id" :aria-label="`Options for ${p.name}`" @click.stop="toggleMenu(p.id)">
@@ -164,13 +185,17 @@ const fmtDate = (iso) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
-// How long a finished plan took, from the day it was made to the day it was completed: " · took 12 days".
-const tookText = (r) => {
+// How many days a finished plan took, from the day it was made to the day it was completed (null when either is unknown), and how many days
+// sooner than the plan said it would take at its hours a day.
+const tookDays = (r) => {
   const done = Date.parse(props.progress[r.id]?.completedAt || '')
   const made = Date.parse(r.created || '')
-  if (!done || !made) return ''
-  const days = Math.max(0, Math.round((done - made) / 86_400_000))
-  return days < 1 ? ' · same day' : ` · took ${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`
+  return done && made ? Math.max(0, Math.round((done - made) / 86_400_000)) : null
+}
+const aheadDays = (r) => {
+  const took = tookDays(r)
+  const planned = r.summary?.days
+  return took != null && planned != null ? Math.round(planned - took) : 0
 }
 // A plan whose every skill has reached its goal moves out of the way into the history below the active ones (nothing is deleted); raising a goal brings it back.
 const isDone = (id) => (props.progress[id]?.pct ?? 0) >= 1

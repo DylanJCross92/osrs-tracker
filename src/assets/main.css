@@ -8672,43 +8672,23 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .planner-quests-order { margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; }
 .planner-quests-order b { color: var(--text); }
 
-/* Completed plans: a quiet history under the active ones (flat, dimmer, no progress bar or schedule). */
-.po-hist-head { margin: 36px 0 12px; padding-top: 18px; border-top: 1px solid var(--border); }
-.po-hist-head h2 { margin: 0; font-size: 1.1rem; color: var(--muted); }
-.po-hist-head h2 span { margin-left: 6px; font-size: 0.8rem; font-weight: 600; }
+/* Completed plans: a trophy shelf under the active ones. Gold edge, a medal, and the numbers that make it an achievement. */
+.po-hist-head { margin: 40px 0 14px; padding-top: 18px; border-top: 1px solid var(--border); }
+.po-hist-head h2 { margin: 0; font-size: 1.15rem; color: var(--gold-bright); }
+.po-hist-head h2 span { margin-left: 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .po-hist-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.84rem; }
-.po-card.is-done { background: none; }
-.po-card.is-done .po-title b { color: var(--text); }
-.po-card.is-done .po-bar, .po-card.is-done .po-left, .po-card.is-done .po-badge { display: none; }
-.po-card.is-done .po-prog-label { color: var(--xp-green); }
-
-/* The quests window: each quest in a row (flat: hairlines and space). */
-.qs-h { margin: 14px 0 6px; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
-.qs-sum { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; }
-.qs-list { margin: 0; padding: 0; list-style: none; }
-.qs-row { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--border); }
-.qs-row.locked { opacity: 0.6; }
-.qs-n { color: var(--muted); font-weight: 700; text-align: center; }
-.qs-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.qs-main small { color: var(--muted); font-size: 0.78rem; }
-.qs-xp, .qs-time { font-weight: 700; white-space: nowrap; }
-.qs-time { color: var(--muted); font-weight: 600; min-width: 4.2em; text-align: right; }
-.qs-actions { display: flex; gap: 12px; justify-content: flex-end; white-space: nowrap; }
-.qs-more { margin-top: 8px; }
-.qs-done { margin: 16px 0 0; color: var(--muted); font-size: 0.84rem; }
-.rtl-quest.is-pick { cursor: pointer; }
-.rtl-quest.is-pick:hover, .rtl-quest.is-pick:focus-visible { border-color: var(--gold); outline: none; }
-@media (max-width: 640px) {
-  .qs-row { grid-template-columns: 1.4em minmax(0, 1fr) auto; }
-  .qs-xp { grid-column: 3; grid-row: 1; }
-  .qs-time { grid-column: 3; grid-row: 2; min-width: 0; }
-  .qs-actions { grid-column: 2; grid-row: 2; justify-content: flex-start; }
-}
-.qs-note { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; }
-/* A long "Completed … · took N days" line wraps instead of running into the 100%. */
-.po-card.is-done .po-prog-top { flex-wrap: wrap; gap: 2px 12px; }
-.po-card.is-done .po-prog-label { flex: 1 1 auto; min-width: 0; }
-.po-card.is-done .po-prog-top b { margin-left: auto; }
+.po-head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.po-head .po-title { flex: 1 1 auto; min-width: 0; }
+.po-card.is-done { border-color: rgba(240, 201, 118, 0.55); background: linear-gradient(160deg, rgba(240, 201, 118, 0.13), var(--panel) 62%); box-shadow: 0 0 0 1px rgba(240, 201, 118, 0.07), 0 12px 30px rgba(0, 0, 0, 0.35); }
+.po-card.is-done:hover { border-color: var(--gold-bright); }
+.po-medal { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--gold-ink, #2a2008); background: radial-gradient(circle at 32% 28%, #f7dd9b, var(--gold) 70%); box-shadow: 0 0 0 2px rgba(240, 201, 118, 0.25), 0 4px 14px rgba(240, 201, 118, 0.25); }
+.po-card.is-done .po-title b { color: var(--gold-bright); }
+.po-achieved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--xp-green); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.po-achieved svg { flex: none; }
+.po-ahead { font-style: normal; padding: 1px 9px; border: 1px solid rgba(124, 184, 105, 0.55); border-radius: 999px; color: var(--xp-green); background: rgba(124, 184, 105, 0.1); font-size: 0.68rem; letter-spacing: 0.04em; }
+.po-won dd { font-size: 1.25rem; color: var(--gold-bright); }
+.po-won .gp-figure dd { color: var(--xp-green); }
+.po-card.is-done .po-icons img { filter: none; opacity: 1; }
 /* The quests row has a "Details" arrow like the method steps, which needs the same room on the right. */
 .rtl-quest.is-pick { padding-right: 100px; }
 @media (max-width: 640px) { .rtl-quest.is-pick { padding-right: 12px; } }
@@ -8746,3 +8726,5 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .cmt-bs-who .is-lead { color: var(--text); font-weight: 600; }
 .cmt-bs-more { margin-top: 8px; }
 @media (max-width: 560px) { .cmt-byskill li { grid-template-columns: minmax(0, 1fr); } }
+.po-won { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+.po-won dd { white-space: nowrap; font-size: 1.15rem; }
