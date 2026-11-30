@@ -9334,6 +9334,10 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 :is(h1, h2).sec-title:not(#sec) { font-size: var(--sec-size-lg); letter-spacing: var(--sec-spacing-lg); gap: 14px; white-space: nowrap; }
 /* a main heading keeps to one row: its line is the part that gives way */
 :is(h1, h2).sec-title:not(#sec)::after { flex-basis: 12px; min-width: 12px; }
+/* ...and it never runs under the action beside it: when both do not fit, the action drops to the next row (on the right) instead */
+[class*="head"]:has(> :is(h1, h2).sec-title:not(#sec)) { flex-wrap: wrap; row-gap: 4px; }
+[class*="head"] > :is(h1, h2).sec-title:not(#sec) { min-width: max-content; }
+.dash-card-head .dash-more { margin-left: auto; }
 
 /* Where to train a method: a short line on the route step and the picker rows, and the full list in the step and the method sheet */
 .planner-step-name em.rm-where { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--muted); font-size: 0.74rem; font-weight: 500; line-height: 1.35; }
