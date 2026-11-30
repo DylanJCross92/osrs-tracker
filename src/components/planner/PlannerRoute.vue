@@ -44,6 +44,7 @@
             <small class="rtl-meta">
               <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><span v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" class="rm-range" title="What it gives at the first and the last of these levels">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</span></template>
             </small>
+            <small v-if="placesLine(seg.method)" class="rtl-where" title="The best places to train this. Open the method to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</small>
           </span>
           <span class="rtl-nums">
             <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : formatGp(seg.netGp) }}</GpTip></span>
@@ -88,6 +89,7 @@
         <img v-if="iconOf(seg.method)" class="route-ico" :src="iconOf(seg.method)" alt="" width="20" height="20" loading="lazy" /><span v-else class="route-ico" aria-hidden="true" />{{ seg.method ? seg.method.name : 'No catalog method' }}
         <RouteReqTip v-if="flag(seg)" :flag="flag(seg)" />
         <em v-if="badgeOf(seg)" class="rtl-badge" :class="`is-${badgeOf(seg).kind}`" :title="badgeOf(seg).title">{{ badgeOf(seg).text }}</em>
+        <em v-if="placesLine(seg.method)" class="rm-where" title="The best places to train this. Open the step to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</em>
       </span>
       <span class="planner-step-meta">
         <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><span v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" class="rm-range" title="What it gives at the first and the last of these levels">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</span></template>
@@ -161,6 +163,7 @@ import { methodsForSkill } from '@/data/trainingMethods'
 import { methodIconSrc } from '@/data/methodIcons'
 import { formatNum, formatHours, formatGp } from '@/utils/planner'
 import { isLive } from '@/utils/methodPricing'
+import { placesLine } from '@/data/methodLocations'
 
 // With a skill, every step can be changed: the player picks the method for that set of levels and the parent stores it.
 const props = defineProps({

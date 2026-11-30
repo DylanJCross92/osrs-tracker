@@ -29,8 +29,8 @@
       </div>
 
       <ul class="mpick-list">
-        <li v-for="m in sorted" :key="m.id">
-          <button type="button" role="option" :aria-selected="modelValue === m.id" :aria-disabled="!!off(m)" :disabled="!!off(m)" class="mpick-row" :class="{ active: modelValue === m.id, 'is-off': !!off(m) }" @click="pick(m.id)">
+        <li v-for="m in sorted" :key="m.id" class="mpick-item">
+          <button type="button" role="option" :aria-selected="modelValue === m.id" :aria-disabled="!!off(m)" :disabled="!!off(m)" class="mpick-row" :class="{ active: modelValue === m.id, 'is-off': !!off(m), 'has-map': !!placesLine(m) }" @click="pick(m.id)">
             <span class="mpick-first">
             <img v-if="iconOf(m)" class="mpick-ico" :src="iconOf(m)" alt="" width="32" height="32" />
             <!-- No picture for this one: keep its place, so the names line up with the rows that have one. -->
@@ -66,6 +66,16 @@
               </small>
             </span>
           </button>
+          <!-- A map pin on the right of the row (outside the row's button, since a button cannot hold another): it opens where to train this method -->
+          <template v-if="placesLine(m)">
+            <button type="button" class="mpick-map" :class="{ on: whereOpen === m.id }" :aria-expanded="whereOpen === m.id" :aria-label="`Where to train ${m.name}`" :title="`Where to train: ${placesLine(m)}`" @click="toggleWhere(m.id, $event)">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
+            </button>
+            <!-- Drawn over the page, so the list's own scrolling never cuts it off -->
+            <Teleport v-if="whereOpen === m.id" to="body">
+              <MethodPlaces class="mpick-places" :style="wherePos" :method="m" @keydown.esc.stop="whereOpen = ''" />
+            </Teleport>
+          </template>
         </li>
       </ul>
 
@@ -77,6 +87,8 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import NewTag from '@/components/NewTag.vue'
+import { placesLine } from '@/data/methodLocations'
+import MethodPlaces from '@/components/planner/MethodPlaces.vue'
 import MethodRangeBar from '@/components/planner/MethodRangeBar.vue'
 import { formatNum, formatGp } from '@/utils/planner'
 import { averageBetween, hasTiers, rateRange, rateRangeBetween } from '@/utils/methodRates'
@@ -113,6 +125,22 @@ const reqCtx = inject(plannerRequirementContext, null)
 const availCache = computed(() => new Map(props.methods.map((m) => [m.id, methodAvailability(m, reqCtx?.value || {})])))
 const avail = (m) => availCache.value.get(m.id) || methodAvailability(m, {})
 const open = ref(false)
+const whereOpen = ref('')
+const wherePos = ref({})
+// The list opens under its pin, at the right edge of the row (or above it when there is no room below), and always inside the window
+function toggleWhere(id, e) {
+  if (whereOpen.value === id) {
+    whereOpen.value = ''
+    return
+  }
+  const r = e.currentTarget.getBoundingClientRect()
+  const w = Math.min(380, window.innerWidth - 16)
+  const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))
+  const below = window.innerHeight - r.bottom
+  wherePos.value = below >= 250 || below >= r.top ? { left: `${left}px`, top: `${r.bottom + 6}px`, width: `${w}px` } : { left: `${left}px`, bottom: `${window.innerHeight - r.top + 6}px`, width: `${w}px` }
+  whereOpen.value = id
+}
+const closeWhere = () => { whereOpen.value = '' }
 const root = ref(null)
 const sortKey = ref(props.initialSort)
 const sortDir = ref(props.initialSort === 'level' ? 'asc' : 'desc')
@@ -195,8 +223,17 @@ function pick(value, keepOpen = false) {
 }
 
 function onDoc(e) {
+  if (whereOpen.value && !e.target.closest?.('.mpick-map, .mpick-places')) whereOpen.value = ''
   if (open.value && root.value && !root.value.contains(e.target)) open.value = false
 }
-onMounted(() => document.addEventListener('mousedown', onDoc))
-onBeforeUnmount(() => document.removeEventListener('mousedown', onDoc))
+onMounted(() => {
+  document.addEventListener('mousedown', onDoc)
+  window.addEventListener('scroll', closeWhere, true)
+  window.addEventListener('resize', closeWhere)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', onDoc)
+  window.removeEventListener('scroll', closeWhere, true)
+  window.removeEventListener('resize', closeWhere)
+})
 </script>

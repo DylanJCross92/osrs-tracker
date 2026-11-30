@@ -8758,8 +8758,8 @@ html.modal-open .gsb, html.modal-open .fb { display: none; }
 .rm-range::before { content: '\2197'; margin-right: 5px; color: var(--gold-bright); font-size: 0.9em; }
 /* A route step: the picture on its own at the left, the method name and the line under it lined up in the next column. */
 .rtl-main { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; }
-.rtl-main > .route-ico { grid-row: 1 / span 2; grid-column: 1; align-self: center; flex: none; display: block; width: 22px; height: 22px; margin: 0; object-fit: contain; image-rendering: pixelated; }
-.rtl-main > .rtl-name, .rtl-main > .rtl-meta { grid-column: 2; min-width: 0; }
+.rtl-main > .route-ico { grid-row: 1 / -1; grid-column: 1; align-self: center; flex: none; display: block; width: 22px; height: 22px; margin: 0; object-fit: contain; image-rendering: pixelated; }
+.rtl-main > .rtl-name, .rtl-main > .rtl-meta, .rtl-main > .rtl-where { grid-column: 2; min-width: 0; }
 
 /* Admin claims: a claimant let in for now, until their code is checked */
 .cl-card.is-temp { border-color: rgba(217, 175, 82, 0.55); }
@@ -9288,7 +9288,7 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
    One design for the headings that label a block of a page (and the parts of the Quick tools): the label in small capitals, then a hairline to the
    edge (or to the action beside it, which is why it stretches). Put `sec-title` on the heading; the :not(#sec) lifts it above the older per-page
    heading rules so each page does not need its own override. */
-:root { --sec-size: 0.74rem; --sec-spacing: 0.1em; --sec-size-lg: 1.1rem; --sec-spacing-lg: 0.07em; }
+:root { --sec-size: 0.74rem; --sec-spacing: 0.1em; --sec-size-lg: 0.98rem; --sec-spacing-lg: 0.05em; }
 :is(h1, h2, h3, h4, h5).sec-title:not(#sec) {
   display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0;
   margin-bottom: 10px; padding: 0;
@@ -9331,4 +9331,39 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .gx-chart-head, .pn-head, .path-head-row, .agm-route-head, .spr-head, .ps-head, .ct-lockhead, .cmp-tape-head, .hl-head { margin-bottom: 10px; }
 
 /* The main heading of a card or section (an h1 or h2) is larger than the label of a part inside it (an h3 or h4, and the Quick tools parts) */
-:is(h1, h2).sec-title:not(#sec) { font-size: var(--sec-size-lg); letter-spacing: var(--sec-spacing-lg); gap: 14px; }
+:is(h1, h2).sec-title:not(#sec) { font-size: var(--sec-size-lg); letter-spacing: var(--sec-spacing-lg); gap: 14px; white-space: nowrap; }
+/* a main heading keeps to one row: its line is the part that gives way */
+:is(h1, h2).sec-title:not(#sec)::after { flex-basis: 12px; min-width: 12px; }
+
+/* Where to train a method: a short line on the route step and the picker rows, and the full list in the step and the method sheet */
+.planner-step-name em.rm-where { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--muted); font-size: 0.74rem; font-weight: 500; line-height: 1.35; }
+.planner-step-name em.rm-where svg { flex: none; color: var(--gold-bright); }
+.mplaces { margin: 12px 0 4px; }
+.mplaces .sec-title { margin-bottom: 8px; }
+.mplaces-list { list-style: none; margin: 0; padding: 0; }
+.mplaces-list li { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.mplaces-list li:first-child { border-top: 0; }
+.mplaces-n { flex: none; width: 18px; text-align: center; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.mplaces-n.best { color: var(--gold-bright); font-weight: 700; }
+.mplaces-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mplaces-text b { font-weight: 600; font-size: 0.9rem; }
+.mplaces-text small { color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.mplaces-src { margin: 6px 0 0; color: var(--muted); font-size: 0.72rem; }
+.rtl-where { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.76rem; line-height: 1.35; }
+.rtl-where svg { flex: none; color: var(--gold-bright); }
+
+/* The share picture is tall: it shrinks to what the window leaves (the title and the buttons stay in view), and the card scrolls on a very short window */
+.route-share.modal-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.route-share .share-modal-preview img { width: auto; max-width: 100%; max-height: max(180px, calc(100dvh - 400px)); margin: 0 auto; }
+.route-share .share-preview { overflow: hidden; }
+.mplaces-list li { align-items: center; }
+.mplaces-text { flex: 1 1 auto; }
+.mplaces-wiki { flex: none; color: var(--gold-bright); font-size: 0.74rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.mplaces-wiki:hover, .mplaces-wiki:focus-visible { text-decoration: underline; }
+/* In the picker: a map pin at the right of the method's row opens where to train it, over the list */
+.mpick-item { position: relative; }
+.mpick-row.has-map { padding-right: 50px; }
+.mpick-map { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg); color: var(--gold-bright); cursor: pointer; }
+.mpick-map:hover, .mpick-map:focus-visible, .mpick-map.on { border-color: var(--gold); background: rgba(217, 175, 82, 0.16); outline: none; }
+.mpick-places { position: fixed; z-index: 3000; margin: 0; padding: 12px 14px 10px; border: 1px solid var(--gold); border-radius: 12px; background: var(--panel, #1b1914); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+.mpick-places .mplaces-src { margin-bottom: 0; }

@@ -19,6 +19,7 @@
 
     <div v-if="open" class="prs-body">
       <p v-if="step.seg.method?.description" class="prs-desc">{{ step.seg.method.description }}</p>
+      <MethodPlaces v-if="step.seg.method" :method="step.seg.method" />
       <dl class="prs-facts">
         <div><dt>{{ step.done ? 'XP gained' : 'XP to gain' }}</dt><dd>{{ formatNum(step.seg.xp) }}</dd></div>
         <div v-if="step.seg.xpPerHour"><dt>XP per hour</dt><dd>~{{ formatNum(step.seg.xpPerHour) }}<small v-if="stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel)"> ({{ stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel) }} as you level)</small></dd></div>
@@ -53,6 +54,7 @@ import RequirementList from '@/components/planner/RequirementList.vue'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { methodAvailability, routeFlag } from '@/utils/requirements'
 import RouteReqTip from '@/components/planner/RouteReqTip.vue'
+import MethodPlaces from '@/components/planner/MethodPlaces.vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { methodIconSrc } from '@/data/methodIcons'
 import { formatGp, formatHours, formatNum } from '@/utils/planner'
