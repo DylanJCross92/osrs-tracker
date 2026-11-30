@@ -9272,3 +9272,14 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .lf { display: grid; gap: 8px; justify-items: start; padding: 18px 4px; }
 .lf p { margin: 0; max-width: none; }
 .lf-sub { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+
+/* The list of running timers that opens over the clock on the Tools button (and over the chip) */
+.qt-timer-tip { position: absolute; bottom: calc(100% + 10px); left: -6px; z-index: 50; display: none; flex-direction: column; gap: 6px; min-width: 200px; max-width: 280px; padding: 10px 14px 11px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); color: var(--text); font-size: 0.84rem; font-weight: 400; line-height: 1.3; text-align: left; white-space: nowrap; pointer-events: none; cursor: default; }
+.qt-timer-tip-head { color: var(--gold); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.qt-timer-tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.qt-timer-tip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.qt-timer-tip-left { flex: none; color: var(--gold-bright); font-variant-numeric: tabular-nums; font-weight: 700; }
+.qt-timer-tip-row.ready .qt-timer-tip-left { color: var(--xp-green); }
+.qt-timer-tip-more { color: var(--muted); font-size: 0.76rem; }
+.qt-fab-timer:hover .qt-timer-tip, .qt-chipwrap:hover .qt-timer-tip { display: flex; }
+.qt-chipwrap .qt-timer-tip { left: 0; bottom: calc(100% + 8px); }

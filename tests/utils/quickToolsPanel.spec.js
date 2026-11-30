@@ -191,7 +191,7 @@ describe('Timers beside the Tools button', () => {
     w.unmount()
   })
 
-  it('shows for half a minute, folds into the button while the timer is far off, and comes back out inside five minutes', async () => {
+  it('shows for ten seconds, folds into the button while the timer is far off, and comes back out inside five minutes', async () => {
     vi.useFakeTimers()
     try {
       const q = useQuickTools()
@@ -200,11 +200,16 @@ describe('Timers beside the Tools button', () => {
       await flushPromises()
       expect(w.find('.qt-chip').exists()).toBe(true)
       expect(w.find('.qt-fab-timer').exists()).toBe(false)
-      vi.advanceTimersByTime(31_000)
+      vi.advanceTimersByTime(9_000)
+      await flushPromises()
+      expect(w.find('.qt-chip').exists()).toBe(true)
+      vi.advanceTimersByTime(2_000)
       await flushPromises()
       expect(w.find('.qt-chip').exists()).toBe(false)
       expect(w.find('.qt-fab-timer').exists()).toBe(true)
-      expect(w.find('.qt-fab').attributes('title')).toContain('Herb patch')
+      // Hovering the clock lists the timers (the button has no plain tooltip over it)
+      expect(w.find('.qt-fab').attributes('title')).toBeUndefined()
+      expect(w.find('.qt-fab-timer .qt-timer-tip').text()).toContain('Herb patch')
       // Under five minutes left: out of the button again, and it stays
       q.now.value = Date.now() + 86 * 60_000
       await flushPromises()
@@ -464,5 +469,35 @@ describe('Recent timers', () => {
     expect(w.find('.qt-panel').exists()).toBe(true)
     q.removePin('/planner')
     w.unmount()
+  })
+
+  it('lists every running timer, soonest first, with the time left, when the clock is hovered', async () => {
+    vi.useFakeTimers()
+    try {
+      const q = useQuickTools()
+      for (const x of [...q.timers.value]) q.removeTimer(x.id)
+      q.startTimer({ id: 'a', label: 'Magic trees', seconds: 8 * 3600 })
+      q.startTimer({ id: 'b', label: 'Herb patch', seconds: 80 * 60 })
+      q.startTimer({ id: 'c', label: 'Bird houses', seconds: 50 * 60 })
+      const w = mountPanel()
+      await flushPromises()
+      // After the chip has had its ten seconds, the clock sits on the button
+      vi.advanceTimersByTime(11_000)
+      await flushPromises()
+      const tip = w.find('.qt-fab-timer .qt-timer-tip')
+      expect(tip.exists()).toBe(true)
+      const rows = tip.findAll('.qt-timer-tip-row').map((r) => r.text())
+      expect(rows).toHaveLength(3)
+      expect(rows[0]).toContain('Bird houses')
+      expect(rows[0]).toMatch(/(49|50) min/)
+      expect(rows[1]).toContain('Herb patch')
+      expect(rows[1]).toMatch(/1 h (19|20) min/)
+      expect(rows[2]).toContain('Magic trees')
+      expect(rows[2]).toMatch(/(7|8) h/)
+      for (const x of [...q.timers.value]) q.removeTimer(x.id)
+      w.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

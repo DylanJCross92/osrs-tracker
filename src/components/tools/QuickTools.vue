@@ -56,6 +56,7 @@
     <!-- What the timers are doing, without opening anything: the next one counting down, or the one that is done -->
     <Transition name="qt-chip">
     <div v-if="showChip" class="qt-chipwrap" :class="{ ready: chip.ready }">
+    <TimerTip v-if="timers.length > 1" :timers="timers" />
     <div class="qt-chip" :class="{ ready: chip.ready }" :role="chip.ready ? 'status' : null">
       <button class="qt-chip-main" type="button" :aria-label="chip.ready ? `${chip.label} is ready. Open the timers` : `${chip.label}, ${chip.left} left. Open the timers`" @click="show('timers', 'timer-chip')">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
@@ -77,6 +78,8 @@
       <!-- A timer that is a while off sits on the button, in line with the chip's stem, instead of taking room above it -->
       <span v-if="tucked" class="qt-fab-timer" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
+        <!-- Hovering the clock lists every running timer -->
+        <TimerTip :timers="timers" />
       </span>
     </button>
   </div>
@@ -89,6 +92,7 @@ import { useQuickTools } from '@/composables/useQuickTools'
 import { lazyView } from '@/utils/lazyView'
 import { rememberToolForReload, takeRememberedTool } from '@/utils/staleDeploy'
 import QtSettings from './QtSettings.vue'
+import TimerTip from './TimerTip.vue'
 import { ANNOUNCE_ID, announceOpen, clockLeft, shortLeft } from '@/utils/quickTools'
 import { KEYS } from '@/utils/accountData'
 import { track } from '@/utils/analytics'
@@ -117,9 +121,9 @@ const chip = computed(() => {
   const next = nextTimer.value
   return next ? { ready: false, label: next.label, left: clockLeft(next.left), more: timers.value.length - 1 } : null
 })
-// For half a minute after a timer starts (or the page opens with one running) the chip shows. If the next timer is more than five minutes off it then
+// For ten seconds after a timer starts (or the page opens with one running) the chip shows. If the next timer is more than five minutes off it then
 // folds into the button as a small clock; once one is within five minutes it comes back out and stays, and a finished one stays until dismissed.
-const PEEK_MS = 30_000
+const PEEK_MS = 10_000
 const SOON_MS = 5 * 60_000
 const peek = ref(false)
 let peekTimer = null
@@ -138,7 +142,8 @@ onBeforeUnmount(() => clearTimeout(peekTimer))
 const soon = computed(() => !!nextTimer.value && nextTimer.value.left < SOON_MS)
 const showChip = computed(() => !!chip.value && !open.value && (chip.value.ready || soon.value || peek.value))
 const tucked = computed(() => !!nextTimer.value && !soon.value && !showChip.value && !open.value)
-const fabTitle = computed(() => (tucked.value ? `Quick tools (press K). ${nextTimer.value.label}: ${clockLeft(nextTimer.value.left)} left` : 'Quick tools (press K)'))
+// While the clock is on the button, hovering it opens the list of timers, so the button itself carries no plain tooltip over it.
+const fabTitle = computed(() => (tucked.value ? undefined : 'Quick tools (press K)'))
 const fabLabel = computed(() => (tucked.value ? `Quick tools. ${nextTimer.value.label} has ${clockLeft(nextTimer.value.left)} left` : 'Quick tools'))
 // --- the one-time note ---
 // Remembered in the same synced set as other "seen" marks, so a signed-in account sees it once on any device, and a visitor once in this browser.
