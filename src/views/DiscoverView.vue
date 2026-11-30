@@ -84,22 +84,34 @@
           <button v-for="f in feedFilters" :key="f.key" :class="{ active: feedFilter === f.key }" @click="feedFilter = f.key">{{ f.label }}</button>
         </div>
         <ul class="disc-events">
-          <li v-for="(e, i) in visibleEvents" :key="e.id" :class="['disc-event', `kind-${e.kind}`, { 'is-new': newIds.has(e.id) }]" :style="{ '--i': i }">
-            <RouterLink :to="profileTo(e.username)">
+          <li v-for="(g, i) in visibleEvents" :key="g.key" :class="['disc-event', `kind-${g.kind}`, { 'is-new': g.events.some((x) => newIds.has(x.id)), 'is-group': !g.single }]" :style="{ '--i': i }">
+            <RouterLink :to="profileTo(g.username)">
               <span class="disc-event-icon">
-                <img v-if="e.skill" :src="skillIconSrc(e.skill)" :alt="e.skill" width="24" height="24" />
-                <span v-else-if="e.kind === 'gain'" class="disc-glyph">▲</span>
+                <img v-if="g.levels[0]?.skill || g.single?.skill" :src="skillIconSrc(g.levels[0]?.skill || g.single.skill)" :alt="g.levels[0]?.skill || g.single.skill" width="24" height="24" />
+                <span v-else-if="g.kind === 'gain'" class="disc-glyph">▲</span>
                 <span v-else class="disc-glyph">★</span>
+                <i v-if="!g.single" class="disc-event-more" :title="`${g.events.length} things in one update`">{{ g.events.length }}</i>
               </span>
               <span class="disc-event-text">
-                <b>{{ e.displayName }}</b>
-                <template v-if="e.kind === 'max'"> hit <em class="gold">level 99 {{ e.skill }}</em></template>
-                <template v-else-if="e.kind === 'levelup'"> reached <em>{{ e.skill }} level {{ e.to }}</em><small v-if="e.to - e.from > 1"> (+{{ e.to - e.from }} levels)</small><small v-if="e.days"> since the last update {{ e.days }} days ago</small></template>
-                <template v-else-if="e.kind === 'gain'"> gained <em class="stat-gain">+{{ formatXp(e.xp) }} XP</em><small v-if="e.days"> since the last update {{ e.days }} days ago</small></template>
-                <template v-else> unlocked <em class="gold">{{ e.title }}</em></template>
+                <b>{{ g.displayName }}</b>
+                <!-- One thing changed: said in full -->
+                <template v-if="g.single">
+                  <template v-if="g.single.kind === 'max'"> hit <em class="gold">level 99 {{ g.single.skill }}</em></template>
+                  <template v-else-if="g.single.kind === 'levelup'"> reached <em>{{ g.single.skill }} level {{ g.single.to }}</em><small v-if="g.single.to - g.single.from > 1"> (+{{ g.single.to - g.single.from }} levels)</small><small v-if="g.single.days"> since the last update {{ g.single.days }} days ago</small></template>
+                  <template v-else-if="g.single.kind === 'gain'"> gained <em class="stat-gain">+{{ formatXp(g.single.xp) }} XP</em><small v-if="g.single.days"> since the last update {{ g.single.days }} days ago</small></template>
+                  <template v-else> unlocked <em class="gold">{{ g.single.title }}</em></template>
+                </template>
+                <!-- Several things in one update: one line, with the levels listed under it -->
+                <template v-else>
+                  <template v-if="g.levels.length">{{ g.maxes.length && g.maxes.length === g.levels.length ? ' hit ' : ' reached ' }}<em :class="{ gold: g.maxes.length }">{{ groupLevelsText(g) }}</em></template>
+                  <template v-if="g.gain"><template v-if="g.levels.length"> and</template> gained <em class="stat-gain">+{{ formatXp(g.gain.xp) }} XP</em></template>
+                  <template v-if="g.milestones.length"><template v-if="g.levels.length || g.gain"> and</template> unlocked <em class="gold">{{ g.milestones.length === 1 ? g.milestones[0].title : `${g.milestones.length} milestones` }}</em></template>
+                  <small v-if="g.days"> since the last update {{ g.days }} days ago</small>
+                  <small v-if="g.levels.length > 1" class="disc-event-list">{{ groupLevelList(g) }}</small>
+                </template>
               </span>
-              <CheerPill v-if="e.cheer" :player-id="e.playerId" :skill="e.skill || ''" :type="e.cheer.type" :value="e.cheer.value" :count="e.cheer.count || 0" />
-              <span class="disc-event-time">{{ ago(e.at) }}</span>
+              <CheerPill v-if="g.cheer" :player-id="g.cheer.playerId" :skill="g.cheer.skill || ''" :type="g.cheer.cheer.type" :value="g.cheer.cheer.value" :count="g.cheer.cheer.count || 0" />
+              <span class="disc-event-time">{{ ago(g.at) }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -337,6 +349,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLivePoll } from '@/composables/useLivePoll'
+import { groupActivity } from '@/utils/activityGroups'
 import { useRouter } from 'vue-router'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
@@ -421,7 +434,20 @@ const feedFilters = [
 const feedFilter = ref('all')
 const shownEvents = ref(12)
 watch(feedFilter, () => (shownEvents.value = 12))
-const visibleEvents = computed(() => events.value)
+// One line per player per update (see utils/activityGroups.js)
+const visibleEvents = computed(() => groupActivity(events.value))
+// The words for the levels in a grouped line: "Magic level 45" for one, "5 new levels" for several, "level 99 Magic" for a single 99.
+const groupLevelsText = (g) => {
+  if (g.levels.length === 1) return g.maxes.length ? `level 99 ${g.levels[0].skill}` : `${g.levels[0].skill} level ${g.levels[0].to}`
+  if (g.maxes.length === g.levels.length) return `level 99 in ${g.maxes.length} skills`
+  const plural = `${g.totalLevels} new levels in ${g.levels.length} skills`
+  // A 99 among the others is worth saying
+  return g.maxes.length ? `${plural}, including level 99 ${g.maxes[0].skill}${g.maxes.length > 1 ? ` and ${g.maxes.length - 1} more` : ''}` : plural
+}
+const groupLevelList = (g) => {
+  const shown = g.levels.slice(0, 6).map((e) => `${e.skill} ${e.to}`)
+  return shown.join(' · ') + (g.levels.length > 6 ? ` · +${g.levels.length - 6} more` : '')
+}
 
 // --- leaderboard (period + skill) ---
 const periods = [

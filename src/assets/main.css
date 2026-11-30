@@ -9232,3 +9232,8 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .qtc .qt-skills { margin-bottom: 0; }
 .qtc .qt-sec + .qt-sec { margin-top: 16px; }
 .qt-who.is-compact .pt-hint { display: none; }
+
+/* Live activity: a line that holds several things from one update shows how many on its icon, and lists the levels under it */
+.disc-event-icon { position: relative; }
+.disc-event-more { position: absolute; right: -6px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 0.62rem; font-style: normal; font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px var(--panel); }
+.disc-event-text small.disc-event-list { display: block; margin-top: 2px; }
