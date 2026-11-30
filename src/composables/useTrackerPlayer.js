@@ -1,13 +1,31 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { usePlayersStore } from '@/stores/players'
 import { useRivals } from '@/composables/useRivals'
+import { useAuth } from '@/composables/useAuth'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
 
 // The player the quest and diary tracker tailors its suggestions to: levels from their tracked stats, so it can say "you can start this now" and
-// "you are 3 Mining short". Optional (the tracker works without), remembered in this browser, and defaulting to the player the visitor said is theirs.
+// "you are 3 Mining short". Optional (the tracker works without), remembered in this browser, and defaulting to the player the signed-in account has
+// claimed, else the player the visitor said is theirs. A name someone types or picks themselves is kept over both.
 const KEY = 'tickgains-tracker-player'
+const CHOSEN_KEY = 'tickgains-tracker-player-chosen'
+const chosen = () => {
+  try {
+    return localStorage.getItem(CHOSEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const setChosen = (on) => {
+  try {
+    if (on) localStorage.setItem(CHOSEN_KEY, '1')
+    else localStorage.removeItem(CHOSEN_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+}
 const read = () => {
   try {
     return localStorage.getItem(KEY) || ''
@@ -33,6 +51,7 @@ let started = false
 export function useTrackerPlayer() {
   const store = usePlayersStore()
   const { me, adoptMe } = useRivals()
+  const { profiles } = useAuth()
 
   async function load(raw, { typed = false } = {}) {
     const wanted = String(raw || '').trim()
@@ -54,6 +73,7 @@ export function useTrackerPlayer() {
       name.value = found.displayName
       write(found.displayName)
       if (typed) {
+        setChosen(true)
         // The box asked for "your OSRS name", so the first one typed becomes the visitor's player (the dashboard is about them).
         adoptMe(found.displayName)
         recordRecent(found)
@@ -70,12 +90,22 @@ export function useTrackerPlayer() {
     name.value = ''
     error.value = ''
     write('')
+    setChosen(false)
   }
   // First use on a page: the name saved here, else the visitor's own player.
   if (!started) {
     started = true
-    const start = read() || me.value
+    const claimed = () => profiles.value?.[0]?.displayName || ''
+    // A name picked by hand wins; otherwise the account's claimed player, then what was saved, then the visitor's own player.
+    const start = (chosen() && read()) || claimed() || read() || me.value
     if (start) load(start)
+    // The claimed players arrive a moment after sign-in: unless a name was picked by hand, switch to the claimed one.
+    watch(
+      () => profiles.value?.[0]?.displayName || '',
+      (mine) => {
+        if (mine && !chosen() && player.value?.displayName?.toLowerCase() !== mine.toLowerCase()) load(mine)
+      },
+    )
   }
 
   const levels = computed(() => {

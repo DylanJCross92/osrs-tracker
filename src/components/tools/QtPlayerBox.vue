@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="qt-who">
+  <div ref="root" class="qt-who" :class="{ 'is-compact': compact }">
     <PlannerPlayerBox
       v-model:username="typed"
       :player="player"
@@ -8,7 +8,7 @@
       :lookup-error="error"
       :suggestions="suggestions"
       :show-recent="focused && !typed.trim()"
-      placeholder="Search a player"
+      :placeholder="placeholder"
       @submit="submit"
       @change="change"
       @pick="pick"
@@ -17,7 +17,7 @@
     >
       <template #hint>
         <p v-if="loading" class="pt-hint">{{ mode === 'go' ? 'Looking them up…' : 'Reading stats…' }}</p>
-        <p v-else class="pt-hint">{{ hint }}</p>
+        <p v-else-if="hint" class="pt-hint">{{ hint }}</p>
       </template>
     </PlannerPlayerBox>
   </div>
@@ -40,7 +40,13 @@ import { track } from '@/utils/analytics'
 //   'select': the player the panel works with (the one chosen on the quest tracker, else the visitor's own player). Picking one loads it and
 //             shows its card with "Change". The Combat tool reads their levels.
 //   'go':     a way to a player's profile: picking one (or adding a new name) opens it.
-const props = defineProps({ mode: { type: String, default: 'select' }, hint: { type: String, default: 'Press Enter to load a player. A name we do not track yet is added.' } })
+const props = defineProps({
+  mode: { type: String, default: 'select' },
+  hint: { type: String, default: 'Press Enter to load a player. A name we do not track yet is added.' },
+  placeholder: { type: String, default: 'Search a player' },
+  // Just the field: no line of help under it (errors still show)
+  compact: { type: Boolean, default: false },
+})
 
 const router = useRouter()
 const store = usePlayersStore()

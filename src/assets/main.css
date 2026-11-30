@@ -9217,3 +9217,18 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 
 /* The player search list in the Quick tools panel stays inside the panel, and scrolls when it has more than fits */
 .qt-who .search-suggest { max-height: var(--qt-dd-max, 300px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Combat: the result keeps one height whatever is typed, so the level boxes under it stay where they are */
+.qtc .qt-result-fixed { min-height: 112px; }
+
+/* Combat: the player is a small row under the levels */
+.qtc-who { display: flex; align-items: center; gap: 10px; }
+.qtc-av { flex: none; width: 30px; height: 30px; border-radius: 9px; overflow: hidden; border: 1px solid var(--gold); }
+.qtc-who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qtc-who-text b { font-size: 0.92rem; color: var(--gold-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qtc-who-text small { color: var(--muted); font-size: 0.74rem; line-height: 1.3; }
+.qtc-who .qt-text-btn { flex: none; font-size: 0.84rem; }
+.qtc .qt-sec-head .qt-text-btn { flex: none; font-size: 0.82rem; }
+.qtc .qt-skills { margin-bottom: 0; }
+.qtc .qt-sec + .qt-sec { margin-top: 16px; }
+.qt-who.is-compact .pt-hint { display: none; }
