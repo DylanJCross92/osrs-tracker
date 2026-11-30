@@ -224,8 +224,23 @@ export function placesLine(method, count = 2) {
     .join(' · ')
 }
 
-/** The Wiki's search for a place: it opens the place's own page, which has its map. The name is cut at a bracket so the search is the place alone. */
+// Place names whose first part is not the Wiki's page title.
+const WIKI_TITLES = {
+  'Infernal shale, Chasm of Fire': 'Chasm of Fire',
+  'Resource Area, deep Wilderness': 'Wilderness Resource Area',
+  'Chaos Temple altar, Wilderness level 38': 'Chaos Temple (Wilderness)',
+  "Kylie Minnow's platform, Fishing Guild": 'Fishing Guild',
+  'East Ardougne market, the eastern bakery stall': 'Ardougne market',
+  'Inner Mor Ul Rek, south-eastern area': 'Mor Ul Rek',
+  "Rogues' Castle chests, Wilderness": "Rogues' Castle",
+}
+
+/**
+ * The Wiki's search for a place: an exact page title opens that page (and its map), anything else lists the closest pages. The name is cut at a bracket
+ * or comma, so "Blast Mine, Lovakengj" looks up "Blast Mine" (the Wiki has no page for the whole string).
+ */
 export function wikiUrl(name) {
-  const term = String(name).replace(/\s*\(.*$/, '').trim()
+  const full = String(name).trim()
+  const term = (WIKI_TITLES[full] || full.replace(/\s*\(.*$/, '').replace(/\s*,.*$/, '')).trim()
   return `https://oldschool.runescape.wiki/?search=${encodeURIComponent(term)}`
 }

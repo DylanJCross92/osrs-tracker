@@ -46,5 +46,7 @@ describe('method locations', () => {
   it('links a place to the Wiki search, cut at a bracket', () => {
     expect(wikiUrl('Cape Conch mine')).toBe('https://oldschool.runescape.wiki/?search=Cape%20Conch%20mine')
     expect(wikiUrl('Sand Crabs (Hosidius south coast)')).toBe('https://oldschool.runescape.wiki/?search=Sand%20Crabs')
+    expect(wikiUrl('Blast Mine, Lovakengj')).toBe('https://oldschool.runescape.wiki/?search=Blast%20Mine')
+    expect(wikiUrl('Infernal shale, Chasm of Fire')).toBe('https://oldschool.runescape.wiki/?search=Chasm%20of%20Fire')
   })
 })
