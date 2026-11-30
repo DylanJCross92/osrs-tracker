@@ -3,7 +3,7 @@
     <!-- On a phone the panel is a sheet from the bottom, and a tap outside closes it -->
     <div v-if="open" class="qt-backdrop" aria-hidden="true" @click="close()" />
 
-    <section v-if="open" id="qt-panel" ref="panel" class="qt-panel" role="dialog" aria-labelledby="qt-title" tabindex="-1" @keydown.esc.stop="closeAndFocus">
+    <section v-if="open" id="qt-panel" ref="panel" class="qt-panel" role="dialog" aria-labelledby="qt-title" tabindex="-1" @keydown.esc.stop="closeAndFocus" @click="onPanelClick">
       <header class="qt-head">
         <h2 id="qt-title">{{ settings ? 'Tool settings' : 'Quick tools' }}</h2>
         <span class="qt-head-actions">
@@ -217,9 +217,13 @@ watch(open, async (isOpen) => {
   panel.value?.focus({ preventScroll: true })
 })
 
-// On a phone the sheet covers the page, so following a link from it (or the page changing) closes it.
-const isPhone = () => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 620px)')?.matches
-watch(() => route.fullPath, () => isPhone() && close())
+// Going to another page minimizes the panel, on any screen: a link followed from inside it closes it at once, and so does the page changing by
+// any other way. (Only the path counts: the planner keeps rewriting its address bar as plans change, which must not close it.)
+function onPanelClick(e) {
+  const link = e.target?.closest?.('a[href]')
+  if (link && link.getAttribute('target') !== '_blank') close()
+}
+watch(() => route.path, () => close())
 
 const typing = (el) => !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)
 function onKey(e) {

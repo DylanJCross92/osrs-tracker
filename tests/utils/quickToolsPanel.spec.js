@@ -442,4 +442,27 @@ describe('Recent timers', () => {
       w.unmount()
     })
   })
+
+  it('minimizes when a link in a tool goes to another page, but not for a link that opens a new tab', async () => {
+    const q = useQuickTools()
+    for (const x of [...q.pins.value]) q.removePin(x.path)
+    q.addPin('/planner', 'Planner')
+    const stub = { props: ['to'], template: '<a :href="typeof to === \'string\' ? to : \'/x\'"><slot /></a>' }
+    const w = mount(QuickTools, { attachTo: document.body, global: { stubs: { RouterLink: stub } } })
+    q.show('pinned')
+    await vi.waitFor(() => expect(w.find('.qt-pins a').exists()).toBe(true))
+    await w.find('.qt-pins a').trigger('click')
+    expect(w.find('.qt-panel').exists()).toBe(false)
+    q.show('quests')
+    await vi.waitFor(() => expect(w.find('.qtq input').exists()).toBe(true))
+    const ext = document.createElement('a')
+    ext.href = 'https://oldschool.runescape.wiki/'
+    ext.target = '_blank'
+    w.find('.qt-panel').element.appendChild(ext)
+    ext.click()
+    await flushPromises()
+    expect(w.find('.qt-panel').exists()).toBe(true)
+    q.removePin('/planner')
+    w.unmount()
+  })
 })
