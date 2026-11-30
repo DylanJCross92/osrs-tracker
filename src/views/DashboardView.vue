@@ -56,6 +56,9 @@
       <!-- Claims still waiting for their code, with the code and a ping -->
       <DashOpenClaims />
 
+      <!-- Just claimed: the first recap and three things that make the site work for you (goal, alerts, Discord) -->
+      <DashGetStarted v-if="profiles.length && current && player" :username="current.username" :display-name="current.displayName" :recap="recap" :has-goal="!!(shownGoals.length || goalPlan || plans.length)" />
+
       <!-- A player nobody owns yet: what claiming gives, and the way to do it -->
       <ClaimTeaser v-if="!profiles.length && current" :username="current.username" :display-name="current.displayName" variant="card" />
 
@@ -173,6 +176,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import DashClans from '@/components/dashboard/DashClans.vue'
+import DashGetStarted from '@/components/dashboard/DashGetStarted.vue'
 import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
@@ -204,6 +208,7 @@ import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { formatHours } from '@/utils/planner'
 import { listSavedPlans } from '@/utils/plannerTools'
+import { firstRecap } from '@/utils/firstRecap'
 import { trackerPick } from '@/utils/trackerPick'
 import { formatRelative } from '@/utils/time'
 import { paceRates, paceSpanDays, weekDaysFrom } from '@/utils/weekDays'
@@ -299,6 +304,7 @@ const hourNow = useHourNow()
 const usual = computed(() => usualByNow(tracked.value, hourNow.value))
 const monthGain = computed(() => dailyXp(tracked.value, 30).reduce((sum, d) => sum + d.xp, 0))
 const shownGoals = computed(() => dashboardGoals(goals.value, 4))
+const recap = computed(() => firstRecap({ latest: player.value?.latest, days: weekDays.value }))
 const nextItems = computed(() => whatsNext({ latest: player.value?.latest, achievements: profileData.value?.achievements || [], days: weekDays.value, spanDays: paceSpanDays(tracked.value) ?? undefined, pace: paceRates(tracked.value) }))
 const milestones = computed(() => recentMilestones({ timeline: profileData.value?.timeline || [], celebrations: profileData.value?.celebrations || [], days: weekDays.value, records: records.value }))
 

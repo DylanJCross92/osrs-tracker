@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { isTypeMuted } from '../utils/noticeGroups.js'
+import { emailNoticeIfWanted } from './alertEmail.service.js'
 
 // The stored notification inbox (see the notifications table in schema.sql). Producers call addNotification; nothing
 // here can throw into a visitor's request, because a notification must never break the action that caused it.
@@ -26,6 +27,8 @@ export async function addNotification(userId, { type, text, link = '', dedupeKey
       [userId, String(type).slice(0, 40), String(text).slice(0, MAX_TEXT), String(link).slice(0, 300), dedupeKey, subject ? String(subject).slice(0, 12) : null],
     )
     if (rowCount) {
+      // An account that asked for email alerts gets this one by email too (never awaited: it must not slow or break the request).
+      emailNoticeIfWanted(userId, { type, text, link })
       // Keep the inbox from growing forever: the newest KEEP_PER_USER stay.
       pool.query(`DELETE FROM notifications WHERE user_id = $1 AND id NOT IN (SELECT id FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2)`, [userId, KEEP_PER_USER]).catch(() => {})
     }
@@ -56,6 +59,7 @@ export async function addOrRefreshNotification(userId, { type, text, link = '', 
     )
     const inserted = rows[0]?.inserted === true
     if (inserted) {
+      emailNoticeIfWanted(userId, { type, text, link })
       pool.query(`DELETE FROM notifications WHERE user_id = $1 AND id NOT IN (SELECT id FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2)`, [userId, KEEP_PER_USER]).catch(() => {})
     }
     return inserted

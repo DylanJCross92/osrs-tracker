@@ -28,5 +28,7 @@ export function sanitizeSettings(input) {
   if (PERIODS.includes(input.gainPeriod)) out.gainPeriod = input.gainPeriod
   // Notice groups the account has switched off (see noticeGroups.js).
   if (Array.isArray(input.muteNotices)) out.muteNotices = [...new Set(input.muteNotices.filter((id) => NOTICE_GROUP_IDS.includes(id)))]
+  // Email me when I reach a goal or a milestone (off until the account turns it on).
+  if (typeof input.emailAlerts === 'boolean') out.emailAlerts = input.emailAlerts
   return out
 }

@@ -9237,3 +9237,32 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .disc-event-icon { position: relative; }
 .disc-event-more { position: absolute; right: -6px; bottom: -6px; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 0.62rem; font-style: normal; font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px var(--panel); }
 .disc-event-text small.disc-event-list { display: block; margin-top: 2px; }
+
+/* The first-minute card after a claim: the first recap, then three things to do */
+.gs { display: grid; gap: 14px; padding: 18px 20px; border-color: var(--gold); }
+.gs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gs-head h2 { margin: 2px 0 0; font-size: 1.25rem; }
+.gs-x { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.gs-x:hover, .gs-x:focus-visible { color: var(--text); background: var(--panel-alt); outline: none; }
+.gs-h3 { margin: 0 0 8px; color: var(--gold); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+.gs-h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent); }
+.gs-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px 18px; }
+.gs-tiles li { display: flex; flex-direction: column; gap: 1px; padding-left: 12px; border-left: 2px solid var(--border-strong); }
+.gs-tiles b { font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--gold-bright); line-height: 1.2; }
+.gs-tiles small { color: var(--muted); font-size: 0.78rem; }
+.gs-note { margin: 10px 0 0; max-width: none; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.gs-link { margin-left: 8px; color: var(--gold-bright); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.gs-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.gs-steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+.gs-steps li:first-child { border-top: 0; }
+.gs-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--border-strong); border-radius: 50%; color: var(--gold-ink); }
+.gs-steps li.done .gs-check { background: var(--xp-green); border-color: var(--xp-green); }
+.gs-step-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gs-step-main b { font-size: 0.98rem; }
+.gs-step-main small { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.gs-step-main small.is-bad { color: #d98a78; }
+.gs-steps li.done .gs-step-main b { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(169, 154, 121, 0.5); }
+.gs-steps .btn { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 118px; height: 38px; min-height: 0; padding: 0 12px; line-height: 1; text-align: center; white-space: nowrap; text-decoration: none; }
+.gs-undo { flex: none; color: var(--muted); font-size: 0.84rem; text-decoration: underline; }
+.gs-progress { margin: 0; color: var(--muted); font-size: 0.82rem; }
+@media (max-width: 560px) { .gs { padding: 16px; } .gs-steps li { flex-wrap: wrap; } .gs-step-main { flex-basis: calc(100% - 40px); } .gs-steps .btn { width: auto; min-width: 118px; } .gs-steps .btn, .gs-undo { margin-left: 38px; } }

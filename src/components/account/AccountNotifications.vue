@@ -10,6 +10,14 @@
         <input type="checkbox" :checked="!muted.includes(g.id)" :disabled="state === 'saving'" @change="toggle(g.id, $event.target.checked)" />
         <span><b>{{ g.label }}</b><small>{{ g.hint }}</small></span>
       </label>
+      <label class="hn-pref hn-email">
+        <input type="checkbox" :checked="emailAlerts" :disabled="state === 'saving' || !user?.emailVerified" @change="toggleEmail($event.target.checked)" />
+        <span>
+          <b>Email me about my goals and milestones</b>
+          <small v-if="user?.emailVerified">Sent to {{ user.email }} when you reach a goal or a milestone, like a new 99. At most a few a day. It follows the goals and milestones notice above.</small>
+          <small v-else>Confirm your email address first, then you can turn this on.</small>
+        </span>
+      </label>
     </section>
 
     <section class="card hub-card">
@@ -94,6 +102,17 @@ async function readAll() {
 const muted = ref([...(user.value?.settings?.muteNotices || [])])
 const state = ref('idle')
 const stateText = computed(() => ({ idle: '', saving: 'Saving…', saved: 'Saved to your account', error: 'Could not save, check your connection' })[state.value])
+const emailAlerts = computed(() => user.value?.settings?.emailAlerts === true)
+async function toggleEmail(on) {
+  state.value = 'saving'
+  try {
+    await authApi.saveSettings({ emailAlerts: on })
+    if (user.value) user.value.settings = { ...(user.value.settings || {}), emailAlerts: on }
+    state.value = 'saved'
+  } catch {
+    state.value = 'error'
+  }
+}
 async function toggle(id, on) {
   const before = [...muted.value]
   muted.value = on ? muted.value.filter((m) => m !== id) : [...muted.value, id]
