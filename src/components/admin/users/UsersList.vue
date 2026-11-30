@@ -28,7 +28,7 @@
 
       <section class="st-card" aria-labelledby="su-list">
         <div class="st-card-head">
-          <h2 id="su-list">People who signed up</h2>
+          <h2 id="su-list" class="sec-title">People who signed up</h2>
           <div class="su-tools">
             <input v-model.trim="query" class="st-search" type="search" placeholder="Find an email or player" aria-label="Find an email or player" />
             <select v-model="sort" class="su-sort" aria-label="Sort by">

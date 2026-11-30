@@ -25,7 +25,7 @@
         <div v-else class="hub-stack">
           <section class="card hub-card">
             <div class="acc-title">
-              <h2>Preferences</h2>
+              <h2 class="sec-title">Preferences</h2>
               <span class="acc-status" :class="`is-${syncState}`" role="status">{{ statusText }}</span>
             </div>
             <p class="acc-note">These are saved to your account, so they follow you to any device you log in on.</p>
@@ -53,7 +53,7 @@
 
           <section class="card acc-pw-row hub-card">
             <div>
-              <h2>Password</h2>
+              <h2 class="sec-title">Password</h2>
               <p class="acc-note">Choose a new password for this account.</p>
             </div>
             <button class="btn btn-ghost" type="button" @click="pwOpen = true">Change password</button>

@@ -2,7 +2,7 @@
   <DashSkeleton v-if="shown && loading && !players.length" kind="following" />
   <section v-else-if="shown" class="card fol" aria-label="Players you follow">
     <header class="fol-head">
-      <h2>Following</h2>
+      <h2 class="sec-title">Following</h2>
       <RouterLink class="fol-more" :to="{ name: 'compare' }">Compare players →</RouterLink>
     </header>
 

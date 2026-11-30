@@ -2,7 +2,7 @@
   <section class="card ov-week" aria-label="This week">
     <header class="ov-week-head">
       <div>
-        <h2>This week</h2>
+        <h2 class="sec-title">This week</h2>
         <p class="ov-sub">Tap a day for its recap.</p>
       </div>
       <div class="ov-week-total">

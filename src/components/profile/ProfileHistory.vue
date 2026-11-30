@@ -2,7 +2,7 @@
   <div class="card">
     <ProfileHighlights v-if="!compact && profile" class="hl-top" :snapshots="snapshots" :events="hlEvents" :before="hlBefore" @share99="(skill) => $emit('share99', skill)" />
     <div class="chart-header">
-      <h2>{{ compact ? 'Recent milestones' : 'Progression timeline' }}</h2>
+      <h2 class="sec-title">{{ compact ? 'Recent milestones' : 'Progression timeline' }}</h2>
       <button v-if="compact" class="btn-text" @click="$emit('view-history')">View full history →</button>
       <div v-else class="range-tabs">
         <button :class="{ active: view === 'day' }" @click="view = 'day'">By day</button>

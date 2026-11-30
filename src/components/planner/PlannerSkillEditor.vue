@@ -159,7 +159,7 @@
 
     <!-- 4. Ways to improve it -->
     <section class="se-sec" aria-labelledby="se-h-opt">
-      <h4 id="se-h-opt">Optimize your route</h4>
+      <h4 id="se-h-opt" class="sec-title">Optimize your route</h4>
       <div class="se-acc">
         <div v-for="r in rows" :key="r.key" class="se-acc-row" :class="{ open: openRow === r.key }">
           <button type="button" class="se-acc-head" :aria-expanded="openRow === r.key" :aria-controls="`se-acc-${r.key}`" @click="toggleRow(r.key)">

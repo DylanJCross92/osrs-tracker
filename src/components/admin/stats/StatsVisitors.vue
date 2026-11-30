@@ -7,7 +7,7 @@
       <div class="vz-grid">
         <section class="st-card vz-list" aria-labelledby="vz-people">
           <div class="st-card-head">
-            <h2 id="vz-people">Visitors</h2>
+            <h2 id="vz-people" class="sec-title">Visitors</h2>
             <input v-model.trim="filter" class="st-search" type="search" placeholder="Find a visitor" aria-label="Find a visitor" />
           </div>
           <label v-if="silentCount" class="vz-hide">
@@ -39,7 +39,7 @@
             <section class="st-card" aria-labelledby="vz-head">
               <div class="st-card-head">
                 <div>
-                  <h2 id="vz-head">{{ journey.label }}</h2>
+                  <h2 id="vz-head" class="sec-title">{{ journey.label }}</h2>
                   <p v-if="journey.sub" class="vz-sub">{{ journey.sub }}</p>
                 </div>
                 <div class="vz-head-side">
@@ -59,13 +59,13 @@
             </section>
 
             <section class="st-card" aria-labelledby="vz-chart">
-              <div class="st-card-head"><h2 id="vz-chart">Activity per day</h2></div>
+              <div class="st-card-head"><h2 id="vz-chart" class="sec-title">Activity per day</h2></div>
               <StatChart :labels="journey.daily.map((d) => d.day)" :series="series" empty-text="Nothing recorded for this visitor in this time." />
               <p class="st-note">Every step is one thing they did: a page opened, a button used, a share. Visits are split where they went quiet for 30 minutes.</p>
             </section>
 
             <section class="st-card" aria-labelledby="vz-steps">
-              <div class="st-card-head"><h2 id="vz-steps">What they did, newest first</h2></div>
+              <div class="st-card-head"><h2 id="vz-steps" class="sec-title">What they did, newest first</h2></div>
               <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Neighbouring steps may be different people.</p>
               <p v-if="journey.count >= 1500" class="st-note">Showing the most recent part of a long history.</p>
               <ol class="vz-sessions">

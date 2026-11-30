@@ -37,7 +37,7 @@
 
       <section class="gxi-sec gxi-chart">
         <div class="gx-chart-head">
-          <h2>Price history</h2>
+          <h2 class="sec-title">Price history</h2>
           <div class="gx-seg" role="group" aria-label="Range">
             <button v-for="r in ranges" :key="r.key" type="button" :class="{ on: range === r.key }" :aria-pressed="range === r.key" @click="range = r.key">{{ r.label }}</button>
           </div>
@@ -48,7 +48,7 @@
       </section>
 
       <section v-if="insights.length" class="gxi-sec gxn">
-        <h2>Market insights</h2>
+        <h2 class="sec-title">Market insights</h2>
         <dl class="gxn-grid">
           <div v-for="i in insights" :key="i.label" :title="i.tip"><dt>{{ i.label }}</dt><dd :class="i.tone">{{ i.value }}</dd></div>
         </dl>
@@ -56,14 +56,14 @@
       </section>
 
       <section v-if="showAlch || methods.length" class="gxi-sec gxu">
-        <h2>Ways to use it</h2>
+        <h2 class="sec-title">Ways to use it</h2>
         <div v-if="showAlch" class="gxu-row">
-          <h3>High alchemy</h3>
+          <h3 class="sec-title">High alchemy</h3>
           <p v-if="item.alchProfit != null" class="gxu-big" :class="changeClass(item.alchProfit)">{{ signedGp(item.alchProfit) }} gp <small>each</small></p>
           <p class="gxu-note">Casting it gives {{ gpText(item.highAlch) }} gp. Buying one costs {{ gpText(item.high) }} gp, plus a nature rune.</p>
         </div>
         <div v-if="methods.length" class="gxu-row">
-          <h3>Used in training</h3>
+          <h3 class="sec-title">Used in training</h3>
           <p class="gxu-note">These methods use {{ item.name }} up, so its price is part of what they cost.</p>
           <ul class="gx-method-list">
             <li v-for="m in methods" :key="m.id"><RouterLink :to="m.path" class="gxh-chip">{{ m.name }} <small>{{ m.skill }}</small></RouterLink></li>

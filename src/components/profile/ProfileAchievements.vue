@@ -2,7 +2,7 @@
   <div class="card ach">
     <div class="ach-summary">
       <div>
-        <h2>Achievements</h2>
+        <h2 class="sec-title">Achievements</h2>
         <p class="ach-count"><b>{{ doneCount }}</b> of {{ achievements.length }} complete</p>
       </div>
       <div class="ach-overall">
@@ -31,7 +31,7 @@
       <!-- Skill matrix: one row per skill, level tiers then XP tiers -->
       <section class="ach-section">
         <div class="ach-section-head">
-          <h3>Skills</h3>
+          <h3 class="sec-title">Skills</h3>
           <div class="range-tabs">
             <button :class="{ active: !onlyRemaining }" @click="onlyRemaining = false">All</button>
             <button :class="{ active: onlyRemaining }" @click="onlyRemaining = true">In progress</button>

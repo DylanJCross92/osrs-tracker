@@ -27,7 +27,7 @@
         </div>
       </div>
       <div class="calc-hero-side">
-        <h2>Start from your stats</h2>
+        <h2 class="sec-title">Start from your stats</h2>
         <p class="calc-side-sub">Load your {{ skill }} level and XP by username, or skip this and type them in below.</p>
         <CalcPlayerLookup ref="lookup" :skill="skill" @loaded="onPlayer" @cleared="player = null" />
       </div>
@@ -35,7 +35,7 @@
 
     <!-- Inputs -->
     <section class="card">
-      <h2>Your goal</h2>
+      <h2 class="sec-title">Your goal</h2>
       <div class="planner-form calc-form">
         <label>
           <span>Current level</span>
@@ -117,7 +117,7 @@
 
     <!-- Results -->
     <section class="card calc-results" aria-live="polite">
-      <h2>Results</h2>
+      <h2 class="sec-title">Results</h2>
       <template v-if="plan && plan.remainingXp > 0">
         <div class="plan-tiles">
           <div class="plan-tile"><span>XP remaining</span><b>{{ formatNum(plan.remainingXp) }}</b><small v-if="plan.questXp">{{ formatNum(plan.questXp) }} covered by quests</small></div>
@@ -158,7 +158,7 @@
     <template v-if="plan && plan.remainingXp > 0">
       <!-- Agility laps -->
       <section v-if="laps.length" class="card">
-        <h2>Laps and marks of grace</h2>
+        <h2 class="sec-title">Laps and marks of grace</h2>
         <div class="planner-table-scroll">
           <table class="planner-table">
             <thead><tr><th>Course</th><th>Levels</th><th class="num">Laps</th><th class="num">Marks of grace</th></tr></thead>
@@ -205,7 +205,7 @@
 
     <!-- Guide -->
     <section class="card calc-guide">
-      <h2>How the {{ skill }} calculator works</h2>
+      <h2 class="sec-title">How the {{ skill }} calculator works</h2>
       <p v-for="(para, i) in info.guide" :key="i">{{ para }}</p>
       <p>XP remaining comes from your current XP, not just your level, using the game's own XP table. Time is XP divided by each method's XP per hour, and the route switches method whenever a better one unlocks at a higher level. <RouterLink to="/planner">Combine several skills in the Account Planner</RouterLink> to see the total time for a whole account.</p>
       <div class="calc-related">

@@ -55,7 +55,7 @@
 
       <!-- Records within striking distance -->
       <div v-if="chasing.length" class="rec-block">
-        <h3 class="rec-h">Within reach</h3>
+        <h3 class="rec-h sec-title">Within reach</h3>
         <p class="rec-sub">These are close. A good session could break them.</p>
         <div class="rec-chase-grid">
           <article v-for="r in chasing" :key="r.key" class="rec-chase">
@@ -68,7 +68,7 @@
 
       <!-- The headline records -->
       <div v-if="others.length" class="rec-block">
-        <h3 class="rec-h">Hall of records</h3>
+        <h3 class="rec-h sec-title">Hall of records</h3>
         <div class="rec-grid">
           <article v-for="r in others" :key="r.key" class="rec-tile" :class="{ locked: r.locked, fresh: r.fresh, 'is-target': target === r.key }" :data-record="r.key">
             <span v-if="r.fresh" class="rec-new rec-tile-new">New</span>
@@ -94,7 +94,7 @@
 
       <!-- Best day in every skill -->
       <div v-if="skillRecords.length" class="rec-block">
-        <h3 class="rec-h">Skill records</h3>
+        <h3 class="rec-h sec-title">Skill records</h3>
         <p class="rec-sub">The most XP in a single day, skill by skill.</p>
         <div class="rec-skill-grid">
           <article v-for="r in skillRecords" :key="r.key" class="rec-skill" :class="{ fresh: r.fresh, 'is-target': target === r.key }" :data-record="r.key">

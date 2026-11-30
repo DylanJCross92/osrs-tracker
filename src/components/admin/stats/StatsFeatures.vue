@@ -22,33 +22,33 @@
       </section>
 
       <section class="st-card" aria-labelledby="st-ev-day">
-        <div class="st-card-head"><h2 id="st-ev-day">Activity per day</h2></div>
+        <div class="st-card-head"><h2 id="st-ev-day" class="sec-title">Activity per day</h2></div>
         <StatChart :labels="labels" :series="daySeries" />
         <p class="st-note">Actions are clicks and features used. Page views are every page opened inside the site.</p>
       </section>
 
       <div class="st-pair">
         <section class="st-card" aria-labelledby="st-areas">
-          <div class="st-card-head"><h2 id="st-areas">Where people spend time</h2></div>
+          <div class="st-card-head"><h2 id="st-areas" class="sec-title">Where people spend time</h2></div>
           <StatBars :items="areas" />
           <p class="st-note">Actions grouped by the part of the site they happen in.</p>
         </section>
         <section class="st-card" aria-labelledby="st-funnel">
-          <div class="st-card-head"><h2 id="st-funnel">From search to a tracked player</h2></div>
+          <div class="st-card-head"><h2 id="st-funnel" class="sec-title">From search to a tracked player</h2></div>
           <StatBars :items="funnel" color="var(--st-a)" />
           <p class="st-note">How far searches get. Each step shows how many of the step before it carried on.</p>
         </section>
       </div>
 
       <section class="st-card" aria-labelledby="st-top">
-        <div class="st-card-head"><h2 id="st-top">Most used actions</h2></div>
+        <div class="st-card-head"><h2 id="st-top" class="sec-title">Most used actions</h2></div>
         <StatBars :items="topActions" color="var(--st-c)" />
         <p class="st-note">These counts only include signed-in accounts. To follow one visitor, signed in or not, open the Visitors tab.</p>
       </section>
 
       <section class="st-card" aria-labelledby="st-events">
         <div class="st-card-head">
-          <h2 id="st-events">All events</h2>
+          <h2 id="st-events" class="sec-title">All events</h2>
           <input v-model.trim="eventFilter" class="st-search" type="search" placeholder="Filter events" aria-label="Filter events" />
         </div>
         <p v-if="!events.length" class="st-empty">No events recorded in this time yet.</p>

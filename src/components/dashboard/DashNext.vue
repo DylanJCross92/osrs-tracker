@@ -1,7 +1,7 @@
 <template>
   <section class="card dash-card" aria-labelledby="dash-next-h">
     <header class="dash-card-head">
-      <h2 id="dash-next-h">What's next</h2>
+      <h2 id="dash-next-h" class="sec-title">What's next</h2>
       <span class="dash-hint">by your average over the last 7 full days</span>
     </header>
 
@@ -26,7 +26,7 @@
       </ol>
 
       <div v-if="model.later.length" class="dlater">
-        <h3>Further out</h3>
+        <h3 class="sec-title">Further out</h3>
         <ul>
           <li v-for="i in model.later" :key="i.key">
             <img v-if="i.skill" :src="skillIconSrc(i.skill)" alt="" width="20" height="20" />

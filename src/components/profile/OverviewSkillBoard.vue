@@ -2,7 +2,7 @@
   <section class="card ov-skills" aria-label="Skills">
     <header class="ov-head">
       <div>
-        <h2>Skill board</h2>
+        <h2 class="sec-title">Skill board</h2>
         <p class="ov-sub">Every skill at a glance. Tap one to plan its next level.</p>
       </div>
       <span class="ov-skills-key" aria-hidden="true"><i class="k-99" />99<i class="k-gain" />Gained this week</span>

@@ -1,7 +1,7 @@
 <template>
   <section v-if="model.groups.length || model.later.length" class="pn" aria-labelledby="pn-h">
     <header class="pn-head">
-      <h2 id="pn-h">What's next</h2>
+      <h2 id="pn-h" class="sec-title">What's next</h2>
       <span class="dash-hint">dated at {{ hoursPerDay }} h/day</span>
     </header>
 
@@ -24,7 +24,7 @@
       </ol>
 
       <div v-if="model.later.length" class="dlater" :class="{ first: !model.groups.length }">
-        <h3 v-if="model.groups.length">Further out</h3>
+        <h3 v-if="model.groups.length" class="sec-title">Further out</h3>
         <ul>
           <li v-for="i in model.later" :key="i.key">
             <img :src="skillIconSrc(i.skill)" alt="" width="20" height="20" />

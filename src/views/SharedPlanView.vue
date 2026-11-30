@@ -42,7 +42,7 @@
         <PlannerProgress v-if="progress" readonly :progress="progress" :updated-at="player?.latest?.capturedAt || ''" :baseline-at="plan.statsAt || ''" :hours-per-day="plan.hoursPerDay" />
         <p v-else-if="share.mode === 'live'" class="planner-hint">Live progress needs {{ share.rsn }} to be tracked on TickGains. Showing the plan as it was made.</p>
 
-        <h2 class="sp-goals-title">Goals, in training order</h2>
+        <h2 class="sp-goals-title sec-title">Goals, in training order</h2>
         <ol class="sp-goals">
           <li v-for="(g, i) in plan.goals" :key="g.skill" class="sp-goal" :class="{ done: progress?.per[i]?.done }">
             <div class="sp-goal-head">

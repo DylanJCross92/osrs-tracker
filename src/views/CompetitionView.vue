@@ -75,7 +75,7 @@
       <!-- The standings -->
       <section class="card clan-card" aria-labelledby="cmt-board-h">
         <header class="dash-card-head">
-          <h2 id="cmt-board-h">{{ c.status === 'finished' ? 'Final standings' : 'Leaderboard' }}</h2>
+          <h2 id="cmt-board-h" class="sec-title">{{ c.status === 'finished' ? 'Final standings' : 'Leaderboard' }}</h2>
           <span v-if="c.status === 'running'" class="dash-hint">XP gained since {{ startText }}</span>
           <span v-else-if="c.status === 'finished'" class="dash-hint">XP gained from {{ startText }} to {{ endText }}</span>
         </header>
@@ -115,7 +115,7 @@
       <!-- Who is gaining in which skill -->
       <section v-if="bySkill.length" class="card clan-card" aria-labelledby="cmt-skills-h">
         <header class="dash-card-head">
-          <h2 id="cmt-skills-h">Gains by skill</h2>
+          <h2 id="cmt-skills-h" class="sec-title">Gains by skill</h2>
           <span class="dash-hint">Who gained the most in each skill</span>
         </header>
         <ol class="cmt-byskill">

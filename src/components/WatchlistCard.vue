@@ -1,7 +1,7 @@
 <template>
   <section class="wl" :aria-labelledby="`wl-${variant}`">
     <header class="wl-head">
-      <h2 :id="`wl-${variant}`"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ rows.length }}</small></h2>
+      <h2 :id="`wl-${variant}`" class="sec-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ rows.length }}</small></h2>
       <RouterLink v-if="variant === 'dash'" class="wl-more" :to="{ name: 'items' }">GE prices →</RouterLink>
     </header>
     <ul class="wl-list">

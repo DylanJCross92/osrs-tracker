@@ -4,7 +4,7 @@
       <p class="cn-eyebrow"><i class="cn-live" :class="{ on: live }" aria-hidden="true" />This week's race</p>
       <p v-if="weekly.current" class="cn-clock" :class="{ on: live }">{{ clockText(weekly.current, now) }}</p>
     </div>
-    <h2 id="cn-race-h">The most overall XP wins</h2>
+    <h2 id="cn-race-h" class="sec-title">The most overall XP wins</h2>
     <p class="cn-stage-sub">
       <template v-if="weekly.current">{{ range }} · </template>Open to every player<template v-if="weekly.current && weekly.current.entrants"> · {{ weekly.current.entrants }} racing</template>
     </p>

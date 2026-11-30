@@ -3,7 +3,7 @@
   <DashSkeleton v-if="!rows.length && slugs.length && !tried" kind="watchlist" :count="Math.min(slugs.length, 8)" :note="!loggedIn" />
   <WatchlistCard v-if="rows.length" :rows="rows" variant="dash" class="card dash-card" />
   <section v-else-if="!slugs.length" class="card dash-card" aria-labelledby="dw-watch-h">
-    <h2 id="dw-watch-h">Watchlist</h2>
+    <h2 id="dw-watch-h" class="sec-title">Watchlist</h2>
     <p class="dash-empty">Watch Grand Exchange items to see their prices and changes here. Open any item and press Watch.</p>
     <RouterLink class="btn btn-ghost" :to="{ name: 'items' }">Browse GE prices</RouterLink>
   </section>

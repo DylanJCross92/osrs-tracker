@@ -1,7 +1,7 @@
 <template>
   <section class="cmp-skills">
     <div class="cmp-skills-head">
-      <h2>Skill by skill</h2>
+      <h2 class="sec-title">Skill by skill</h2>
       <div class="range-tabs" role="group" aria-label="Sort skills">
         <button v-for="m in MODES" :key="m.key" :class="{ active: mode === m.key }" @click="mode = m.key">{{ m.label }}</button>
       </div>

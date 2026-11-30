@@ -69,7 +69,7 @@
             <p v-if="!player" class="card dash-note">{{ current.displayName }} is not being tracked yet. Open the profile to start tracking.</p>
             <OverviewWeek v-else-if="weekDays.length" :days="weekDays" :streak-info="streak" :month-gain="monthGain" :usual="usual" hide-challenge @day="(d) => (recapDay = d)" />
             <DashSkeleton v-else-if="firstLoad" kind="week" />
-            <p v-else class="card dash-note">No XP tracked this week yet. Play a session and come back, your week fills in here.</p>
+            <DashWeekEmpty v-else :refreshing="refreshing" @refresh="refresh" />
 
           </template>
 
@@ -80,7 +80,7 @@
           <!-- Plans -->
           <section class="card dash-card is-compact" aria-labelledby="dash-plans-h">
             <header class="dash-card-head">
-              <h2 id="dash-plans-h">Your plans</h2>
+              <h2 id="dash-plans-h" class="sec-title">Your plans</h2>
               <RouterLink class="dash-more" :to="{ name: 'planner' }">{{ plans.length > planRows.length ? `All ${plans.length} plans →` : 'All plans →' }}</RouterLink>
             </header>
             <div v-if="!planRows.length" class="dash-empty dash-empty-row">
@@ -128,7 +128,7 @@
         <aside class="dash-side">
           <FollowingStrip v-if="following.length" />
           <section v-else class="card dash-card">
-            <h2>Following</h2>
+            <h2 class="sec-title">Following</h2>
             <p class="dash-empty">Follow players to see their gains and milestones here. Open any profile and press Follow<template v-if="!loggedIn"> (it needs a free account: <RouterLink :to="{ name: 'signup', query: { next: '/' } }">create one</RouterLink> or <RouterLink :to="{ name: 'login', query: { next: '/' } }">log in</RouterLink>)</template>.</p>
             <RouterLink class="btn btn-ghost" :to="{ name: 'discover' }">Find players</RouterLink>
           </section>
@@ -140,7 +140,7 @@
           <!-- Goals come from a plan shown on a claimed profile: for anyone else the card is there, locked, saying what unlocks it -->
           <section v-else-if="current && profiles.length" class="card dash-card" aria-labelledby="dash-goals-h">
             <header class="dash-card-head">
-              <h2 id="dash-goals-h">Goals</h2>
+              <h2 id="dash-goals-h" class="sec-title">Goals</h2>
               <RouterLink v-if="shownGoals.length" class="dash-more" :to="{ name: 'playerDetail', params: { username: current.username }, query: { tab: 'goals' } }">All goals →</RouterLink>
               <RouterLink v-else class="dash-more" :to="{ name: 'planner', query: { u: current.username } }">Plan a goal →</RouterLink>
             </header>
@@ -185,6 +185,7 @@ import CombatBadge from '@/components/CombatBadge.vue'
 import DashWatchlist from '@/components/dashboard/DashWatchlist.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import DashWelcome from '@/components/dashboard/DashWelcome.vue'
+import DashWeekEmpty from '@/components/dashboard/DashWeekEmpty.vue'
 import DashMilestones from '@/components/dashboard/DashMilestones.vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 import DashNext from '@/components/dashboard/DashNext.vue'

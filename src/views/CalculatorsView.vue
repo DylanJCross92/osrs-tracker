@@ -19,7 +19,7 @@
     </section>
 
     <section v-for="cat in groups" :key="cat.name" class="card">
-      <h2>{{ cat.name }}</h2>
+      <h2 class="sec-title">{{ cat.name }}</h2>
       <ul class="calc-grid">
         <li v-for="s in cat.skills" :key="s.slug">
           <RouterLink :to="`/calculators/${s.slug}`" class="calc-card" @click="track('calc_directory_click', { skill: s.name })">
@@ -32,7 +32,7 @@
     <p v-if="!groups.length" class="empty-hint">No skill matches "{{ query }}".</p>
 
     <section class="card">
-      <h2>Guides and tables</h2>
+      <h2 class="sec-title">Guides and tables</h2>
       <ul class="calc-grid">
         <li><RouterLink to="/plans" class="calc-card"><span><b>Plan guides</b><small>Max cape, all 90s, total level plans</small></span></RouterLink></li>
         <li><RouterLink to="/osrs-xp-table" class="calc-card"><span><b>OSRS XP table</b><small>XP for every level, 1 to 126</small></span></RouterLink></li>
@@ -40,7 +40,7 @@
     </section>
 
     <section class="card">
-      <h2>Planning more than one skill?</h2>
+      <h2 class="sec-title">Planning more than one skill?</h2>
       <p class="calc-lead">The <RouterLink to="/planner">Account Planner</RouterLink> combines goals from every skill, compares strategies, and totals your time and gp. Every calculator has an "Add to Account Planner" button.</p>
     </section>
   </div>

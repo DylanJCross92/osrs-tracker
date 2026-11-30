@@ -77,7 +77,7 @@
       <!-- Live activity -->
       <section id="live-activity" class="card disc-feed">
         <div class="disc-head">
-          <h2><span class="disc-live-dot" /> Live activity</h2>
+          <h2 class="sec-title"><span class="disc-live-dot" /> Live activity</h2>
           <span class="disc-updated">updated {{ ago(data.generatedAt) }}</span>
         </div>
         <div class="range-tabs disc-chips">
@@ -120,7 +120,7 @@
 
       <!-- Leaderboard -->
       <section id="leaderboard" class="card disc-board">
-        <div class="disc-head"><h2>Leaderboard</h2><RouterLink class="disc-more" :to="{ name: 'leaderboard', query: { mode: 'gains', period, skill } }">Full leaderboard &rarr;</RouterLink></div>
+        <div class="disc-head"><h2 class="sec-title">Leaderboard</h2><RouterLink class="disc-more" :to="{ name: 'leaderboard', query: { mode: 'gains', period, skill } }">Full leaderboard &rarr;</RouterLink></div>
         <div class="range-tabs disc-chips">
           <button v-for="p in periods" :key="p.key" :class="{ active: period === p.key }" @click="period = p.key">{{ p.label }}</button>
         </div>
@@ -151,7 +151,7 @@
     <!-- Trending + Most improved -->
     <div class="disc-two">
       <section class="card">
-        <div class="disc-head"><h2>Trending players</h2><span class="disc-updated">updated {{ ago(insights.computedAt) }}</span></div>
+        <div class="disc-head"><h2 class="sec-title">Trending players</h2><span class="disc-updated">updated {{ ago(insights.computedAt) }}</span></div>
         <ol v-if="trendingList.length" class="disc-rank-list">
           <li v-for="(t, i) in trendingList" :key="t.id"><RouterLink :to="profileTo(t.username)">
             <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
@@ -162,7 +162,7 @@
       </section>
 
       <section class="card">
-        <div class="disc-head"><h2>Most improved</h2><span class="disc-updated">vs. previous 4-week average</span></div>
+        <div class="disc-head"><h2 class="sec-title">Most improved</h2><span class="disc-updated">vs. previous 4-week average</span></div>
         <ol v-if="improvedList.length" class="disc-rank-list">
           <li v-for="(t, i) in improvedList" :key="t.id"><RouterLink :to="profileTo(t.username)">
             <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
@@ -185,7 +185,7 @@
     <div class="disc-featured">
       <section class="card disc-spotlight-card">
         <div class="disc-head">
-          <h2>Player spotlight</h2>
+          <h2 class="sec-title">Player spotlight</h2>
           <span class="disc-updated">today and this week</span>
         </div>
         <div class="disc-spotlights">
@@ -206,7 +206,7 @@
 
       <section class="card disc-near">
         <div class="disc-head">
-          <h2>Closing in on a milestone</h2>
+          <h2 class="sec-title">Closing in on a milestone</h2>
           <button v-if="nearAll.length > 5" class="btn-text" @click="nearOpen = !nearOpen">{{ nearOpen ? 'Show less' : `View all (${nearAll.length})` }}</button>
         </div>
         <ul v-if="nearList.length" class="disc-near-list">
@@ -227,7 +227,7 @@
 
     <!-- Explore by skill -->
     <section class="card disc-explore">
-      <div class="disc-head"><h2>Explore by skill</h2></div>
+      <div class="disc-head"><h2 class="sec-title">Explore by skill</h2></div>
       <div class="disc-explore-controls">
         <label class="period-select"><span class="period-select-label">Skill</span>
           <select v-model="exSkill"><option v-for="s in SKILL_NAMES" :key="s" :value="s">{{ s }}</option></select>
@@ -259,7 +259,7 @@
       </ol>
       <p v-else class="empty-hint">No tracked players have {{ exSkill }} data yet.</p>
       <div v-if="skillAchievements.length" class="disc-skill-ach">
-        <h3>Recent {{ exSkill }} achievements</h3>
+        <h3 class="sec-title">Recent {{ exSkill }} achievements</h3>
         <ul class="disc-ach-list compact">
           <li v-for="a in skillAchievements" :key="a.key"><RouterLink :to="profileTo(a.username)"><b>{{ a.displayName }}</b> {{ a.title }} <small>{{ achievedWhen(a) }}</small></RouterLink></li>
         </ul>
@@ -269,7 +269,7 @@
     <!-- Recent achievements -->
     <section class="card disc-achievements">
       <div class="disc-head">
-        <h2>Recent achievements</h2>
+        <h2 class="sec-title">Recent achievements</h2>
         <span class="disc-updated">as detected by TickGains</span>
       </div>
       <ul v-if="achievements.length" class="disc-ach-list">
@@ -298,7 +298,7 @@
 
     <!-- Curated rails -->
     <section v-for="rail in rails" v-show="data[rail.key]?.length" :key="rail.key" class="disc-rail-section">
-      <h2>{{ rail.title }}</h2>
+      <h2 class="sec-title">{{ rail.title }}</h2>
       <div v-auto-scroll class="disc-rail">
         <div class="disc-rail-track">
           <div class="disc-rail-list">

@@ -15,7 +15,7 @@
   <section v-else-if="kind === 'week'" class="card ov-week dash-sk" aria-busy="true" aria-label="Loading your week">
     <header class="ov-week-head">
       <div>
-        <h2>This week</h2>
+        <h2 class="sec-title">This week</h2>
         <p class="ov-sub sk sk-w160">Tap a day for its recap.</p>
       </div>
       <div class="ov-week-total" aria-hidden="true">
@@ -43,7 +43,7 @@
 
   <section v-else-if="kind === 'clans'" class="card dash-card dclan dash-sk" aria-busy="true" aria-labelledby="dash-clans-sk">
     <header class="dash-card-head">
-      <h2 id="dash-clans-sk">Active Clan Competitions</h2>
+      <h2 id="dash-clans-sk" class="sec-title">Active Clan Competitions</h2>
       <span class="dash-more sk sk-w100">All my clans</span>
     </header>
     <ul class="dclan-comps" aria-hidden="true">
@@ -59,7 +59,7 @@
 
   <section v-else-if="kind === 'plans'" class="card dash-card is-compact dash-sk" aria-busy="true" aria-labelledby="dash-plans-sk">
     <header class="dash-card-head">
-      <h2 id="dash-plans-sk">Your plans</h2>
+      <h2 id="dash-plans-sk" class="sec-title">Your plans</h2>
       <span class="dash-more sk sk-w100">All plans</span>
     </header>
     <ul class="dash-plans" aria-hidden="true">
@@ -76,7 +76,7 @@
 
   <section v-else-if="kind === 'next'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-next-sk">
     <header class="dash-card-head">
-      <h2 id="dash-next-sk">What's next</h2>
+      <h2 id="dash-next-sk" class="sec-title">What's next</h2>
       <span class="dash-hint sk sk-w180">by your average over the last 7 full days</span>
     </header>
     <ol class="dtl" aria-hidden="true">
@@ -95,7 +95,7 @@
 
   <section v-else-if="kind === 'following'" class="card fol dash-sk" aria-busy="true" aria-labelledby="dash-fol-sk">
     <header class="fol-head">
-      <h2 id="dash-fol-sk">Following</h2>
+      <h2 id="dash-fol-sk" class="sec-title">Following</h2>
       <span class="fol-more sk sk-w120">Compare players</span>
     </header>
     <ul class="fol-list" aria-hidden="true">
@@ -111,7 +111,7 @@
 
   <section v-else-if="kind === 'milestones'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-ms-sk">
     <header class="dash-card-head">
-      <h2 id="dash-ms-sk">Recent milestones</h2>
+      <h2 id="dash-ms-sk" class="sec-title">Recent milestones</h2>
       <span class="dash-more sk sk-w120">All achievements</span>
     </header>
     <ul class="dm-list" aria-hidden="true">
@@ -124,7 +124,7 @@
 
   <section v-else-if="kind === 'goals'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-goals-sk">
     <header class="dash-card-head">
-      <h2 id="dash-goals-sk">Goals</h2>
+      <h2 id="dash-goals-sk" class="sec-title">Goals</h2>
       <span class="dash-more sk sk-w80">All goals</span>
     </header>
     <ul class="dash-goals" aria-hidden="true">
@@ -142,7 +142,7 @@
   <!-- The watchlist, one placeholder row for each item being watched, so the cards below it do not move when the prices arrive -->
   <section v-else-if="kind === 'watchlist'" class="wl card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-wl-sk">
     <header class="wl-head">
-      <h2 id="dash-wl-sk"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ count }}</small></h2>
+      <h2 id="dash-wl-sk" class="sec-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ count }}</small></h2>
       <span class="wl-more sk sk-w80">GE prices →</span>
     </header>
     <ul class="wl-list" aria-hidden="true">

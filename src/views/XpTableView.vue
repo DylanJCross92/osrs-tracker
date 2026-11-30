@@ -22,7 +22,7 @@
     </section>
 
     <section class="card goal-faq">
-      <h2>Common questions</h2>
+      <h2 class="sec-title">Common questions</h2>
       <div v-for="f in page.faq" :key="f.q" class="goal-faq-item">
         <h3>{{ f.q }}</h3>
         <p>{{ f.a }}</p>
@@ -30,7 +30,7 @@
     </section>
 
     <section class="card">
-      <h2>Work out your own numbers</h2>
+      <h2 class="sec-title">Work out your own numbers</h2>
       <p class="calc-lead">Pick a <RouterLink to="/calculators">skill calculator</RouterLink> for hours and gp, or see a <RouterLink to="/plans">whole-account plan guide</RouterLink> such as the <RouterLink to="/plans/max-cape">max cape plan</RouterLink>.</p>
     </section>
   </div>

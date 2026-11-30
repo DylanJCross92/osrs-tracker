@@ -7,7 +7,7 @@
     <OverviewRoadToMax :snapshot="latest" />
 
     <div class="card">
-      <h2>Skill highlights</h2>
+      <h2 class="sec-title">Skill highlights</h2>
       <div class="showcase-grid">
         <div v-for="s in showcase" :key="s.label" class="showcase-card">
           <img :src="skillIconSrc(s.skill)" :alt="s.skill" width="32" height="32" />
@@ -21,7 +21,7 @@
     </div>
 
     <div class="card" v-if="featured.length">
-      <h2>Featured achievements</h2>
+      <h2 class="sec-title">Featured achievements</h2>
       <div class="achievement-row">
         <div v-for="a in featured" :key="a.key" class="achievement-chip">
           <img v-if="a.skill" :src="skillIconSrc(a.skill)" :alt="a.skill" width="24" height="24" />
@@ -35,7 +35,7 @@
 
     <div class="card">
       <div class="chart-header">
-        <h2>XP progress</h2>
+        <h2 class="sec-title">XP progress</h2>
         <div class="range-tabs">
           <button v-for="r in ranges" :key="r.key" :class="{ active: range === r.key }" @click="range = r.key">{{ r.label }}</button>
         </div>

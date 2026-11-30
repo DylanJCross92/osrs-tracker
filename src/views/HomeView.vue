@@ -114,7 +114,7 @@
 
     <!-- 5. The other tools, compact -->
     <section class="home-section" aria-label="More tools">
-      <h2 class="hm-h2">More tools</h2>
+      <h2 class="hm-h2 sec-title">More tools</h2>
       <ul class="hm-tools">
         <li v-for="f in tools" :key="f.key">
           <RouterLink :to="f.to" @click="track('home_feature', { feature: f.key })">
@@ -128,7 +128,7 @@
     <!-- 6. Community activity: what people are gaining and finishing, not how many there are -->
     <section class="home-section" aria-label="Community activity">
       <div class="home-community-head">
-        <h2 class="hm-h2">Community activity</h2>
+        <h2 class="hm-h2 sec-title">Community activity</h2>
         <span v-if="community?.xpToday || community?.xpWeek" class="hm-xp-today"><b class="stat-gain">+{{ formatXp(community.xpToday || community.xpWeek) }} XP</b> gained {{ community.xpToday ? 'today' : 'this week' }}</span>
         <RouterLink to="/discover" class="hm-more" @click="track('home_view_discover')">View Discover →</RouterLink>
       </div>
@@ -136,7 +136,7 @@
       <p v-else-if="error" class="empty-hint">Community activity isn't available right now.</p>
       <div v-else-if="community" class="hm-community">
         <div>
-          <h3>Top gainers {{ community.gainersPeriod === 'day' ? 'today' : 'this week' }}</h3>
+          <h3 class="sec-title">Top gainers {{ community.gainersPeriod === 'day' ? 'today' : 'this week' }}</h3>
           <ol v-if="community.topGainers.length" class="hm-list">
             <li v-for="(g, i) in community.topGainers" :key="g.username">
               <RouterLink :to="{ name: 'playerDetail', params: { username: g.username } }">
@@ -149,7 +149,7 @@
           <p v-else class="empty-hint">No XP gained yet, check back after the next update.</p>
         </div>
         <div>
-          <h3>Recent achievements</h3>
+          <h3 class="sec-title">Recent achievements</h3>
           <ul v-if="community.recentMilestones.length" class="hm-list">
             <li v-for="m in community.recentMilestones" :key="m.key">
               <RouterLink :to="{ name: 'playerDetail', params: { username: m.username } }">
@@ -163,7 +163,7 @@
           <p v-else class="empty-hint">99s, 100M XP and other big moments appear here as they are detected.</p>
         </div>
         <div>
-          <h3>Active competitions</h3>
+          <h3 class="sec-title">Active competitions</h3>
           <ul v-if="competitions.length" class="hm-list">
             <li v-for="c in competitions" :key="c.id">
               <RouterLink :to="{ name: 'competition', params: { id: c.id } }" @click="track('home_competition')">
@@ -181,7 +181,7 @@
 
     <!-- 7. How it works -->
     <section id="how-it-works" class="home-section" aria-label="How it works">
-      <h2 class="hm-h2">How it works</h2>
+      <h2 class="hm-h2 sec-title">How it works</h2>
       <ol class="hm-steps">
         <li v-for="(s, i) in steps" :key="s.title">
           <span class="hm-step-n">{{ i + 1 }}</span>

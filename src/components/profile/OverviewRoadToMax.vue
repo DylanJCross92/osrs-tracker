@@ -2,7 +2,7 @@
   <section class="card ov-road" aria-label="Road to max">
     <header class="ov-head">
       <div>
-        <h2>Road to max</h2>
+        <h2 class="sec-title">Road to max</h2>
         <p class="ov-sub">{{ allMaxed ? 'Every skill at 99. The only thing left is 200M.' : 'How close this account is to the finish line.' }}</p>
       </div>
     </header>

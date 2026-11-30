@@ -2,7 +2,7 @@
   <DashSkeleton v-if="loading" kind="clans" />
   <section v-else class="card dash-card dclan" aria-labelledby="dash-clans-h">
     <header class="dash-card-head">
-      <h2 id="dash-clans-h">Active Clan Competitions<span v-if="allComps.length" class="dclan-count">{{ allComps.length }}</span></h2>
+      <h2 id="dash-clans-h" class="sec-title">Active Clan Competitions<span v-if="allComps.length" class="dclan-count">{{ allComps.length }}</span></h2>
       <RouterLink class="dash-more" :to="{ name: clans.length ? 'myClans' : 'clans' }">{{ clans.length ? 'All my clans →' : 'Browse clans →' }}</RouterLink>
     </header>
 

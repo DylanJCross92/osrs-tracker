@@ -8,7 +8,7 @@
 
       <div class="cz-body">
         <section class="cz-block">
-          <h3>Picture and bio</h3>
+          <h3 class="sec-title">Picture and bio</h3>
           <div class="cz-profile">
             <div class="cz-pic" :class="{ 'is-busy': busyPic }">
               <span class="cz-pic-frame">
@@ -32,7 +32,7 @@
         </section>
 
         <section class="cz-block">
-          <h3>Pinned achievement</h3>
+          <h3 class="sec-title">Pinned achievement</h3>
           <label class="cz-field">
             <span>Shown at the top of your profile</span>
             <select v-model="form.pinned" :disabled="!pinChoices.length">
@@ -45,7 +45,7 @@
         </section>
 
         <section class="cz-block">
-          <h3>Links</h3>
+          <h3 class="sec-title">Links</h3>
           <div v-for="(l, i) in form.links" :key="i" class="cz-link">
             <select v-model="l.kind" :aria-label="`Link ${i + 1} site`"><option v-for="k in KINDS" :key="k.key" :value="k.key">{{ k.label }}</option></select>
             <input v-model="l.url" type="url" maxlength="200" :placeholder="KINDS.find((k) => k.key === l.kind).example" :aria-label="`Link ${i + 1} address`" autocomplete="off" data-1p-ignore />

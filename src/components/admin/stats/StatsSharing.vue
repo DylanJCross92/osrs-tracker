@@ -22,13 +22,13 @@
       </section>
 
       <section class="st-card" aria-labelledby="st-daily">
-        <div class="st-card-head"><h2 id="st-daily">Day by day</h2></div>
+        <div class="st-card-head"><h2 id="st-daily" class="sec-title">Day by day</h2></div>
         <StatChart :labels="data.daily.map((d) => d.day)" :series="dailySeries" empty-text="Nothing shared or visited through a shared link in this time yet." />
       </section>
 
       <div class="st-pair">
         <section class="st-card" aria-labelledby="st-kinds">
-          <div class="st-card-head"><h2 id="st-kinds">What is being shared</h2></div>
+          <div class="st-card-head"><h2 id="st-kinds" class="sec-title">What is being shared</h2></div>
           <div class="st-table-wrap">
             <table class="st-table">
               <thead><tr><th>Kind</th><th>Shares</th><th>Links</th><th>Images</th><th>Posts</th><th>Visits</th><th>Per share</th></tr></thead>
@@ -45,14 +45,14 @@
           <p class="st-note">Links are copied links and links sent with Copy message. Images are saved or copied pictures. Posts are X, Reddit and the phone share sheet.</p>
         </section>
         <section class="st-card" aria-labelledby="st-sources">
-          <div class="st-card-head"><h2 id="st-sources">Where visitors came from</h2></div>
+          <div class="st-card-head"><h2 id="st-sources" class="sec-title">Where visitors came from</h2></div>
           <StatBars :items="sources" empty-text="No visits through shared links yet." />
           <p class="st-note">Discord and most phone apps do not tell the site where a click came from, so those show as "Direct or app".</p>
         </section>
       </div>
 
       <section class="st-card" aria-labelledby="st-items">
-        <div class="st-card-head"><h2 id="st-items">What exactly is being shared</h2></div>
+        <div class="st-card-head"><h2 id="st-items" class="sec-title">What exactly is being shared</h2></div>
         <p v-if="!data.items?.length" class="st-empty">Nothing recorded yet. From now on each share notes which player, clan, plan or skill it was.</p>
         <div v-else class="st-table-wrap">
           <table class="st-table">

@@ -1,7 +1,7 @@
 <template>
   <div v-if="data.rows.length || notes.length || itemFree" class="planner-materials">
     <div class="mat-head">
-      <h4 class="goal-section-title">{{ ironModeRef ? 'Supplies to gather' : title }}</h4>
+      <h4 class="goal-section-title sec-title">{{ ironModeRef ? 'Supplies to gather' : title }}</h4>
       <div v-if="data.rows.length" class="mat-badges gp-figure">
         <GePriceBadge />
         <PriceBasisToggle />

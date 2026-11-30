@@ -1,7 +1,7 @@
 <template>
   <section v-if="rows.length" class="hl">
     <header class="hl-head">
-      <h2>Highlights</h2>
+      <h2 class="sec-title">Highlights</h2>
       <p class="hl-sum"><b>{{ rows.length }}</b> {{ rows.length === 1 ? 'skill' : 'skills' }} at 99<template v-if="n200"> · <b>{{ n200 }}</b> at 200M XP</template></p>
       <button class="btn-text hl-toggle" type="button" :aria-expanded="showChart" @click="showChart = !showChart">{{ showChart ? 'Hide chart' : 'Show chart' }}</button>
     </header>
@@ -34,7 +34,7 @@
 
     <!-- every 99, newest first, each one shareable -->
     <div class="hl-99">
-      <h3>Level 99s <small>{{ rows.length }}</small></h3>
+      <h3 class="sec-title">Level 99s <small>{{ rows.length }}</small></h3>
       <ul>
         <li v-for="r in newest" :key="r.skill">
           <button class="hl-medal" type="button" :title="`Share ${r.skill} 99`" :aria-label="`Share ${r.skill} 99`" @click="$emit('share99', r.skill)">

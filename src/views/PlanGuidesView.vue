@@ -23,7 +23,7 @@
     </section>
 
     <section class="card">
-      <h2>Prefer one skill at a time?</h2>
+      <h2 class="sec-title">Prefer one skill at a time?</h2>
       <p class="calc-lead">Every skill has its own <RouterLink to="/calculators">calculator</RouterLink>, with routes and methods for goals like 1 to 99. The <RouterLink to="/osrs-xp-table">XP table</RouterLink> lists the XP for every level.</p>
     </section>
   </div>

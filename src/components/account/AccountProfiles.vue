@@ -1,7 +1,7 @@
 <template>
   <section class="acp" aria-labelledby="acp-h">
     <header class="acp-intro">
-      <h2 id="acp-h">Your profiles</h2>
+      <h2 id="acp-h" class="sec-title">Your profiles</h2>
       <p>Each profile's settings are used by the planner, the calculators and the Smart Planner whenever that profile is selected. Your main profile's settings are the default everywhere.</p>
     </header>
 

@@ -31,7 +31,7 @@
           <!-- People waiting to be let in -->
           <section v-if="view.requests.length" class="cl-sec clan-requests" aria-labelledby="clan-req-h">
             <header class="cl-sec-head">
-              <h2 id="clan-req-h">Join requests <span class="clan-req-count">{{ view.requests.length }}</span></h2>
+              <h2 id="clan-req-h" class="sec-title">Join requests <span class="clan-req-count">{{ view.requests.length }}</span></h2>
               <span class="dash-hint">asked through the invite link</span>
             </header>
             <ul class="clan-reqs cl-panel">
@@ -52,7 +52,7 @@
           <!-- Competitions -->
           <section class="cl-sec" aria-labelledby="clan-comp-h">
             <header class="cl-sec-head">
-              <h2 id="clan-comp-h">Competitions</h2>
+              <h2 id="clan-comp-h" class="sec-title">Competitions</h2>
               <button v-if="view.viewer.canManage" class="btn btn-primary clan-start" type="button" @click="startOpen = true">Start a competition</button>
             </header>
             <p v-if="!view.competitions.length" class="dash-empty">{{ view.viewer.canManage ? 'No competitions yet. Start one and everyone in the clan takes part.' : 'No competitions yet.' }}</p>
@@ -89,7 +89,7 @@
           <!-- Members -->
           <section class="cl-sec" aria-labelledby="clan-members-h">
             <header class="cl-sec-head">
-              <h2 id="clan-members-h">Members</h2>
+              <h2 id="clan-members-h" class="sec-title">Members</h2>
               <span class="dash-hint">XP gained in the last 7 days</span>
             </header>
             <ClanAddMember v-if="view.viewer.canManage" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" />
@@ -120,7 +120,7 @@
 
         <aside class="clan-side">
           <section v-if="view.viewer.canInvite && view.viewer.inviteToken" class="cl-sec" aria-labelledby="clan-invite-h">
-            <header class="cl-sec-head"><h2 id="clan-invite-h">Invite people</h2></header>
+            <header class="cl-sec-head"><h2 id="clan-invite-h" class="sec-title">Invite people</h2></header>
             <div class="cl-panel cl-panel-pad">
             <p class="clan-note">Send the link, or share the card below. Anyone can ask to join with their RuneScape name, no account needed, and you approve each request here.</p>
             <button class="clan-invite-card" type="button" aria-label="Open the invite card to share" @click="inviteOpen = true">
@@ -136,7 +136,7 @@
           </section>
 
           <section v-else-if="!view.viewer.role" id="join" class="cl-sec">
-            <header class="cl-sec-head"><h2>{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
+            <header class="cl-sec-head"><h2 class="sec-title">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
             <div class="cl-panel cl-panel-pad">
               <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
               <p v-else class="clan-note">This clan is not taking new join requests right now.</p>
@@ -144,7 +144,7 @@
           </section>
 
           <section v-if="view.viewer.role === 'owner'" class="cl-sec clan-danger">
-            <header class="cl-sec-head"><h2>Owner</h2></header>
+            <header class="cl-sec-head"><h2 class="sec-title">Owner</h2></header>
             <div class="cl-panel cl-panel-pad">
             <div class="clan-switch-block">
               <div class="clan-switch-row">

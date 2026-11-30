@@ -1,6 +1,6 @@
 <template>
   <section class="st-card jf" aria-labelledby="jf-title">
-    <div class="st-card-head"><h2 id="jf-title">User flow</h2><span class="st-hint">The parts of the site people went through, in order</span></div>
+    <div class="st-card-head"><h2 id="jf-title" class="sec-title">User flow</h2><span class="st-hint">The parts of the site people went through, in order</span></div>
     <p v-if="!flow.people" class="st-empty">No page paths are recorded for these people yet.</p>
     <template v-else>
       <div ref="box" class="jf-box">

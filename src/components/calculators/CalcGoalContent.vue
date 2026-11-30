@@ -1,7 +1,7 @@
 <template>
   <div class="goal-content">
     <section class="card goal-answer">
-      <h2>{{ content.skill }} {{ content.label }}: the quick answer</h2>
+      <h2 class="sec-title">{{ content.skill }} {{ content.label }}: the quick answer</h2>
       <p>{{ content.summary }}</p>
       <div class="planner-table-scroll">
         <table class="planner-table">
@@ -21,7 +21,7 @@
     </section>
 
     <section class="card">
-      <h2>Fastest route, level by level</h2>
+      <h2 class="sec-title">Fastest route, level by level</h2>
       <div class="planner-table-scroll">
         <table class="planner-table">
           <caption class="sr-only">Fastest {{ content.skill }} route from {{ content.from }} to {{ content.to }}</caption>
@@ -40,7 +40,7 @@
     </section>
 
     <section class="card">
-      <h2>{{ content.skill }} methods between level {{ content.from }} and {{ content.to }}</h2>
+      <h2 class="sec-title">{{ content.skill }} methods between level {{ content.from }} and {{ content.to }}</h2>
       <div class="planner-table-scroll">
         <table class="planner-table">
           <caption class="sr-only">{{ content.skill }} training methods</caption>
@@ -58,7 +58,7 @@
     </section>
 
     <section class="card">
-      <h2>{{ content.skill }} XP milestones</h2>
+      <h2 class="sec-title">{{ content.skill }} XP milestones</h2>
       <p class="planner-hint">See every level in the <RouterLink to="/osrs-xp-table">full OSRS XP table</RouterLink>.</p>
       <div class="planner-table-scroll">
         <table class="planner-table">
@@ -76,7 +76,7 @@
     </section>
 
     <section class="card goal-faq">
-      <h2>{{ content.skill }} {{ content.label }}: common questions</h2>
+      <h2 class="sec-title">{{ content.skill }} {{ content.label }}: common questions</h2>
       <div v-for="f in content.faq" :key="f.q" class="goal-faq-item">
         <h3>{{ f.q }}</h3>
         <p>{{ f.a }}</p>

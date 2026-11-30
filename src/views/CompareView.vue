@@ -105,7 +105,7 @@
           <CompareHighlights :a="highlightA" :b="highlightB" :phrase="periodPhrase" />
 
           <section class="card">
-            <div class="chart-header"><h2>Daily XP, last {{ daysA.length }} days</h2></div>
+            <div class="chart-header"><h2 class="sec-title">Daily XP, last {{ daysA.length }} days</h2></div>
             <CompareDays :days-a="daysA" :days-b="daysB" :name-a="sideA.player.displayName" :name-b="sideB.player.displayName" />
           </section>
 

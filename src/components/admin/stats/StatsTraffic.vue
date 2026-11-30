@@ -1,7 +1,7 @@
 <template>
   <section class="st-card stt" aria-labelledby="stt-h">
     <div class="st-card-head">
-      <h2 id="stt-h">Where visitors come from</h2>
+      <h2 id="stt-h" class="sec-title">Where visitors come from</h2>
       <span class="st-hint">Last {{ days }} days · one visit per browser per day</span>
     </div>
 

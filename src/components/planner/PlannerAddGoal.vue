@@ -2,7 +2,7 @@
   <div class="modal-overlay agm-overlay" @click.self="$emit('close')" @keydown.esc="$emit('close')">
     <div class="modal-card add-goal-modal agm" role="dialog" aria-modal="true" aria-label="Add skill goal">
       <div class="share-modal-header">
-        <h2>Add skill goal</h2>
+        <h2 class="sec-title">Add skill goal</h2>
         <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
       </div>
 
@@ -51,7 +51,7 @@
       <!-- 2. How to get there: the best method for each set of levels, changeable one by one -->
       <section class="agm-route" aria-label="Your route">
         <div class="agm-route-head">
-          <h3>Your route</h3>
+          <h3 class="sec-title">Your route</h3>
           <AccountTypeToggle v-model="draftMembers" v-model:iron="draftIron" @update:iron="onIron" />
           <div class="range-tabs agm-strategy" role="group" aria-label="Training strategy">
             <button v-for="s in STRATEGIES" :key="s" type="button" :class="{ active: strategy === s }" :aria-pressed="strategy === s" :title="STRATEGY_HINTS[s]" @click="setStrategy(s)">{{ STRATEGY_LABELS[s] }}</button>

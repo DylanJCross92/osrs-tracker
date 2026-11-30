@@ -3,7 +3,7 @@
     <div class="modal-overlay spr-overlay" @click.self="$emit('close')">
       <div class="modal-card spr" role="dialog" aria-modal="true" aria-labelledby="spr-h">
         <header class="spr-head">
-          <h2 id="spr-h">What looks wrong?</h2>
+          <h2 id="spr-h" class="sec-title">What looks wrong?</h2>
           <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
         </header>
         <template v-if="!sent">

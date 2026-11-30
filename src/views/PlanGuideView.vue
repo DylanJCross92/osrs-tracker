@@ -19,7 +19,7 @@
     </section>
 
     <section class="card">
-      <h2>Skill by skill, in training order</h2>
+      <h2 class="sec-title">Skill by skill, in training order</h2>
       <div class="planner-table-scroll">
         <table class="planner-table">
           <caption class="sr-only">Each skill in the plan</caption>
@@ -40,7 +40,7 @@
     </section>
 
     <section class="card goal-faq">
-      <h2>Common questions</h2>
+      <h2 class="sec-title">Common questions</h2>
       <div v-for="f in page.faq" :key="f.q" class="goal-faq-item">
         <h3>{{ f.q }}</h3>
         <p>{{ f.a }}</p>
@@ -48,7 +48,7 @@
     </section>
 
     <section class="card">
-      <h2>More plan guides</h2>
+      <h2 class="sec-title">More plan guides</h2>
       <p class="pg-more">
         <RouterLink v-for="g in others" :key="g.slug" :to="g.path">{{ g.name }}</RouterLink>
       </p>

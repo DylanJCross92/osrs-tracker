@@ -2,7 +2,7 @@
   <section class="card pg">
     <header class="pg-head">
       <div>
-        <h2>{{ isOwner ? 'Your goal' : `${displayName}'s goal` }}</h2>
+        <h2 class="sec-title">{{ isOwner ? 'Your goal' : `${displayName}'s goal` }}</h2>
         <p v-if="isOwner && !plan && !otherGoals.length" class="pg-sub pg-howto">Open the planner, open your plan's <b>Plan settings</b> and turn on <b>Show this plan on my profile</b>. Its progress then appears here, in your profile header and on your dashboard.</p>
         <p v-else class="pg-sub">{{ isOwner ? 'The plan you show on your profile, with progress that moves as you train.' : 'Progress updates as they train.' }}</p>
       </div>
@@ -34,7 +34,7 @@
 
     <!-- Goals set one by one before plans could be shown (still here until removed) -->
     <template v-if="otherGoals.length">
-      <h3 v-if="plan" class="pg-other-h">Other goals</h3>
+      <h3 v-if="plan" class="pg-other-h sec-title">Other goals</h3>
       <ul class="pg-list">
         <li v-for="g in otherGoals" :key="g.id" class="pg-goal" :class="{ 'is-done': g.reached, 'is-target': targetId === g.id }">
           <div class="pg-top">

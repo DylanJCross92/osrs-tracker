@@ -3,7 +3,7 @@
     <header class="as-head">
       <div class="as-title">
         <p class="as-kicker">Before you pick a plan</p>
-        <h2 id="as-h">Set up your account</h2>
+        <h2 id="as-h" class="sec-title">Set up your account</h2>
         <p class="as-sum">
           The plans below only train and recommend what {{ forWho }} can do. You can change this later from the account option beside the player at the top, or in your account settings.
         </p>

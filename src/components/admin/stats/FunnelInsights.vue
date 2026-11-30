@@ -1,6 +1,6 @@
 <template>
   <section class="st-card fi" aria-labelledby="fi-title">
-    <div class="st-card-head"><h2 id="fi-title">What the numbers say</h2><span class="st-hint">{{ people(cohort) }} in this view</span></div>
+    <div class="st-card-head"><h2 id="fi-title" class="sec-title">What the numbers say</h2><span class="st-hint">{{ people(cohort) }} in this view</span></div>
     <ul v-if="items.length" class="fi-list">
       <li v-for="(it, i) in shown" :key="i" class="fi-item" :class="`is-${it.kind}`">
         <span class="fi-icon" aria-hidden="true">{{ ICONS[it.kind] }}</span>

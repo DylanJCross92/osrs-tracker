@@ -2,7 +2,7 @@
   <div class="hub-stack">
     <section class="card hub-card">
       <div class="acc-title">
-        <h2>Notification settings</h2>
+        <h2 class="sec-title">Notification settings</h2>
         <span class="acc-status" :class="`is-${state}`" role="status">{{ stateText }}</span>
       </div>
       <p class="acc-note">Choose what you want to hear about. Claim updates always arrive.</p>
@@ -23,7 +23,7 @@
     <section class="card hub-card">
       <div class="hub-card-head">
         <div>
-          <h2>Notifications</h2>
+          <h2 class="sec-title">Notifications</h2>
           <p class="acc-note">Everything we have told you about, newest first.</p>
         </div>
         <button v-if="unread" class="btn btn-ghost" type="button" @click="readAll">Mark all read</button>

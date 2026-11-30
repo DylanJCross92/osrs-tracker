@@ -1,7 +1,7 @@
 <template>
   <section class="card cmp-tape">
     <div class="cmp-tape-head">
-      <h2>Tale of the tape</h2>
+      <h2 class="sec-title">Tale of the tape</h2>
       <div class="cmp-score" role="img" :aria-label="`${nameA} leads ${score.a} stats, ${nameB} leads ${score.b}, out of ${score.total}`">
         <span class="cmp-score-side cmp-score-a" :class="{ 'is-lead': score.a > score.b }"><b>{{ score.a }}</b><small>{{ nameA }}</small></span>
         <span class="cmp-score-mid">of {{ score.total }}</span>

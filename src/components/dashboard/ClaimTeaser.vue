@@ -25,7 +25,7 @@
     <!-- The same card as Goals, locked: it shows what is missing and what unlocks it -->
     <template v-else>
       <header class="ct-lockhead">
-        <h2 :id="`ct-${variant}-h`">Goals</h2>
+        <h2 :id="`ct-${variant}-h`" class="sec-title">Goals</h2>
         <span class="ct-lock"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>Claim to unlock</span>
       </header>
       <p class="ct-lockp">Your plan's goals and how far along you are show up here and on your profile once {{ displayName }} is yours.</p>

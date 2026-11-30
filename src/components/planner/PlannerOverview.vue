@@ -9,7 +9,7 @@
 
     <template v-for="sec in sections" :key="sec.id">
     <header v-if="sec.id === 'done'" class="po-hist-head">
-      <h2>Completed <span>{{ sec.rows.length }}</span></h2>
+      <h2 class="sec-title">Completed <span>{{ sec.rows.length }}</span></h2>
       <p>Plans you have finished. They stay here to look back on, to duplicate or to delete.</p>
     </header>
     <ul class="po-grid" :class="{ 'po-grid-done': sec.id === 'done' }">

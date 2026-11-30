@@ -1,7 +1,7 @@
 <template>
   <section class="card dash-card" aria-labelledby="dash-ms-h">
     <header class="dash-card-head">
-      <h2 id="dash-ms-h">Recent milestones</h2>
+      <h2 id="dash-ms-h" class="sec-title">Recent milestones</h2>
       <RouterLink v-if="to" class="dash-more" :to="to">All achievements →</RouterLink>
     </header>
     <p v-if="!events.length" class="dash-empty">Nothing new yet. Level-ups, achievements and records show up here as you earn them.</p>

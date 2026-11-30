@@ -1,6 +1,6 @@
 <template>
   <section class="hw-lives" aria-labelledby="hl-h">
-    <h2 id="hl-h" class="hl-h">Lives</h2>
+    <h2 id="hl-h" class="hl-h sec-title">Lives</h2>
     <p class="hl-lede">
       <template v-if="character.status === 'left'">This character is no longer on the Hardcore Worlds hiscores, so it has probably moved to the normal worlds.</template>
       <template v-else-if="character.resets === 0">On their first life{{ sinceText }}.</template>

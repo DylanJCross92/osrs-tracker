@@ -207,7 +207,7 @@
 
     <div class="card">
       <div class="chart-header">
-        <h2>{{ selectedSkill }} XP over time</h2>
+        <h2 class="sec-title">{{ selectedSkill }} XP over time</h2>
       </div>
       <XpLineChart :points="chartPoints" :aria-label="`${selectedSkill} experience over time`" />
       <button class="btn-text table-toggle" @click="showTable = !showTable; track('profile_table_toggle', { open: showTable })">

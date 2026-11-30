@@ -24,7 +24,7 @@
       <section class="cn-dir" aria-labelledby="cn-dir-h">
         <header class="cn-dir-head">
           <div>
-            <h2 id="cn-dir-h">Player clans</h2>
+            <h2 id="cn-dir-h" class="sec-title">Player clans</h2>
             <p v-if="directory.length" class="cn-dir-sub">{{ directory.length }} {{ directory.length === 1 ? 'clan' : 'clans' }}, each with its own competitions</p>
           </div>
           <div v-if="directory.length" class="cn-tools">
@@ -47,7 +47,7 @@
 
       <!-- What a clan is: three plain steps -->
       <section class="cn-how" aria-labelledby="cn-how-h">
-        <h2 id="cn-how-h">How clans work</h2>
+        <h2 id="cn-how-h" class="sec-title">How clans work</h2>
         <ol>
           <li><b>Start a clan</b><span>Sign in, name it and send the invite link. Anyone can ask to join from the clan page or the link, with their RuneScape name, and you approve each request.</span></li>
           <li><b>Run a competition</b><span>Pick a skill or overall XP and a start and end date. Everyone's gain is measured from a fresh hiscores check at the start.</span></li>

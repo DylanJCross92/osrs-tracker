@@ -1,7 +1,7 @@
 <template>
   <section class="st-card sa" aria-labelledby="sa-h">
     <div class="st-card-head">
-      <h2 id="sa-h">Active people</h2>
+      <h2 id="sa-h" class="sec-title">Active people</h2>
       <span v-if="data" class="st-hint sa-live"><i class="sa-dot" :class="{ on: data.online > 0 }" aria-hidden="true" /><b>{{ data.online }}</b> online now<template v-if="updated"> · updated {{ updated }}</template></span>
     </div>
 
@@ -23,7 +23,7 @@
 
       <div class="sa-lower">
         <div class="sa-hours">
-          <div class="sa-sub"><h3>Hour by hour</h3><span v-if="busiest">Busiest: {{ hourText(busiest.at) }}, {{ busiest.people }} {{ busiest.people === 1 ? 'person' : 'people' }}</span></div>
+          <div class="sa-sub"><h3 class="sec-title">Hour by hour</h3><span v-if="busiest">Busiest: {{ hourText(busiest.at) }}, {{ busiest.people }} {{ busiest.people === 1 ? 'person' : 'people' }}</span></div>
           <div class="sa-chart" @pointerleave="hover = -1">
             <div class="sa-bars" role="group" :aria-label="`People active in each of the last 24 hours. Use the arrow keys to move between hours.`" tabindex="0" @keydown="onKey" @focus="hover < 0 && (hover = data.hourly.length - 1)" @blur="hover = -1">
               <span v-for="(h, i) in data.hourly" :key="h.at" class="sa-bar" :class="{ on: hover === i }" @pointerenter="hover = i" @pointerdown="hover = i">
@@ -42,7 +42,7 @@
         </div>
 
         <div class="sa-areas">
-          <div class="sa-sub"><h3>Busiest parts of the site</h3><span>Last 24 hours</span></div>
+          <div class="sa-sub"><h3 class="sec-title">Busiest parts of the site</h3><span>Last 24 hours</span></div>
           <p v-if="!data.areas.length" class="st-empty">No page views yet.</p>
           <ol v-else>
             <li v-for="a in data.areas" :key="a.area">

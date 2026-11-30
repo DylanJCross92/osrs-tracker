@@ -24,7 +24,7 @@
     <template v-else>
       <div class="fn-main">
         <section id="fn-panel" class="st-card" role="tabpanel" :aria-labelledby="`fn-tab-${funnelKey}`">
-          <div class="st-card-head"><h2>{{ funnel.label }} funnel</h2><span class="st-hint">{{ funnel.blurb }}</span></div>
+          <div class="st-card-head"><h2 class="sec-title">{{ funnel.label }} funnel</h2><span class="st-hint">{{ funnel.blurb }}</span></div>
           <FunnelBars :funnel="funnel" />
           <p v-if="data.capped" class="st-note">Only the first 400,000 events are read, so the oldest people may be missing.</p>
         </section>

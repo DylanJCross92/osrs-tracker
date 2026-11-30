@@ -3,7 +3,7 @@
     <div class="modal-overlay" @click.self="cancel">
       <div class="modal-card ps-settings" role="dialog" aria-modal="true" aria-labelledby="pset-h">
         <div class="share-modal-header">
-          <h2 id="pset-h">Plan settings</h2>
+          <h2 id="pset-h" class="sec-title">Plan settings</h2>
           <button class="btn-text" type="button" aria-label="Close" @click="cancel">✕</button>
         </div>
 

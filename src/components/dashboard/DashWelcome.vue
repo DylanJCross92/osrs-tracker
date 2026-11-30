@@ -12,7 +12,7 @@
         <DashOpenClaims />
 
         <section class="card dw-steps" aria-labelledby="dw-steps-h">
-          <h2 id="dw-steps-h">{{ pending ? 'Claiming a different player?' : 'Get set up in three steps' }}</h2>
+          <h2 id="dw-steps-h" class="sec-title">{{ pending ? 'Claiming a different player?' : 'Get set up in three steps' }}</h2>
           <ol class="dw-list">
             <li class="dw-step">
               <span class="dw-num" aria-hidden="true">1</span>
@@ -40,7 +40,7 @@
         </section>
 
         <section class="dw-more" aria-labelledby="dw-more-h">
-          <h2 id="dw-more-h">While you wait, you can already</h2>
+          <h2 id="dw-more-h" class="sec-title">While you wait, you can already</h2>
           <ul class="dw-tiles">
             <li v-for="t in tiles" :key="t.title">
               <RouterLink class="card dw-tile" :to="t.to">

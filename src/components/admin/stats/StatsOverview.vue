@@ -26,7 +26,7 @@
 
     <!-- People per day, with who the signed-in ones were -->
     <section class="st-card" aria-labelledby="st-people">
-      <div class="st-card-head"><h2 id="st-people">People per day</h2><span class="st-hint">Last {{ days }} days</span></div>
+      <div class="st-card-head"><h2 id="st-people" class="sec-title">People per day</h2><span class="st-hint">Last {{ days }} days</span></div>
       <p v-if="shares.error.value" class="st-empty">{{ shares.error.value }}</p>
       <p v-else-if="!shares.data.value" class="st-empty">Loading…</p>
       <StatChart v-else :labels="chartDays" :series="peopleSeries" legend empty-text="No visitors recorded in this time yet." @hover="onHover">
@@ -55,7 +55,7 @@
     <div class="so-trio">
       <section class="st-card so-card" aria-labelledby="so-visitors">
         <div class="st-card-head">
-          <h2 id="so-visitors">Visitors</h2>
+          <h2 id="so-visitors" class="sec-title">Visitors</h2>
           <button class="so-more" type="button" @click="$emit('go', 'visitors')">Follow visitors <span aria-hidden="true">→</span></button>
         </div>
         <p v-if="people.error.value" class="st-empty">{{ people.error.value }}</p>
@@ -92,7 +92,7 @@
 
       <section class="st-card so-card" aria-labelledby="so-features">
         <div class="st-card-head">
-          <h2 id="so-features">What people do</h2>
+          <h2 id="so-features" class="sec-title">What people do</h2>
           <button class="so-more" type="button" @click="$emit('go', 'features')">All events <span aria-hidden="true">→</span></button>
         </div>
         <p v-if="eventsData.error.value" class="st-empty">{{ eventsData.error.value }}</p>
@@ -113,7 +113,7 @@
 
       <section class="st-card so-card" aria-labelledby="so-sharing">
         <div class="st-card-head">
-          <h2 id="so-sharing">Sharing</h2>
+          <h2 id="so-sharing" class="sec-title">Sharing</h2>
           <button class="so-more" type="button" @click="$emit('go', 'sharing')">Details <span aria-hidden="true">→</span></button>
         </div>
         <p v-if="shares.error.value" class="st-empty">{{ shares.error.value }}</p>
@@ -137,7 +137,7 @@
     <!-- The rest of the site: how it is growing, and what just happened -->
     <div class="st-pair">
       <section class="st-card" aria-labelledby="st-growth">
-        <div class="st-card-head"><h2 id="st-growth">Growth</h2><span class="st-hint">New in the last {{ days }} days</span></div>
+        <div class="st-card-head"><h2 id="st-growth" class="sec-title">Growth</h2><span class="st-hint">New in the last {{ days }} days</span></div>
         <p v-if="overviewData.error.value" class="st-empty">{{ overviewData.error.value }}</p>
         <p v-else-if="!overview" class="st-empty">Loading…</p>
         <ul v-else class="st-growth">
@@ -151,7 +151,7 @@
       </section>
 
       <section class="st-card" aria-labelledby="st-feed">
-        <div class="st-card-head"><h2 id="st-feed">Latest activity</h2></div>
+        <div class="st-card-head"><h2 id="st-feed" class="sec-title">Latest activity</h2></div>
         <p v-if="overviewData.error.value" class="st-empty">{{ overviewData.error.value }}</p>
         <p v-else-if="!overview" class="st-empty">Loading…</p>
         <p v-else-if="!overview.feed.length" class="st-empty">Nothing yet.</p>

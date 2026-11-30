@@ -27,11 +27,11 @@
 
     <template v-else>
       <section v-if="owned.length" class="clan-mine-group" aria-labelledby="mine-owned-h">
-        <h2 id="mine-owned-h" class="clan-mine-group-h">Clans you own <small>{{ owned.length }}</small></h2>
+        <h2 id="mine-owned-h" class="clan-mine-group-h sec-title">Clans you own <small>{{ owned.length }}</small></h2>
         <div class="clan-mine-grid"><ClanMineCard v-for="c in owned" :key="c.slug" :clan="c" /></div>
       </section>
       <section v-if="joined.length" class="clan-mine-group" aria-labelledby="mine-joined-h">
-        <h2 id="mine-joined-h" class="clan-mine-group-h">Clans you are in <small>{{ joined.length }}</small></h2>
+        <h2 id="mine-joined-h" class="clan-mine-group-h sec-title">Clans you are in <small>{{ joined.length }}</small></h2>
         <div class="clan-mine-grid"><ClanMineCard v-for="c in joined" :key="c.slug" :clan="c" /></div>
       </section>
       <p class="clan-note">A clan shows here when you own it, or when a profile you have verified on TickGains is a member of it.</p>
