@@ -9372,3 +9372,13 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .mpick-places { position: fixed; z-index: 3000; margin: 0; padding: 12px 14px 10px; border: 1px solid var(--gold); border-radius: 12px; background: var(--panel, #1b1914); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
 .mpick-places .mplaces-src { margin-bottom: 0; }
 .pd-q-more, .planner-quests-more { margin: 4px 0 8px; padding: 4px 2px; color: var(--gold-bright); font-size: 0.84rem; font-weight: 600; }
+
+/* The rate chip on a route step opens a note of the levels where the rate goes up (the chip keeps its look) */
+.rlt { position: relative; cursor: help; outline: none; }
+.rlt:hover, .rlt:focus-visible { border-color: var(--gold); color: var(--gold-bright); }
+.rlt.is-open .rqt-bubble { display: flex; }
+.rlt-bubble { width: 250px; }
+.rlt-bubble li { display: grid; grid-template-columns: 70px 1fr auto; gap: 0 8px; align-items: baseline; }
+.rlt-lv { font-weight: 700; }
+.rlt-rate { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.rlt-when { text-align: right; }
