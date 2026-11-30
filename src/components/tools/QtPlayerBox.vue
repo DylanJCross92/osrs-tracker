@@ -1,5 +1,5 @@
 <template>
-  <div class="qt-who">
+  <div ref="root" class="qt-who">
     <PlannerPlayerBox
       v-model:username="typed"
       :player="player"
@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import { playersApi } from '@/api/players'
@@ -49,9 +49,24 @@ const player = props.mode === 'select' ? tracker.player : ref(null)
 const loading = props.mode === 'select' ? tracker.loading : ref(false)
 const error = props.mode === 'select' ? tracker.error : ref('')
 
+// When the search opens its list (recent players, or matches while typing), the box is scrolled to the top of the panel so the list has the whole
+// panel to show in, instead of running under the tool bar.
+const root = ref(null)
+function reveal() {
+  nextTick(() => {
+    const body = root.value?.closest?.('.qt-body')
+    if (!body) return
+    body.scrollTop += root.value.getBoundingClientRect().top - body.getBoundingClientRect().top - 8
+    // The list is kept to the room that is left (and scrolls inside itself when it has more)
+    const form = root.value.querySelector('.add-player-form')
+    if (form) root.value.style.setProperty('--qt-dd-max', `${Math.max(140, Math.floor(body.getBoundingClientRect().bottom - form.getBoundingClientRect().bottom - 20))}px`)
+  })
+}
+
 const typed = ref('')
 const focused = ref(false)
 const suggestions = ref([])
+watch([focused, suggestions], ([isFocused]) => isFocused && reveal())
 
 // Typeahead among tracked players, the same as the planner's name box.
 let suggestTimer = null

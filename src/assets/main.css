@@ -9214,3 +9214,6 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .qt-announce-x:hover, .qt-announce-x:focus-visible { color: var(--text); background: var(--panel-alt); outline: none; }
 .qt-fab.is-new:not(.is-open)::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--gold-bright); opacity: 0; pointer-events: none; animation: qt-ring 1.8s ease-out 0.3s infinite; }
 @media (prefers-reduced-motion: reduce) { .qt-fab.is-new::after { animation: none; opacity: 0.6; } }
+
+/* The player search list in the Quick tools panel stays inside the panel, and scrolls when it has more than fits */
+.qt-who .search-suggest { max-height: var(--qt-dd-max, 300px); overflow-y: auto; overscroll-behavior: contain; }
