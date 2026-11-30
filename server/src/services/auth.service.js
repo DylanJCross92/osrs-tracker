@@ -3,7 +3,7 @@ import { pool } from '../db.js'
 import { normalizeEmail } from '../utils/email.js'
 import { DUMMY_HASH, hashPassword, passwordProblem, verifyPassword } from '../utils/password.js'
 import { sanitizeSettings } from '../utils/settings.js'
-import { sanitizeUserData } from '../utils/userData.js'
+import { mergeTools, sanitizeUserData } from '../utils/userData.js'
 import { OWNER_ROLES, hasRole, isOwnerEmail, normalizeRoles } from '../utils/roles.js'
 
 export const SESSION_DAYS = 30
@@ -159,15 +159,24 @@ export async function saveSettings(userId, input) {
 
 // --- browser data ---------------------------------------------------------------------------------------------------
 
-export async function getUserData(userId) {
+export async function getUserData(userId, keys = null) {
   const { rows } = await pool.query('SELECT data FROM users WHERE id = $1', [userId])
-  return rows[0]?.data || {}
+  const data = rows[0]?.data || {}
+  // Only some pieces asked for (a device checking on its timers does not need everything).
+  if (Array.isArray(keys) && keys.length) return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]]))
+  return data
 }
 
 /** Replaces only the keys that are sent (after cleaning them), and returns everything now saved. */
 export async function saveUserData(userId, input) {
   const patch = sanitizeUserData(input)
   if (!Object.keys(patch).length) return getUserData(userId)
+  // The Quick tools: what a device sends is joined with what the account already has, so a timer started on a phone is not lost when a computer
+  // that did not know about it saves. (Timers are joined by id, and a removal beats an older timer.)
+  if (patch.tools) {
+    const existing = (await getUserData(userId)).tools?.value
+    patch.tools = { ...patch.tools, value: mergeTools(existing, patch.tools.value, { preferB: true }) }
+  }
   const { rows } = await pool.query(`UPDATE users SET data = data || $2::jsonb WHERE id = $1 RETURNING data`, [userId, JSON.stringify(patch)])
   return rows[0]?.data || {}
 }

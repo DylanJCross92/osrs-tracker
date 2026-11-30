@@ -1,5 +1,7 @@
 import { computed, ref, watch } from 'vue'
-import { KEYS, SYNCED_EVENT } from '@/utils/accountData'
+import { GONE_KEEP_MS } from '@/utils/quickTools'
+import { KEYS, SYNCED_EVENT, isLinked, pullTools } from '@/utils/accountData'
+import { serverNow } from '@/utils/serverClock'
 import { MAX_PINS, MAX_RECENT, MAX_TIMERS, TIMER_PRESETS, TOOLS, TOOL_IDS, cleanTools } from '@/utils/quickTools'
 import { track } from '@/utils/analytics'
 
@@ -19,7 +21,8 @@ function read() {
 
 const state = ref(read())
 const open = ref(false)
-const now = ref(Date.now())
+// Counted against the server's time (see utils/serverClock.js), so every device shows the same time left.
+const now = ref(serverNow())
 
 watch(
   state,
@@ -43,13 +46,27 @@ function schedule() {
   if (typeof window === 'undefined') return
   if (!open.value && !state.value.timers.length) return
   // A second at a time: the countdown beside the Tools button moves every second while a timer runs.
-  timer = setInterval(() => (now.value = Date.now()), 1000)
+  timer = setInterval(() => (now.value = serverNow()), 1000)
 }
 watch([open, () => state.value.timers.length], () => {
-  now.value = Date.now()
+  now.value = serverNow()
   schedule()
 })
 schedule()
+
+// A timer started or removed on another device (a phone, say) shows up here without a reload: the account is looked at when the tab comes back into
+// view, when the window is focused, and every minute while it is in view. Signed out there is nothing to look at.
+let lastPull = 0
+function pullSoon() {
+  if (!isLinked() || serverNow() - lastPull < 10_000) return
+  lastPull = serverNow()
+  pullTools().catch(() => {})
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && pullSoon())
+  window.addEventListener('focus', pullSoon)
+  setInterval(() => document.visibilityState === 'visible' && pullSoon(), 60_000)
+}
 
 const timers = computed(() =>
   state.value.timers
@@ -139,16 +156,17 @@ export function useQuickTools() {
   // --- timers ---
   /** Starts (or restarts) a timer for `seconds`: `id` replaces a running one with the same id (a preset), else it is a new one. Returns false when full. */
   function startTimer({ id, label, seconds }) {
-    const endsAt = new Date(Date.now() + seconds * 1000).toISOString()
+    const startedAt = new Date(serverNow()).toISOString()
+    const endsAt = new Date(serverNow() + seconds * 1000).toISOString()
     const rest = state.value.timers.filter((t) => t.id !== id)
     if (rest.length >= MAX_TIMERS) return false
-    state.value.timers = cleanTools({ timers: [...rest, { id, label, endsAt }] }).timers
+    state.value.timers = cleanTools({ timers: [...rest, { id, label, endsAt, startedAt }] }).timers
     // A timer made by hand (or started again from the list) goes to the top of the recent ones; the built-in presets are always there already.
     if (!TIMER_PRESETS.some((p) => p.id === id)) {
       const secs = Math.round(seconds)
       state.value.recent = [{ label, seconds: secs }, ...(state.value.recent || []).filter((r) => !(r.label === label && r.seconds === secs))].slice(0, MAX_RECENT)
     }
-    now.value = Date.now()
+    now.value = serverNow()
     track('quick_tool_timer', { action: 'start', seconds })
     return true
   }
@@ -170,6 +188,10 @@ export function useQuickTools() {
   }
   function removeTimer(id) {
     state.value.timers = state.value.timers.filter((t) => t.id !== id)
+    // Remembered, so another device that still has this timer does not bring it back.
+    const at = new Date(serverNow()).toISOString()
+    const gone = Object.fromEntries(Object.entries(state.value.gone || {}).filter(([, when]) => serverNow() - Date.parse(when) < GONE_KEEP_MS))
+    state.value.gone = { ...gone, [id]: at }
   }
   const readyTimers = computed(() => timers.value.filter((t) => t.left <= 0))
   const readyCount = computed(() => readyTimers.value.length)

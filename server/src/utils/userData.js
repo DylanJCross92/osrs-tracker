@@ -135,7 +135,7 @@ function cleanTools(v) {
   let hidden = ids(v.hidden)
   if (hidden.length >= TOOL_IDS.length) hidden = hidden.filter((id) => id !== fullOrder[0])
   const shown = fullOrder.filter((id) => !hidden.includes(id))
-  const out = { pins: [], tool: TOOL_IDS.includes(v.tool) && shown.includes(v.tool) ? v.tool : shown[0], timers: [], recent: [], order: fullOrder, hidden }
+  const out = { pins: [], tool: TOOL_IDS.includes(v.tool) && shown.includes(v.tool) ? v.tool : shown[0], timers: [], recent: [], gone: {}, order: fullOrder, hidden }
   if (Array.isArray(v.pins)) {
     const seen = new Set()
     for (const p of v.pins) {
@@ -149,7 +149,8 @@ function cleanTools(v) {
     for (const t of v.timers) {
       const ends = new Date(t?.endsAt).getTime()
       if (!t || typeof t.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(t.id) || !Number.isFinite(ends)) continue
-      out.timers.push({ id: t.id, label: String(t.label || 'Timer').slice(0, 40), endsAt: new Date(ends).toISOString() })
+      const started = new Date(t.startedAt).getTime()
+      out.timers.push({ id: t.id, label: String(t.label || 'Timer').slice(0, 40), endsAt: new Date(ends).toISOString(), ...(Number.isFinite(started) ? { startedAt: new Date(started).toISOString() } : {}) })
       if (out.timers.length >= MAX_TIMERS) break
     }
   }
@@ -166,7 +167,48 @@ function cleanTools(v) {
       if (out.recent.length >= MAX_RECENT) break
     }
   }
+  // Timers taken off, id -> when: so a timer removed on one device is not brought back by another device that still has it.
+  if (isObj(v.gone)) {
+    for (const [id, at] of Object.entries(v.gone)) {
+      const when = new Date(at).getTime()
+      if (/^[a-z0-9-]{1,40}$/.test(id) && Number.isFinite(when) && Object.keys(out.gone).length < MAX_GONE) out.gone[id] = new Date(when).toISOString()
+    }
+  }
   return out
+}
+
+const MAX_GONE = 40
+const GONE_KEEP_MS = 8 * 86_400_000
+
+/**
+ * Brings two copies of the tools together (the account's and one a device sends) without losing a timer started on another device: timers are
+ * joined by id (the one started last wins), a removal beats a timer started before it, and the recent timers are joined. The other settings come from
+ * the copy that is `preferB`. The same rules as mergeTools in src/utils/quickTools.js (a test keeps the two alike).
+ */
+export function mergeTools(a, b, { preferB = false, now = Date.now() } = {}) {
+  const A = cleanTools(a) || cleanTools({})
+  const B = cleanTools(b) || cleanTools({})
+  const gone = {}
+  for (const g of [A.gone, B.gone]) for (const [id, at] of Object.entries(g)) if (!gone[id] || at > gone[id]) gone[id] = at
+  for (const [id, at] of Object.entries(gone)) if (now - Date.parse(at) > GONE_KEEP_MS) delete gone[id]
+  const byId = new Map()
+  for (const t of [...A.timers, ...B.timers]) {
+    const have = byId.get(t.id)
+    const s = t.startedAt || ''
+    const hs = have?.startedAt || ''
+    if (!have || s > hs || (s === hs && t.endsAt > have.endsAt)) byId.set(t.id, t)
+  }
+  const timers = [...byId.values()].filter((t) => !(gone[t.id] && gone[t.id] >= (t.startedAt || '')))
+  const seen = new Set()
+  const recent = []
+  for (const r of [...(preferB ? B.recent : A.recent), ...(preferB ? A.recent : B.recent)]) {
+    const key = `${r.label}|${r.seconds}`
+    if (!seen.has(key)) {
+      seen.add(key)
+      recent.push(r)
+    }
+  }
+  return cleanTools({ ...(preferB ? B : A), timers, recent, gone })
 }
 
 /** Keeps the known keys with valid values. A key that is missing or invalid is left out (so a partial save never wipes the rest). */

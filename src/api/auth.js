@@ -17,7 +17,8 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   saveSettings: (settings) => api.put('/auth/settings', { settings }),
   // Browser data that follows the account (see utils/accountData.js).
-  getData: () => api.get('/auth/data'),
+  // keys: just those pieces ('tools'), else everything. The answer carries `now`, the server's clock.
+  getData: (keys = null) => api.get(keys?.length ? `/auth/data?keys=${keys.join(',')}` : '/auth/data'),
   saveData: (data) => api.put('/auth/data', { data }),
   forgot: (email) => api.post('/auth/forgot', { email }),
   reset: (token, password) => api.post('/auth/reset', { token, password }),

@@ -210,14 +210,16 @@ authRouter.get(
   '/data',
   requireUser,
   handle(async (req, res) => {
-    res.json({ data: await getUserData(req.user.id) })
+    // `?keys=tools,plans` sends just those pieces. `now` is the server's clock: a device uses it to count timers against the same time as every other.
+    const keys = typeof req.query.keys === 'string' ? req.query.keys.split(',').map((k) => k.trim()).filter(Boolean).slice(0, 12) : null
+    res.json({ data: await getUserData(req.user.id, keys), now: new Date().toISOString() })
   }),
 )
 authRouter.put(
   '/data',
   requireUser,
   handle(async (req, res) => {
-    res.json({ data: await saveUserData(req.user.id, req.body?.data) })
+    res.json({ data: await saveUserData(req.user.id, req.body?.data), now: new Date().toISOString() })
   }),
 )
 

@@ -153,7 +153,7 @@ describe('timers', () => {
 
 describe('cleanTools', () => {
   it('gives a safe empty state for anything odd', () => {
-    for (const bad of [null, undefined, 5, 'x', [], {}]) expect(cleanTools(bad)).toEqual({ pins: [], tool: 'xp', timers: [], recent: [], order: TOOL_IDS, hidden: [] })
+    for (const bad of [null, undefined, 5, 'x', [], {}]) expect(cleanTools(bad)).toEqual({ pins: [], tool: 'xp', timers: [], recent: [], gone: {}, order: TOOL_IDS, hidden: [] })
   })
   it('keeps recent timers once each, newest first, up to six, and drops odd ones', () => {
     const recent = [{ label: 'Oak', seconds: 5400 }, { label: 'Oak', seconds: 5400 }, { label: 'Zero', seconds: 0 }, { label: 'Huge', seconds: 99999999 }, null, ...Array.from({ length: 8 }, (_, i) => ({ label: `T${i}`, seconds: (i + 1) * 60 }))]

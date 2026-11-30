@@ -1,4 +1,6 @@
 import { authApi } from '@/api/auth'
+import { cleanTools, mergeTools } from '@/utils/quickTools'
+import { noteServerTime } from '@/utils/serverClock'
 
 // Keeps a few things the browser saves (planner plans and goals, recent searches, congratulation clicks) in step
 // with the signed-in account, so they follow the person to other devices. Signed out, nothing here runs and the
@@ -123,9 +125,63 @@ export async function flush() {
     payload[name] = { value: value ?? (name === 'planner' ? { goals: [] } : name === 'requirements' || name === 'plannerProfile' || name === 'plannerPrefs' || name === 'tools' ? {} : []), updatedAt: meta[name]?.ts || nowIso() }
   }
   try {
-    await authApi.saveData(payload)
+    const sentAt = Date.now()
+    const res = await authApi.saveData(payload)
+    noteServerTime(res?.now, sentAt)
+    // The account joined what was sent with what it had (timers started on another device, say): this browser takes the joined copy.
+    applyJoinedTools(res?.data?.tools)
   } catch {
     names.forEach((n) => dirty.add(n))
+  }
+}
+
+/** Takes the account's copy of the tools when it differs from this browser's (it holds timers this browser did not know about). */
+function applyJoinedTools(remote) {
+  if (!remote?.value) return false
+  const local = readRaw('tools')
+  if (JSON.stringify(remote.value) === JSON.stringify(local)) return false
+  writeRaw('tools', remote.value)
+  const meta = readMeta()
+  meta.tools = { ...(meta.tools || {}), ts: remote.updatedAt || nowIso(), linked: true }
+  writeMeta(meta)
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SYNCED_EVENT))
+  return true
+}
+
+/** Whether this browser is signed in and syncing (data is only read from and sent to the account then). */
+export const isLinked = () => enabled
+
+/**
+ * Looks at the account's tools (timers, mostly) and joins them with this browser's, so a timer started or removed on another device shows up here
+ * without a reload. Also learns the server's clock. Returns true when this browser's copy changed. Never throws.
+ */
+export async function pullTools() {
+  if (!enabled) return false
+  try {
+    const sentAt = Date.now()
+    const res = await authApi.getData(['tools'])
+    noteServerTime(res?.now, sentAt)
+    const remote = res?.data?.tools
+    const local = readRaw('tools')
+    if (!remote?.value) return false
+    const meta = readMeta()
+    const localNewer = Boolean(meta.tools?.ts && String(meta.tools.ts) > String(remote.updatedAt))
+    const merged = mergeTools(local, remote.value, { preferB: !localNewer })
+    const changed = JSON.stringify(merged) !== JSON.stringify(local)
+    if (changed) writeRaw('tools', merged)
+    if (JSON.stringify(merged) !== JSON.stringify(remote.value)) {
+      // This browser has something the account does not: it goes up.
+      meta.tools = { ...(meta.tools || {}), ts: nowIso(), linked: true }
+      writeMeta(meta)
+      schedulePush('tools')
+    } else if (changed || meta.tools?.ts !== remote.updatedAt) {
+      meta.tools = { ...(meta.tools || {}), ts: remote.updatedAt || nowIso(), linked: true }
+      writeMeta(meta)
+    }
+    if (changed && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SYNCED_EVENT))
+    return changed
+  } catch {
+    return false
   }
 }
 
@@ -162,7 +218,10 @@ export async function linkAccountData() {
   patchStorage()
   let server = {}
   try {
-    server = (await authApi.getData()).data || {}
+    const sentAt = Date.now()
+    const res = await authApi.getData()
+    noteServerTime(res?.now, sentAt)
+    server = res.data || {}
   } catch {
     enabled = true
     return false
@@ -188,6 +247,12 @@ export async function linkAccountData() {
       const remoteMap = remoteValue && typeof remoteValue === 'object' && !Array.isArray(remoteValue) ? remoteValue : {}
       merged = { ...remoteMap, ...(local && typeof local === 'object' && !Array.isArray(local) ? local : {}) }
       pushIt = JSON.stringify(merged) !== JSON.stringify(remoteMap)
+    } else if (name === 'tools') {
+      // Timers started on either side are kept (joined by id), and a removal on either side holds.
+      const localNewer = Boolean(localTs && String(localTs) > String(remote?.updatedAt || ''))
+      merged = mergeTools(local, remoteValue, { preferB: !localNewer })
+      // A copy that is still the plain defaults is not worth sending.
+      pushIt = JSON.stringify(cleanTools(merged)) !== JSON.stringify(cleanTools(null)) && JSON.stringify(merged) !== JSON.stringify(remoteValue || {})
     } else if (name === 'recents') {
       merged = mergeRecents(local, remoteValue)
       pushIt = JSON.stringify(merged) !== JSON.stringify(remoteValue || [])
