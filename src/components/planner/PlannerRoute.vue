@@ -97,10 +97,6 @@
       <span v-if="skill" class="planner-step-chev"><span class="planner-step-change">Change</span><svg v-if="skill" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
     </li>
   </ol>
-  <p v-if="skill && segments.length" class="planner-route-range">
-    <button type="button" class="btn-text" aria-haspopup="dialog" @click="openRange">Set one method for a range of levels</button>
-    <span>for example, Red chinchompas from 63 to 99</span>
-  </p>
 
   <PlannerQuestSheet v-if="canEditQuests && questOpen" :skill="skill" :planned="questList" :ids="questGoal.quests || []" :current-xp="questGoal.currentXp || 0" :target-xp="questGoal.targetXp || 0" :rate="routeRate" @update="(ids) => emit('quests', ids)" @close="questOpen = false" />
 

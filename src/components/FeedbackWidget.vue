@@ -58,7 +58,7 @@
       </div>
     </Transition>
 
-    <button class="fb-fab" :class="{ 'is-open': open, 'is-calling': calling }" type="button" :aria-expanded="open" aria-controls="fb-panel" :aria-label="open ? 'Close feedback' : 'Send feedback'" @click="toggle">
+    <button class="fb-fab" :class="{ 'is-open': open, 'is-calling': calling, 'is-compact': compact }" type="button" :aria-expanded="open" aria-controls="fb-panel" :aria-label="open ? 'Close feedback' : 'Send feedback'" @click="toggle">
       <svg v-if="!open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1.1-4.7A8 8 0 1121 12z" /><path d="M8.5 11h7M8.5 14h4" /></svg>
       <svg v-else viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       <span v-if="!open" class="fb-fab-label">Feedback</span>
@@ -116,6 +116,9 @@ const SEEN_KEY = 'tickgains:fb-nudge-seen'
 const NUDGE_AFTER_MS = 25_000
 const nudge = ref(false)
 const calling = ref(true)
+// After 15 seconds on the page the button folds down to its icon (the word slides away); hovering or focusing it brings the word back.
+const COMPACT_AFTER_MS = 15_000
+const compact = ref(false)
 const seen = () => {
   try {
     return localStorage.getItem(SEEN_KEY) === '1'
@@ -132,8 +135,10 @@ const markSeen = () => {
 }
 let nudgeTimer = null
 let callTimer = null
+let compactTimer = null
 onMounted(() => {
   callTimer = setTimeout(() => (calling.value = false), 9000)
+  compactTimer = setTimeout(() => (compact.value = true), COMPACT_AFTER_MS)
   if (seen()) return
   nudgeTimer = setTimeout(() => {
     if (open.value || seen()) return
@@ -144,6 +149,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(nudgeTimer)
   clearTimeout(callTimer)
+  clearTimeout(compactTimer)
 })
 function dismissNudge() {
   nudge.value = false

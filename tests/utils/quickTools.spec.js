@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  COMBAT_DEFAULTS, MAX_PINS, MAX_TIMERS, TIMER_PRESETS, TOOL_IDS,
-  cleanTools, combatSkillsFor, combatStyle, dropIndex, formatLeft, levelInfo, nextCombat, parseAmount, parseDuration, parseLevel, pinLabel, xpBetween, xpInfo,
+  COMBAT_DEFAULTS, MAX_PINS, MAX_TIMERS, TIMER_GROUPS, TIMER_PRESETS, TOOL_IDS, secondsToDailyReset,
+  cleanTools, combatSkillsFor, combatStyle, dropIndex, formatLeft, levelInfo, nextCombat, parseAmount, parseSeconds, parseLevel, formatLength, shortLeft, pinLabel, xpBetween, xpInfo,
 } from '../../src/utils/quickTools.js'
 import { combatLevel } from '../../src/utils/combat.js'
 
@@ -106,7 +106,13 @@ describe('combat', () => {
 
 describe('timers', () => {
   it('has the verified presets', () => {
-    expect(TIMER_PRESETS.map((p) => [p.id, p.minutes])).toEqual([['herbs', 80], ['birdhouses', 50], ['fruit', 40]])
+    for (const [id, seconds] of [['herbs', 4800], ['birdhouses', 3000], ['fruit', 2400], ['oak', 9600], ['magic', 28800]]) expect(TIMER_PRESETS.find((p) => p.id === id).seconds).toBe(seconds)
+    expect(TIMER_PRESETS.every((p) => TIMER_GROUPS.some((g) => g.id === p.group))).toBe(true)
+    expect(new Set(TIMER_PRESETS.map((p) => p.id)).size).toBe(TIMER_PRESETS.length)
+    expect(TIMER_PRESETS.every((p) => /^[a-z0-9-]{1,40}$/.test(p.id))).toBe(true)
+    // The daily reset counts to the next 00:00 UTC
+    expect(secondsToDailyReset(Date.UTC(2026, 10, 29, 23, 0, 0))).toBe(3600)
+    expect(secondsToDailyReset(Date.UTC(2026, 10, 29, 0, 0, 0))).toBe(86400)
   })
   it('formats the time left', () => {
     expect(formatLeft(0)).toBe('Ready')
@@ -117,19 +123,45 @@ describe('timers', () => {
     expect(formatLeft(26 * 3_600_000)).toBe('1 d 2 h')
   })
   it('reads a typed duration', () => {
-    expect(parseDuration('90')).toBe(90)
-    expect(parseDuration('45m')).toBe(45)
-    expect(parseDuration('1h30')).toBe(90)
-    expect(parseDuration('1h 30m')).toBe(90)
-    expect(parseDuration('2h')).toBe(120)
-    expect(parseDuration('1:30')).toBe(90)
-    for (const bad of ['', '0', 'soon', '-5', '99999']) expect(parseDuration(bad)).toBeNull()
+    expect(parseSeconds('90')).toBe(5400)
+    expect(parseSeconds('45m')).toBe(2700)
+    expect(parseSeconds('1h30')).toBe(5400)
+    expect(parseSeconds('1h 30m')).toBe(5400)
+    expect(parseSeconds('2h')).toBe(7200)
+    expect(parseSeconds('1:30')).toBe(5400)
+  })
+  it('writes a length without trailing zeros', () => {
+    expect([2400, 4800, 60, 330, 30, 0, 6400 * 60].map(formatLength)).toEqual(['40 min', '1 h 20 min', '1 min', '5 min 30 s', '30 s', '0 s', '4 d 10 h'])
+  })
+  it('says the time left in the fewest characters', () => {
+    expect([45_000, 330_000, 754_000, 3_600_000, 5_340_000, 90_000_000, 0].map(shortLeft)).toEqual(['0:45', '5:30', '12:34', '1h 0m', '1h 29m', '1d 1h', '0:00'])
+  })
+  it('reads seconds', () => {
+    expect(parseSeconds('90s')).toBe(90)
+    expect(parseSeconds('30 sec')).toBe(30)
+    expect(parseSeconds('5m 30s')).toBe(330)
+    expect(parseSeconds('5m30s')).toBe(330)
+    expect(parseSeconds('1h30m15s')).toBe(5415)
+    expect(parseSeconds('1:30:15')).toBe(5415)
+    expect(parseSeconds('1.5m')).toBe(90)
+    expect(parseSeconds('2d')).toBe(172800)
+    expect(parseSeconds('4 d 10 h')).toBe(4 * 86400 + 10 * 3600)
+    expect(parseSeconds('5 min 30 s')).toBe(330)
+    for (const bad of ['', '0', '0s', 'soon', '-5', '5 30', 's', '99999', '10081m']) expect(parseSeconds(bad)).toBeNull()
   })
 })
 
 describe('cleanTools', () => {
   it('gives a safe empty state for anything odd', () => {
-    for (const bad of [null, undefined, 5, 'x', [], {}]) expect(cleanTools(bad)).toEqual({ pins: [], tool: 'xp', timers: [], order: TOOL_IDS, hidden: [] })
+    for (const bad of [null, undefined, 5, 'x', [], {}]) expect(cleanTools(bad)).toEqual({ pins: [], tool: 'xp', timers: [], recent: [], order: TOOL_IDS, hidden: [] })
+  })
+  it('keeps recent timers once each, newest first, up to six, and drops odd ones', () => {
+    const recent = [{ label: 'Oak', seconds: 5400 }, { label: 'Oak', seconds: 5400 }, { label: 'Zero', seconds: 0 }, { label: 'Huge', seconds: 99999999 }, null, ...Array.from({ length: 8 }, (_, i) => ({ label: `T${i}`, seconds: (i + 1) * 60 }))]
+    const out = cleanTools({ recent }).recent
+    expect(out).toHaveLength(6)
+    expect(out[0]).toEqual({ label: 'Oak', seconds: 5400 })
+    expect(out.map((r) => r.label)).not.toContain('Zero')
+    expect(out.map((r) => r.label)).not.toContain('Huge')
   })
   it('keeps a known tool and drops an unknown one', () => {
     expect(cleanTools({ tool: 'combat' }).tool).toBe('combat')

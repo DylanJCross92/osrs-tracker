@@ -4,30 +4,33 @@
     <p v-if="loading" class="qt-hint" role="status">Loading prices…</p>
     <p v-else-if="error" class="qt-hint is-bad" role="alert">{{ error }} <button type="button" class="qt-text-btn" @click="reload">Try again</button></p>
 
-    <div v-if="item" class="qt-item" role="status">
-      <div class="qt-item-top">
-        <img :src="itemImage(item.icon, item.name)" alt="" width="36" height="36" @error="hideImage" />
-        <div>
-          <b>{{ item.name }}</b>
-          <small v-if="item.members">Members</small>
+    <section v-if="item" class="qt-sec">
+      <header class="qt-sec-head"><h3>Price</h3></header>
+      <div class="qt-item" role="status">
+        <div class="qt-item-top">
+          <img :src="itemImage(item.icon, item.name)" alt="" width="36" height="36" @error="hideImage" />
+          <div>
+            <b>{{ item.name }}</b>
+            <small v-if="item.members">Members</small>
+          </div>
         </div>
+        <p class="qt-price"><b>{{ gpText(item.price) }}</b> gp <span class="qt-change" :class="changeClass(item.change7)">{{ pctText(item.change7) }} this week</span></p>
+        <dl class="qt-facts">
+          <div><dt>Buy</dt><dd>{{ gpText(item.high) }}</dd></div>
+          <div><dt>Sell</dt><dd>{{ gpText(item.low) }}</dd></div>
+          <div v-if="item.limit"><dt>Limit</dt><dd>{{ gpText(item.limit) }} / 4h</dd></div>
+        </dl>
+        <button type="button" class="qt-text-btn" @click="openItemModal(item.slug, 'quick_tools')">Charts and details</button>
       </div>
-      <p class="qt-price"><b>{{ gpText(item.price) }}</b> gp <span class="qt-change" :class="changeClass(item.change7)">{{ pctText(item.change7) }} this week</span></p>
-      <dl class="qt-facts">
-        <div><dt>Buy</dt><dd>{{ gpText(item.high) }}</dd></div>
-        <div><dt>Sell</dt><dd>{{ gpText(item.low) }}</dd></div>
-        <div v-if="item.limit"><dt>Limit</dt><dd>{{ gpText(item.limit) }} / 4h</dd></div>
-      </dl>
-      <button type="button" class="qt-text-btn" @click="openItemModal(item.slug, 'quick_tools')">Charts and details</button>
-    </div>
+    </section>
     <p v-else-if="!loading && !error" class="qt-hint">Search an item to see its Grand Exchange price, how it moved this week and its buy limit.</p>
 
-    <template v-if="recents.length">
-      <h3 class="qt-h">Looked up</h3>
+    <section v-if="recents.length" class="qt-sec">
+      <header class="qt-sec-head"><h3>Looked up</h3></header>
       <ul class="qt-pick qt-recent">
         <li v-for="r in recents" :key="r.slug"><button type="button" @click="show(r)"><span>{{ r.name }}</span><b>{{ gpText(r.price) }}</b></button></li>
       </ul>
-    </template>
+    </section>
     <RouterLink class="qt-more" :to="{ name: 'items' }">Open Grand Exchange prices &rarr;</RouterLink>
   </div>
 </template>

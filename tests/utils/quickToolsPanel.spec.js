@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 // The route is all the panel reads from vue-router (the page it is on, for "Pin this page").
@@ -89,7 +89,7 @@ describe('Quick tools panel', () => {
     expect(q.addPin('/quests', 'again')).toBe(false)
     expect(q.addPin('https://evil.example', 'x')).toBe(false)
     expect(q.pins.value).toEqual([{ path: '/quests', label: 'Quest tracker' }])
-    expect(q.startTimer({ id: 'herbs', label: 'Herb patch', minutes: 80 })).toBe(true)
+    expect(q.startTimer({ id: 'herbs', label: 'Herb patch', seconds: 4800 })).toBe(true)
     expect(q.timers.value[0].left).toBeGreaterThan(79 * 60_000)
     expect(q.readyCount.value).toBe(0)
     await flushPromises()
@@ -161,5 +161,285 @@ describe('Quick tools panel', () => {
     expect(w.findAll('.qt-tab').map((t) => t.text())).toEqual(['Combat', 'Prices', 'XP table', 'Quests', 'Timers', 'Players', 'Pinned'])
     expect(w.find('.qt-panel').exists()).toBe(true)
     w.unmount()
+  })
+})
+
+describe('Timers beside the Tools button', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useQuickTools().close()
+    document.body.innerHTML = ''
+  })
+
+  it('counts down in a chip, turns to "is ready" when done, and is dismissed by opening the timers', async () => {
+    const q = useQuickTools()
+    q.startTimer({ id: 'oak', label: 'Oak', seconds: 5400 })
+    const w = mountPanel()
+    await flushPromises()
+    expect(w.find('.qt-chip').exists()).toBe(true)
+    expect(w.find('.qt-chip').classes()).not.toContain('ready')
+    expect(w.find('.qt-chip-time').text()).toMatch(/^1:(29:\d\d|30:00)$/)
+    // A timer that has ended turns the chip to ready and rings the button
+    q.now.value = Date.now() + 91 * 60_000
+    await flushPromises()
+    expect(w.find('.qt-chip').classes()).toContain('ready')
+    expect(w.find('.qt-chip').text()).toContain('Oak is ready')
+    await w.find('.qt-chip-main').trigger('click')
+    expect(w.find('.qt-panel').exists()).toBe(true)
+    expect(w.find('.qt-chip').exists()).toBe(false)
+    q.removeTimer('oak')
+    w.unmount()
+  })
+
+  it('shows for half a minute, folds into the button while the timer is far off, and comes back out inside five minutes', async () => {
+    vi.useFakeTimers()
+    try {
+      const q = useQuickTools()
+      q.startTimer({ id: 'herbs', label: 'Herb patch', seconds: 5400 })
+      const w = mountPanel()
+      await flushPromises()
+      expect(w.find('.qt-chip').exists()).toBe(true)
+      expect(w.find('.qt-fab-timer').exists()).toBe(false)
+      vi.advanceTimersByTime(31_000)
+      await flushPromises()
+      expect(w.find('.qt-chip').exists()).toBe(false)
+      expect(w.find('.qt-fab-timer').exists()).toBe(true)
+      expect(w.find('.qt-fab').attributes('title')).toContain('Herb patch')
+      // Under five minutes left: out of the button again, and it stays
+      q.now.value = Date.now() + 86 * 60_000
+      await flushPromises()
+      expect(w.find('.qt-chip').exists()).toBe(true)
+      expect(w.find('.qt-fab-timer').exists()).toBe(false)
+      q.removeTimer('herbs')
+      w.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('Recent timers', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useQuickTools().close()
+    document.body.innerHTML = ''
+  })
+
+  it('keeps timers made by hand as recent ones, newest first, once each, and not the built-in presets', async () => {
+    const q = useQuickTools()
+    q.startTimer({ id: 'c-a', label: 'Oak', seconds: 5400 })
+    q.startTimer({ id: 'c-b', label: 'Magic', seconds: 2700 })
+    q.startTimer({ id: 'c-c', label: 'Oak', seconds: 5400 })
+    q.startTimer({ id: 'herbs', label: 'Herb patch', seconds: 4800 })
+    expect(q.recent.value).toEqual([{ label: 'Oak', seconds: 5400 }, { label: 'Magic', seconds: 2700 }])
+    await flushPromises()
+    expect(JSON.parse(localStorage.getItem('tickgains-quick-tools-v1')).recent).toHaveLength(2)
+    q.forgetRecent('Magic', 2700)
+    expect(q.recent.value).toEqual([{ label: 'Oak', seconds: 5400 }])
+    for (const t of [...q.timers.value]) q.removeTimer(t.id)
+  })
+
+  it('lists them in the Timers tool, and starting one again restarts it instead of adding a second', async () => {
+    const q = useQuickTools()
+    q.startTimer({ id: 'c-a', label: 'Oak', seconds: 5400 })
+    for (const t of [...q.timers.value]) q.removeTimer(t.id)
+    const w = mountPanel()
+    q.show('timers')
+    await vi.waitFor(() => expect(w.find('.qt-rtimers li').exists()).toBe(true))
+    const row = w.findAll('.qt-rtimers li')[0]
+    expect(row.text()).toContain('Oak')
+    await row.find('.btn').trigger('click')
+    await row.find('.btn').trigger('click')
+    expect(q.timers.value.filter((t) => t.label === 'Oak')).toHaveLength(1)
+    expect(w.findAll('.qt-rtimers li')[0].find('.btn').text()).toBe('Restart')
+    for (const t of [...q.timers.value]) q.removeTimer(t.id)
+    w.unmount()
+  })
+
+  it('picks the type of preset from the site\'s own dropdown', async () => {
+    const q = useQuickTools()
+    const w = mountPanel()
+    q.show('timers')
+    await vi.waitFor(() => expect(w.find('.qt-groupbtn').exists()).toBe(true))
+    expect(w.find('.qt-groupmenu').exists()).toBe(false)
+    expect(w.findAll('.qtt .qt-presets li b').map((b) => b.text())).toContain('Herb patch')
+    await w.find('.qt-groupbtn').trigger('click')
+    expect(w.find('.qt-groupmenu').exists()).toBe(true)
+    const options = w.findAll('.qt-groupmenu button')
+    expect(options.map((o) => o.text())).toEqual(['Farming patches\u2713', 'Trees and long grows', 'Combat', 'Resets'].map((t) => t))
+    await options[2].trigger('click')
+    expect(w.find('.qt-groupmenu').exists()).toBe(false)
+    expect(w.find('.qt-groupbtn').text()).toContain('Combat')
+    const names = w.findAll('.qtt .qt-presets li b').map((b) => b.text())
+    expect(names).toContain('Stamina potion')
+    expect(names).not.toContain('Herb patch')
+    // Back to the first type for the other tests
+    await w.find('.qt-groupbtn').trigger('click')
+    await w.findAll('.qt-groupmenu button')[0].trigger('click')
+    w.unmount()
+  })
+
+  it('changes the length of a recent timer', async () => {
+    const q = useQuickTools()
+    for (const r of [...q.recent.value]) q.forgetRecent(r.label, r.seconds)
+    q.startTimer({ id: 'c-a', label: 'Oak', seconds: 360 })
+    for (const x of [...q.timers.value]) q.removeTimer(x.id)
+    const w = mountPanel()
+    q.show('timers')
+    await vi.waitFor(() => expect(w.find('.qt-rtimers li').exists()).toBe(true))
+    await w.find('.qt-length').trigger('click')
+    const box = w.find('.qt-time-edit')
+    expect(box.element.value).toBe('6 min')
+    await box.setValue('nonsense')
+    await box.trigger('keydown.enter')
+    expect(w.find('.qt-edit small').exists()).toBe(true)
+    await box.setValue('5m 30s')
+    await box.trigger('keydown.enter')
+    expect(q.recent.value).toEqual([{ label: 'Oak', seconds: 330 }])
+    expect(w.find('.qt-time-edit').exists()).toBe(false)
+    expect(w.find('.qt-length').text()).toContain('5 min 30 s')
+    // Escape leaves it as it was
+    await w.find('.qt-length').trigger('click')
+    await w.find('.qt-time-edit').setValue('1h')
+    await w.find('.qt-time-edit').trigger('keydown.esc')
+    expect(q.recent.value).toEqual([{ label: 'Oak', seconds: 330 }])
+    w.unmount()
+  })
+
+  it('makes your own timer from the + window', async () => {
+    const q = useQuickTools()
+    for (const x of [...q.timers.value]) q.removeTimer(x.id)
+    const w = mountPanel()
+    q.show('timers')
+    await vi.waitFor(() => expect(w.find('.qt-add').exists()).toBe(true))
+    expect(document.querySelector('.qt-modal')).toBeNull()
+    await w.find('.qt-add').trigger('click')
+    const modal = () => document.querySelector('.qt-modal')
+    expect(modal()).not.toBeNull()
+    const [name, time] = modal().querySelectorAll('input')
+    name.value = 'Hops'
+    name.dispatchEvent(new Event('input'))
+    time.value = 'soon'
+    time.dispatchEvent(new Event('input'))
+    modal().dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    expect(modal().querySelector('[role=alert]')).not.toBeNull()
+    // The message goes as soon as the field is cleared or changed
+    time.value = ''
+    time.dispatchEvent(new Event('input'))
+    await flushPromises()
+    expect(modal().querySelector('[role=alert]')).toBeNull()
+    time.value = '1m 30s'
+    time.dispatchEvent(new Event('input'))
+    modal().dispatchEvent(new Event('submit', { cancelable: true }))
+    await flushPromises()
+    expect(modal()).toBeNull()
+    expect(q.timers.value.some((x) => x.label === 'Hops')).toBe(true)
+    expect(q.timers.value.find((x) => x.label === 'Hops').left).toBeGreaterThan(80_000)
+    for (const x of [...q.timers.value]) q.removeTimer(x.id)
+    w.unmount()
+  })
+
+  it('searches every preset and recent timer', async () => {
+    const q = useQuickTools()
+    for (const r of [...q.recent.value]) q.forgetRecent(r.label, r.seconds)
+    q.startTimer({ id: 'c-z', label: 'Hop run', seconds: 600 })
+    for (const x of [...q.timers.value]) q.removeTimer(x.id)
+    const w = mountPanel()
+    q.show('timers')
+    await vi.waitFor(() => expect(w.find('.qtt input[type=search]').exists()).toBe(true))
+    await w.find('.qtt input[type=search]').setValue('antifire')
+    let names = w.findAll('.qtt .qt-presets li b').map((b) => b.text())
+    expect(names).toContain('Antifire potion')
+    expect(names).toContain('Extended super antifire')
+    expect(names).not.toContain('Herb patch')
+    // Words in any order, and recent timers are found too
+    await w.find('.qtt input[type=search]').setValue('run hop')
+    names = w.findAll('.qtt .qt-presets li b').map((b) => b.text())
+    expect(names).toEqual(['Hop run'])
+    await w.find('.qtt input[type=search]').setValue('zzzz')
+    expect(w.text()).toContain('No timer matches that')
+    await w.find('.qtt input[type=search]').setValue('')
+    expect(w.findAll('.qtt .qt-sec-head h3').map((h) => h.text())).toEqual(['Running', 'Recent', 'Presets'])
+    w.unmount()
+  })
+
+  it('shows the time left on the soonest timer in the Timers icon', async () => {
+    const q = useQuickTools()
+    for (const x of [...q.timers.value]) q.removeTimer(x.id)
+    q.startTimer({ id: 'a', label: 'Far', seconds: 7200 })
+    q.startTimer({ id: 'b', label: 'Near', seconds: 330 })
+    const w = mountPanel()
+    q.show('timers')
+    await flushPromises()
+    const time = w.find('.qt-tab-time')
+    expect(time.exists()).toBe(true)
+    expect(time.text()).toMatch(/^5:(30|29)$/)
+    expect(time.attributes('title')).toContain('Near')
+    q.removeTimer('b')
+    await flushPromises()
+    expect(w.find('.qt-tab-time').text()).toMatch(/^2h 0m$|^1h 59m$/)
+    q.removeTimer('a')
+    await flushPromises()
+    expect(w.find('.qt-tab-time').exists()).toBe(false)
+    w.unmount()
+  })
+
+  describe('the one-time note about the tools', () => {
+    const KEY = 'tickgains-congrats-dismissed'
+    afterEach(() => vi.useRealTimers())
+
+    it('shows once to a visitor, is remembered, and never shows again', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-30T12:00:00Z'))
+      const w = mountPanel()
+      expect(w.find('.qt-announce').exists()).toBe(false)
+      vi.advanceTimersByTime(3600)
+      await flushPromises()
+      expect(w.find('.qt-announce').exists()).toBe(true)
+      expect(w.find('.qt-announce').text()).toContain('Quick tools')
+      expect(JSON.parse(localStorage.getItem(KEY))).toContain('announce-quick-tools')
+      w.unmount()
+      // Another visit in the same browser
+      const again = mountPanel()
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+      expect(again.find('.qt-announce').exists()).toBe(false)
+      again.unmount()
+    })
+
+    it('does not show to an account that has already seen it (the mark arrives with its synced data)', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-30T12:00:00Z'))
+      localStorage.setItem(KEY, JSON.stringify(['something-else', 'announce-quick-tools']))
+      const w = mountPanel()
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+      expect(w.find('.qt-announce').exists()).toBe(false)
+      expect(JSON.parse(localStorage.getItem(KEY))).toEqual(['something-else', 'announce-quick-tools'])
+      w.unmount()
+    })
+
+    it('stops for everyone five days after launch', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-12-04T00:00:01Z'))
+      const w = mountPanel()
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+      expect(w.find('.qt-announce').exists()).toBe(false)
+      w.unmount()
+    })
+
+    it('goes away when the tools are tried or dismissed', async () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-30T12:00:00Z'))
+      const w = mountPanel()
+      vi.advanceTimersByTime(3600)
+      await flushPromises()
+      await w.find('.qt-announce .btn-primary').trigger('click')
+      expect(w.find('.qt-announce').exists()).toBe(false)
+      expect(w.find('.qt-panel').exists()).toBe(true)
+      w.unmount()
+    })
   })
 })

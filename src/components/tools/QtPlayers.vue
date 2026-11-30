@@ -3,13 +3,15 @@
     <!-- The site's player search: typing shows tracked players in a dropdown, and a name we do not track yet is added with Enter. -->
     <QtPlayerBox mode="go" hint="Press Enter to open a player. A name we do not track yet is added." />
 
-    <h3 class="qt-h">Recently searched</h3>
-    <ul v-if="recent.length" class="qt-people" aria-label="Recently searched players">
-      <li v-for="p in recent" :key="`${p.username}:${p.mode}`">
-        <RouterLink :to="profileLocation(p)"><b>{{ p.displayName }}</b><small>{{ line(p) }}</small></RouterLink>
-      </li>
-    </ul>
-    <p v-else class="qt-hint">Players you search for show up here, so getting back to one is a tap.</p>
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>Recently searched</h3></header>
+      <ul v-if="recent.length" class="qt-people" aria-label="Recently searched players">
+        <li v-for="p in recent" :key="`${p.username}:${p.mode}`">
+          <RouterLink :to="profileLocation(p)"><b>{{ p.displayName }}</b><small>{{ line(p) }}</small></RouterLink>
+        </li>
+      </ul>
+      <p v-else class="qt-hint">Players you search for show up here, so getting back to one is a tap.</p>
+    </section>
   </div>
 </template>
 

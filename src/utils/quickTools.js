@@ -129,14 +129,85 @@ export function dropIndex({ count, height, from, offset }) {
 
 // --- timers ------------------------------------------------------------------------------------------------------------
 
-// Times read off the OSRS Wiki (checked 29 Nov 2026): all herbs take about 80 minutes, a bird house about 50 minutes, and a fruit tree grows
-// a fruit every 40 minutes. Other crops differ by how many stages they have, so they are set with a custom timer.
-export const TIMER_PRESETS = [
-  { id: 'herbs', label: 'Herb patch', minutes: 80, note: 'All herbs, about 80 minutes' },
-  { id: 'birdhouses', label: 'Bird houses', minutes: 50, note: 'About 50 minutes' },
-  { id: 'fruit', label: 'Fruit tree fruit', minutes: 40, note: 'A new fruit every 40 minutes' },
+// Times read off the OSRS Wiki (checked 29 Nov 2026). Crops: the growth stages times their length (a herb patch about 80 minutes in all; tree patches
+// 40 minutes a stage; fruit trees 160 a stage and then a fruit every 40 minutes). The sums for hops, bushes, cactus and the hardwoods are the
+// wiki's stage count times its stage length. Potions and spells: the duration or cooldown the wiki states for each. The spirit tree is left out
+// because the wiki gives two different times for it.
+const MIN = 60
+const HR = 3600
+export const TIMER_GROUPS = [
+  { id: 'farming', label: 'Farming patches' },
+  { id: 'trees', label: 'Trees and long grows' },
+  { id: 'combat', label: 'Combat' },
+  { id: 'resets', label: 'Resets' },
 ]
+export const TIMER_PRESETS = [
+  { id: 'herbs', group: 'farming', label: 'Herb patch', seconds: 80 * MIN, note: 'All herbs' },
+  { id: 'allotment', group: 'farming', label: 'Allotment', seconds: 40 * MIN, note: 'Potato, onion, cabbage, tomato' },
+  { id: 'allotment-60', group: 'farming', label: 'Allotment (1 hour)', seconds: 60 * MIN, note: 'Sweetcorn, strawberry' },
+  { id: 'snape-grass', group: 'farming', label: 'Snape grass', seconds: 70 * MIN, note: 'Allotment' },
+  { id: 'watermelon', group: 'farming', label: 'Watermelon', seconds: 80 * MIN, note: 'Allotment' },
+  { id: 'flowers', group: 'farming', label: 'Flower patch', seconds: 20 * MIN, note: 'Marigold, rosemary, limpwurt and the others' },
+  { id: 'hops-40', group: 'farming', label: 'Hops (40 min)', seconds: 40 * MIN, note: 'Barley, hammerstone' },
+  { id: 'hops-50', group: 'farming', label: 'Hops (50 min)', seconds: 50 * MIN, note: 'Asgarnian, jute' },
+  { id: 'hops-60', group: 'farming', label: 'Hops (1 hour)', seconds: 60 * MIN, note: 'Yanillian' },
+  { id: 'hops-70', group: 'farming', label: 'Hops (1 h 10)', seconds: 70 * MIN, note: 'Krandorian' },
+  { id: 'hops-80', group: 'farming', label: 'Hops (1 h 20)', seconds: 80 * MIN, note: 'Wildblood' },
+  { id: 'redberry', group: 'farming', label: 'Redberry bush', seconds: 100 * MIN },
+  { id: 'cadavaberry', group: 'farming', label: 'Cadavaberry bush', seconds: 120 * MIN },
+  { id: 'dwellberry', group: 'farming', label: 'Dwellberry bush', seconds: 140 * MIN },
+  { id: 'jangerberry', group: 'farming', label: 'Jangerberry bush', seconds: 160 * MIN, note: 'Also whiteberry and poison ivy' },
+  { id: 'seaweed', group: 'farming', label: 'Giant seaweed', seconds: 40 * MIN },
+  { id: 'cactus', group: 'farming', label: 'Cactus', seconds: 560 * MIN },
+  { id: 'mushroom', group: 'farming', label: 'Bittercap mushroom', seconds: 240 * MIN },
+  { id: 'belladonna', group: 'farming', label: 'Belladonna', seconds: 320 * MIN },
+  { id: 'birdhouses', group: 'farming', label: 'Bird houses', seconds: 50 * MIN, note: 'Filled in about 50 minutes' },
+
+  { id: 'oak', group: 'trees', label: 'Oak tree', seconds: 160 * MIN },
+  { id: 'willow', group: 'trees', label: 'Willow tree', seconds: 240 * MIN },
+  { id: 'maple', group: 'trees', label: 'Maple tree', seconds: 320 * MIN },
+  { id: 'yew', group: 'trees', label: 'Yew tree', seconds: 400 * MIN },
+  { id: 'magic', group: 'trees', label: 'Magic tree', seconds: 480 * MIN },
+  { id: 'fruit-tree', group: 'trees', label: 'Fruit tree', seconds: 960 * MIN, note: 'Apple, banana, orange, curry, pineapple, papaya, palm, dragonfruit' },
+  { id: 'fruit', group: 'trees', label: 'Fruit tree fruit', seconds: 40 * MIN, note: 'A new fruit every 40 minutes' },
+  { id: 'calquat', group: 'trees', label: 'Calquat tree', seconds: 1280 * MIN },
+  { id: 'celastrus', group: 'trees', label: 'Celastrus tree', seconds: 800 * MIN },
+  { id: 'hespori', group: 'trees', label: 'Hespori', seconds: 1920 * MIN },
+  { id: 'teak', group: 'trees', label: 'Teak tree', seconds: 4480 * MIN },
+  { id: 'mahogany', group: 'trees', label: 'Mahogany tree', seconds: 5120 * MIN, note: 'Camphor and ironwood too' },
+  { id: 'rosewood', group: 'trees', label: 'Rosewood tree', seconds: 5760 * MIN },
+  { id: 'redwood', group: 'trees', label: 'Redwood tree', seconds: 6400 * MIN },
+
+  { id: 'antifire', group: 'combat', label: 'Antifire potion', seconds: 6 * MIN, note: 'With an anti-dragon shield' },
+  { id: 'extended-antifire', group: 'combat', label: 'Extended antifire', seconds: 12 * MIN, note: 'Each dose' },
+  { id: 'super-antifire', group: 'combat', label: 'Super antifire', seconds: 3 * MIN },
+  { id: 'extended-super-antifire', group: 'combat', label: 'Extended super antifire', seconds: 6 * MIN, note: 'Each dose' },
+  { id: 'stamina', group: 'combat', label: 'Stamina potion', seconds: 2 * MIN },
+  { id: 'divine-super-combat', group: 'combat', label: 'Divine super combat', seconds: 5 * MIN },
+  { id: 'saturated-heart', group: 'combat', label: 'Saturated heart', seconds: 5 * MIN, note: 'Boost and cooldown' },
+  { id: 'imbued-heart', group: 'combat', label: 'Imbued heart', seconds: 7 * MIN, note: 'Cooldown' },
+  { id: 'vengeance', group: 'combat', label: 'Vengeance', seconds: 30, note: 'Cooldown' },
+  { id: 'charge', group: 'combat', label: 'Charge', seconds: 7 * MIN, note: 'How long it lasts' },
+
+  // Counts down to the next 00:00 UTC (the time is worked out when it is started)
+  { id: 'daily-reset', group: 'resets', label: 'Daily reset', seconds: null, until: 'daily-reset', note: '00:00 UTC' },
+]
+/** Seconds from `now` (ms) to the next 00:00 UTC. */
+export function secondsToDailyReset(now = Date.now()) {
+  const d = new Date(now)
+  const next = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)
+  return Math.max(1, Math.ceil((next - now) / 1000))
+}
+/** How long a preset runs: its own length, or (for the daily reset) the time left today. */
+export const presetSeconds = (p, now = Date.now()) => (p.until === 'daily-reset' ? secondsToDailyReset(now) : p.seconds)
 export const MAX_TIMERS = 12
+
+// The one-time "new" note beside the Tools button: shown once to a visitor (once to a whole account, since the seen mark rides with the
+// account's synced data) until five days after launch, then to nobody.
+export const ANNOUNCE_ID = 'announce-quick-tools'
+export const ANNOUNCE_UNTIL = Date.parse('2026-12-04T00:00:00Z')
+export const announceOpen = (now = Date.now()) => now < ANNOUNCE_UNTIL
+export const MAX_RECENT = 6
 export const MAX_TIMER_MINUTES = 7 * 24 * 60
 
 /** "1 h 20 min", "45 min", "30 s", or "Ready" once the time has passed. `ms` is the time left. */
@@ -153,19 +224,55 @@ export function formatLeft(ms) {
   return `${s} s`
 }
 
-/** A custom time typed as minutes ("90"), "1h30", "1:30" or "2h" -> minutes, or null when it is not one (or is over a week). */
-export function parseDuration(text) {
+/** How long a timer is, without the trailing zeros: "40 min", "1 h 20 min", "5 min 30 s", "30 s", "4 d 10 h". Seconds is the length. */
+export function formatLength(seconds) {
+  const total = Math.max(0, Math.round(seconds))
+  const parts = [[Math.floor(total / 86400), 'd'], [Math.floor((total % 86400) / 3600), 'h'], [Math.floor((total % 3600) / 60), 'min'], [total % 60, 's']]
+  return parts.filter(([n]) => n > 0).slice(0, 2).map(([n, u]) => `${n} ${u}`).join(' ') || '0 s'
+}
+
+/** The shortest way to say how long is left, for the Timers icon: "2d 3h", "1h 29m", "12:34", "0:45". */
+export function shortLeft(ms) {
+  if (!(ms > 0)) return '0:00'
+  const total = Math.ceil(ms / 1000)
+  if (total >= 86400) return `${Math.floor(total / 86400)}d ${Math.floor((total % 86400) / 3600)}h`
+  if (total >= 3600) return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m`
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** A short clock for the chip beside the Tools button: 12:34, or 1:05:09 from an hour up, "2 d 3 h" from a day up. */
+export function clockLeft(ms) {
+  if (!(ms > 0)) return '0:00'
+  const total = Math.ceil(ms / 1000)
+  if (total >= 86400) return `${Math.floor(total / 86400)} d ${Math.floor((total % 86400) / 3600)} h`
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const ss = String(s).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
+}
+
+/**
+ * A custom time typed in: "90" (minutes), "45m", "5m 30s", "90s", "1h30", "1h 30m 15s", "2d", "1:30" (hours and minutes) or "1:30:15" -> seconds, or null when
+ * it is not one (or is under a second or over a week).
+ */
+export function parseSeconds(text) {
   const raw = String(text ?? '')
     .trim()
     .toLowerCase()
-  let minutes = null
+  let seconds = null
   let m
-  if ((m = /^(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours?)\s*(?:(\d{1,2})\s*(?:m|min|mins|minutes?)?)?$/.exec(raw))) minutes = Number(m[1]) * 60 + Number(m[2] || 0)
-  else if ((m = /^(\d{1,3}):(\d{2})$/.exec(raw))) minutes = Number(m[1]) * 60 + Number(m[2])
-  else if ((m = /^(\d+(?:\.\d+)?)\s*(?:m|min|mins|minutes?)?$/.exec(raw))) minutes = Number(m[1])
-  if (minutes == null || !Number.isFinite(minutes)) return null
-  minutes = Math.round(minutes)
-  return minutes >= 1 && minutes <= MAX_TIMER_MINUTES ? minutes : null
+  if ((m = /^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(raw))) seconds = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0)
+  else if (
+    raw &&
+    (m = /^(?:(\d+(?:\.\d+)?)(?![\d.])\s*(?:d|day|days))?\s*(?:(\d+(?:\.\d+)?)(?![\d.])\s*(?:h|hr|hrs|hour|hours))?\s*(?:(\d+(?:\.\d+)?)(?![\d.])\s*(?:m|min|mins|minute|minutes)?)?\s*(?:(\d+(?:\.\d+)?)(?![\d.])\s*(?:s|sec|secs|second|seconds))?$/.exec(raw))
+  ) {
+    if (m[1] == null && m[2] == null && m[3] == null && m[4] == null) return null
+    seconds = Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0)
+  }
+  if (seconds == null || !Number.isFinite(seconds)) return null
+  seconds = Math.round(seconds)
+  return seconds >= 1 && seconds <= MAX_TIMER_MINUTES * 60 ? seconds : null
 }
 
 // --- saved state -------------------------------------------------------------------------------------------------------
@@ -180,7 +287,7 @@ const PIN_PATH = /^\/[A-Za-z0-9\-._~%/?=&+#]{0,198}$/
  */
 export function cleanTools(raw) {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
-  const out = { pins: [], tool: 'xp', timers: [], order: [...TOOL_IDS], hidden: [] }
+  const out = { pins: [], tool: 'xp', timers: [], recent: [], order: [...TOOL_IDS], hidden: [] }
   const ids = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => TOOL_IDS.includes(id)))] : [])
   const order = ids(obj.order)
   out.order = [...order, ...TOOL_IDS.filter((id) => !order.includes(id))]
@@ -206,7 +313,27 @@ export function cleanTools(raw) {
       if (out.timers.length >= MAX_TIMERS) break
     }
   }
+  // The timers started by hand lately, newest first, to start again in one tap: { label, seconds } (an older save held whole minutes).
+  if (Array.isArray(obj.recent)) {
+    const seen = new Set()
+    for (const r of obj.recent) {
+      const seconds = Math.round(Number(r?.seconds ?? Number(r?.minutes) * 60))
+      if (!r || !Number.isFinite(seconds) || seconds < 1 || seconds > MAX_TIMER_MINUTES * 60) continue
+      const label = String(r.label || 'Timer').slice(0, 40)
+      const key = `${label}|${seconds}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.recent.push({ label, seconds })
+      if (out.recent.length >= MAX_RECENT) break
+    }
+  }
   return out
+}
+
+/** The id a recent timer runs under, so starting it again restarts it instead of adding a second: "r-oak-5400". */
+export function recentTimerId(label, seconds) {
+  const slug = String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28).replace(/-+$/, '')
+  return `r-${slug || 'timer'}-${seconds}`.slice(0, 40)
 }
 
 /** The name to show for a page someone pins: the page title without the site name. */

@@ -1,27 +1,19 @@
 <template>
   <!-- Nothing to buy, no quests and no requirements: nothing is drawn at all. -->
   <div v-if="!allClear" class="pd">
-    <button class="pd-bar" type="button" :aria-expanded="open" :aria-controls="`pd-${id}`" @click="open = !open">
-      <span class="pd-title">Materials, quests and requirements</span>
-      <span class="pd-sum">
-        <span v-if="mats.rows.length" class="pd-chip" :class="{ 'is-live': cost != null }" :title="cost != null ? 'Cost at live Grand Exchange prices' : 'Items needed'">
-          <i v-if="cost != null" class="gpb-dot gp-figure" aria-hidden="true" />{{ mats.totals.length }} {{ mats.totals.length === 1 ? (ironModeRef ? 'supply' : 'material') : (ironModeRef ? 'supplies' : 'materials') }}<span v-if="cost != null" class="gp-figure"> · {{ gpText(cost) }} gp</span>
-        </span>
-        <span v-if="boostSaved >= 0.1" class="pd-chip" title="What your XP boosts save on this goal">boosts save {{ formatHours(boostSaved) }}</span>
-        <span v-else-if="boosts.any" class="pd-chip" title="Gear and perks that give bonus XP in this skill">XP boosts</span>
-        <span v-if="plan.questList?.length" class="pd-chip">{{ plan.questList.length }} {{ plan.questList.length === 1 ? 'quest' : 'quests' }}</span>
-        <span v-else-if="quests.options.length" class="pd-chip" title="Quests that would give free xp in this skill">{{ quests.options.length }} {{ quests.options.length === 1 ? 'quest' : 'quests' }} to consider</span>
-        <span v-if="routeMethods.length" class="pd-chip" :class="{ 'is-bad': blocked }">{{ blocked ? `${blocked} missing` : `${routeMethods.length} ${routeMethods.length === 1 ? 'requirement set' : 'requirement sets'}` }}</span>
-        <span v-if="mats.untracked.length || mats.supplies.length" class="pd-chip" title="Some of what this route uses up is not listed">some items not listed</span>
-      </span>
-      <svg class="pd-chev" :class="{ open }" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    </button>
+    <!-- One row that previews what is inside; each item opens its own part underneath (and closes again) -->
+    <div class="pd-tabs" role="group" aria-label="Details for this route">
+      <button v-for="t in tabs" :key="t.key" class="pd-tab" :class="{ 'is-on': tab === t.key, 'is-bad': t.bad, 'is-live': t.live }" type="button" :aria-expanded="tab === t.key" :aria-controls="`pd-${id}`" @click="pick(t.key)">
+        <span class="pd-tab-label">{{ t.label }}</span>
+        <span v-if="t.value" class="pd-tab-value">{{ t.value }}</span>
+        <svg class="pd-chev" :class="{ open: tab === t.key }" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+    </div>
 
-    <div v-if="open" :id="`pd-${id}`" class="pd-body">
+    <div v-if="tab" :id="`pd-${id}`" class="pd-body">
       <!-- XP boosts: gear and perks the player has, which speed up every plan for this skill -->
-      <section v-if="boosts.any" class="pd-sec">
-        <h4 class="goal-section-title">XP boosts</h4>
-        <p class="pd-boost-note pd-boost-lead">Tick what you have. It speeds up every {{ goal.skill }} plan, here and everywhere in the planner.</p>
+      <section v-if="tab === 'boosts'" class="pd-sec">
+        <p class="pd-boost-note pd-boost-lead">Tick what you have. It speeds up every {{ goal.skill }} plan<template v-if="boostSaved >= 0.1">, and saves about {{ formatHours(boostSaved) }} on this one</template>.</p>
 
         <div v-if="boosts.outfit" class="pd-boost-group">
           <div class="pd-boost-head">
@@ -56,29 +48,31 @@
           </li>
         </ul>
         <p v-if="boosts.perks.length" class="pd-boost-note">Diary perks follow the tiers you have ticked. <RouterLink :to="{ name: 'quests' }">Tick your diaries in the tracker</RouterLink></p>
-        <p v-if="boostSaved >= 0.1" class="planner-hint">Your boosts save about {{ formatHours(boostSaved) }} on this goal.</p>
       </section>
 
-      <section v-if="matsListed" class="pd-sec">
+      <section v-if="tab === 'materials'" class="pd-sec">
         <PlannerMaterials :plan="plan" />
       </section>
 
-      <section v-if="hasQuestInfo" class="pd-sec">
-        <h4 class="goal-section-title">Quests</h4>
-        <p class="pd-sub">Tick a quest to do it first for free {{ goal.skill }} xp</p>
+      <section v-if="tab === 'quests'" class="pd-sec">
+        <p class="pd-boost-note pd-boost-lead">Tick a quest to do it first for free {{ goal.skill }} xp.</p>
         <ul class="pd-quests is-pick">
-          <li v-for="r in quests.rows" :key="r.id" :class="{ 'is-on': r.on, 'is-locked': r.locked }">
+          <li v-for="r in quests.rows" :key="r.id" :class="{ 'is-on': r.on, 'is-locked': r.locked }" :tabindex="r.locked && !r.on ? 0 : null">
             <label class="pd-q">
               <input type="checkbox" :checked="r.on" :disabled="r.locked && !r.on" :aria-label="`Do ${r.name} first`" @change="toggleQuest(r.id)" />
               <span class="pd-q-main">
                 <b>{{ r.name }}</b>
                 <span class="stat-gain">+{{ formatNum(r.xp) }} xp</span>
                 <small v-if="r.first" class="pd-q-first">needed first by a quest you ticked</small>
-                <small v-else-if="r.locked">needs {{ r.need }} {{ goal.skill }}</small>
+                <small v-else-if="r.locked" class="pd-q-need"><svg class="pd-lock-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>needs {{ r.need }} {{ goal.skill }}</small>
                 <small v-else-if="r.needs">needs {{ r.needs }}</small>
                 <small v-else-if="r.minutes">about {{ r.minutes }} min</small>
               </span>
             </label>
+            <span v-if="r.locked && !r.on" class="pd-lock" role="tooltip">
+              <b>Needs {{ r.need }} {{ goal.skill }}</b>
+              <span>This route starts you at level {{ r.have }}. Quests are done first.</span>
+            </span>
             <button v-if="!r.on" class="pd-q-done" type="button" title="Mark this quest as finished. It is saved and skipped everywhere in the planner." @click="markDone(r)">Already done</button>
           </li>
         </ul>
@@ -95,8 +89,8 @@
         </p>
       </section>
 
-      <section v-if="routeMethods.length" class="pd-sec">
-        <h4 class="goal-section-title">Requirements <RouterLink class="pd-track" :to="{ name: 'quests' }">Tick off quests and diaries in the tracker</RouterLink></h4>
+      <section v-if="tab === 'requirements'" class="pd-sec">
+        <p class="pd-boost-note pd-boost-lead">What each method on this route asks for. <RouterLink :to="{ name: 'quests' }">Tick off quests and diaries in the tracker</RouterLink></p>
         <div v-for="a in routeMethods" :key="a.method.id" class="goal-req-method" :class="`is-${a.state}`">
           <div class="goal-req-head">
             <b>{{ a.method.name }}</b>
@@ -134,7 +128,11 @@ const props = defineProps({
 const emit = defineEmits(['patch'])
 
 const STATE_TEXT = { blocked: 'Requirement missing', unconfirmed: 'Needs confirming', planned: 'Your plan covers it', available: 'Requirements met' }
-const open = ref(false)
+const tab = ref('')
+const pick = (key) => {
+  tab.value = tab.value === key ? '' : key
+  if (tab.value) track('planner_details_opened', { skill: props.goal.skill, part: key })
+}
 const id = computed(() => props.goal.skill.toLowerCase())
 const mats = computed(() => materialsForPlan(props.plan))
 // Whether there is anything to list for the materials (a priced list, or a note that some items are not tracked).
@@ -153,13 +151,14 @@ const quests = computed(() => {
   // The same few quests are always offered (the four biggest rewards you can still use), so ticking one never brings new ones in. The only rows
   // that can be added are the quests a ticked one needs first, which the plan has to do too: those say so.
   const offered = new Set(all.filter((x) => !done.has(x.id) && x.rewards[skill] <= remaining).slice(0, 4).map((x) => x.id))
+  const have = levelAtXp((props.plan.currentXp || 0) + plannedXp, true)
   const rows = []
   if (remaining) {
     for (const quest of all.filter((x) => offered.has(x.id))) {
       const on = planned.has(quest.id)
       const need = quest.reqs[skill]
       // A level the quest asks for can come from the quests already ticked: they are done first.
-      rows.push({ id: quest.id, name: quest.name, xp: quest.rewards[skill], need, needs: quest.needs, minutes: quest.minutes, on, locked: !on && need != null && levelAtXp((props.plan.currentXp || 0) + plannedXp, true) < need, first: false })
+      rows.push({ id: quest.id, name: quest.name, xp: quest.rewards[skill], need, needs: quest.needs, minutes: quest.minutes, on, locked: !on && need != null && have < need, have, first: false })
     }
   }
   for (const q of plannedList) {
@@ -227,4 +226,25 @@ const cost = computed(() => {
 })
 const { routeMethods } = useRouteRequirements(computed(() => props.plan))
 const blocked = computed(() => routeMethods.value.filter((a) => a.state === 'blocked').length)
+
+// The row of parts, each with a short preview of what is inside it (only the parts that have something to show).
+const tabs = computed(() => {
+  const out = []
+  if (boosts.value.any) out.push({ key: 'boosts', label: 'XP boosts', value: boostSaved.value >= 0.1 ? `saves ${formatHours(boostSaved.value)}` : '', live: boostSaved.value >= 0.1 })
+  if (matsListed.value) {
+    const n = mats.value.totals.length
+    const noun = ironModeRef.value ? (n === 1 ? 'supply' : 'supplies') : n === 1 ? 'material' : 'materials'
+    out.push({ key: 'materials', label: ironModeRef.value ? 'Supplies' : 'Materials', value: n ? `${n} ${noun}${cost.value != null ? ` · ${gpText(cost.value)} gp` : ''}` : 'not listed' })
+  }
+  if (hasQuestInfo.value) {
+    const planned = props.plan.questList?.length || 0
+    const options = quests.value.options.length
+    out.push({ key: 'quests', label: 'Quests', value: planned ? `${planned} in the plan` : options ? `${options} to consider` : 'finished' })
+  }
+  if (routeMethods.value.length) {
+    const n = routeMethods.value.length
+    out.push({ key: 'requirements', label: 'Requirements', value: blocked.value ? `${blocked.value} missing` : `${n} ${n === 1 ? 'set' : 'sets'}`, bad: !!blocked.value })
+  }
+  return out
+})
 </script>

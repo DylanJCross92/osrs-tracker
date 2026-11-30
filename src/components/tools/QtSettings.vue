@@ -1,6 +1,8 @@
 <template>
   <div class="qts">
-    <p class="qt-hint">Choose which tools show on the bar, and put them in the order you like: drag a tool by its handle, or use the arrows. Your choice is saved.</p>
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>Tools on the bar</h3></header>
+      <p class="qt-hint">Choose which tools show on the bar, and put them in the order you like: drag a tool by its handle, or use the arrows. Your choice is saved.</p>
     <ul ref="list" class="qts-list" :class="{ 'is-dragging': !!drag }" aria-label="Tools">
       <li v-for="(t, i) in toolList" :key="t.id" :class="{ dragging: drag?.id === t.id }" :style="rowStyle(i, t.id)">
         <button type="button" class="qts-grip" :aria-label="`Drag ${t.label} to reorder`" title="Drag to reorder" @pointerdown="start($event, t.id, i)" @keydown.up.prevent="moveTool(t.id, -1)" @keydown.down.prevent="moveTool(t.id, 1)">
@@ -21,7 +23,12 @@
         </span>
       </li>
     </ul>
-    <button type="button" class="qt-text-btn" @click="resetTools">Reset to the default tools and order</button>
+    </section>
+
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>Reset</h3></header>
+      <button type="button" class="qt-text-btn" @click="resetTools">Reset to the default tools and order</button>
+    </section>
   </div>
 </template>
 

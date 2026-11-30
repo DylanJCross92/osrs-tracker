@@ -9,22 +9,28 @@
     </div>
     <p v-if="query && !matches.length" class="qt-hint">No quest matches that.</p>
 
-    <div v-if="quest && !query" class="qt-item" role="status">
-      <b>{{ quest.name }}</b>
-      <p class="qt-sub">{{ facts }}</p>
+    <template v-if="quest && !query">
+      <section class="qt-sec">
+        <header class="qt-sec-head"><h3>Quest</h3></header>
+        <div class="qt-item" role="status">
+          <b>{{ quest.name }}</b>
+          <p class="qt-sub">{{ facts }}</p>
+        </div>
+      </section>
 
-      <h3 class="qt-h">Needs</h3>
-      <ul v-if="needs.length" class="qt-needs">
-        <li v-for="n in needs" :key="n.key" :class="{ done: n.done }">
-          <img v-if="n.skill" :src="skillIconSrc(n.skill)" alt="" width="16" height="16" />
-          <span>{{ n.text }}</span>
-          <small v-if="n.done">done</small>
-        </li>
-      </ul>
-      <p v-else class="qt-sub">Nothing: it can be started right away.</p>
-
-      <a v-if="quest.url" class="qt-more" :href="quest.url" target="_blank" rel="noopener">Quest guide on the Wiki &rarr;</a>
-    </div>
+      <section class="qt-sec">
+        <header class="qt-sec-head"><h3>Needs</h3></header>
+        <ul v-if="needs.length" class="qt-needs">
+          <li v-for="n in needs" :key="n.key" :class="{ done: n.done }">
+            <img v-if="n.skill" :src="skillIconSrc(n.skill)" alt="" width="16" height="16" />
+            <span>{{ n.text }}</span>
+            <small v-if="n.done">done</small>
+          </li>
+        </ul>
+        <p v-else class="qt-sub">Nothing: it can be started right away.</p>
+        <a v-if="quest.url" class="qt-more" :href="quest.url" target="_blank" rel="noopener">Quest guide on the Wiki &rarr;</a>
+      </section>
+    </template>
     <p v-else-if="!query" class="qt-hint">Search a quest to see the levels, quest points and quests it needs. Quests you have ticked in the tracker show as done.</p>
   </div>
 </template>

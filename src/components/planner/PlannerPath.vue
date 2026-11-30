@@ -105,7 +105,6 @@
         <slot v-if="editSkill === g.skill" name="editor" :goal="g" :index="i" />
         <template v-else-if="!isDone(i)">
           <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => emit('patch', g.skill, { overrides: setOverrideRange(g.overrides, r.fromLevel, r.toLevel, r.methodId) })" />
-          <p class="path-tap">Tap a step to change its training method, or Edit to change the levels.</p>
           <PlannerPathDetails :plan="plans[i]" :goal="g" @patch="(patch) => emit('patch', g.skill, patch)" />
         </template>
       </li>

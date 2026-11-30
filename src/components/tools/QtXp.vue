@@ -1,52 +1,59 @@
 <template>
   <div class="qtx">
-    <div class="qt-pair">
-      <label class="qt-field">
-        <span>Level</span>
-        <input ref="levelBox" :value="m.level" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="75" autocomplete="off" aria-label="Level" @input="onLevel($event.target.value)" />
-      </label>
-      <label class="qt-field">
-        <span>XP</span>
-        <input :value="m.xp" class="qt-input" type="text" inputmode="decimal" placeholder="1,210,421 or 13m" autocomplete="off" aria-label="XP" @input="onXp($event.target.value)" />
-      </label>
-    </div>
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>Level and XP</h3></header>
+      <div class="qt-pair">
+        <label class="qt-field">
+          <span>Level</span>
+          <input ref="levelBox" :value="m.level" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="75" autocomplete="off" aria-label="Level" @input="onLevel($event.target.value)" />
+        </label>
+        <label class="qt-field">
+          <span>XP</span>
+          <input :value="m.xp" class="qt-input" type="text" inputmode="decimal" placeholder="1,210,421 or 13m" autocomplete="off" aria-label="XP" @input="onXp($event.target.value)" />
+        </label>
+      </div>
 
-    <p v-if="m.bad" class="qt-hint is-bad" role="status">{{ m.bad }}</p>
-    <div v-else-if="info" class="qt-result" role="status">
-      <p class="qt-line">
-        <template v-if="info.fromLevel"><b>Level {{ info.level }}</b> needs <b>{{ fmt(info.xp) }} XP</b></template>
-        <template v-else>{{ fmt(info.xp) }} XP is <b>level {{ info.level }}</b></template>
-        <button type="button" class="qt-copy" @click="copy(info.xp)">Copy XP</button>
+      <p v-if="m.bad" class="qt-hint is-bad" role="status">{{ m.bad }}</p>
+      <div v-else-if="info" class="qt-result" role="status">
+        <p class="qt-line">
+          <template v-if="info.fromLevel"><b>Level {{ info.level }}</b> needs <b>{{ fmt(info.xp) }} XP</b></template>
+          <template v-else>{{ fmt(info.xp) }} XP is <b>level {{ info.level }}</b></template>
+          <button type="button" class="qt-copy" @click="copy(info.xp)">Copy XP</button>
+        </p>
+        <p v-if="info.nextXp != null" class="qt-sub">Level {{ info.level + 1 }} at {{ fmt(info.nextXp) }} XP, {{ fmt(info.toNext) }} to go</p>
+        <p v-else class="qt-sub">That is the highest level.</p>
+        <div v-if="info.progress != null && info.nextXp != null" class="qt-bar" aria-hidden="true"><span :style="{ width: `${Math.round(info.progress * 100)}%` }" /></div>
+      </div>
+      <p v-else class="qt-hint">Type a level to see its XP, or XP to see its level. Virtual levels go up to 126.</p>
+    </section>
+
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>XP between two levels</h3></header>
+      <div class="qt-pair">
+        <label class="qt-field">
+          <span>From</span>
+          <input v-model.trim="m.from" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="75" autocomplete="off" aria-label="From level" />
+        </label>
+        <label class="qt-field">
+          <span>To</span>
+          <input v-model.trim="m.to" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="99" autocomplete="off" aria-label="To level" />
+        </label>
+      </div>
+      <p v-if="between" class="qt-line qt-between" role="status">
+        <span>{{ between.from }} to {{ between.to }} needs</span> <b>{{ fmt(between.xp) }} XP</b>
+        <button type="button" class="qt-copy" @click="copy(between.xp)">Copy XP</button>
       </p>
-      <p v-if="info.nextXp != null" class="qt-sub">Level {{ info.level + 1 }} at {{ fmt(info.nextXp) }} XP, {{ fmt(info.toNext) }} to go</p>
-      <p v-else class="qt-sub">That is the highest level.</p>
-      <div v-if="info.progress != null && info.nextXp != null" class="qt-bar" aria-hidden="true"><span :style="{ width: `${Math.round(info.progress * 100)}%` }" /></div>
-    </div>
-    <p v-else class="qt-hint">Type a level to see its XP, or XP to see its level. Virtual levels go up to 126.</p>
+    </section>
 
-    <h3 class="qt-h">XP between two levels</h3>
-    <div class="qt-pair">
-      <label class="qt-field">
-        <span>From</span>
-        <input v-model.trim="m.from" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="75" autocomplete="off" aria-label="From level" />
-      </label>
-      <label class="qt-field">
-        <span>To</span>
-        <input v-model.trim="m.to" class="qt-input" type="text" inputmode="numeric" maxlength="3" placeholder="99" autocomplete="off" aria-label="To level" />
-      </label>
-    </div>
-    <p v-if="between" class="qt-line qt-between" role="status">
-      <span>{{ between.from }} to {{ between.to }} needs</span> <b>{{ fmt(between.xp) }} XP</b>
-      <button type="button" class="qt-copy" @click="copy(between.xp)">Copy XP</button>
-    </p>
-
-    <h3 class="qt-h">Handy levels</h3>
-    <ul class="qt-ref">
-      <li v-for="r in rows" :key="r.level" :class="{ on: r.level === activeLevel }">
-        <button type="button" @click="onLevel(String(r.level))"><span>Level {{ r.level }}</span><b>{{ fmt(r.xp) }}</b></button>
-      </li>
-    </ul>
-    <RouterLink class="qt-more" :to="{ name: 'xpTable' }">Open the full XP table &rarr;</RouterLink>
+    <section class="qt-sec">
+      <header class="qt-sec-head"><h3>Handy levels</h3></header>
+      <ul class="qt-ref">
+        <li v-for="r in rows" :key="r.level" :class="{ on: r.level === activeLevel }">
+          <button type="button" @click="onLevel(String(r.level))"><span>Level {{ r.level }}</span><b>{{ fmt(r.xp) }}</b></button>
+        </li>
+      </ul>
+      <RouterLink class="qt-more" :to="{ name: 'xpTable' }">Open the full XP table &rarr;</RouterLink>
+    </section>
   </div>
 </template>
 

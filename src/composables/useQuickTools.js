@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { KEYS, SYNCED_EVENT } from '@/utils/accountData'
-import { MAX_PINS, MAX_TIMERS, TOOLS, TOOL_IDS, cleanTools } from '@/utils/quickTools'
+import { MAX_PINS, MAX_RECENT, MAX_TIMERS, TIMER_PRESETS, TOOLS, TOOL_IDS, cleanTools } from '@/utils/quickTools'
 import { track } from '@/utils/analytics'
 
 // The state of the Quick tools panel, shared by every part of it: whether it is open, which tool is showing, the pages pinned and the
@@ -42,7 +42,8 @@ function schedule() {
   timer = null
   if (typeof window === 'undefined') return
   if (!open.value && !state.value.timers.length) return
-  timer = setInterval(() => (now.value = Date.now()), open.value ? 1000 : 15_000)
+  // A second at a time: the countdown beside the Tools button moves every second while a timer runs.
+  timer = setInterval(() => (now.value = Date.now()), 1000)
 }
 watch([open, () => state.value.timers.length], () => {
   now.value = Date.now()
@@ -136,20 +137,44 @@ export function useQuickTools() {
   }
 
   // --- timers ---
-  /** Starts (or restarts) a timer: `id` replaces a running one with the same id (a preset), else it is a new one. Returns false when full. */
-  function startTimer({ id, label, minutes }) {
-    const endsAt = new Date(Date.now() + minutes * 60_000).toISOString()
+  /** Starts (or restarts) a timer for `seconds`: `id` replaces a running one with the same id (a preset), else it is a new one. Returns false when full. */
+  function startTimer({ id, label, seconds }) {
+    const endsAt = new Date(Date.now() + seconds * 1000).toISOString()
     const rest = state.value.timers.filter((t) => t.id !== id)
     if (rest.length >= MAX_TIMERS) return false
     state.value.timers = cleanTools({ timers: [...rest, { id, label, endsAt }] }).timers
+    // A timer made by hand (or started again from the list) goes to the top of the recent ones; the built-in presets are always there already.
+    if (!TIMER_PRESETS.some((p) => p.id === id)) {
+      const secs = Math.round(seconds)
+      state.value.recent = [{ label, seconds: secs }, ...(state.value.recent || []).filter((r) => !(r.label === label && r.seconds === secs))].slice(0, MAX_RECENT)
+    }
     now.value = Date.now()
-    track('quick_tool_timer', { action: 'start', minutes })
+    track('quick_tool_timer', { action: 'start', seconds })
+    return true
+  }
+  const recent = computed(() => state.value.recent || [])
+  function forgetRecent(label, seconds) {
+    state.value.recent = (state.value.recent || []).filter((r) => !(r.label === label && r.seconds === seconds))
+  }
+  /** Changes the length of a recent timer in place (and merges it into another one that already has that length). */
+  function updateRecent(label, from, to) {
+    const secs = Math.round(to)
+    if (!(secs >= 1)) return false
+    const list = state.value.recent || []
+    const i = list.findIndex((r) => r.label === label && r.seconds === from)
+    if (i < 0) return false
+    const next = list.filter((r, k) => k === i || !(r.label === label && r.seconds === secs))
+    next[next.indexOf(list[i])] = { label, seconds: secs }
+    state.value.recent = cleanTools({ recent: next }).recent
     return true
   }
   function removeTimer(id) {
     state.value.timers = state.value.timers.filter((t) => t.id !== id)
   }
-  const readyCount = computed(() => timers.value.filter((t) => t.left <= 0).length)
+  const readyTimers = computed(() => timers.value.filter((t) => t.left <= 0))
+  const readyCount = computed(() => readyTimers.value.length)
+  /** The timer that finishes next (not counting those already done). */
+  const nextTimer = computed(() => timers.value.find((t) => t.left > 0) || null)
 
-  return { open, tool, toolList, visibleTools, isShown, setShown, moveTool, moveToIndex, resetTools, show, close, toggle, pins, isPinned, addPin, removePin, timers, startTimer, removeTimer, readyCount, now }
+  return { open, tool, toolList, visibleTools, isShown, setShown, moveTool, moveToIndex, resetTools, show, close, toggle, pins, isPinned, addPin, removePin, timers, startTimer, removeTimer, recent, forgetRecent, updateRecent, readyCount, readyTimers, nextTimer, now }
 }

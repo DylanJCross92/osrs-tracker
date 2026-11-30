@@ -124,6 +124,8 @@ function cleanWatch(list) {
 const TOOL_IDS = ['xp', 'combat', 'prices', 'quests', 'timers', 'players', 'pinned']
 export const MAX_PINS = 12
 export const MAX_TIMERS = 12
+const MAX_RECENT = 6
+const MAX_TIMER_MINUTES = 7 * 24 * 60
 const PIN_PATH = /^\/[A-Za-z0-9\-._~%/?=&+#]{0,198}$/
 function cleanTools(v) {
   if (!isObj(v)) return null
@@ -133,7 +135,7 @@ function cleanTools(v) {
   let hidden = ids(v.hidden)
   if (hidden.length >= TOOL_IDS.length) hidden = hidden.filter((id) => id !== fullOrder[0])
   const shown = fullOrder.filter((id) => !hidden.includes(id))
-  const out = { pins: [], tool: TOOL_IDS.includes(v.tool) && shown.includes(v.tool) ? v.tool : shown[0], timers: [], order: fullOrder, hidden }
+  const out = { pins: [], tool: TOOL_IDS.includes(v.tool) && shown.includes(v.tool) ? v.tool : shown[0], timers: [], recent: [], order: fullOrder, hidden }
   if (Array.isArray(v.pins)) {
     const seen = new Set()
     for (const p of v.pins) {
@@ -149,6 +151,19 @@ function cleanTools(v) {
       if (!t || typeof t.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(t.id) || !Number.isFinite(ends)) continue
       out.timers.push({ id: t.id, label: String(t.label || 'Timer').slice(0, 40), endsAt: new Date(ends).toISOString() })
       if (out.timers.length >= MAX_TIMERS) break
+    }
+  }
+  if (Array.isArray(v.recent)) {
+    const seen = new Set()
+    for (const r of v.recent) {
+      const seconds = Math.round(Number(r?.seconds ?? Number(r?.minutes) * 60))
+      if (!r || !Number.isFinite(seconds) || seconds < 1 || seconds > MAX_TIMER_MINUTES * 60) continue
+      const label = String(r.label || 'Timer').slice(0, 40)
+      const key = `${label}|${seconds}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.recent.push({ label, seconds })
+      if (out.recent.length >= MAX_RECENT) break
     }
   }
   return out

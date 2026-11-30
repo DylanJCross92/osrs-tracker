@@ -9035,3 +9035,182 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .pd-boost-note a { color: var(--gold-bright); }
 @media (max-width: 520px) { .pd-boosts { grid-template-columns: 1fr; } }
 .pd-boost-lead { margin: 0 0 10px; }
+
+/* The foot of a skill card: one quiet line for the route's tip and the range link, and a details row that reads as text, not buttons */
+.planner-route-range { justify-content: space-between; align-items: center; margin: 10px 0 2px; }
+.planner-route-range .btn-text { font-size: 0.84rem; text-decoration: underline; text-underline-offset: 3px; }
+.pd { margin-top: 6px; }
+.pd-bar { padding: 10px 2px; }
+.pd-title { font-size: 0.88rem; }
+.pd-sum { gap: 0; }
+.pd-sum .pd-chip { padding: 0; border: 0; background: none; border-radius: 0; font-weight: 500; font-size: 0.8rem; }
+.pd-sum .pd-chip + .pd-chip::before { content: '·'; margin: 0 8px; color: var(--border-strong); }
+.pd-sum .pd-chip.is-live { color: var(--xp-green); }
+@media (max-width: 640px) { .planner-route-range { flex-direction: column; align-items: flex-start; gap: 6px; } }
+
+/* The details row: each part is a quiet word with a short preview, underlined when open */
+.pd { margin-top: 6px; }
+.pd-tabs { display: flex; flex-wrap: wrap; gap: 0 26px; padding: 0 2px; }
+.pd-tab { display: inline-flex; align-items: baseline; gap: 8px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.pd-tab-label { font-weight: 700; font-size: 0.9rem; }
+.pd-tab-value { color: var(--muted); font-size: 0.8rem; }
+.pd-tab.is-live .pd-tab-value { color: var(--xp-green); }
+.pd-tab.is-bad .pd-tab-value { color: #f0987f; }
+.pd-tab .pd-chev { align-self: center; opacity: 0.7; }
+.pd-tab:hover .pd-tab-label, .pd-tab:focus-visible .pd-tab-label { color: var(--gold-bright); }
+.pd-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.pd-tab.is-on { border-bottom-color: var(--gold); }
+.pd-tab.is-on .pd-tab-label { color: var(--gold-bright); }
+.pd-body { padding: 14px 2px 6px; }
+@media (max-width: 640px) { .pd-tabs { flex-wrap: nowrap; gap: 0 20px; overflow-x: auto; scrollbar-width: none; } .pd-tabs::-webkit-scrollbar { display: none; } .pd-tab { flex: none; flex-direction: column; align-items: flex-start; gap: 1px; } .pd-tab .pd-chev { display: none; } }
+
+/* A quest that cannot be ticked says why, in the site's own bubble */
+.pd-quests li { position: relative; }
+.pd-quests li.is-locked:not(.is-on) { outline: none; }
+.pd-quests li.is-locked:not(.is-on):focus-visible { box-shadow: 0 0 0 2px var(--gold); }
+.pd-quests li.is-locked:not(.is-on) .pd-q { cursor: not-allowed; }
+.pd-lock-icon { margin-right: 4px; vertical-align: -1px; }
+.pd-lock { position: absolute; z-index: 30; left: 12px; top: calc(100% + 6px); width: 280px; max-width: calc(100% - 24px); display: none; flex-direction: column; gap: 3px; padding: 10px 14px; font-size: 0.84rem; line-height: 1.45; color: var(--text); background: var(--panel); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); pointer-events: none; }
+.pd-lock b { color: var(--gold-bright); }
+.pd-lock em { font-style: normal; color: var(--gold-bright); }
+.pd-lock small { color: var(--muted); font-size: 0.78rem; }
+.pd-quests li.is-locked:not(.is-on):hover, .pd-quests li.is-locked:not(.is-on):focus { z-index: 31; }
+.pd-quests li.is-locked:hover .pd-lock, .pd-quests li.is-locked:focus .pd-lock { display: flex; }
+
+/* The Tools button: solid, with a gold edge, so it stands out from the page behind it */
+.qt-fab { height: 46px; padding: 0 16px 0 14px; border: 2px solid var(--gold); background: #1b1610; color: #fff3d4; font-size: 0.95rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(217, 175, 82, 0.18); }
+.qt-fab svg { color: var(--gold-bright); }
+.qt-fab:hover, .qt-fab:focus-visible, .qt-fab.is-open { background: #261e13; border-color: var(--gold-bright); }
+.qt-fab .qt-kbd { border-color: var(--gold); color: var(--gold-bright); }
+
+/* The Feedback button is the same size as Tools. After a while it folds to its icon; hovering (or focusing) slides the word back out. */
+.fb-fab { height: 46px; padding: 0 16px 0 14px; gap: 9px; transition: transform 0.15s, filter 0.15s, padding 0.35s ease, gap 0.35s ease; }
+.fb-fab-label { display: inline-block; max-width: 120px; overflow: hidden; white-space: nowrap; opacity: 1; transition: max-width 0.4s ease, opacity 0.25s ease; }
+.fb-fab.is-compact:not(.is-open):not(:hover):not(:focus-visible) { gap: 0; padding: 0 11px; }
+.fb-fab.is-compact:not(.is-open):not(:hover):not(:focus-visible) .fb-fab-label { max-width: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .fb-fab, .fb-fab-label { transition: none; } }
+
+/* The timers beside the Tools button: a chip that counts down, turns green when one is done, and the button rings once */
+.qt-chip { display: inline-flex; align-items: stretch; max-width: min(300px, calc(100vw - 40px)); border: 1px solid var(--border-strong); border-radius: 999px; background: #1b1610; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); overflow: hidden; }
+.qt-chip-main { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 12px 7px 11px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.84rem; cursor: pointer; }
+.qt-chip-main svg { flex: none; color: var(--gold-bright); }
+.qt-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qt-chip-text b { font-weight: 700; }
+.qt-chip-time { margin-left: 8px; font-style: normal; font-variant-numeric: tabular-nums; color: var(--gold-bright); font-weight: 700; }
+.qt-chip-more { color: var(--muted); font-size: 0.76rem; }
+.qt-chip-main:hover .qt-chip-text b, .qt-chip-main:focus-visible .qt-chip-text b { text-decoration: underline; }
+.qt-chip-main:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 999px; }
+.qt-chip.ready { border-color: var(--xp-green); background: #14201a; animation: qt-chip-pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1), qt-chip-glow 1.6s ease-in-out 0.5s 5; }
+.qt-chip.ready .qt-chip-main svg { color: var(--xp-green); animation: qt-bell 0.7s ease-in-out 0.5s 4; transform-origin: 50% 0; }
+.qt-chip-x { display: grid; place-items: center; width: 30px; border: 0; border-left: 1px solid rgba(124, 184, 105, 0.35); background: none; color: var(--muted); cursor: pointer; }
+.qt-chip-x:hover, .qt-chip-x:focus-visible { color: var(--text); background: rgba(124, 184, 105, 0.16); outline: none; }
+@keyframes qt-chip-pop { 0% { transform: translateY(8px) scale(0.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes qt-chip-glow { 0%, 100% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(124, 184, 105, 0.5); } 50% { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 0 8px rgba(124, 184, 105, 0); } }
+@keyframes qt-bell { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(14deg); } 75% { transform: rotate(-14deg); } }
+.qt-fab.is-ringing:not(.is-open)::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--xp-green); opacity: 0; pointer-events: none; animation: qt-ring 1.6s ease-out 0.2s 5; }
+@keyframes qt-ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25, 1.7); } }
+@media (prefers-reduced-motion: reduce) { .qt-chip.ready, .qt-chip.ready .qt-chip-main svg, .qt-fab.is-ringing::after { animation: none; } }
+
+/* The chip is joined to the Tools button by a short stem on the line of the clock and the bolt. It slides out of the button and folds back into it. */
+.qt-chipwrap { position: relative; }
+.qt-chipwrap::after { content: ""; position: absolute; left: 26px; bottom: -12px; width: 2px; height: 12px; margin-left: -1px; background: linear-gradient(180deg, rgba(217, 175, 82, 0.15), var(--gold)); border-radius: 1px; }
+.qt-chipwrap.ready::after { background: linear-gradient(180deg, rgba(124, 184, 105, 0.15), var(--xp-green)); }
+.qt-chip { padding-left: 0; }
+.qt-chip-main { padding-left: 16px; }
+.qt-chip-main svg { width: 18px; height: 18px; margin-left: -1px; }
+.qt-chip.ready { animation: qt-chip-glow 1.6s ease-in-out 0.5s 5; }
+.qt-chip-enter-active { transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15), opacity 0.3s ease; transform-origin: 26px 100%; }
+.qt-chip-leave-active { transition: transform 0.38s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.3s ease 0.08s; transform-origin: 26px 100%; }
+.qt-chip-enter-from, .qt-chip-leave-to { opacity: 0; transform: translateY(20px) scale(0.35); }
+.qt-fab-timer { position: absolute; top: -12px; left: 15px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--gold); background: #1b1610; color: var(--gold-bright); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); animation: qt-tuck 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s backwards; }
+@keyframes qt-tuck { 0% { transform: translateY(14px) scale(0); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qt-chip-enter-active, .qt-chip-leave-active { transition: none; } .qt-fab-timer { animation: none; } }
+.qt-rtimers li > span { flex: 1; }
+.qt-rtimers .qt-x { flex: none; opacity: 0.7; }
+.qt-rtimers li:hover .qt-x, .qt-rtimers .qt-x:focus-visible { opacity: 1; }
+
+/* Timers: running first, recent next, then presets by type */
+.qtt .qt-h-first { margin-top: 2px; }
+.qt-h-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.qt-h-row .qt-h { margin: 0; }
+.qt-select-wrap { flex: 0 1 190px; }
+.qt-select { min-height: 34px; padding: 4px 8px; font-size: 0.86rem; cursor: pointer; }
+.qt-h-row + .qt-presets { margin-top: 6px; }
+
+/* Timers: each part has a heading band and a clear gap, and the type of preset is the site's own dropdown */
+.qt-sec + .qt-sec { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-strong); }
+.qt-sec-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; margin: 0 0 4px; padding: 3px 4px 3px 12px; border-radius: 9px; background: rgba(217, 175, 82, 0.08); }
+.qt-sec-head::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--gold); }
+.qt-sec-head h3 { margin: 0; color: var(--gold-bright); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.qt-count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 0.74rem; font-weight: 700; text-align: center; }
+.qt-groupdd { position: relative; }
+.qt-groupbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 3px 8px 3px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.qt-groupbtn:hover, .qt-groupbtn:focus-visible, .qt-groupbtn[aria-expanded="true"] { border-color: var(--gold); outline: none; }
+.qt-groupbtn svg { color: var(--muted); }
+.qt-groupmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; min-width: 210px; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6); }
+.qt-groupmenu button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.qt-groupmenu button:hover, .qt-groupmenu button:focus-visible { background: var(--panel-alt); outline: none; }
+.qt-groupmenu button.on { color: var(--gold-bright); font-weight: 700; }
+.qt-presets, .qt-running { margin-top: 0; }
+.qt-presets li:first-child, .qt-running li:first-child { border-top: 0; }
+.qt-groupmenu.up { top: auto; bottom: calc(100% + 6px); }
+
+/* Timers: the heading sits on a line that runs across the panel (no bands), with space between the parts */
+.qt-sec + .qt-sec { margin-top: 24px; padding-top: 0; border-top: 0; }
+.qt-sec-head { min-height: 30px; margin: 0 0 4px; padding: 0; border-radius: 0; background: none; gap: 12px; }
+.qt-sec-head::before { content: none; }
+.qt-sec-head h3 { flex: 1; display: flex; align-items: center; gap: 12px; color: var(--gold); font-size: 0.74rem; letter-spacing: 0.1em; }
+.qt-sec-head h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent); }
+
+/* A recent timer's length can be changed: the length is a small button with a pencil, and becomes a field */
+.qt-length { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 0; border: 0; border-bottom: 1px dashed transparent; background: none; color: var(--muted); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.qt-length svg { opacity: 0; transition: opacity 0.15s; }
+.qt-rtimers li:hover .qt-length svg, .qt-length:focus-visible svg { opacity: 0.9; }
+.qt-length:hover, .qt-length:focus-visible { color: var(--gold-bright); border-bottom-color: currentColor; outline: none; }
+@media (hover: none) { .qt-length svg { opacity: 0.7; } }
+.qt-rtimers li > span:not(.qt-edit) { display: flex; flex-direction: column; align-items: flex-start; }
+.qt-edit { gap: 4px; }
+.qt-time-edit { min-height: 32px; padding: 4px 8px; font-size: 0.9rem; max-width: 150px; }
+.qt-edit small.is-bad { color: #d98a78; }
+.qt-save { color: var(--xp-green); opacity: 1; }
+
+/* Timers: the + that makes your own, the small window it opens, and the search above the parts */
+.qtt > .qt-sbox { margin-bottom: 14px; }
+.qt-sec-first { margin-top: 0; }
+.qt-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(217, 175, 82, 0.12); color: var(--gold-bright); cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.qt-add:hover, .qt-add:focus-visible { background: rgba(217, 175, 82, 0.26); transform: translateY(-1px); outline: none; }
+.qt-modal-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.qt-modal { width: min(360px, 100%); display: grid; gap: 12px; padding: 18px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--panel); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); animation: qt-modal-in 0.18s ease-out; }
+.qt-modal h2 { margin: 0; color: var(--gold-bright); font-size: 1.05rem; }
+.qt-field { display: grid; gap: 5px; }
+.qt-field > span { color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.qt-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.qt-quick button { padding: 4px 11px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.qt-quick button:hover, .qt-quick button:focus-visible { border-color: var(--gold); color: var(--gold-bright); outline: none; }
+.qt-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+@keyframes qt-modal-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .qt-modal { animation: none; } }
+
+/* The Timers icon turns into the time left on the soonest timer */
+.qt-tab-time { display: inline-grid; place-items: center; height: 20px; min-width: 20px; padding: 0 6px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(217, 175, 82, 0.12); color: var(--gold-bright); font-size: 0.66rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.qt-tab:not(.on) .qt-tab-time { border-color: var(--border-strong); color: var(--text); background: none; }
+
+/* Every tool uses the same headings and running lines as Timers; a part after a search box or a note gets the same gap */
+.qt-sec:not(:first-child):not(.qt-sec-first) { margin-top: 22px; }
+.qt-body > div > .qt-sbox, .qt-body .qt-dd, .qt-body .qtp > :first-child, .qt-body .qtl > :first-child { margin-bottom: 4px; }
+.qt-sec > .qt-more, .qt-sec > .qt-text-btn { display: inline-block; margin-top: 8px; }
+
+/* The one-time "new" note: a small card above the Tools button, with a stem down to it and a gold ring on the button */
+.qt-announce { position: relative; display: flex; align-items: flex-start; gap: 4px; width: min(300px, calc(100vw - 40px)); padding: 14px 8px 14px 16px; border: 1px solid var(--gold); border-radius: 14px; background: #1b1610; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(217, 175, 82, 0.14); transform-origin: 26px 100%; }
+.qt-announce::after { content: ""; position: absolute; left: 20px; bottom: -8px; width: 14px; height: 14px; border-right: 1px solid var(--gold); border-bottom: 1px solid var(--gold); background: #1b1610; transform: rotate(45deg); }
+.qt-announce-body { flex: 1; min-width: 0; }
+.qt-announce-title { margin: 0 0 4px; font-size: 1rem; font-weight: 800; color: var(--text); }
+.qt-new { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: var(--gold-ink); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 2px; }
+.qt-announce-text { margin: 0 0 10px; max-width: none; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+.qt-announce-text kbd { padding: 0 6px; border: 1px solid var(--gold); border-radius: 5px; color: var(--gold-bright); font: inherit; font-size: 0.78rem; font-weight: 700; }
+.qt-announce-actions { display: flex; align-items: center; gap: 14px; }
+.qt-announce-actions .btn { min-height: 34px; padding: 0 16px; }
+.qt-announce-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.qt-announce-x:hover, .qt-announce-x:focus-visible { color: var(--text); background: var(--panel-alt); outline: none; }
+.qt-fab.is-new:not(.is-open)::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--gold-bright); opacity: 0; pointer-events: none; animation: qt-ring 1.8s ease-out 0.3s infinite; }
+@media (prefers-reduced-motion: reduce) { .qt-fab.is-new::after { animation: none; opacity: 0.6; } }
