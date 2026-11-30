@@ -95,7 +95,7 @@
                   <span class="dash-plan-right">
                     <span v-if="r.badge" class="dash-badge" :class="`is-${r.badge.kind}`">{{ r.badge.text }}</span>
                     <span v-else-if="r.status.tracked && r.status.progress.complete" class="dash-badge is-ahead">Complete</span>
-                    <b v-if="r.status.tracked" class="dash-plan-pct">{{ r.pct }}%</b>
+                    <b v-if="r.status.tracked" class="dash-plan-pct">{{ r.pctText }}</b>
                   </span>
                 </div>
                 <template v-if="r.status.tracked">
@@ -203,7 +203,7 @@ import { useRivals } from '@/composables/useRivals'
 import { usePlayersStore } from '@/stores/players'
 import { SYNCED_EVENT } from '@/utils/accountData'
 import { dailyXp, trackedSnapshots } from '@/utils/compare'
-import { dashboardGoals, finishDays, planBadge, planStatus, recentMilestones, whatsNext } from '@/utils/dashboard'
+import { dashboardGoals, finishDays, planBadge, planPctText, planStatus, recentMilestones, whatsNext } from '@/utils/dashboard'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { formatHours } from '@/utils/planner'
@@ -379,6 +379,7 @@ const allPlanRows = computed(() =>
       status,
       badge: planBadge(status),
       pct: status.tracked ? (status.progress.complete ? 100 : Math.floor(status.progress.timePct * 100)) : 0,
+      pctText: status.tracked ? (status.progress.complete ? '100%' : planPctText(status.progress.timePct)) : '',
       finish: status.tracked ? finishText(status.projection) : '',
       soon: finishDays(plan, status),
       latest: p?.latest || null,

@@ -251,7 +251,7 @@ import { smartOrder, smartOrderGoals } from '@/utils/smartOrder'
 import { requirementsFor } from '@/data/methodRequirements'
 import { GOALS, planFromProfile } from '@/utils/smartPlanner'
 import { describeProfile } from '@/utils/smartProfile'
-import { planBadge } from '@/utils/dashboard'
+import { planBadge, planStatus } from '@/utils/dashboard'
 import { profileEntry } from '@/utils/profilePrefs'
 import PlannerStart from '@/components/planner/PlannerStart.vue'
 import PlannerOverview from '@/components/planner/PlannerOverview.vue'
@@ -2012,18 +2012,17 @@ function cardProgress(p) {
   const { found, skills, prep } = cardContext(p)
   const baseline = p.statsAt || p.createdAt || p.updatedAt
   if (!skills || !baseline || !p.goals?.length) return null
-  // Not started (nothing gained in its skills yet) or paused: no schedule to be behind (see utils/planStart.js).
-  const start = planStartInfo({ ...p, statsAt: baseline }, { history: overviewHistory.value[found?.id] || null, latest: found?.latest || { skills } }, new Date())
-  // The schedule counts from the XP the player had when the plan started, as on the plan page.
-  const sched = start.baseXp ? p.goals.map((g) => ({ ...g, currentXp: Math.min(Math.max(g.currentXp, start.baseXp[g.skill] ?? 0), g.targetXp) })) : p.goals
+  // Where the plan stands comes from the one place that works it out (utils/dashboard.js planStatus), the same call the dashboard makes, so the card, the
+  // plan it opens and the dashboard always say the same thing. A plan not started (nothing gained in its skills yet) or paused has no schedule to be behind.
+  const status = planStatus({ ...p, statsAt: baseline }, { latest: found?.latest || { skills }, history: overviewHistory.value[found?.id] || null, confirmations: confirmations.value, respect: respect.value })
+  if (!status.tracked) return null
+  const start = status.start
+  const prog = status.progress
   const live = p.goals.map((g) => liveGoalFor(g, skills[g.skill]?.xp))
-  const original = sched.map((g) => planGoal(prep(g)))
   const now = live.map((g) => planGoal(prep(g)))
-  const prog = buildProgress(sched, live, original, now, p.hoursPerDay, baseline, new Date(), start.activeDays)
   // What is still to train, worked out the way the plan page does: the card also shows it beside the plan's whole time.
   const left = planTotals(now, p.hoursPerDay)
-  // On schedule, ahead or behind, from the same schedule the plan page shows (null once the plan is complete or has no schedule yet).
-  const badge = planBadge({ tracked: true, progress: prog, projection: null, start })
+  const badge = planBadge(status)
   // When a finished plan was finished: the first tracked snapshot with every goal reached (never before the plan was made), for the completed history.
   let completedAt = null
   if (prog.timePct >= 1) {

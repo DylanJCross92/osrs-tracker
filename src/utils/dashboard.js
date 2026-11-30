@@ -34,7 +34,16 @@ const span = (days) => {
   return `about ${Math.round(d / 30)} months`
 }
 
-/** The small badge on a plan: how the pace compares to the schedule. Null when there is nothing to say yet. */
+/** A plan's progress as the text beside its bar: one decimal under 10% ("2.3%"), whole numbers after. The plan page, the plan cards and the dashboard all use it. */
+export function planPctText(timePct) {
+  const p = (Number(timePct) || 0) * 100
+  return `${p > 0 && p < 10 ? p.toFixed(1) : Math.floor(p)}%`
+}
+
+/**
+ * The small badge on a plan: how the pace compares to the schedule. Null when there is nothing to say yet. This is the only place that decides it:
+ * the plan page, the plan cards and the dashboard all call it with the status from planStatus, so they cannot disagree.
+ */
 export function planBadge(status) {
   if (!status?.tracked || status.progress.complete) return null
   // A plan that has not started (or is paused) is neither on schedule nor behind it.
@@ -65,21 +74,24 @@ export function planStatus(plan, { latest = null, history = null, confirmations 
   const blockedIds = blockedFor(plan, latest, confirmations, respect)
   const prepare = (g) => ({ ...resolveGoal(g, strategy, gp), blockedMethodIds: blockedIds })
   const liveGoals = goals.map((g) => liveGoalFor(g, latest.skills[g.skill]?.xp))
-  const originalPlans = goals.map((g) => planGoal(prepare(g)))
-  const livePlans = liveGoals.map((g) => planGoal(prepare(g)))
   // Whether it has really started (XP gained in its skills, or the person said so): the schedule counts from then, without breaks.
   const start = planStartInfo(plan, { history, latest }, now)
-  const progress = buildProgress(goals, liveGoals, originalPlans, livePlans, plan.hoursPerDay, plan.statsAt, now, start.activeDays)
+  // The schedule counts from the XP the player had when the plan started, exactly as the plan page does, so the two always agree.
+  const sched = start.baseXp ? goals.map((g) => ({ ...g, currentXp: Math.min(Math.max(g.currentXp, start.baseXp[g.skill] ?? 0), g.targetXp) })) : goals
+  const originalPlans = sched.map((g) => planGoal(prepare(g)))
+  const livePlans = liveGoals.map((g) => planGoal(prepare(g)))
+  const progress = buildProgress(sched, liveGoals, originalPlans, livePlans, plan.hoursPerDay, plan.statsAt, now, start.activeDays)
 
   let projection = null
   if (!progress.complete && history?.length && start.state === 'active') {
     const hpd = Number(plan.hoursPerDay)
     projection = projectFinish({
       snapshots: history,
-      goals,
+      goals: sched,
       remainingXp: progress.remainingXp,
       plannedDays: hpd > 0 ? progress.originalHours / hpd : null,
-      baselineAt: plan.statsAt,
+      // The pace is measured from when the plan really started, not from when it was made.
+      baselineAt: start.startedAt || plan.statsAt,
       now,
       per: progress.per,
       liveHours: progress.liveHours,

@@ -50,6 +50,21 @@ describe('planStatus', () => {
     expect(['early', 'late', 'on', 'none']).toContain(s.projection.status)
     if (s.projection.status !== 'none') expect(planBadge(s)).not.toBeNull()
   })
+  it('counts the schedule from the XP the player really had when the plan started, as the plan page does', () => {
+    // The plan was made with a start level far below where the player really was (level 30, when they were level 50): the progress and the
+    // badge must go by the real start, or the dashboard and the plan page would disagree.
+    const history = [
+      { capturedAt: daysAgo(10), skills: { Mining: { xp: xpAtLevel(50) } } },
+      { capturedAt: daysAgo(5), skills: { Mining: { xp: xpAtLevel(53) } } },
+      { capturedAt: daysAgo(0.1), skills: { Mining: { xp: xpAtLevel(56) } } },
+    ]
+    const typed = plan({ goals: [{ ...plan().goals[0], currentXp: xpAtLevel(30) }] })
+    const honest = plan()
+    const a = planStatus(typed, { latest: latestAt(xpAtLevel(56)), history }, now)
+    const b = planStatus(honest, { latest: latestAt(xpAtLevel(56)), history }, now)
+    expect(a.progress.timePct).toBeCloseTo(b.progress.timePct, 3)
+    expect(planBadge(a)).toEqual(planBadge(b))
+  })
   it('falls back to the schedule when there is no history', () => {
     const s = planStatus(plan(), { latest: latestAt(xpAtLevel(51)) }, now)
     expect(s.projection).toBeNull()

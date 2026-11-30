@@ -100,6 +100,7 @@ import PlannerPaceChart from '@/components/planner/PlannerPaceChart.vue'
 import SharePaceModal from '@/components/planner/SharePaceModal.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { formatNum, formatGp } from '@/utils/planner'
+import { planBadge } from '@/utils/dashboard'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 
@@ -229,21 +230,9 @@ const verdict = computed(() => {
   return `${amountText(pr.diffDays)} ${pr.status === 'early' ? 'earlier' : 'later'} than planned`
 })
 
-// The badge goes by the real pace when there is history to measure it from, and by the plan's own schedule until then.
-const badge = computed(() => {
-  // Not started or paused: neither on pace nor behind it.
-  if (props.start?.state === 'not-started') return { kind: 'idle', text: 'Not started' }
-  if (props.start?.state === 'paused') return { kind: 'idle', text: 'Paused' }
-  const pr = props.projection
-  if (pr && pr.status !== 'none') {
-    if (pr.status === 'on') return { kind: 'on', text: 'On pace' }
-    return { kind: pr.status === 'early' ? 'ahead' : 'behind', text: `On pace to finish ${amountText(pr.diffDays)} ${pr.status === 'early' ? 'early' : 'late'}` }
-  }
-  const sc = props.progress.schedule
-  if (!sc) return null
-  const amount = amountText(props.progress.aheadDays)
-  return { kind: sc, text: sc === 'ahead' ? `${amount} ahead of schedule` : sc === 'behind' ? `${amount} behind schedule` : 'On schedule' }
-})
+// The badge goes by the real pace when there is history to measure it from, and by the plan's own schedule until then. It is the same one the plan
+// cards and the dashboard show (utils/dashboard.js), so a plan reads the same everywhere.
+const badge = computed(() => planBadge({ tracked: true, progress: props.progress, projection: props.projection, start: props.start }))
 
 // Each goal with where the player is now and where it goes: shown on the chart and in the picture.
 const goalLevels = computed(() => props.progress.per.map((p) => ({ skill: p.skill, from: p.liveLevel, to: p.targetLevel, done: !!p.done })))
