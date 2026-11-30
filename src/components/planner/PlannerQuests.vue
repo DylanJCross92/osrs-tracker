@@ -4,7 +4,7 @@
       <b>★ Quest shortcuts</b>
       <span>Free {{ skill }} XP, no gp and no grind. Great for ironmen. Tick the quests you plan to do. Quests you have already finished are skipped automatically.</span>
     </div>
-    <label v-for="o in options" :key="o.quest.id" class="planner-quest" :class="{ locked: o.locked }">
+    <label v-for="o in shown" :key="o.quest.id" class="planner-quest" :class="{ locked: o.locked }">
       <input type="checkbox" :value="o.quest.id" :checked="modelValue.includes(o.quest.id)" :disabled="o.locked && !modelValue.includes(o.quest.id)" @change="toggle(o.quest.id)" />
       <span class="planner-quest-name">
         {{ o.quest.name }}<NewTag :id="o.quest.id" /><i v-if="o.quest.suggest" class="planner-quest-tag">Short</i>
@@ -17,6 +17,7 @@
       <span class="planner-quest-hours">{{ !o.locked && o.hoursSaved > 0.05 ? `saves ~${formatHours(o.hoursSaved)}` : '' }}</span>
       <button class="planner-quest-done" type="button" title="Mark this quest as finished. It is saved and skipped everywhere in the planner." @click.prevent="markDone(o.quest)">Already done</button>
     </label>
+    <button v-if="options.length > shown.length" type="button" class="btn-text planner-quests-more" @click="showAll = true">Show {{ options.length - shown.length }} more {{ skill }} {{ options.length - shown.length === 1 ? 'quest' : 'quests' }}</button>
     <p v-if="order.length > 1" class="planner-quests-order">
       <b>Do them in this order:</b> {{ order.map((x) => x.name).join(' → ') }}. Each one comes after what it needs, so the levels it asks for are already reached.
     </p>
@@ -34,7 +35,7 @@
 
 <script setup>
 import { track } from '@/utils/analytics'
-import { computed, inject } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
 import { questFitsBuild } from '@/utils/builds'
 import NewTag from '@/components/NewTag.vue'
@@ -75,8 +76,7 @@ const candidates = computed(() => {
     .filter((quest) => !done.has(quest.id))
     .filter((quest) => !account?.value || questFitsBuild(quest, account.value))
     .filter((quest) => quest.rewards[props.skill] <= remaining || props.modelValue.includes(quest.id))
-    // The biggest rewards are looked at (there are many quests now), then the ones you can do and that save the most come first.
-    .slice(0, 14)
+    // Every quest that gives xp in this skill is here: the ones you can do and that save the most come first, and the rest are behind "Show more".
     .map((quest) => {
       const xp = quest.rewards[props.skill]
       const need = quest.reqs[props.skill]
@@ -114,9 +114,15 @@ const options = computed(() => {
   }
   for (const o of [...list].sort(byValue)) if (!ranks.has(o.quest.id)) ranks.set(o.quest.id, ranks.size)
   const ordered = [...list].sort((a, b) => ranks.get(a.quest.id) - ranks.get(b.quest.id))
-  // The first six, and any quest you have ticked that is not among them, each where it belongs.
-  const top = new Set(ordered.slice(0, 6).map((o) => o.quest.id))
-  return ordered.filter((o) => top.has(o.quest.id) || props.modelValue.includes(o.quest.id))
+  return ordered
+})
+// The first six, and any quest you have ticked that is not among them, each where it belongs; "Show more" opens the rest.
+const LIMIT = 6
+const showAll = ref(false)
+const shown = computed(() => {
+  if (showAll.value) return options.value
+  const top = new Set(options.value.slice(0, LIMIT).map((o) => o.quest.id))
+  return options.value.filter((o) => top.has(o.quest.id) || props.modelValue.includes(o.quest.id))
 })
 
 // The XP of the quests already ticked that come before this one (lower level requirement, not part of its own chain), which count towards its level.

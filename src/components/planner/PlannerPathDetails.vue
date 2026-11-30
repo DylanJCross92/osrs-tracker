@@ -57,7 +57,7 @@
       <section v-if="tab === 'quests'" class="pd-sec">
         <p class="pd-boost-note pd-boost-lead">Tick a quest to do it first for free {{ goal.skill }} xp.</p>
         <ul class="pd-quests is-pick">
-          <li v-for="r in quests.rows" :key="r.id" :class="{ 'is-on': r.on, 'is-locked': r.locked }" :tabindex="r.locked && !r.on ? 0 : null">
+          <li v-for="r in shownRows" :key="r.id" :class="{ 'is-on': r.on, 'is-locked': r.locked }" :tabindex="r.locked && !r.on ? 0 : null">
             <label class="pd-q">
               <input type="checkbox" :checked="r.on" :disabled="r.locked && !r.on" :aria-label="`Do ${r.name} first`" @change="toggleQuest(r.id)" />
               <span class="pd-q-main">
@@ -76,6 +76,7 @@
             <button v-if="!r.on" class="pd-q-done" type="button" title="Mark this quest as finished. It is saved and skipped everywhere in the planner." @click="markDone(r)">Already done</button>
           </li>
         </ul>
+        <button v-if="quests.rows.length > shownRows.length" type="button" class="btn-text pd-q-more" @click="allQuests = true">Show {{ quests.rows.length - shownRows.length }} more</button>
         <div v-if="plan.questList?.length > 1" class="pd-order">
           <h5>Do them in this order</h5>
           <ol>
@@ -148,9 +149,9 @@ const quests = computed(() => {
   const planned = new Set(plannedList.map((q) => q.id))
   const remaining = Math.max((props.plan.targetXp || 0) - (props.plan.currentXp || 0), 0)
   const plannedXp = plannedList.reduce((sum, q) => sum + q.xp, 0)
-  // The same few quests are always offered (the four biggest rewards you can still use), so ticking one never brings new ones in. The only rows
-  // that can be added are the quests a ticked one needs first, which the plan has to do too: those say so.
-  const offered = new Set(all.filter((x) => !done.has(x.id) && x.rewards[skill] <= remaining).slice(0, 4).map((x) => x.id))
+  // Every quest that gives xp in this skill is offered (the ones you can still use, biggest first, locked ones too), so ticking one never brings new
+  // ones in. The only rows that can be added are the quests a ticked one needs first, which the plan has to do too: those say so.
+  const offered = new Set(all.filter((x) => !done.has(x.id) && x.rewards[skill] <= remaining).map((x) => x.id))
   const have = levelAtXp((props.plan.currentXp || 0) + plannedXp, true)
   const rows = []
   if (remaining) {
@@ -169,6 +170,15 @@ const quests = computed(() => {
   const position = new Map(all.map((q, i) => [q.id, i]))
   rows.sort((a, b) => (position.get(a.id) ?? 1e9) - (position.get(b.id) ?? 1e9))
   return { rows, options: rows.filter((r) => !r.on), done: all.filter((q) => done.has(q.id)) }
+})
+// The first eight, and any quest that is ticked or needed first; "Show more" opens the rest.
+const QUEST_LIMIT = 8
+const allQuests = ref(false)
+const shownRows = computed(() => {
+  const rows = quests.value.rows
+  if (allQuests.value || rows.length <= QUEST_LIMIT) return rows
+  const top = new Set(rows.slice(0, QUEST_LIMIT).map((r) => r.id))
+  return rows.filter((r) => top.has(r.id) || r.on)
 })
 // Ticking a quest ticks what it needs first; unticking one unticks whatever needs it. The plan changes as you click.
 function toggleQuest(id) {
