@@ -9266,3 +9266,9 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .gs-undo { flex: none; color: var(--muted); font-size: 0.84rem; text-decoration: underline; }
 .gs-progress { margin: 0; color: var(--muted); font-size: 0.82rem; }
 @media (max-width: 560px) { .gs { padding: 16px; } .gs-steps li { flex-wrap: wrap; } .gs-step-main { flex-basis: calc(100% - 40px); } .gs-steps .btn { width: auto; min-width: 118px; } .gs-steps .btn, .gs-undo { margin-left: 38px; } }
+
+/* A part of the page whose file could not be loaded: a short line while the page updates itself, and an explanation if it still cannot. */
+.lf-updating { margin: 0; padding: 18px 4px; color: var(--muted); font-size: 0.9rem; }
+.lf { display: grid; gap: 8px; justify-items: start; padding: 18px 4px; }
+.lf p { margin: 0; max-width: none; }
+.lf-sub { color: var(--muted); font-size: 0.88rem; line-height: 1.5; }

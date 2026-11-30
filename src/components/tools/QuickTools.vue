@@ -83,9 +83,11 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQuickTools } from '@/composables/useQuickTools'
+import { lazyView } from '@/utils/lazyView'
+import { rememberToolForReload, takeRememberedTool } from '@/utils/staleDeploy'
 import QtSettings from './QtSettings.vue'
 import { ANNOUNCE_ID, announceOpen, clockLeft, shortLeft } from '@/utils/quickTools'
 import { KEYS } from '@/utils/accountData'
@@ -94,13 +96,13 @@ import { track } from '@/utils/analytics'
 // Quick references that stay one tap away on every page (see docs in utils/quickTools.js). A small button in the bottom-left corner (the
 // feedback button has the bottom-right) opens the panel, and so does the K key. Each tool is loaded only when it is first opened.
 const VIEWS = {
-  xp: defineAsyncComponent(() => import('./QtXp.vue')),
-  combat: defineAsyncComponent(() => import('./QtCombat.vue')),
-  prices: defineAsyncComponent(() => import('./QtPrices.vue')),
-  quests: defineAsyncComponent(() => import('./QtQuests.vue')),
-  timers: defineAsyncComponent(() => import('./QtTimers.vue')),
-  players: defineAsyncComponent(() => import('./QtPlayers.vue')),
-  pinned: defineAsyncComponent(() => import('./QtPinned.vue')),
+  xp: lazyView(() => import('./QtXp.vue'), { beforeReload: () => rememberToolForReload('xp') }),
+  combat: lazyView(() => import('./QtCombat.vue'), { beforeReload: () => rememberToolForReload('combat') }),
+  prices: lazyView(() => import('./QtPrices.vue'), { beforeReload: () => rememberToolForReload('prices') }),
+  quests: lazyView(() => import('./QtQuests.vue'), { beforeReload: () => rememberToolForReload('quests') }),
+  timers: lazyView(() => import('./QtTimers.vue'), { beforeReload: () => rememberToolForReload('timers') }),
+  players: lazyView(() => import('./QtPlayers.vue'), { beforeReload: () => rememberToolForReload('players') }),
+  pinned: lazyView(() => import('./QtPinned.vue'), { beforeReload: () => rememberToolForReload('pinned') }),
 }
 
 const { open, tool, visibleTools, show, toggle, close, readyCount, readyTimers, nextTimer, timers } = useQuickTools()
@@ -238,6 +240,11 @@ function onKey(e) {
     toggle('shortcut')
   }
 }
-onMounted(() => document.addEventListener('keydown', onKey))
+onMounted(() => {
+  document.addEventListener('keydown', onKey)
+  // The page reloaded itself to get a new version while a tool was being opened: it opens again.
+  const again = takeRememberedTool()
+  if (again) show(again, 'update')
+})
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>

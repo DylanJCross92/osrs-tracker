@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMBAT_DEFAULTS, MAX_PINS, MAX_TIMERS, TIMER_GROUPS, TIMER_PRESETS, TOOL_IDS, secondsToDailyReset,
-  cleanTools, combatSkillsFor, combatStyle, dropIndex, formatLeft, levelInfo, nextCombat, parseAmount, parseSeconds, parseLevel, formatLength, shortLeft, pinLabel, xpBetween, xpInfo,
+  cleanTools, combatSkillsFor, combatStyle, dropIndex, formatLeft, levelInfo, nextCombat, parseAmount, parseSeconds, parseLevel, formatLength, shortLeft, clockLeft, pinLabel, xpBetween, xpInfo,
 } from '../../src/utils/quickTools.js'
 import { combatLevel } from '../../src/utils/combat.js'
 
@@ -118,7 +118,7 @@ describe('timers', () => {
     expect(formatLeft(0)).toBe('Ready')
     expect(formatLeft(-5000)).toBe('Ready')
     expect(formatLeft(30_000)).toBe('30 s')
-    expect(formatLeft(45 * 60_000)).toBe('45 min 00 s')
+    expect(formatLeft(45 * 60_000)).toBe('45 min')
     expect(formatLeft(80 * 60_000)).toBe('1 h 20 min')
     expect(formatLeft(26 * 3_600_000)).toBe('1 d 2 h')
   })
@@ -133,8 +133,23 @@ describe('timers', () => {
   it('writes a length without trailing zeros', () => {
     expect([2400, 4800, 60, 330, 30, 0, 6400 * 60].map(formatLength)).toEqual(['40 min', '1 h 20 min', '1 min', '5 min 30 s', '30 s', '0 s', '4 d 10 h'])
   })
+  it('shows no seconds on a timer until less than two minutes remain', () => {
+    // Before then whole minutes, rounded up so it never reads as nothing left
+    expect(formatLeft(2 * 60_000)).toBe('2 min')
+    expect(formatLeft(2 * 60_000 + 1000)).toBe('3 min')
+    expect(formatLeft(754_000)).toBe('13 min')
+    expect(formatLeft(5_340_000 + 30_000)).toBe('1 h 30 min')
+    // In the last two minutes the seconds count
+    expect(formatLeft(119_000)).toBe('1 min 59 s')
+    expect(formatLeft(61_000)).toBe('1 min 01 s')
+    expect(formatLeft(60_000)).toBe('1 min 00 s')
+    expect([754_000, 120_000].map(clockLeft)).toEqual(['13 min', '2 min'])
+    expect([119_000, 45_000, 0].map(clockLeft)).toEqual(['1:59', '0:45', '0:00'])
+    expect(clockLeft(5_340_000)).toBe('1 h 29 min')
+    expect(clockLeft(90_000_000)).toBe('1 d 1 h')
+  })
   it('says the time left in the fewest characters', () => {
-    expect([45_000, 330_000, 754_000, 3_600_000, 5_340_000, 90_000_000, 0].map(shortLeft)).toEqual(['0:45', '5:30', '12:34', '1h 0m', '1h 29m', '1d 1h', '0:00'])
+    expect([45_000, 119_000, 120_000, 330_000, 754_000, 3_600_000, 5_340_000, 90_000_000, 0].map(shortLeft)).toEqual(['0:45', '1:59', '2m', '6m', '13m', '1h 0m', '1h 29m', '1d 1h', '0:00'])
   })
   it('reads seconds', () => {
     expect(parseSeconds('90s')).toBe(90)

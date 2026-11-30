@@ -23,3 +23,24 @@ export function reloadForNewVersion(path) {
   else window.location.reload()
   return true
 }
+
+// What to give back after the reload: the Quick tools tool that was being opened when its file turned out to be gone.
+const TOOL_KEY = 'tickgains:reopen-tool'
+export function rememberToolForReload(id) {
+  try {
+    sessionStorage.setItem(TOOL_KEY, JSON.stringify({ id, at: Date.now() }))
+  } catch {
+    /* storage unavailable: the panel just stays closed after the reload */
+  }
+}
+/** The tool to open again after an update reload (once, and only if it was remembered a moment ago), or ''. */
+export function takeRememberedTool() {
+  try {
+    const raw = sessionStorage.getItem(TOOL_KEY)
+    sessionStorage.removeItem(TOOL_KEY)
+    const v = JSON.parse(raw || 'null')
+    return v && typeof v.id === 'string' && Date.now() - Number(v.at) < 120_000 ? v.id : ''
+  } catch {
+    return ''
+  }
+}

@@ -210,18 +210,42 @@ export const announceOpen = (now = Date.now()) => now < ANNOUNCE_UNTIL
 export const MAX_RECENT = 6
 export const MAX_TIMER_MINUTES = 7 * 24 * 60
 
-/** "1 h 20 min", "45 min", "30 s", or "Ready" once the time has passed. `ms` is the time left. */
+// The time left on a timer never shows seconds until less than two minutes remain: before that, whole minutes (rounded up, so it never reads
+// as nothing left while there is still time). In the last two minutes it counts the seconds.
+const SECONDS_BELOW = 120
+const pad2 = (n) => String(n).padStart(2, '0')
+
+/** "1 h 20 min", "45 min", then in the last two minutes "1 min 45 s" and "30 s", or "Ready" once the time has passed. `ms` is the time left. */
 export function formatLeft(ms) {
   if (!(ms > 0)) return 'Ready'
   const total = Math.ceil(ms / 1000)
-  const d = Math.floor(total / 86400)
-  const h = Math.floor((total % 86400) / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
+  if (total < SECONDS_BELOW) return total >= 60 ? `1 min ${pad2(total - 60)} s` : `${total} s`
+  const mins = Math.ceil(total / 60)
+  const d = Math.floor(mins / 1440)
+  const h = Math.floor((mins % 1440) / 60)
+  const m = mins % 60
   if (d) return `${d} d ${h} h`
-  if (h) return `${h} h ${String(m).padStart(2, '0')} min`
-  if (m) return `${m} min ${String(s).padStart(2, '0')} s`
-  return `${s} s`
+  if (h) return `${h} h ${pad2(m)} min`
+  return `${m} min`
+}
+
+/** The time left on the chip beside the Tools button: "1 h 29 min", "12 min", then "1:45" and "0:45" in the last two minutes. */
+export function clockLeft(ms) {
+  if (!(ms > 0)) return '0:00'
+  const total = Math.ceil(ms / 1000)
+  if (total < SECONDS_BELOW) return `${Math.floor(total / 60)}:${pad2(total % 60)}`
+  return formatLeft(ms)
+}
+
+/** The shortest way to say how long is left, for the Timers icon: "2d 3h", "1h 29m", "12m", then "1:45" and "0:45" in the last two minutes. */
+export function shortLeft(ms) {
+  if (!(ms > 0)) return '0:00'
+  const total = Math.ceil(ms / 1000)
+  if (total < SECONDS_BELOW) return `${Math.floor(total / 60)}:${pad2(total % 60)}`
+  const mins = Math.ceil(total / 60)
+  if (mins >= 1440) return `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h`
+  if (mins >= 60) return `${Math.floor(mins / 60)}h ${mins % 60}m`
+  return `${mins}m`
 }
 
 /** How long a timer is, without the trailing zeros: "40 min", "1 h 20 min", "5 min 30 s", "30 s", "4 d 10 h". Seconds is the length. */
@@ -229,27 +253,6 @@ export function formatLength(seconds) {
   const total = Math.max(0, Math.round(seconds))
   const parts = [[Math.floor(total / 86400), 'd'], [Math.floor((total % 86400) / 3600), 'h'], [Math.floor((total % 3600) / 60), 'min'], [total % 60, 's']]
   return parts.filter(([n]) => n > 0).slice(0, 2).map(([n, u]) => `${n} ${u}`).join(' ') || '0 s'
-}
-
-/** The shortest way to say how long is left, for the Timers icon: "2d 3h", "1h 29m", "12:34", "0:45". */
-export function shortLeft(ms) {
-  if (!(ms > 0)) return '0:00'
-  const total = Math.ceil(ms / 1000)
-  if (total >= 86400) return `${Math.floor(total / 86400)}d ${Math.floor((total % 86400) / 3600)}h`
-  if (total >= 3600) return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m`
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-
-/** A short clock for the chip beside the Tools button: 12:34, or 1:05:09 from an hour up, "2 d 3 h" from a day up. */
-export function clockLeft(ms) {
-  if (!(ms > 0)) return '0:00'
-  const total = Math.ceil(ms / 1000)
-  if (total >= 86400) return `${Math.floor(total / 86400)} d ${Math.floor((total % 86400) / 3600)} h`
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  const ss = String(s).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
 
 /**

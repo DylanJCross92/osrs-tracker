@@ -178,7 +178,7 @@ describe('Timers beside the Tools button', () => {
     await flushPromises()
     expect(w.find('.qt-chip').exists()).toBe(true)
     expect(w.find('.qt-chip').classes()).not.toContain('ready')
-    expect(w.find('.qt-chip-time').text()).toMatch(/^1:(29:\d\d|30:00)$/)
+    expect(w.find('.qt-chip-time').text()).toMatch(/^1 h (29|30) min$/)
     // A timer that has ended turns the chip to ready and rings the button
     q.now.value = Date.now() + 91 * 60_000
     await flushPromises()
@@ -374,7 +374,7 @@ describe('Recent timers', () => {
     await flushPromises()
     const time = w.find('.qt-tab-time')
     expect(time.exists()).toBe(true)
-    expect(time.text()).toMatch(/^5:(30|29)$/)
+    expect(time.text()).toMatch(/^(5|6)m$/)
     expect(time.attributes('title')).toContain('Near')
     q.removeTimer('b')
     await flushPromises()

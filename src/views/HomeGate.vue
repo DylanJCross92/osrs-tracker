@@ -4,13 +4,14 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, watch } from 'vue'
+import { computed, watch } from 'vue'
+import { lazyView } from '@/utils/lazyView'
 import { useAuth } from '@/composables/useAuth'
 import { useRivals } from '@/composables/useRivals'
 
 // The home page is the dashboard once you are signed in or have picked your player, and the welcome page for everyone else.
-const HomeView = defineAsyncComponent(() => import('@/views/HomeView.vue'))
-const DashboardView = defineAsyncComponent(() => import('@/views/DashboardView.vue'))
+const HomeView = lazyView(() => import('@/views/HomeView.vue'))
+const DashboardView = lazyView(() => import('@/views/DashboardView.vue'))
 
 const { ready, loggedIn } = useAuth()
 // Someone not signed in who has said which player is theirs ("This is me", saved in this browser) gets the dashboard too.

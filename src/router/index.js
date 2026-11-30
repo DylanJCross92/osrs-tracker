@@ -5,6 +5,7 @@ import { logEvent } from '@/utils/eventLog'
 import { statsApi } from '@/api/stats'
 import { claimVisit, referrerHost, referrerSource, sharedLinkItem, sharedLinkKind } from '@/utils/shareEvents'
 import { isStaleChunkError, reloadForNewVersion } from '@/utils/staleDeploy'
+import { updateOnNavigate } from '@/composables/useNewVersion'
 import { useRivals } from '@/composables/useRivals'
 import { authReady, useAuth } from '@/composables/useAuth'
 
@@ -181,6 +182,8 @@ export function createAppRouter() {
       /* counting must never break navigation */
     }
   })
+  // A newer version has been deployed since this tab opened: the next page is loaded fresh from the server, so the old files are never asked for.
+  router.beforeEach((to, from) => (updateOnNavigate(to, from) ? false : true))
   // A page whose file is gone after a deploy: load it fresh instead of leaving the tab stuck.
   router.onError((err, to) => {
     if (isStaleChunkError(err)) reloadForNewVersion(to?.fullPath)

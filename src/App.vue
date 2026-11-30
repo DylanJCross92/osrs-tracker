@@ -67,6 +67,7 @@ import SignInPrompt from '@/components/SignInPrompt.vue'
 import ItemModal from '@/components/ItemModal.vue'
 import { closeItemModal, modalSlug } from '@/composables/useItemModal'
 import FeedbackWidget from '@/components/FeedbackWidget.vue'
+import { watchForNewVersion } from '@/composables/useNewVersion'
 import QuickTools from '@/components/tools/QuickTools.vue'
 import GuestSaveBar from '@/components/guest/GuestSaveBar.vue'
 import NavSearch from '@/components/NavSearch.vue'
@@ -111,6 +112,7 @@ onMounted(() => {
   document.addEventListener('click', onDocClick)
   stopScrollLock = initModalScrollLock()
   startVisitorPlans(() => loggedIn.value)
+  watchForNewVersion()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)

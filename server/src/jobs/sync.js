@@ -37,6 +37,26 @@ const WARM_MIN_GAP_MINUTES = Number(process.env.SYNC_WARM_MIN_GAP_MINUTES) || 16
 // 23.5h rather than 24h, for the same reason.
 const IDLE_RECHECK_MINUTES = Number(process.env.SYNC_IDLE_RECHECK_MINUTES) || 23.5 * 60
 
+// --- The closing sweep -------------------------------------------------------
+// A "day" runs from 6:00 AM to 6:00 AM Eastern, and every figure for a day (a profile's week, streaks, leaderboards, top gainers, cards) measures
+// from the newest snapshot at or before 6:00. The hourly sweep that starts at 6:00 saves each player's snapshot a little AFTER 6:00, and the
+// one before it was taken at about 5:01, so everything played in between would count towards the new day. So once a day a sweep of the
+// players who are likely to be playing is timed to END at 6:00: a prep job at 5:40 Eastern counts them, works out how long the sweep will
+// take, and starts it that long before 6:00. Their last snapshot of the day is then within minutes of the boundary. Tunable in .env:
+//   SYNC_BOUNDARY=off          turns it off
+//   SYNC_BOUNDARY_WORKERS      players fetched at once during it (default 6, a little faster than the normal 3)
+//   SYNC_BOUNDARY_MAX          the most players it will fetch (default 3000)
+export const BOUNDARY_TZ = process.env.APP_TIMEZONE || 'America/New_York'
+export const BOUNDARY_PREP_CRON = '40 5 * * *' // 5:40 AM, in BOUNDARY_TZ
+export const BOUNDARY_PREP_MINUTES = 20 // from the prep job to 6:00
+const BOUNDARY_ENABLED = process.env.SYNC_BOUNDARY !== 'off'
+const BOUNDARY_WORKERS = Math.max(1, Number(process.env.SYNC_BOUNDARY_WORKERS) || 6)
+const BOUNDARY_MAX = Math.max(1, Number(process.env.SYNC_BOUNDARY_MAX) || 3000)
+// Players checked in the last few minutes do not need another look.
+const BOUNDARY_RECENT_MINUTES = 4
+// A worker's pace: the wait between its requests plus the time a fetch takes (about 0.4 s). Used only to plan the start time.
+const WORKER_SECONDS_PER_PLAYER = (BASE_DELAY_MS + JITTER_MS / 2) / 1000 + 0.4
+
 // Arbitrary constant key for the Postgres advisory lock that keeps two
 // instances (or two overlapping runs) from syncing at the same time.
 const SYNC_LOCK_KEY = 872_431_001
@@ -96,8 +116,16 @@ function touchFeed() {
 }
 
 export async function syncAllPlayers() {
+  return runSweep(selectDuePlayers)
+}
+
+/**
+ * One sweep over the players `pick()` returns ({ due, total }). Both the hourly sweep and the closing sweep run through here, so they share the
+ * lock (never two at once), the outage handling and the cache refresh. `concurrency` is how many are fetched at once.
+ */
+async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync' } = {}) {
   if (running) {
-    console.log('[sync] previous run still in progress, skipping')
+    console.log(`[${label}] previous run still in progress, skipping`)
     return { skipped: true }
   }
   running = true
@@ -112,10 +140,10 @@ export async function syncAllPlayers() {
     }
 
     const startedAt = Date.now()
-    const { due: players, total } = await selectDuePlayers()
+    const { due: players, total } = await pick()
     const count = (tier) => players.filter((p) => p.tier === tier).length
     const summary = { total, checked: players.length, skippedUntilDue: total - players.length, saved: 0, unchanged: 0, notFound: 0, failed: 0, aborted: false }
-    console.log(`[sync] ${players.length} of ${total} players due (${count('hot')} hot, ${count('warm')} warm, ${count('idle')} idle daily re-checks); ${summary.skippedUntilDue} not due yet; ${CONCURRENCY} at a time`)
+    console.log(`[${label}] ${players.length} of ${total} players due (${count('hot')} hot, ${count('warm')} warm, ${count('idle')} idle daily re-checks); ${summary.skippedUntilDue} not due yet; ${concurrency} at a time`)
     let outages = 0
 
     async function checkPlayer(player) {
@@ -159,10 +187,10 @@ export async function syncAllPlayers() {
         await delay(BASE_DELAY_MS + Math.random() * JITTER_MS)
       }
     }
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, players.length) }, worker))
+    await Promise.all(Array.from({ length: Math.min(concurrency, players.length) }, worker))
 
     console.log(
-      `[sync] done in ${Math.round((Date.now() - startedAt) / 1000)}s, checked ${summary.checked}/${summary.total}: ` +
+      `[${label}] done in ${Math.round((Date.now() - startedAt) / 1000)}s, checked ${summary.checked}/${summary.total}: ` +
         `${summary.saved} new snapshots, ${summary.unchanged} unchanged, ${summary.notFound} not found, ${summary.failed} failed` +
         (summary.aborted ? ' (run ended early: hiscores unavailable)' : ''),
     )
@@ -179,7 +207,72 @@ export async function syncAllPlayers() {
   }
 }
 
+/**
+ * The players the closing sweep checks: those who gained XP lately (the hot ones), those in a running competition, and claimed players who have
+ * been active within the warm window. Anyone looked at in the last few minutes is left out. The ones who gained XP longest ago come first and
+ * the most recently active last, so the players most likely to be playing right now are fetched closest to 6:00.
+ */
+export async function selectBoundaryPlayers() {
+  const { rows } = await pool.query(
+    `WITH p AS (
+       SELECT id, username, mode, last_checked_at, COALESCE(last_xp_gain_at, created_at) AS seen,
+              EXISTS (SELECT 1 FROM profile_claims pc WHERE pc.player_id = players.id AND pc.status = 'verified') AS claimed,
+              (id IN (SELECT cm.player_id FROM competition_members cm JOIN competitions c ON c.id = cm.competition_id WHERE c.status = 'running')) AS racing
+       FROM players
+     )
+     SELECT id, username, mode, claimed, 'hot' AS tier, true AS active
+     FROM p
+     WHERE (racing OR seen >= now() - ($1::numeric * interval '1 hour') OR (claimed AND seen >= now() - ($2::int * interval '1 day')))
+       AND (last_checked_at IS NULL OR last_checked_at <= now() - ($3::numeric * interval '1 minute'))
+     ORDER BY seen ASC
+     LIMIT $4`,
+    [HOT_HOURS, ACTIVE_WINDOW_DAYS, BOUNDARY_RECENT_MINUTES, BOUNDARY_MAX],
+  )
+  return rows
+}
+
+/** How long (ms) a closing sweep of `count` players takes with `workers` at once, with a margin: the start is planned from it. */
+export function boundarySweepMs(count, workers = BOUNDARY_WORKERS) {
+  if (!(count > 0)) return 0
+  return Math.ceil((count / Math.max(1, workers)) * WORKER_SECONDS_PER_PLAYER * 1.25 * 1000) + 30_000
+}
+
+/** How long after the prep job the closing sweep should start so that it ends at 6:00 (never later than the prep job plus the time to 6:00). */
+export function boundaryStartDelayMs(count, { workers = BOUNDARY_WORKERS, minutesToBoundary = BOUNDARY_PREP_MINUTES } = {}) {
+  const toBoundary = minutesToBoundary * 60_000
+  return Math.min(Math.max(toBoundary - boundarySweepMs(count, workers), 0), toBoundary)
+}
+
+let boundaryTimer = null
+/** The prep job (5:40 AM Eastern): counts who will be checked, then starts the sweep so that it finishes at 6:00. */
+export async function planBoundarySweep() {
+  try {
+    const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM players')
+    const roster = await selectBoundaryPlayers()
+    const wait = boundaryStartDelayMs(roster.length)
+    console.log(`[boundary] ${roster.length} players to close the day with; the sweep starts in ${Math.round(wait / 1000)}s to end at 6:00 (${rows[0].n} tracked)`)
+    clearTimeout(boundaryTimer)
+    // If the hourly sweep from 5:00 is somehow still running, the closing sweep waits for it a little rather than being dropped.
+    const start = (attempt = 1) => {
+      runSweep(async () => ({ due: await selectBoundaryPlayers(), total: rows[0].n }), { concurrency: BOUNDARY_WORKERS, label: 'boundary' })
+        .then((result) => {
+          if (result?.skipped && attempt < 6) boundaryTimer = setTimeout(() => start(attempt + 1), 30_000)
+        })
+        .catch((err) => console.error('[boundary] sweep failed:', err))
+    }
+    boundaryTimer = setTimeout(start, wait)
+    return { players: roster.length, waitMs: wait }
+  } catch (err) {
+    console.error('[boundary] could not plan the closing sweep:', err.message)
+    return null
+  }
+}
+
 export function startScheduler() {
+  if (BOUNDARY_ENABLED) {
+    cron.schedule(BOUNDARY_PREP_CRON, () => planBoundarySweep(), { timezone: BOUNDARY_TZ })
+    console.log(`[boundary] closing sweep for the 6:00 AM day boundary planned daily at 5:40 (${BOUNDARY_TZ})`)
+  }
   cron.schedule(SYNC_CRON, () => {
     console.log('[sync] running scheduled hiscores sync...')
     syncAllPlayers().catch((err) => console.error('[sync] sync run failed:', err))
