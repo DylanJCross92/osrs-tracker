@@ -4,7 +4,10 @@ import { ref } from 'vue'
 
 vi.mock('@/composables/useRouteRequirements', () => ({ useRouteRequirements: () => ({ routeMethods: ref([]) }) }))
 const setQuestDone = vi.fn()
-vi.mock('@/composables/useRequirements', () => ({ useRequirements: () => ({ doneQuestIds: ref(['knights-sword']), setQuestDone }) }))
+const confirmations = ref({})
+const setAnswer = vi.fn((id, answer) => (confirmations.value = { ...confirmations.value, [id]: answer || 'unknown' }))
+const setMany = vi.fn((patch) => (confirmations.value = { ...confirmations.value, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || 'unknown'])) }))
+vi.mock('@/composables/useRequirements', () => ({ useRequirements: () => ({ doneQuestIds: ref(['knights-sword']), setQuestDone, confirmations, setAnswer, setMany }) }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
 import PlannerPathDetails from '@/components/planner/PlannerPathDetails.vue'
@@ -49,5 +52,41 @@ describe('the details under a skill route', () => {
     const done = plan({ currentXp: 13_034_431, startXp: 13_034_431, remainingXp: 0 })
     const w = mount(PlannerPathDetails, { props: { plan: done, goal: { skill: 'Sailing' } }, global: { stubs } })
     expect(w.find('.pd').exists()).toBe(false)
+  })
+
+  describe('XP boosts', () => {
+    const open = async (skill) => {
+      const w = mount(PlannerPathDetails, { props: { plan: plan(), goal: { skill } }, global: { stubs } })
+      await w.find('.pd-bar').trigger('click')
+      return w
+    }
+    it('offers the outfit pieces and the felling axe for Woodcutting, and saves a ticked piece', async () => {
+      confirmations.value = {}
+      const w = await open('Woodcutting')
+      expect(w.text()).toContain('Lumberjack outfit')
+      expect(w.text()).toContain("Felling axe with Forester's rations")
+      const boxes = w.findAll('.pd-boost input')
+      await boxes[0].setValue(true)
+      expect(setAnswer).toHaveBeenCalledWith('boost:lumberjack-head', 'have')
+    })
+    it('ticks the whole set in one go', async () => {
+      confirmations.value = {}
+      const w = await open('Mining')
+      expect(w.text()).toContain('Prospector kit')
+      await w.find('.pd-boost-set').trigger('click')
+      expect(Object.keys(setMany.mock.calls.at(-1)[0])).toHaveLength(4)
+      expect(w.find('.stat-gain').text()).toBe('+2.5%')
+    })
+    it('lists diary perks as read-only, on once the diary tier is ticked', async () => {
+      confirmations.value = { 'diary:hard-fremennik-diary': 'have' }
+      const w = await open('Agility')
+      const perks = w.findAll('.pd-boost-perks li')
+      expect(perks.some((r) => r.text().includes('Fremennik') && r.classes().includes('is-on'))).toBe(true)
+      expect(perks.some((r) => r.text().includes('Desert') && !r.classes().includes('is-on'))).toBe(true)
+    })
+    it('shows nothing for a skill with no boosts', async () => {
+      const w = await open('Herblore')
+      expect(w.text()).not.toContain('XP boosts')
+    })
   })
 })

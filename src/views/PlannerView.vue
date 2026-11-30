@@ -347,6 +347,7 @@ import { planStartInfo } from '@/utils/planStart'
 import { useLivePrices } from '@/composables/useLivePrices'
 import GePriceBadge from '@/components/GePriceBadge.vue'
 import { priceVersion } from '@/utils/priceBook'
+import { activeBoosts } from '@/utils/xpBoostContext'
 
 
 // The Grand Exchange prices behind every gp figure on this page.
@@ -800,7 +801,7 @@ function memo(cache, key, fn) {
   cache.set(key, value)
   return value
 }
-const goalKey = (g, withMethod) => JSON.stringify([g.skill, g.currentXp, g.targetXp, withMethod ? g.methodId : '', withMethod ? g.customXpPerHour : '', g.quests, g.gpValuePerHour, g.overrides || null, g.allowedMethodIds || null, g.blockedMethodIds || null, g.doneQuestIds || null, priceVersion.value])
+const goalKey = (g, withMethod) => JSON.stringify([g.skill, g.currentXp, g.targetXp, withMethod ? g.methodId : '', withMethod ? g.customXpPerHour : '', g.quests, g.gpValuePerHour, g.overrides || null, g.allowedMethodIds || null, g.blockedMethodIds || null, g.doneQuestIds || null, priceVersion.value, g.boosts || activeBoosts.value])
 const plans = computed(() => resolved.value.map((g) => memo(planCache, goalKey(g, true), () => planGoal(g))))
 // A recommended plan stays in the suggested order until the player arranges it themselves: prices and the player's stats keep arriving
 // just after it is made, and the best order follows them.

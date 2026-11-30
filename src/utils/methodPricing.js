@@ -80,6 +80,12 @@ export const priceInfoOf = (name) => priceOf(name)
  * the xp rate: loot and supplies are used per action, so a faster level means proportionally more of both.
  */
 export function gpPerHourAt(method, level) {
+  // A method with XP boosts applied (data/xpBoosts.js): its gp an hour is the base method's at this level, changed only by what the boosts do to the loot
+  // (an outfit makes more XP from the same actions and the same loot; a felling axe loses logs; a second ore is more ore).
+  if (method.boost) {
+    const base = gpPerHourAt(method.boost.base, level)
+    return base == null ? base : Math.round(base * method.boost.gpMult)
+  }
   if (!hasTiers(method)) return method.gpPerHour
   // A method with its own gp by level (data/trainingMethods.js `gpRates`) uses that, not the xp rate.
   const own = gpRateAt(method, level)

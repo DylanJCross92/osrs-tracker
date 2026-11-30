@@ -6,15 +6,34 @@ import { MAX_VIRTUAL_LEVEL, levelAtXp, xpAtLevel } from '@/utils/xpLevels'
 import { hasTiers, hoursForXp, ratePieces, rateAt } from '@/utils/methodRates'
 import { gpPerHourAt } from '@/utils/methodPricing'
 import { QUESTS, getQuest, questChain, questOrder, questXpFor } from '@/data/quests'
+import { boostMethod } from '@/data/xpBoosts'
+import { activeBoosts } from '@/utils/xpBoostContext'
 
 export const MAX_XP = 200_000_000
 export { MAX_VIRTUAL_LEVEL, levelAtXp, xpAtLevel }
+
+// --- XP boosts ---------------------------------------------------------------------------------------------------------------------------
+// Gear and perks the player has (data/xpBoosts.js) raise the XP an hour of the methods they apply to. Every method the planner reads goes
+// through catalog() / catalogMethod(), which give the boosted copy, so routes, hours and rates all agree. A goal can name its own list of boost
+// ids (`goal.boosts`, [] for none), used for what-ifs such as "what do my boosts save"; otherwise the player's own are used.
+let scopedBoosts = null
+const boostIds = () => scopedBoosts ?? activeBoosts.value
+const catalog = (skill) => {
+  const ids = boostIds()
+  const list = methodsForSkill(skill)
+  return ids.length ? list.map((m) => boostMethod(m, ids)) : list
+}
+const catalogMethod = (id) => {
+  const method = getMethod(id)
+  const ids = boostIds()
+  return method && ids.length ? boostMethod(method, ids) : method
+}
 
 // Best catalog method usable at a given level (null if none). 'fast' picks the
 // highest xp/hr; 'cheap' picks the lowest cost per xp (net gp / xp, so profit
 // methods win), ignoring methods with no trustworthy gp figure.
 function bestMethodAt(skill, level, mode = 'fast', valuePerHour = DEFAULT_GP_VALUE, allowed = null, blocked = null) {
-  const candidates = methodsForSkill(skill).filter((meth) => meth.minLevel <= level && (meth.maxLevel == null || level <= meth.maxLevel) && (!allowed || allowed.has(meth.id)))
+  const candidates = catalog(skill).filter((meth) => meth.minLevel <= level && (meth.maxLevel == null || level <= meth.maxLevel) && (!allowed || allowed.has(meth.id)))
   // Methods with a confirmed unmet requirement are not recommended. If nothing else covers this level they are used anyway
   // (and flagged in the route) rather than leaving a gap in the plan.
   const open = blocked ? candidates.filter((meth) => !blocked.has(meth.id)) : candidates
@@ -63,7 +82,7 @@ function bestMethodAt(skill, level, mode = 'fast', valuePerHour = DEFAULT_GP_VAL
 function fillRoute(skill, fromXp, toXp, mode = 'fast', valuePerHour = DEFAULT_GP_VALUE, allowed = null, blocked = null) {
   if (toXp <= fromXp) return []
   const cuts = new Set([fromXp, toXp])
-  for (const meth of methodsForSkill(skill)) {
+  for (const meth of catalog(skill)) {
     const start = xpAtLevel(meth.minLevel)
     if (start > fromXp && start < toXp) cuts.add(start)
     if (meth.maxLevel != null) {
@@ -204,7 +223,7 @@ export function setOverrideRange(list, fromLevel, toLevel, methodId) {
 // Lays the manual choices over a route: wherever one covers part of a piece, that part uses the chosen method.
 function applyOverrides(segments, overrides, startXp, targetXp) {
   const ranges = cleanOverrides(overrides)
-    .map((o) => ({ method: getMethod(o.methodId), from: Math.max(xpAtLevel(o.fromLevel), startXp), to: Math.min(xpAtLevel(o.toLevel), targetXp) }))
+    .map((o) => ({ method: catalogMethod(o.methodId), from: Math.max(xpAtLevel(o.fromLevel), startXp), to: Math.min(xpAtLevel(o.toLevel), targetXp) }))
     .filter((r) => r.method && r.to > r.from)
   if (!ranges.length) return segments
   const out = []
@@ -257,6 +276,16 @@ export const GLOBAL_STRATEGIES = [AUTO_FAST, AUTO_CHEAP, AUTO_BALANCED, AUTO_AFK
  * finished, which are never counted.
  */
 export function planGoal(goal) {
+  const outer = scopedBoosts
+  if (Array.isArray(goal?.boosts)) scopedBoosts = [...goal.boosts].sort()
+  try {
+    return planGoalWith(goal)
+  } finally {
+    scopedBoosts = outer
+  }
+}
+
+function planGoalWith(goal) {
   const currentXp = Math.max(Math.floor(goal.currentXp || 0), 0)
   const targetXp = Math.min(Math.floor(goal.targetXp || 0), MAX_XP)
   // Quests the player has already finished cannot give their reward again.
@@ -272,7 +301,7 @@ export function planGoal(goal) {
   const startXp = currentXp + questXp
   const remainingXp = Math.max(targetXp - startXp, 0)
   const auto = isAuto(goal.methodId) ? goal.methodId : null
-  const chosen = goal.methodId === 'custom' || auto ? null : getMethod(goal.methodId)
+  const chosen = goal.methodId === 'custom' || auto ? null : catalogMethod(goal.methodId)
   // Optional: only route through these methods (a list of method ids). Empty or missing means any method.
   const allowedSet = Array.isArray(goal.allowedMethodIds) && goal.allowedMethodIds.length ? new Set(goal.allowedMethodIds) : null
   // Optional: method ids with a confirmed unmet requirement, skipped when the planner picks methods itself.
@@ -322,7 +351,7 @@ export function planGoal(goal) {
 
 /** Catalog methods that actually matter between two levels (usable at some point on the way). */
 export function relevantMethods(skill, fromLevel, toLevel) {
-  return methodsForSkill(skill).filter((meth) => meth.minLevel <= toLevel && (meth.maxLevel == null || meth.maxLevel >= fromLevel))
+  return catalog(skill).filter((meth) => meth.minLevel <= toLevel && (meth.maxLevel == null || meth.maxLevel >= fromLevel))
 }
 
 /** Fastest-route vs cheapest-route plans for the same goal. */

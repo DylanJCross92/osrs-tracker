@@ -4,6 +4,8 @@ import { SYNCED_EVENT } from '@/utils/accountData'
 import { doneShortcutIds, questStats } from '@/utils/questProgress'
 import { questId } from '@/utils/questSlug'
 import { diaryPatch, diaryStats } from '@/utils/diaryProgress'
+import { activeBoostIds } from '@/data/xpBoosts'
+import { setActiveBoosts } from '@/utils/xpBoostContext'
 
 // What the player says about quests, diaries, gear and unlocks (the hiscores cannot tell us), plus whether the planner
 // should skip methods they are missing something for. Kept in this browser and, when signed in, in the account.
@@ -34,6 +36,9 @@ if (typeof window !== 'undefined') {
     confirmations.value = cleanConfirmations(read(CONFIRM_KEY, {}))
   })
 }
+
+// The XP boosts among the answers (gear worn, diary perks) are handed to the planner, which scales the rates they apply to.
+watch(confirmations, (c) => setActiveBoosts(activeBoostIds(c)), { immediate: true })
 
 const doneQuestIds = computed(() => doneShortcutIds(confirmations.value))
 const stats = computed(() => questStats(confirmations.value))

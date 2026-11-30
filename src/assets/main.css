@@ -9011,3 +9011,27 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .qt-dd > .qt-pick { position: absolute; left: 0; right: 0; top: calc(100% - 8px); z-index: 40; margin: 0; background: var(--panel); border-color: var(--gold); border-top-color: var(--border); border-radius: 0 0 12px 12px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55); }
 .qt-dd > .qt-pick button { background: transparent; }
 .qt-dd > .qt-pick button:hover, .qt-dd > .qt-pick button:focus-visible { background: var(--panel-alt); }
+
+/* Planner: XP boosts (gear and perks) in a skill's details */
+.pd-boost-group { margin: 0 0 12px; }
+.pd-boost-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px; }
+.pd-boost-head b { color: var(--text); }
+.pd-boost-set { margin-left: auto; color: var(--gold-bright); text-decoration: underline; font-size: 0.84rem; }
+.pd-boosts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; }
+.pd-boost { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 0.92rem; cursor: pointer; }
+.pd-boost input { width: 16px; height: 16px; accent-color: var(--gold); flex: none; }
+.pd-boost small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pd-boost-items, .pd-boost-perks { grid-template-columns: 1fr; margin: 6px 0 0; }
+.pd-boost.is-item { align-items: flex-start; }
+.pd-boost.is-item input { margin-top: 3px; }
+.pd-boost-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pd-boost-main small { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.pd-boost-perks li { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+.pd-boost-perks li:first-child { border-top: 0; }
+.pd-perk-state { flex: none; width: 16px; text-align: center; color: var(--muted); font-weight: 700; }
+.pd-boost-perks li.is-on .pd-perk-state { color: var(--xp-green); }
+.pd-boost-perks li:not(.is-on) { opacity: 0.7; }
+.pd-boost-note { margin: 6px 0 0; max-width: none; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.pd-boost-note a { color: var(--gold-bright); }
+@media (max-width: 520px) { .pd-boosts { grid-template-columns: 1fr; } }
+.pd-boost-lead { margin: 0 0 10px; }
