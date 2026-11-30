@@ -46,6 +46,9 @@ export function recordRecent(player) {
   recent.value = [entry, ...recent.value.filter((r) => !sameCharacter(r, entry))].slice(0, KEEP)
 }
 
+/** Everything remembered, newest first ({ username, displayName, mode }), for the Quick tools panel. */
+export const recentSearches = () => recent.value
+
 export function removeRecent(username, mode = 'main') {
   recent.value = recent.value.filter((r) => !sameCharacter(r, { username, mode }))
 }

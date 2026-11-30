@@ -96,3 +96,42 @@ describe('planner preferences (hours a day)', () => {
     expect(sanitizeUserData({ plannerPrefs: { value: [4] } }).plannerPrefs).toBeUndefined()
   })
 })
+
+describe('sanitizeUserData: quick tools', () => {
+  it('keeps a valid state and drops what does not belong', () => {
+    const out = sanitizeUserData({
+      tools: {
+        value: {
+          tool: 'timers',
+          pins: [{ path: '/quests', label: 'Quests' }, { path: 'https://evil.example', label: 'x' }, { path: '//evil.example', label: 'x' }, { path: '/quests', label: 'dup' }],
+          timers: [{ id: 'herbs', label: 'Herb patch', endsAt: '2026-11-30T10:00:00Z' }, { id: 'Bad Id', label: 'x', endsAt: '2026-11-30T10:00:00Z' }, { id: 'x', label: 'y', endsAt: 'soon' }],
+        },
+        updatedAt: T,
+      },
+    })
+    expect(out.tools.value.tool).toBe('timers')
+    expect(out.tools.value.pins).toEqual([{ path: '/quests', label: 'Quests' }])
+    expect(out.tools.value.timers).toEqual([{ id: 'herbs', label: 'Herb patch', endsAt: '2026-11-30T10:00:00.000Z' }])
+  })
+  it('falls back to the first tool and caps the lists', () => {
+    const out = sanitizeUserData({
+      tools: { value: { tool: 'nope', pins: Array.from({ length: 40 }, (_, i) => ({ path: `/p/${i}`, label: 'x' })), timers: Array.from({ length: 40 }, (_, i) => ({ id: `t${i}`, label: 'x', endsAt: T })) }, updatedAt: T },
+    })
+    expect(out.tools.value.tool).toBe('xp')
+    expect(out.tools.value.pins).toHaveLength(12)
+    expect(out.tools.value.timers).toHaveLength(12)
+  })
+  it('ignores a value that is not an object', () => {
+    expect(sanitizeUserData({ tools: { value: 'junk', updatedAt: T } }).tools).toBeUndefined()
+    expect(sanitizeUserData({ tools: { value: [], updatedAt: T } }).tools).toBeUndefined()
+  })
+  it('keeps the chosen tool order and hidden tools, and never hides every tool', () => {
+    const ok = sanitizeUserData({ tools: { value: { order: ['pinned', 'xp', 'nope'], hidden: ['prices', 'prices', 'nope'], tool: 'xp' }, updatedAt: T } }).tools.value
+    expect(ok.order).toEqual(['pinned', 'xp', 'combat', 'prices', 'quests', 'timers', 'players'])
+    expect(ok.hidden).toEqual(['prices'])
+    const all = sanitizeUserData({ tools: { value: { hidden: ['xp', 'combat', 'prices', 'quests', 'timers', 'players', 'pinned'] }, updatedAt: T } }).tools.value
+    expect(all.hidden).toHaveLength(6)
+    expect(all.hidden).not.toContain('xp')
+    expect(all.tool).toBe('xp')
+  })
+})

@@ -120,6 +120,40 @@ function cleanWatch(list) {
   return [...new Set(list.filter((v) => typeof v === 'string' && /^[a-z0-9-]{1,120}$/.test(v)))].slice(0, MAX_WATCH)
 }
 
+// The Quick tools panel: the tool last used, pinned pages and running timers (see src/utils/quickTools.js, which has the same limits).
+const TOOL_IDS = ['xp', 'combat', 'prices', 'quests', 'timers', 'players', 'pinned']
+export const MAX_PINS = 12
+export const MAX_TIMERS = 12
+const PIN_PATH = /^\/[A-Za-z0-9\-._~%/?=&+#]{0,198}$/
+function cleanTools(v) {
+  if (!isObj(v)) return null
+  const ids = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => TOOL_IDS.includes(id)))] : [])
+  const order = ids(v.order)
+  const fullOrder = [...order, ...TOOL_IDS.filter((id) => !order.includes(id))]
+  let hidden = ids(v.hidden)
+  if (hidden.length >= TOOL_IDS.length) hidden = hidden.filter((id) => id !== fullOrder[0])
+  const shown = fullOrder.filter((id) => !hidden.includes(id))
+  const out = { pins: [], tool: TOOL_IDS.includes(v.tool) && shown.includes(v.tool) ? v.tool : shown[0], timers: [], order: fullOrder, hidden }
+  if (Array.isArray(v.pins)) {
+    const seen = new Set()
+    for (const p of v.pins) {
+      if (!p || typeof p.path !== 'string' || !PIN_PATH.test(p.path) || p.path.startsWith('//') || seen.has(p.path)) continue
+      seen.add(p.path)
+      out.pins.push({ path: p.path, label: String(p.label || p.path).slice(0, 60) })
+      if (out.pins.length >= MAX_PINS) break
+    }
+  }
+  if (Array.isArray(v.timers)) {
+    for (const t of v.timers) {
+      const ends = new Date(t?.endsAt).getTime()
+      if (!t || typeof t.id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(t.id) || !Number.isFinite(ends)) continue
+      out.timers.push({ id: t.id, label: String(t.label || 'Timer').slice(0, 40), endsAt: new Date(ends).toISOString() })
+      if (out.timers.length >= MAX_TIMERS) break
+    }
+  }
+  return out
+}
+
 /** Keeps the known keys with valid values. A key that is missing or invalid is left out (so a partial save never wipes the rest). */
 export function sanitizeUserData(input) {
   const out = {}
@@ -139,5 +173,6 @@ export function sanitizeUserData(input) {
   take('watch', cleanWatch)
   take('plannerProfile', cleanPlannerProfile)
   take('plannerPrefs', cleanPlannerPrefs)
+  take('tools', cleanTools)
   return out
 }
