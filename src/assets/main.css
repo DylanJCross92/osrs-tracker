@@ -9330,6 +9330,10 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .ph-avatar img.pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
 .ph-info { flex: 1; min-width: 260px; padding-top: 2px; }
 .ph-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0 0 4px; color: var(--muted); font-size: 0.8rem; font-weight: 600; max-width: none; }
+.ph-sync { flex-wrap: nowrap; min-height: 26px; }
+.ph-sync > * { flex: none; }
+.ph-sync > .ph-sync-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-sync .checking-indicator { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ph-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--xp-green, #7cb869); box-shadow: 0 0 0 3px rgba(124, 184, 105, 0.18); }
 .ph-dot.is-stale { background: var(--muted); box-shadow: none; }
 .ph-refresh { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: rgba(217, 175, 82, 0.12); color: var(--gold-bright); cursor: pointer; transition: background 0.15s; }

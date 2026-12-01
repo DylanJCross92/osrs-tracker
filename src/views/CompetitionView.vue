@@ -89,7 +89,7 @@
             <div class="cmt-who">
               <span class="clan-name">
                 <RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink>
-                <span v-if="r.joinedLate" class="clan-chip" title="Joined after the start; counted from when they joined">Joined late</span>
+                <span v-if="r.joinedLate" class="clan-chip" tabindex="0" :title="joinedTitle(r)" :aria-label="joinedTitle(r)">Joined late</span>
               </span>
               <span class="cmt-bar" aria-hidden="true"><i :style="{ width: barWidth(r) }" /></span>
               <!-- Where their XP came from: the skills they gained most in -->
@@ -282,6 +282,8 @@ const countdown = computed(() => {
   return { label, parts }
 })
 const lengthLabel = computed(() => lengthText(new Date(c.value.endsAt) - new Date(c.value.startsAt)))
+// What the "Joined late" badge says on hover: when they joined (standings that were saved before this was kept have no time).
+const joinedTitle = (r) => (r.joinedAt ? `Joined ${fullDateTime(r.joinedAt)}, after the start; counted from when they joined` : 'Joined after the start; counted from when they joined')
 const profileRoute = (m) => ({ name: 'playerDetail', params: { username: m.username } })
 
 // Each row with the gap to the player above it (finished results are stored without it).

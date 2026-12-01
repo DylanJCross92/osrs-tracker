@@ -96,6 +96,8 @@ export function standings(members, { startsAt }) {
       skillGains: m.skillGains || null,
       pending,
       joinedLate: new Date(m.joinedAt).getTime() > new Date(startsAt).getTime() + LATE_GRACE_MS,
+      // When they joined, so a late joiner's badge can say when (kept as an ISO time, null when unknown).
+      joinedAt: m.joinedAt && !Number.isNaN(new Date(m.joinedAt).getTime()) ? new Date(m.joinedAt).toISOString() : null,
     }
   })
   rows.sort((a, b) => Number(a.pending) - Number(b.pending) || b.gain - a.gain || String(a.username).toLowerCase().localeCompare(String(b.username).toLowerCase()))
@@ -111,7 +113,7 @@ export function standings(members, { startsAt }) {
 
 /** What is stored when a competition finishes: the final standing, with no live fields. */
 export function freezeResults(rows) {
-  return rows.map((r) => ({ playerId: r.playerId, username: r.username, displayName: r.displayName, rank: r.rank, gain: r.gain, startXp: r.startXp, endXp: r.currentXp, joinedLate: r.joinedLate, pending: r.pending, skillGains: r.skillGains || null }))
+  return rows.map((r) => ({ playerId: r.playerId, username: r.username, displayName: r.displayName, rank: r.rank, gain: r.gain, startXp: r.startXp, endXp: r.currentXp, joinedLate: r.joinedLate, joinedAt: r.joinedAt || null, pending: r.pending, skillGains: r.skillGains || null }))
 }
 
 /** The winner or winners (a tie for first), from standings or frozen results. A competition nobody gained in has none. */

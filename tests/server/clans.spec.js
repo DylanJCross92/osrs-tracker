@@ -123,6 +123,7 @@ describe('standings', () => {
     const rows = standings([m('a', 0, 10, { joinedAt: late }), m('b', 0, 5)], { startsAt })
     expect(rows.find((r) => r.username === 'a').joinedLate).toBe(true)
     expect(rows.find((r) => r.username === 'b').joinedLate).toBe(false)
+    expect(rows.find((r) => r.username === 'a').joinedAt).toBe(late)
   })
   it('breaks equal gains by name so the order is stable', () => {
     const rows = standings([m('zed', 0, 5), m('Amy', 0, 5)], { startsAt })
@@ -137,7 +138,7 @@ describe('results', () => {
   )
   it('freezes the standing without live fields', () => {
     const frozen = freezeResults(rows)
-    expect(frozen[0]).toEqual({ playerId: 1, username: 'a', displayName: 'A', rank: 1, gain: 500, startXp: 0, endXp: 500, joinedLate: false, pending: false, skillGains: null })
+    expect(frozen[0]).toEqual({ playerId: 1, username: 'a', displayName: 'A', rank: 1, gain: 500, startXp: 0, endXp: 500, joinedLate: false, joinedAt: '2026-11-14T11:00:00.000Z', pending: false, skillGains: null })
   })
   it('names every player tied for first as a winner, and nobody when no one gained', () => {
     expect(winnersOf(freezeResults(rows)).map((r) => r.username)).toEqual(['a', 'b'])

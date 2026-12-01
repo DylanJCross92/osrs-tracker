@@ -49,9 +49,9 @@
       <div class="ph-info">
         <p v-if="latest" class="ph-sync">
           <i class="ph-dot" :class="{ 'is-stale': syncStale }" aria-hidden="true" />
-          <span :title="`Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}`">Updated {{ lastXpAt ? formatRelative(lastXpAt) : 'never (no XP gained yet)' }}</span>
-          <span v-if="checkingForUpdates" class="checking-indicator">
-            <span class="spinner" /> Checking for updates…
+          <span class="ph-sync-text" :title="`Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}`">Updated {{ lastXpAt ? formatRelative(lastXpAt) : 'never (no XP gained yet)' }}</span>
+          <span v-if="checkingForUpdates" class="checking-indicator" title="Checking for updates">
+            <span class="spinner" /> Checking…
           </span>
           <button class="ph-refresh" :class="{ 'is-spinning': refreshing }" type="button" :title="refreshing ? 'Syncing…' : 'Refresh from the OSRS hiscores'" :aria-label="refreshing ? 'Syncing' : 'Refresh now'" :disabled="refreshing || !player" @click="refresh">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
