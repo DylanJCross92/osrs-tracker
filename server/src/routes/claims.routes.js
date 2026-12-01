@@ -64,7 +64,7 @@ claimsRouter.post(
     const window = readAvailability(req.body)
     const result = await startClaim(req.user, player)
     if (window) await saveAvailability(req.user, player, window)
-    if (result.created) {
+    if (result.created && result.announce !== false) {
       notifyClaimStarted({ email: req.user.email, playerName: player.displayName }).catch(() => {})
       postToDiscord(startedMessage({ playerName: player.displayName, from: window?.from, until: window?.until })).catch(() => {})
     }

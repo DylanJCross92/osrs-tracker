@@ -102,6 +102,9 @@ export async function getClaimState(player, user) {
   return state
 }
 
+/** Minutes during which starting the same claim again does not tell the owner a second time. */
+const REANNOUNCE_MINUTES = 30
+
 /** Starts (or renews) a claim and returns the code to send in game. */
 export async function startClaim(user, player) {
   if (await ownerRow(player.id)) throw new ClaimError('This profile has already been claimed.', 409)
@@ -117,13 +120,19 @@ export async function startClaim(user, player) {
   const live = mine.filter((c) => c.id !== existing?.id && new Date(c.expires_at) > new Date())
   if (live.length >= MAX_PENDING_PER_USER) throw new ClaimError(`You can have ${MAX_PENDING_PER_USER} claims waiting at once. Finish or cancel one first.`, 400)
 
+  // The same account starting the same profile again soon after (cancelling and restarting, say) is a new claim but not new news: the owner has already
+  // been told, so `announce` is false and the email and Discord message are not sent a second time.
+  const { rowCount: recent } = await pool.query(
+    `SELECT 1 FROM profile_claims WHERE user_id = $1 AND player_id = $2 AND created_at > now() - make_interval(mins => $3) LIMIT 1`,
+    [user.id, player.id, REANNOUNCE_MINUTES],
+  )
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
       const { rows } = await pool.query(
         `INSERT INTO profile_claims (user_id, player_id, code, expires_at) VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING code, expires_at`,
         [user.id, player.id, generateClaimCode(), CLAIM_DAYS],
       )
-      return { code: rows[0].code, expiresAt: rows[0].expires_at, created: true }
+      return { code: rows[0].code, expiresAt: rows[0].expires_at, created: true, announce: recent === 0 }
     } catch (err) {
       if (err.code !== '23505') throw err
       // A code clash (rare) retries with a new code; a clash on the (account, profile) pair means a parallel request won.
