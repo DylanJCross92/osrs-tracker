@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanGoalInput, cleanOrigin, cleanPlanInput, goalProgress, goalTitle, goalTargetXp, planSummary, targetFromXp, xpAtLevel } from '../../server/src/utils/goals.js'
+import { cleanGoalInput, cleanOrigin, cleanPlanInput, pickHeaderPlan, planActivity, goalProgress, goalTitle, goalTargetXp, planSummary, targetFromXp, xpAtLevel } from '../../server/src/utils/goals.js'
 
 describe('xp table', () => {
   it('matches the game', () => {
@@ -93,5 +93,28 @@ describe('crediting the plan someone copied', () => {
     expect(cleanOrigin({ username: '<script>' })).toBeNull()
     expect(cleanOrigin({ username: 'ok', planName: '<b>x</b>' }).planName).toBe('bx/b')
     expect(cleanOrigin({ username: 'ok', planName: 'x'.repeat(200) }).planName).toHaveLength(60)
+  })
+})
+
+describe('the profile header plan', () => {
+  const skills = (o) => Object.fromEntries(Object.entries(o).map(([k, xp]) => [k, { xp }]))
+  it('measures the XP gained toward a plan lately, not counting XP past a target', () => {
+    const goals = [{ skill: 'Agility', targetXp: 1000 }, { skill: 'Mining', targetXp: 5000 }]
+    expect(planActivity(goals, skills({ Agility: 900, Mining: 3000 }), skills({ Agility: 100, Mining: 2000 }))).toBe(800 + 1000)
+    expect(planActivity(goals, skills({ Agility: 5000 }), skills({ Agility: 900 }))).toBe(100)
+    expect(planActivity(goals, skills({}), skills({}))).toBe(0)
+    expect(planActivity([], skills({ Agility: 5 }), skills({}))).toBe(0)
+  })
+  const plan = (planId, activity, percent, updatedAt = '2026-12-01T00:00:00Z') => ({ planId, activity, percent, count: 1, updatedAt })
+  it('picks the plan with the most recent activity', () => {
+    expect(pickHeaderPlan([plan('a', 10, 50), plan('b', 900, 20)])).toBe('b')
+  })
+  it('prefers a plan still being worked on over a finished one', () => {
+    expect(pickHeaderPlan([plan('done', 5000, 100), plan('open', 0, 10)])).toBe('open')
+    expect(pickHeaderPlan([plan('done', 5000, 100)])).toBe('done')
+  })
+  it('falls back to the plan changed last, and to none with no plans', () => {
+    expect(pickHeaderPlan([plan('old', 0, 10, '2026-11-01T00:00:00Z'), plan('new', 0, 10, '2026-12-01T00:00:00Z')])).toBe('new')
+    expect(pickHeaderPlan([])).toBeNull()
   })
 })

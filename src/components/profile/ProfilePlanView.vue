@@ -5,7 +5,7 @@
     <article class="card pg-hero">
       <div class="pg-hero-top">
         <div class="pg-hero-text">
-          <p class="pg-kicker">{{ isOwner ? 'Your plan' : `${displayName}'s plan` }}<template v-if="plan.isGoal"> · Profile goal</template></p>
+          <p class="pg-kicker">{{ isOwner ? 'Your plan' : `${displayName}'s plan` }}<template v-if="plan.inHeader"> · Profile goal</template></p>
           <h3 class="pg-plan-name">{{ plan.name }}</h3>
           <p v-if="plan.origin" class="pg-credit">
             Based on <RouterLink :to="originLink(plan.origin, true)">{{ plan.origin.planName || 'a plan' }}</RouterLink>

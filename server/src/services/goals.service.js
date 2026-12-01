@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { MAX_ACTIVE_GOALS, cleanGoalInput, cleanOrigin, cleanPlanInput, goalProgress, goalTitle, planSummary } from '../utils/goals.js'
+import { ACTIVITY_DAYS, MAX_ACTIVE_GOALS, cleanGoalInput, cleanOrigin, cleanPlanInput, goalProgress, goalTitle, pickHeaderPlan, planActivity, planSummary } from '../utils/goals.js'
 import { addNotification, followersOfPlayer, ownerOfPlayer } from './inbox.service.js'
 import { cleanSharedPlan } from '../utils/sharedPlans.js'
 
@@ -12,6 +12,16 @@ export class GoalError extends Error {
 
 async function latestSkills(playerId) {
   const { rows } = await pool.query('SELECT skills FROM snapshots WHERE player_id = $1 ORDER BY captured_at DESC LIMIT 1', [playerId])
+  return rows[0]?.skills || {}
+}
+
+/** The skills as they were about a week ago (the newest check before then, or the oldest there is for a player tracked for less time), to measure recent activity from. */
+async function skillsAWeekAgo(playerId) {
+  const { rows } = await pool.query(
+    `(SELECT skills FROM snapshots WHERE player_id = $1 AND captured_at <= now() - ($2 || ' days')::interval ORDER BY captured_at DESC LIMIT 1)
+     UNION ALL (SELECT skills FROM snapshots WHERE player_id = $1 ORDER BY captured_at ASC LIMIT 1)`,
+    [playerId, String(ACTIVITY_DAYS)],
+  )
   return rows[0]?.skills || {}
 }
 
@@ -142,16 +152,17 @@ export function snapshotProgress(goals, skills) {
 }
 
 /**
- * Every plan shown on a profile, for the Goals tab, goal plan first: { planId, name, updatedAt, isGoal, skills, count, percent, reached, hasPlan, showFull, allowUse,
- * showUsage, origin, usage, snapshot }. `snapshot` ({ plan, summary }) is the whole plan, only when the viewer may open or use it (the owner, or the owner allowed
+ * Every plan shown on a profile, for the Goals tab, the header plan (the most active one) first: { planId, name, updatedAt, isGoal, inHeader, skills, count, percent, reached,
+ * hasPlan, showFull, allowUse, showUsage, origin, usage, snapshot }. `isGoal` is the plan whose goals the profile tracks one by one; `inHeader` the one in the profile header. `snapshot` ({ plan, summary }) is the whole plan, only when the viewer may open or use it (the owner, or the owner allowed
  * it); `usage` only when the owner shows it (or to the owner).
  */
 export async function listShownPlans(playerId, { owner = false } = {}) {
-  const [{ rows }, { rows: goalRow }, skills, allGoals] = await Promise.all([
+  const [{ rows }, { rows: goalRow }, skills, allGoals, before] = await Promise.all([
     pool.query('SELECT * FROM shown_plans WHERE player_id = $1 ORDER BY updated_at DESC', [playerId]),
     pool.query('SELECT plan_id FROM profile_plans WHERE player_id = $1', [playerId]),
     latestSkills(playerId),
     listGoals(playerId),
+    skillsAWeekAgo(playerId),
   ])
   const goalId = goalRow[0]?.plan_id || ''
   // The goal plan's own goals are tracked on the profile, so it has its skills and progress even before its whole plan has been published.
@@ -166,6 +177,9 @@ export async function listShownPlans(playerId, { owner = false } = {}) {
       name: r.name,
       updatedAt: r.updated_at,
       isGoal: r.plan_id === goalId,
+      inHeader: false,
+      // XP gained toward it lately; only used to pick the header plan, not sent on.
+      activity: planActivity(goals.length ? goals : r.plan_id === goalId ? goalGoals : [], skills, before),
       ...planCounts(r.plan_id === goalId, goals, goalGoals, skills),
       hasPlan: Boolean(snap),
       showFull: r.show_full,
@@ -176,7 +190,13 @@ export async function listShownPlans(playerId, { owner = false } = {}) {
       snapshot: snap && mayOpen ? { plan: snap.plan, summary: snap.summary } : null,
     })
   }
-  return out.sort((a, b) => Number(b.isGoal) - Number(a.isGoal))
+  // The header shows the most active plan, so it can change as the owner trains.
+  const headerId = pickHeaderPlan(out)
+  for (const p of out) {
+    p.inHeader = p.planId === headerId
+    delete p.activity
+  }
+  return out.sort((a, b) => Number(b.inHeader) - Number(a.inHeader) || Number(b.isGoal) - Number(a.isGoal))
 }
 
 /** The skills, how many, how far along and how many reached for a shown plan: from its whole plan when it has one, else (for the goal plan) from the profile's goals. */
@@ -189,7 +209,11 @@ function planCounts(isGoal, goals, goalGoals, skills) {
 /** What the profile page gets: every goal with live progress, the plan that is the goal (if any), and every plan shown on the profile. */
 export async function profileGoals(playerId, opts = {}) {
   const goals = await listGoals(playerId)
-  return { goals, plan: await getProfilePlan(playerId, goals), plans: await listShownPlans(playerId, opts) }
+  const plans = await listShownPlans(playerId, opts)
+  const header = plans.find((p) => p.inHeader)
+  // The plan in the header is the most active one; the profile's tracked goals still come from the goal plan.
+  const plan = header && !header.isGoal ? { planId: header.planId, name: header.name, updatedAt: header.updatedAt, percent: header.percent, reached: header.reached, count: header.count } : await getProfilePlan(playerId, goals)
+  return { goals, plan, plans }
 }
 
 /**

@@ -89,3 +89,32 @@ export function cleanOrigin(o) {
   const planId = typeof o.planId === 'string' && /^[\w-]{1,40}$/.test(o.planId) ? o.planId : ''
   return { username, displayName, planName, planId }
 }
+
+/** The window the "most active plan" is measured over. */
+export const ACTIVITY_DAYS = 7
+
+/**
+ * How much a player has done toward a plan lately: the XP gained in the plan's skills since `then` (skills a week or so ago), counting only what still counted
+ * toward each target, so XP past a target adds nothing. `goals`: [{ skill, targetXp }]; `now` and `then`: { [skill]: { xp } }.
+ */
+export function planActivity(goals, now, then) {
+  let sum = 0
+  for (const g of goals || []) {
+    const before = Number(then?.[g.skill]?.xp ?? 0)
+    const after = Number(now?.[g.skill]?.xp ?? 0)
+    sum += Math.min(Math.max(after - before, 0), Math.max(Number(g.targetXp) - before, 0))
+  }
+  return Math.round(sum)
+}
+
+/**
+ * The plan to put in the profile header: the most active one. Plans being worked on come before finished ones, then the most XP gained toward the plan lately,
+ * then the one the owner changed last. `plans`: [{ planId, activity, percent, count, updatedAt }]. Returns its planId, or null for none.
+ */
+export function pickHeaderPlan(plans) {
+  const open = (p) => !(p.count > 0 && p.percent >= 100)
+  const ranked = [...(plans || [])].sort(
+    (a, b) => Number(open(b)) - Number(open(a)) || (b.activity || 0) - (a.activity || 0) || new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  )
+  return ranked[0]?.planId ?? null
+}

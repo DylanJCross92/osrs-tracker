@@ -5,7 +5,7 @@ const enc = encodeURIComponent
 export const goalsApi = {
   // Public. { goals: [{ id, skill, type, target, title, pinned, fromPlan, percent, currentXp, targetXp, remainingXp, reached, reachedAt }],
   //   plan: { planId, name, updatedAt, percent, reached, count } | null (the plan that is the profile's goal),
-  //   plans: every plan shown on the profile, goal plan first: [{ planId, name, updatedAt, isGoal, skills, count, percent, reached, hasPlan, showFull, allowUse, showUsage,
+  //   plans: every plan shown on the profile, the most active one (the one in the header) first: [{ planId, name, updatedAt, isGoal, inHeader, skills, count, percent, reached, hasPlan, showFull, allowUse, showUsage,
   //   origin, usage: { using, completed } | null, snapshot: { plan, summary } | null }]. Goals that come from the plan come first, in plan order.
   list: (username) => api.get(`/players/${enc(username)}/goals`),
   // Owner only. Each returns the same { goals, plan } as list.

@@ -336,13 +336,24 @@ CREATE TABLE IF NOT EXISTS shown_plans (
   plan_id TEXT NOT NULL,
   name TEXT NOT NULL,
   plan JSONB,
-  show_full BOOLEAN NOT NULL DEFAULT false,
-  allow_use BOOLEAN NOT NULL DEFAULT false,
+  show_full BOOLEAN NOT NULL DEFAULT true,
+  allow_use BOOLEAN NOT NULL DEFAULT true,
   show_usage BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (player_id, plan_id)
 );
+-- Sharing is on unless the owner opts out: the first time this runs on a table created with the old "off" defaults, the shown plans (all of them recent and
+-- never chosen, as the switches only just existed) are turned on and the defaults flipped, so later opt-outs are never undone by a restart.
+DO $$
+BEGIN
+  IF (SELECT column_default FROM information_schema.columns WHERE table_name = 'shown_plans' AND column_name = 'show_full') = 'false' THEN
+    UPDATE shown_plans SET show_full = true, allow_use = true, show_usage = true;
+    ALTER TABLE shown_plans ALTER COLUMN show_full SET DEFAULT true;
+    ALTER TABLE shown_plans ALTER COLUMN allow_use SET DEFAULT true;
+    ALTER TABLE shown_plans ALTER COLUMN show_usage SET DEFAULT true;
+  END IF;
+END $$;
 -- Plans that were on a profile before several could be shown are shown plans too.
 INSERT INTO shown_plans (player_id, plan_id, name, updated_at) SELECT player_id, plan_id, name, updated_at FROM profile_plans ON CONFLICT DO NOTHING;
 

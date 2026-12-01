@@ -3,7 +3,7 @@
     <button class="po-main" type="button" :aria-label="`Open ${plan.name}`" @click="$emit('open', plan.planId)">
       <span class="po-head">
         <span class="po-title">
-          <b>{{ plan.name }}<span v-if="plan.isGoal" class="po-onprofile" title="This plan is the goal in the profile header">Profile goal</span></b>
+          <b>{{ plan.name }}<span v-if="plan.inHeader" class="po-onprofile" title="Your most active plan: it is the goal in the profile header">Profile goal</span></b>
           <span class="po-sub">
             <small>{{ sub }}</small>
             <span class="po-icons" aria-hidden="true">
