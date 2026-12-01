@@ -40,15 +40,15 @@ export function splitWindow(onlineFrom, onlineUntil) {
   return { day: dayKey(a), from: timeKey(a), to: timeKey(b) }
 }
 
-/** "Sat, Nov 15, 6:00 PM to 10:00 PM" in the viewer's own time zone. */
+/** "Sat, Nov 15, 6:00 PM to 10:00 PM EST" in the viewer's own time zone, with the zone named so it is clear whose clock it is. */
 export function describeWindow(onlineFrom, onlineUntil) {
   const a = new Date(onlineFrom)
   const b = new Date(onlineUntil)
   if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return ''
   const date = a.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-  const time = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const time = (d, zone = false) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', ...(zone ? { timeZoneName: 'short' } : {}) })
   const sameDay = dayKey(a) === dayKey(b)
-  return sameDay ? `${date}, ${time(a)} to ${time(b)}` : `${date}, ${time(a)} to ${b.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${time(b)}`
+  return sameDay ? `${date}, ${time(a)} to ${time(b, true)}` : `${date}, ${time(a)} to ${b.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${time(b, true)}`
 }
 
 /** Clock times for a dropdown, every half hour: [{ value: 'HH:MM', label: '6:30 PM' }]. A time already chosen that is not on the half hour is kept in its place. */

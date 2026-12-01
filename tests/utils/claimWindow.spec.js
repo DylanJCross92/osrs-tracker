@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildWindow, dayOptions, splitWindow } from '@/utils/claimWindow'
+import { buildWindow, dayOptions, describeWindow, splitWindow } from '@/utils/claimWindow'
 
 describe('claim window', () => {
   it('lists today, tomorrow and the days after', () => {
@@ -26,5 +26,12 @@ describe('claim window', () => {
     const w = buildWindow('2026-11-15', '18:00', '22:00')
     expect(splitWindow(w.onlineFrom, w.onlineUntil)).toEqual({ day: '2026-11-15', from: '18:00', to: '22:00' })
     expect(splitWindow('nope', 'nope')).toBeNull()
+  })
+  it('describes a window in the viewer\'s zone and names the zone once, after the end time', () => {
+    const w = buildWindow('2026-11-15', '18:00', '19:00')
+    const text = describeWindow(w.onlineFrom, w.onlineUntil)
+    expect(text).toMatch(/^Sun, Nov 15, 6:00 PM to 7:00 PM \S+$/)
+    const overnight = describeWindow(...Object.values(buildWindow('2026-11-15', '22:00', '01:00')))
+    expect(overnight).toMatch(/^Sun, Nov 15, 10:00 PM to Mon, Nov 16, 1:00 AM \S+$/)
   })
 })
