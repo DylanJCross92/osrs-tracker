@@ -22,36 +22,7 @@
     <DashWelcome v-else-if="!current" />
 
     <template v-else>
-      <header class="card dash-head">
-        <div class="dash-who">
-          <div v-if="current" class="dash-avatar-wrap">
-            <RouterLink class="dash-avatar" :to="profileRoute" :aria-label="`Open ${current.displayName}'s profile`"><PlayerAvatar :name="current.username" /></RouterLink>
-            <CombatBadge :skills="player?.latest?.skills" />
-          </div>
-          <div class="dash-who-text">
-            <p class="dash-hi">Welcome back</p>
-            <h1>
-              <RouterLink v-if="current" class="dash-name" :to="profileRoute">{{ current.displayName }}</RouterLink>
-              <template v-else>Your dashboard</template>
-            </h1>
-            <p v-if="player?.latest" class="dash-sub">
-              <OverallLevel :level="player.latest.overallLevel" /> · {{ formatXp(player.latest.overallXp) }} XP · updated {{ formatRelative(player.latest.capturedAt) }}
-            </p>
-            <p v-else-if="!current" class="dash-sub">Your week, goals and plans in one place.</p>
-          </div>
-        </div>
-        <div class="dash-head-actions">
-          <div v-if="choices.length > 1" class="dash-switch" role="group" aria-label="Which profile">
-            <button v-for="c in choices" :key="c.username" type="button" class="dash-switch-btn" :class="{ on: current?.username === c.username }" :aria-pressed="current?.username === c.username" @click="pick(c.username)">{{ c.displayName }}</button>
-          </div>
-          <button v-if="!profiles.length && me" class="btn-text dash-notme" type="button" title="Forget this player in this browser" @click="notMe">Not you?</button>
-          <button v-if="player" class="dash-refresh" :class="{ 'is-busy': refreshing, 'is-done': synced }" type="button" :disabled="refreshing" title="Pull your latest hiscores" @click="refresh">
-            <svg v-if="synced" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>
-            <svg v-else class="dash-refresh-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
-            <span aria-live="polite">{{ refreshing ? 'Syncing' : synced ? 'Updated' : 'Refresh' }}</span>
-          </button>
-        </div>
-      </header>
+      <DashHead :current="current" :player="player" :choices="choices" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @pick="pick" @refresh="refresh" @not-me="notMe" />
 
       <!-- Claims still waiting for their code, with the code and a ping -->
       <DashOpenClaims />
@@ -181,9 +152,8 @@ import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
 import ClaimTeaser from '@/components/dashboard/ClaimTeaser.vue'
-import CombatBadge from '@/components/CombatBadge.vue'
+import DashHead from '@/components/dashboard/DashHead.vue'
 import DashWatchlist from '@/components/dashboard/DashWatchlist.vue'
-import OverallLevel from '@/components/OverallLevel.vue'
 import DashWelcome from '@/components/dashboard/DashWelcome.vue'
 import DashWeekEmpty from '@/components/dashboard/DashWeekEmpty.vue'
 import DashMilestones from '@/components/dashboard/DashMilestones.vue'
@@ -191,7 +161,6 @@ import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 import DashNext from '@/components/dashboard/DashNext.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
 import OverviewWeek from '@/components/profile/OverviewWeek.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { goalsApi } from '@/api/goals'
 import { playersApi } from '@/api/players'
 import { recordsApi } from '@/api/records'
@@ -333,7 +302,6 @@ async function refresh() {
 }
 onBeforeUnmount(() => clearTimeout(syncedTimer))
 
-const profileRoute = computed(() => ({ name: 'playerDetail', params: { username: current.value?.username || '' } }))
 // A day tapped in the week chart opens its recap; "See records" in the recap goes on to the profile's Records tab.
 const recapDay = ref(null)
 function goRecords() {

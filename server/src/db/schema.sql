@@ -327,6 +327,36 @@ CREATE TABLE IF NOT EXISTS profile_plans (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Every plan shown on a profile (a profile can show several, each a card on its Goals tab). `plan` is the public copy of the whole plan (a cleaned snapshot,
+-- { plan, summary, origin }, kept up to date while the plan is shown). show_full: visitors can open the full plan (route, steps, time). allow_use: visitors can
+-- start their own plan from it. show_usage: the profile shows how many people use it and how many finished it. profile_plans above stays the one that is the
+-- profile's goal (the first shown).
+CREATE TABLE IF NOT EXISTS shown_plans (
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  plan_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  plan JSONB,
+  show_full BOOLEAN NOT NULL DEFAULT false,
+  allow_use BOOLEAN NOT NULL DEFAULT false,
+  show_usage BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (player_id, plan_id)
+);
+-- Plans that were on a profile before several could be shown are shown plans too.
+INSERT INTO shown_plans (player_id, plan_id, name, updated_at) SELECT player_id, plan_id, name, updated_at FROM profile_plans ON CONFLICT DO NOTHING;
+
+-- Who started their own plan from a shown plan, and who finished it. `who` is 'user:<id>' for a signed-in account or 'visitor:<id>' for a browser, one row each
+-- per plan, so using it twice is one person. Counts only are shown, never the people. Removed with the shown plan.
+CREATE TABLE IF NOT EXISTS plan_uses (
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  plan_id TEXT NOT NULL,
+  who TEXT NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  completed_at TIMESTAMPTZ,
+  PRIMARY KEY (player_id, plan_id, who)
+);
+
 -- The player a notification is about (its RSN), so the bell can show their picture. NULL when it is not about one
 -- player, or when the person should stay anonymous.
 ALTER TABLE notifications ADD COLUMN IF NOT EXISTS subject TEXT;

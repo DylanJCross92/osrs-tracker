@@ -1,11 +1,11 @@
 <template>
-  <section class="card ov-records" aria-label="Records">
+  <section class="ov-records" :class="{ card: !bare, 'is-bare': bare }" aria-label="Records">
     <header class="ov-head">
       <div>
-        <h2 class="sec-title"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.trophy" :key="d" :d="d" /></svg>Records to beat</h2>
+        <h2 class="sec-title"><svg v-if="!bare" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.trophy" :key="d" :d="d" /></svg>Records to beat</h2>
         <p class="ov-sub">{{ subtitle }}</p>
       </div>
-      <button type="button" class="btn btn-ghost ov-all" @click="$emit('records')">All records →</button>
+      <button type="button" :class="bare ? 'btn-text ov-all-link' : 'btn btn-ghost ov-all'" @click="$emit('records')">All records →</button>
     </header>
 
     <PageSkeleton v-if="loading" kind="records-grid" />
@@ -13,10 +13,12 @@
 
     <div v-else class="ov-rec-grid">
       <button v-for="r in picked" :key="r.key" type="button" class="ov-rec" :class="{ 'is-locked': r.locked, 'is-fire': r.onFire, 'is-close': r.close }" @click="$emit('records')">
-        <span v-if="r.onFire" class="ov-rec-tag is-fire">{{ recordNowTag(r) }}</span>
-        <span v-else-if="r.close" class="ov-rec-tag">Within reach</span>
-        <span class="ov-rec-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in iconForRecord(r)" :key="d" :d="d" /></svg></span>
-        <span class="ov-rec-title">{{ r.title }}</span>
+        <span class="ov-rec-head">
+          <span class="ov-rec-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in iconForRecord(r)" :key="d" :d="d" /></svg></span>
+          <span class="ov-rec-title">{{ r.title }}</span>
+          <span v-if="r.onFire" class="ov-rec-tag is-fire">{{ recordNowTag(r) }}</span>
+          <span v-else-if="r.close" class="ov-rec-tag">Within reach</span>
+        </span>
         <template v-if="r.locked">
           <span class="ov-rec-note">{{ r.unlockHint }}</span>
         </template>
@@ -44,6 +46,8 @@ const props = defineProps({
   today: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   name: { type: String, default: 'this player' },
+  // No box around the section, and the records sit on hairlines instead of in boxes of their own.
+  bare: { type: Boolean, default: false },
 })
 
 const FEATURED = ['best-day', 'longest-streak', 'best-week']

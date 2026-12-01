@@ -1,10 +1,9 @@
 <template>
   <ClaimTempBanner v-if="player && claim?.provisionalUntil" :username="player.username" :display-name="player.displayName" :code="claim.code" :provisional-until="claim.provisionalUntil" :contact="claim.contact" :last-ping-at="claim.lastPingAt" :unread="claim.unread || 0" />
-  <div class="card detail-header">
-    <div class="profile-banner">
+  <header class="ph">
+    <div class="ph-bar">
       <a href="#" class="btn-text back-link" @click.prevent="router.push({ name: 'players' })">← Home</a>
-      <div class="banner-right">
-      <div class="detail-buttons banner-actions">
+      <div class="ph-actions">
           <button
             v-if="player?.womImportStatus === 'none'"
             class="btn btn-ghost"
@@ -39,26 +38,26 @@
             Share
           </button>
       </div>
-      <p v-if="latest" class="last-synced banner-sync">
-        <span :title="`Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}`">Updated {{ lastXpAt ? formatRelative(lastXpAt) : 'never (no XP gained yet)' }}</span>
-        <span v-if="checkingForUpdates" class="checking-indicator">
-          <span class="spinner" /> Checking for updates…
-        </span>
-        <button class="refresh-icon" :class="{ 'is-spinning': refreshing }" type="button" :title="refreshing ? 'Syncing…' : 'Refresh from the OSRS hiscores'" :aria-label="refreshing ? 'Syncing' : 'Refresh now'" :disabled="refreshing || !player" @click="refresh">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
-        </button>
-      </p>
-      </div>
     </div>
-    <div class="detail-body">
-      <div class="pa">
-        <div class="profile-avatar" aria-hidden="true">
+    <div class="ph-main">
+      <div class="ph-avatar-wrap">
+        <div class="ph-avatar" aria-hidden="true">
           <PlayerAvatar :name="player?.username || usernameParam" />
         </div>
         <CombatBadge :skills="latest?.skills" />
       </div>
-      <div class="detail-info">
-        <h1 class="detail-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
+      <div class="ph-info">
+        <p v-if="latest" class="ph-sync">
+          <i class="ph-dot" :class="{ 'is-stale': syncStale }" aria-hidden="true" />
+          <span :title="`Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}`">Updated {{ lastXpAt ? formatRelative(lastXpAt) : 'never (no XP gained yet)' }}</span>
+          <span v-if="checkingForUpdates" class="checking-indicator">
+            <span class="spinner" /> Checking for updates…
+          </span>
+          <button class="ph-refresh" :class="{ 'is-spinning': refreshing }" type="button" :title="refreshing ? 'Syncing…' : 'Refresh from the OSRS hiscores'" :aria-label="refreshing ? 'Syncing' : 'Refresh now'" :disabled="refreshing || !player" @click="refresh">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
+          </button>
+        </p>
+        <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
         <AccountBadge :build="page.build" :iron-kind="page.ironKind" />
         <WorldSwitch v-if="hardcore" :switchable="!!mainPlayer" :world="world" :character="hardcore" :rank="Number(hardcorePlayer?.latest?.overallRank) || 0" @update:world="setWorld" />
         <div v-if="followCounts || profile" class="pp-meta">
@@ -78,18 +77,18 @@
           <span class="pp-goal-bar"><i :style="{ width: headerGoal.percent + '%' }" /></span>
           <span class="pp-goal-pct">{{ headerGoal.percent }}%</span>
         </button>
-        <div v-if="latest" class="profile-chips" :class="{ 'has-world': hardcore && mainPlayer }">
-          <span><img :src="skillIconSrc('Overall')" alt="" width="16" height="16" />Overall <b>{{ latest.overallLevel.toLocaleString('en-US') }}</b></span>
-          <span>Total XP <b>{{ latest.overallXp.toLocaleString('en-US') }}</b></span>
-          <span v-if="latest.overallRank > 0">Rank <b>{{ latest.overallRank.toLocaleString('en-US') }}</b></span>
-          <span v-if="topSkill"><img :src="skillIconSrc(topSkill.skill)" :alt="topSkill.skill" width="16" height="16" />Highest <b>{{ topSkill.skill }} {{ topSkill.level }}</b></span>
-        </div>
+        <ul v-if="latest" class="ph-stats" :class="{ 'has-world': hardcore && mainPlayer }" aria-label="Overall stats">
+          <li><img :src="skillIconSrc('Overall')" alt="" width="16" height="16" />Overall <b>{{ latest.overallLevel.toLocaleString('en-US') }}</b></li>
+          <li>Total XP <b>{{ latest.overallXp.toLocaleString('en-US') }}</b></li>
+          <li v-if="latest.overallRank > 0">Rank <b>{{ latest.overallRank.toLocaleString('en-US') }}</b></li>
+          <li v-if="topSkill"><img :src="skillIconSrc(topSkill.skill)" :alt="topSkill.skill" width="16" height="16" />Highest <b>{{ topSkill.skill }} {{ topSkill.level }}</b></li>
+        </ul>
       </div>
-      <div class="detail-side">
+      <div class="ph-side">
         <XpSparkline v-if="weekDays.length" :days="weekDays" @select="(d) => (recapDay = d)" />
       </div>
     </div>
-  </div>
+  </header>
 
   <DayRecapModal v-if="recapDay && player" :day="recapDay" :days="weekDays" :username="player.username" :display-name="player.displayName" @close="recapDay = null" @records="recapDay = null; setTab('records')" />
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
@@ -118,7 +117,7 @@
     <ProfileAchievements v-else-if="tab === 'achievements'" :profile="profile" />
     <ProfileRecords v-else-if="tab === 'records'" :player="player" />
     <template v-else-if="tab === 'goals'">
-      <ProfileGoalsPublic :username="player.username" :display-name="player.displayName" :goals="goals" :plan="goalPlan" :is-owner="isProfileOwner" :target-id="Number(route.query.goal) || null" @update="(g) => (goals = g)" @share="(g) => (shareGoal = g)" />
+      <ProfileGoalsPublic :username="player.username" :display-name="player.displayName" :goals="goals" :plans="shownPlans" :is-owner="isProfileOwner" :latest="latest" :history="snapshots" :target-id="Number(route.query.goal) || null" @update="applyGoals" @share="(g) => (shareGoal = g)" />
     </template>
     <ProfileHistory v-else-if="tab === 'history'" :profile="profile" :snapshots="snapshots" @share99="(skill) => (share99Skill = skill)" />
     <template v-else>
@@ -547,6 +546,11 @@ const lastXpAt = computed(() => {
 })
 
 const topSkill = computed(() => highestSkill(snapshots.value[snapshots.value.length - 1]))
+// The dot beside "Updated" is green while the hiscores were checked in the last few hours, grey when the checks have not been keeping up.
+const syncStale = computed(() => {
+  const at = player.value?.lastCheckedAt || latest.value?.capturedAt
+  return at ? Date.now() - new Date(at).getTime() > 3 * 3_600_000 : false
+})
 
 const loading = ref(true)
 const refreshing = ref(false)
@@ -574,6 +578,14 @@ const goals = ref([])
 const shareGoal = ref(null)
 // The plan the owner shows on the profile (null when none): its name and overall progress.
 const goalPlan = ref(null)
+// Every plan shown on the profile (goal plan first), as cards on the Goals tab.
+const shownPlans = ref([])
+// What the server answered after a change on the Goals tab: { goals, plan, plans } (parts may be missing).
+function applyGoals(r) {
+  if (r.goals) goals.value = r.goals
+  if (r.plan !== undefined) goalPlan.value = r.plan
+  if (r.plans) shownPlans.value = r.plans
+}
 const pinnedGoal = computed(() => goals.value.find((g) => g.pinned && !g.fromPlan) || null)
 // The header shows the plan when there is one, otherwise the goal pinned by hand.
 const headerGoal = computed(() => (goalPlan.value ? { title: goalPlan.value.name, percent: goalPlan.value.percent } : pinnedGoal.value))
@@ -582,14 +594,17 @@ watch(
   async (name) => {
     goals.value = []
     goalPlan.value = null
+    shownPlans.value = []
     if (!name) return
     try {
       const res = await goalsApi.list(name)
       goals.value = res.goals
       goalPlan.value = res.plan
+      shownPlans.value = res.plans || []
     } catch {
       goals.value = []
       goalPlan.value = null
+      shownPlans.value = []
     }
   },
   { immediate: true },

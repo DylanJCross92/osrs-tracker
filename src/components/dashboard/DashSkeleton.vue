@@ -1,15 +1,14 @@
 <template>
   <!-- Each skeleton is the loaded module's own markup and classes with placeholder text, so it takes up the same height. -->
-  <header v-if="kind === 'head'" class="card dash-head dash-sk" aria-busy="true" aria-label="Loading your profile">
-    <div class="dash-who" aria-hidden="true">
-      <span class="dash-avatar sk" />
-      <div class="dash-who-text">
-        <p class="dash-hi sk sk-w120">Welcome back</p>
+  <header v-if="kind === 'head'" class="dh dash-sk" aria-busy="true" aria-label="Loading your profile">
+    <div class="dh-who" aria-hidden="true">
+      <span class="dh-avatar sk" />
+      <div class="dh-text">
+        <p class="dh-eyebrow sk sk-w160">Welcome back</p>
         <h1 class="sk sk-w220">Player name</h1>
-        <p class="dash-sub sk sk-w300">Total 2277 · 1,234,567,890 XP · updated today</p>
+        <p class="dh-stats-note sk sk-w200">Overall 2277 · 1,234,567,890 XP</p>
       </div>
     </div>
-    <div class="dash-head-actions" aria-hidden="true"><span class="dash-refresh sk sk-w110">Refresh</span></div>
   </header>
 
   <section v-else-if="kind === 'week'" class="card ov-week dash-sk" aria-busy="true" aria-label="Loading your week">

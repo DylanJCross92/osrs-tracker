@@ -77,3 +77,15 @@ export function planSummary(goals) {
   const done = goals.reduce((s, g) => s + (g.reached ? g.targetXp : Math.min(g.currentXp, g.targetXp)), 0)
   return { percent: total ? Math.min(Math.floor((done / total) * 100), 100) : 0, reached: goals.filter((g) => g.reached).length, count: goals.length }
 }
+
+const NAME_RE = /^[A-Za-z0-9 _-]{1,12}$/
+/** Who a plan was copied from, as { username, displayName, planName, planId }, or null. A plan made from someone else's credits them. */
+export function cleanOrigin(o) {
+  if (!o || typeof o !== 'object') return null
+  const username = typeof o.username === 'string' && NAME_RE.test(o.username.trim()) ? o.username.trim() : ''
+  if (!username) return null
+  const displayName = typeof o.displayName === 'string' && NAME_RE.test(o.displayName.trim()) ? o.displayName.trim() : username
+  const planName = String(o.planName ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)
+  const planId = typeof o.planId === 'string' && /^[\w-]{1,40}$/.test(o.planId) ? o.planId : ''
+  return { username, displayName, planName, planId }
+}

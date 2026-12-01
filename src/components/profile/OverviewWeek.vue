@@ -1,5 +1,5 @@
 <template>
-  <section class="card ov-week" aria-label="This week">
+  <section class="ov-week" :class="flat ? 'is-flat' : 'card'" aria-label="This week">
     <header class="ov-week-head">
       <div>
         <h2 class="sec-title">This week</h2>
@@ -32,7 +32,13 @@
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.flame" :key="d" :d="d" /></svg>
           <span><b>{{ streak > 0 ? `${streak}-day streak` : 'No streak yet' }}</b><small>{{ streakNote }}</small></span>
         </div>
-        <div class="ov-fact">
+        <!-- On the profile the second fact is the way to challenge a friend; everywhere else it is how many days were active -->
+        <button v-if="inviteInFacts" type="button" class="ov-fact ov-fact-challenge" @click="$emit('challenge')">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>
+          <span><b>Challenge a friend</b><small>See who gained more</small></span>
+          <span class="ov-fact-go" aria-hidden="true">→</span>
+        </button>
+        <div v-else class="ov-fact">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.calendar" :key="d" :d="d" /></svg>
           <span><b>{{ activeDays }} of {{ days.length }} days active</b><small>{{ activeDays === days.length ? 'Every single day' : 'Days with XP gained' }}</small></span>
         </div>
@@ -42,7 +48,7 @@
         </div>
       </div>
     </div>
-    <button v-if="!hideChallenge" type="button" class="ov-challenge" @click="$emit('challenge')">
+    <button v-if="!hideChallenge && !flat" type="button" class="ov-challenge" title="Send them your week and see who gained more" @click="$emit('challenge')">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>
       <span><b>Challenge a friend</b><small>Send them your week and see who gained more</small></span>
       <span class="ov-challenge-go" aria-hidden="true">→</span>
@@ -68,8 +74,11 @@ const props = defineProps({
   // What is usual for today by this time of day, from usualByNow(): { dayType, expected, fullDay, samples }. Drawn as a faint bar
   // behind today's, so it shows at a glance whether today is ahead of or behind the usual pace.
   usual: { type: Object, default: null },
+  // No box around the week, the days and the facts: the bars sit on the page itself (the profile's overview).
+  flat: { type: Boolean, default: false },
 })
 
+const inviteInFacts = computed(() => props.flat && !props.hideChallenge)
 const total = computed(() => props.days.reduce((s, d) => s + d.xp, 0))
 const activeDays = computed(() => props.days.filter((d) => d.xp > 0).length)
 const max = computed(() => Math.max(...props.days.map((d) => d.xp), props.usual?.expected || 0, 1))

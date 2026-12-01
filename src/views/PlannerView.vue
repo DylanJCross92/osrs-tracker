@@ -125,6 +125,7 @@
           <span>Using <b>{{ template.name }}</b><template v-if="template.rsn"> by {{ template.rsn }}</template>. Every goal now starts from your current stats. Nothing of the original player's progress was copied.</span>
           <button class="btn-text" type="button" @click="template = null">Dismiss</button>
         </div>
+        <PlanCredit v-if="origin" :origin="origin" />
         <!-- Stats that look like a skiller, pure or zerker, on a plan made as a main account: offer the build, so combat and fights are left out -->
         <div v-if="buildHint" class="ps-template" role="status">
           <span>Your stats look like a <b>{{ buildHint.label }}</b>. Plan as one {{ buildHint.text }}.</span>
@@ -251,6 +252,7 @@ import { smartOrder, smartOrderGoals } from '@/utils/smartOrder'
 import { requirementsFor } from '@/data/methodRequirements'
 import { GOALS, planFromProfile } from '@/utils/smartPlanner'
 import { describeProfile } from '@/utils/smartProfile'
+import PlanCredit from '@/components/planner/PlanCredit.vue'
 import { planBadge, planStatus } from '@/utils/dashboard'
 import { profileEntry } from '@/utils/profilePrefs'
 import PlannerStart from '@/components/planner/PlannerStart.vue'
@@ -267,7 +269,8 @@ import PlannerProgress from '@/components/planner/PlannerProgress.vue'
 import { recommendedPlans } from '@/utils/recommendedPlans'
 import SharePlanModal from '@/components/planner/SharePlanModal.vue'
 import { sharedPlansApi } from '@/api/sharedPlans'
-import { recordPlanEvent } from '@/utils/planEvents'
+import { recordPlanEvent, recordProfilePlanEvent } from '@/utils/planEvents'
+import { goalsApi } from '@/api/goals'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { dropProfilePlan, useProfilePlan } from '@/composables/useProfilePlan'
 import { useRequirements } from '@/composables/useRequirements'
@@ -342,6 +345,7 @@ import {
   duplicatePlan,
   patchPlan,
   validatePlan,
+  cleanOrigin,
 } from '@/utils/plannerTools'
 import { planStartInfo } from '@/utils/planStart'
 import { useLivePrices } from '@/composables/useLivePrices'
@@ -914,7 +918,15 @@ const gpMade = computed(() => {
   })
   return known ? Math.round(sum) : null
 })
+// Finishing a plan that was started from someone else's counts for its creator (once, and only a count).
 const progress = computed(() => (trackedPlan.value ? buildProgress(scheduleGoals.value, liveGoals.value, scheduleOriginal.value, plans.value, hoursPerDay.value, statsAt.value, new Date(), startInfo.value ? startInfo.value.activeDays : undefined) : null))
+// Finishing a plan that was started from someone else's counts for its creator, once (see the watch on the saved plan below).
+watch(
+  () => !!progress.value?.complete,
+  (done) => {
+    if (done && origin.value?.username && origin.value?.planId && currentPlanId.value) recordProfilePlanEvent(origin.value.username, origin.value.planId, 'complete')
+  },
+)
 // How fast the player has really been gaining XP in these skills (their tracked daily history) and what that means for the finish date.
 const history = ref({ id: null, rows: [] })
 watch(
@@ -1404,12 +1416,20 @@ const currentPlanName = ref('')
 const profilePlan = useProfilePlan(computed(() => player.value?.username || ''), currentPlanId)
 // Showing a plan on your profile is the default: a new plan for your profile goes there (unless another plan already is), and the
 // settings window starts with the box ticked. Turning it off is remembered, because only a brand-new plan is put there on its own.
-const profileOption = computed(() => (profilePlan.available.value ? { on: profilePlan.isPublic.value, other: profilePlan.other.value, willSave: !currentPlanId.value, byDefault: !currentPlanId.value && !profilePlan.other.value && profilePlan.ready.value } : null))
-const planForProfile = () => ({ planId: currentPlanId.value, name: currentPlanName.value, goals: goals.value.map((g) => ({ skill: g.skill, targetXp: g.targetXp })) })
+const profileOption = computed(() => (profilePlan.available.value ? { on: profilePlan.isPublic.value, other: profilePlan.other.value, willSave: !currentPlanId.value, byDefault: !currentPlanId.value && !profilePlan.hasAny.value && profilePlan.ready.value } : null))
+// The plan as the profile gets it: its skills and targets, and the whole plan as a public copy (what visitors may open or use is the owner's choice, on the profile).
+const planForProfile = () => ({
+  planId: currentPlanId.value,
+  name: currentPlanName.value,
+  goals: goals.value.map((g) => ({ skill: g.skill, targetXp: g.targetXp })),
+  plan: { hoursPerDay: hoursPerDay.value, globalStrategy: globalStrategy.value, gpValue: gpValue.value, statsAt: statsAt.value, goals: goals.value },
+  summary: linkSummary(),
+  origin: origin.value,
+})
 // A plan saved for the first time goes on the profile it is for, when that profile has no plan yet.
 let settingProfile = false
 async function showNewPlanOnProfile() {
-  if (settingProfile || !profilePlan.available.value || !profilePlan.ready.value || profilePlan.isPublic.value || profilePlan.other.value) return
+  if (settingProfile || !profilePlan.available.value || !profilePlan.ready.value || profilePlan.isPublic.value || profilePlan.hasAny.value) return
   try {
     await profilePlan.publish(planForProfile())
     showToast('Saved, and showing on your profile. You can turn that off in Plan settings.', 4200)
@@ -1435,6 +1455,15 @@ const refreshSaved = () => (savedPlans.value = listSavedPlans())
 
 // The Smart Planner answers a plan was made from (null for any other plan), kept with the plan and shown on it.
 const smartProfile = ref(null)
+// Whose plan this one was copied from, when it was ({ username, displayName, planName }): the original creator stays credited on the plan.
+const origin = ref(null)
+// A copy counts as used once it is saved (not just opened): once, and only a count.
+watch(
+  () => [currentPlanId.value, origin.value?.username],
+  ([id, name]) => {
+    if (id && name && origin.value?.planId) recordProfilePlanEvent(name, origin.value.planId, 'use')
+  },
+)
 const tailoredText = computed(() => (smartProfile.value ? describeProfile(smartProfile.value) : ''))
 function currentSnapshotState() {
   return {
@@ -1451,6 +1480,7 @@ function currentSnapshotState() {
     ironKind: ironKind.value,
     world: world.value,
     smart: smartProfile.value,
+    origin: origin.value,
     goals: goals.value,
   }
 }
@@ -1581,6 +1611,7 @@ function useRecommended(rec, { save = true } = {}) {
   currentPlanName.value = rec.title.slice(0, 60)
   template.value = { slug: '', name: rec.title, rsn: '', recommendedId: rec.id }
   smartProfile.value = null
+  origin.value = null
   keepSmart.value = true
   templatePending.value = !player.value?.latest
   expanded.value = new Set() // goals stay collapsed; only a goal you add yourself opens
@@ -1636,14 +1667,9 @@ async function startSmart(profile) {
   useSmartPlan(plan)
 }
 
-async function loadTemplate(slug) {
-  let share
-  try {
-    share = (await sharedPlansApi.get(slug)).plan
-  } catch {
-    showToast('That plan is not shared any more.')
-    return false
-  }
+// Puts someone's plan into the planner as a new plan of the viewer's own: its goals, targets, methods, order and strategy come across, every goal starts from
+// the viewer's own XP, and none of the owner's progress is copied. `credit` is who it came from, kept on the plan.
+function applyCopiedPlan(share, templateInfo, credit) {
   keepCurrentPlanBefore(share.name)
   tab.value = 'overview'
   scratch.value = false
@@ -1663,13 +1689,45 @@ async function loadTemplate(slug) {
   statsAt.value = null
   currentPlanId.value = ''
   currentPlanName.value = share.name.slice(0, 60)
-  template.value = { slug, name: share.name, rsn: share.rsn }
+  template.value = templateInfo
+  smartProfile.value = null
+  origin.value = credit
   templatePending.value = true
   expanded.value = new Set()
   // Someone who has saved their own name elsewhere on the site is taken straight to their own numbers.
   if (!username.value && me.value) username.value = me.value
   track('planner_template_used', { goals: goals.value.length })
+}
+
+async function loadTemplate(slug) {
+  let share
+  try {
+    share = (await sharedPlansApi.get(slug)).plan
+  } catch {
+    showToast('That plan is not shared any more.')
+    return false
+  }
+  // A plan shared from someone's profile keeps crediting them (the share names the player it was made for).
+  applyCopiedPlan(share, { slug, name: share.name, rsn: share.rsn }, cleanOrigin(share.rsn ? { username: share.rsn, displayName: share.rsn, planName: share.name } : null))
   recordPlanEvent(slug, 'use')
+  return true
+}
+
+// "Use this plan" on a profile's Goals tab opens the planner with ?fromProfile=<player>&plan=<plan id>: that plan on that profile, when its owner lets people use it.
+async function loadProfileTemplate(name, planId) {
+  let full
+  try {
+    full = (await goalsApi.fullPlan(name, planId)).plan
+  } catch {
+    showToast('That plan is not shared any more.')
+    return false
+  }
+  if (!full.allowUse) {
+    showToast(`${full.creator.displayName} has not let people use this plan.`)
+    return false
+  }
+  const credit = cleanOrigin({ username: full.creator.username, displayName: full.creator.displayName, planName: full.name, planId: full.planId })
+  applyCopiedPlan({ name: full.name, plan: full.plan }, { slug: '', name: full.name, rsn: full.creator.displayName, fromProfile: full.creator.username }, credit)
   return true
 }
 
@@ -1741,6 +1799,7 @@ async function loadSaved(stored, { silent = false } = {}) {
   // Load the player so newer stats can be offered, the saved starting values stay as they were.
   template.value = null
   smartProfile.value = res.plan.smart || null
+  origin.value = res.plan.origin || null
   templatePending.value = false
   if (res.plan.player.rsn) {
     username.value = res.plan.player.rsn
@@ -1768,6 +1827,7 @@ function startNew() {
   unsavedShareId.value = ''
   template.value = null
   smartProfile.value = null
+  origin.value = null
   templatePending.value = false
   expanded.value = new Set()
   statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
@@ -1902,6 +1962,7 @@ async function startCustom(skill) {
   currentPlanName.value = name.slice(0, 60)
   template.value = null
   smartProfile.value = null
+  origin.value = null
   keepSmart.value = false
   templatePending.value = false
   expanded.value = new Set([skill])
@@ -2132,6 +2193,7 @@ async function applyNewRoute(first) {
   planMissing.value = false
   if (q.g) return restoreFromQuery()
   if (typeof q.template === 'string') return loadTemplate(q.template)
+  if (typeof q.fromProfile === 'string' && typeof q.plan === 'string') return loadProfileTemplate(q.fromProfile, q.plan)
   if (typeof q.u === 'string') {
     // A link to plan for one player (from their profile): their latest saved plan, if they have one.
     const theirs = savedPlans.value.find((p) => p.player?.rsn && sameName(p.player.rsn, q.u))
@@ -2192,7 +2254,7 @@ async function applyRoute(first = false) {
     const q = route.query
     // Addresses from before plans had their own: /planner?plan=<id>, ?g=..., ?template=..., ?u=...
     if (typeof q.plan === 'string' && savedPlans.value.some((p) => p.id === q.plan)) return router.replace(planLocation(q.plan))
-    if (q.g || typeof q.template === 'string' || typeof q.u === 'string') return router.replace({ name: 'plannerNew', query: q })
+    if (q.g || typeof q.template === 'string' || typeof q.fromProfile === 'string' || typeof q.u === 'string') return router.replace({ name: 'plannerNew', query: q })
     planMissing.value = false
     if (!savedPlans.value.length && !goals.value.length) await prefillOwnProfile()
     return

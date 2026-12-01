@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanGoalInput, cleanPlanInput, goalProgress, goalTitle, goalTargetXp, planSummary, targetFromXp, xpAtLevel } from '../../server/src/utils/goals.js'
+import { cleanGoalInput, cleanOrigin, cleanPlanInput, goalProgress, goalTitle, goalTargetXp, planSummary, targetFromXp, xpAtLevel } from '../../server/src/utils/goals.js'
 
 describe('xp table', () => {
   it('matches the game', () => {
@@ -76,5 +76,22 @@ describe('planSummary', () => {
   })
   it('handles a plan with nothing in it', () => {
     expect(planSummary([])).toEqual({ percent: 0, reached: 0, count: 0 })
+  })
+})
+
+describe('crediting the plan someone copied', () => {
+  it('keeps who it came from, tidied', () => {
+    expect(cleanOrigin({ username: ' Dylanz297 ', displayName: 'Dylanz297', planName: '  Agility   Plan ' })).toEqual({ username: 'Dylanz297', displayName: 'Dylanz297', planName: 'Agility Plan', planId: '' })
+    expect(cleanOrigin({ username: 'zezima' })).toEqual({ username: 'zezima', displayName: 'zezima', planName: '', planId: '' })
+    expect(cleanOrigin({ username: 'zezima', planId: 'p_abc123' }).planId).toBe('p_abc123')
+    expect(cleanOrigin({ username: 'zezima', planId: 'bad id!' }).planId).toBe('')
+  })
+  it('refuses anything that is not a player name or has markup', () => {
+    expect(cleanOrigin(null)).toBeNull()
+    expect(cleanOrigin({})).toBeNull()
+    expect(cleanOrigin({ username: 'a'.repeat(13) })).toBeNull()
+    expect(cleanOrigin({ username: '<script>' })).toBeNull()
+    expect(cleanOrigin({ username: 'ok', planName: '<b>x</b>' }).planName).toBe('bx/b')
+    expect(cleanOrigin({ username: 'ok', planName: 'x'.repeat(200) }).planName).toHaveLength(60)
   })
 })

@@ -522,6 +522,17 @@ export function sharePayload(saved, mode) {
   }
 }
 
+/** What is sent to put a saved plan on a profile: its id and name, the skills and targets, and the whole plan as a public copy ({ plan, summary }). */
+export function profilePlanPayload(saved) {
+  return {
+    planId: saved.id,
+    name: saved.name,
+    goals: saved.goals.map((g) => ({ skill: g.skill, targetXp: g.targetXp })),
+    plan: { hoursPerDay: saved.hoursPerDay, globalStrategy: saved.globalStrategy, gpValue: saved.gpValue, statsAt: saved.statsAt || null, goals: saved.goals },
+    summary: summarizePlan(saved),
+  }
+}
+
 // --- Saved plans (browser storage only, no accounts) -------------------------
 
 const SAVED_KEY = 'tickgains-saved-plans-v1'
@@ -550,6 +561,13 @@ export const listSavedPlans = () => readSaved().sort((a, b) => String(b.updatedA
 
 const newId = () => `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 
+/** Whose plan a plan was copied from, as { username, displayName, planName, planId }, or null. */
+export function cleanOrigin(o) {
+  if (!o || typeof o !== 'object' || typeof o.username !== 'string' || !o.username.trim()) return null
+  const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n)
+  return { username: clip(o.username, 12), displayName: clip(o.displayName || o.username, 12), planName: clip(o.planName, 60), planId: /^[\w-]{1,40}$/.test(String(o.planId ?? '')) ? String(o.planId) : '' }
+}
+
 /** Build the stored shape of a plan from planner state. */
 export function snapshotPlan(state, name, existing = {}) {
   const now = new Date().toISOString()
@@ -574,6 +592,8 @@ export function snapshotPlan(state, name, existing = {}) {
     ...(state.iron === true && cleanIronKind(state.ironKind) !== 'standard' ? { ironKind: cleanIronKind(state.ironKind) } : {}),
     ...(state.iron !== true && cleanWorld(state.world) === 'hardcore' ? { world: 'hardcore' } : {}),
     ...(state.smart ? { smart: cleanProfile(state.smart) } : {}),
+    // Whose plan this was copied from, so the original creator stays credited: { username, displayName, planName }.
+    ...(cleanOrigin(state.origin ?? existing.origin) ? { origin: cleanOrigin(state.origin ?? existing.origin) } : {}),
     goals: state.goals.map((g) => ({
       skill: g.skill,
       currentXp: g.currentXp,
@@ -724,6 +744,7 @@ export function validatePlan(raw) {
     ...(src.iron === true && cleanIronKind(src.ironKind) !== 'standard' ? { ironKind: cleanIronKind(src.ironKind) } : {}),
     ...(src.iron !== true && cleanWorld(src.world) === 'hardcore' ? { world: 'hardcore' } : {}),
     ...(src.smart && typeof src.smart === 'object' ? { smart: cleanProfile(src.smart) } : {}),
+    ...(cleanOrigin(src.origin) ? { origin: cleanOrigin(src.origin) } : {}),
     goals,
   }
   return { plan, warnings }

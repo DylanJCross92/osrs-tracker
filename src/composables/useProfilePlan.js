@@ -3,51 +3,54 @@ import { goalsApi } from '@/api/goals'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
+import { profilePlanPayload } from '@/utils/plannerTools'
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
 const ownedBy = (profiles, name) => profiles.find((p) => same(p.username, name) || same(p.displayName, name))?.username || ''
 
 /**
- * Showing a whole plan as the goal on your profile. `username` is a ref to the player the plan is for, `planId` a ref to the plan's
- * id. Only works when you are signed in and own that profile. One plan is on a profile at a time.
- * { available, ready, isPublic, other, busy, publish(plan), unpublish() }
+ * Showing a plan on your profile (a profile can show several). `username` is a ref to the player the plan is for, `planId` a ref to the plan's id. Only works
+ * when you are signed in and own that profile. The first plan shown is also the profile's goal.
+ * { available, ready, isPublic, other, hasAny, busy, publish(plan), unpublish() }
  */
 export function useProfilePlan(username, planId) {
   const { loggedIn, profiles } = useAuth()
   const owned = computed(() => (loggedIn.value ? ownedBy(profiles.value, username.value) : ''))
   const available = computed(() => !!owned.value)
-  // The plan the profile shows right now: { planId, name, ... } or null.
-  const plan = ref(null)
+  // The plans the profile shows right now: [{ planId, name, ... }].
+  const shown = ref([])
   const busy = ref(false)
-  // True once the profile's current plan has been read, so a new plan is never put on top of one that was not seen yet.
+  // True once the profile's plans have been read.
   const ready = ref(false)
 
   watch(
     owned,
     async (name) => {
-      plan.value = null
+      shown.value = []
       ready.value = false
       if (!name) return
       try {
-        plan.value = (await goalsApi.list(name)).plan
+        shown.value = (await goalsApi.list(name)).plans || []
         ready.value = true
       } catch {
-        plan.value = null
+        shown.value = []
       }
     },
     { immediate: true },
   )
 
-  const isPublic = computed(() => !!plan.value && !!planId.value && plan.value.planId === planId.value)
-  // The name of a different plan that is on the profile (turning this one on replaces it), or ''.
-  const other = computed(() => (plan.value && !isPublic.value ? plan.value.name : ''))
+  const isPublic = computed(() => !!planId.value && shown.value.some((p) => p.planId === planId.value))
+  // Showing this plan never replaces another one now, so there is nothing to warn about.
+  const other = computed(() => '')
+  // Whether the profile shows any plan yet (a new plan goes on the profile by itself only when it shows none).
+  const hasAny = computed(() => shown.value.length > 0)
 
-  /** Shows this plan ({ planId, name, goals: [{ skill, targetXp }] }) on the profile, or refreshes it. Throws a readable Error on failure. */
+  /** Shows this plan ({ planId, name, goals, plan, summary }) on the profile, or refreshes it. Throws a readable Error on failure. */
   async function publish(payload) {
     if (!available.value) return
     busy.value = true
     try {
-      plan.value = (await goalsApi.setPlan(owned.value, payload)).plan
+      shown.value = (await goalsApi.setPlan(owned.value, payload)).plans || []
     } catch (err) {
       throw new Error(err instanceof ApiError ? err.message : 'Could not update your profile. Please try again.')
     } finally {
@@ -55,10 +58,10 @@ export function useProfilePlan(username, planId) {
     }
   }
   async function unpublish() {
-    if (!available.value) return
+    if (!available.value || !planId.value) return
     busy.value = true
     try {
-      plan.value = (await goalsApi.clearPlan(owned.value)).plan
+      shown.value = (await goalsApi.removePlan(owned.value, planId.value)).plans || []
     } catch (err) {
       throw new Error(err instanceof ApiError ? err.message : 'Could not update your profile. Please try again.')
     } finally {
@@ -66,7 +69,7 @@ export function useProfilePlan(username, planId) {
     }
   }
 
-  return { available, ready, isPublic, other, busy, publish, unpublish }
+  return { available, ready, isPublic, other, hasAny, busy, publish, unpublish }
 }
 
 /** A saved plan was deleted: if it was the one on its player's profile, take it off the profile too. Never throws. */
@@ -75,8 +78,8 @@ export async function dropProfilePlan(planId, rsn) {
     const { loggedIn, profiles } = useAuth()
     const name = loggedIn.value ? ownedBy(profiles.value, rsn) : ''
     if (!name) return
-    const { plan } = await goalsApi.list(name)
-    if (plan && plan.planId === planId) await goalsApi.clearPlan(name)
+    const { plans } = await goalsApi.list(name)
+    if ((plans || []).some((p) => p.planId === planId)) await goalsApi.removePlan(name, planId)
   } catch {
     // The profile just keeps showing it until the next change.
   }
@@ -90,7 +93,7 @@ export async function dropProfilePlan(planId, rsn) {
 export function useProfilePlansFor(plans) {
   const { loggedIn, profiles } = useAuth()
   const { showToast } = useToast()
-  // The plan each owned profile shows right now, by lower-case profile name: { planId, name } or null.
+  // The plans each owned profile shows right now, by lower-case profile name: [{ planId, name }].
   const shown = ref({})
   const busy = ref(false)
   const find = (id) => plans.value.find((p) => p.id === id) || null
@@ -101,9 +104,9 @@ export function useProfilePlansFor(plans) {
     const names = new Set(plans.value.map(ownerOf).filter(Boolean))
     for (const name of names) {
       if (key(name) in shown.value) continue
-      shown.value = { ...shown.value, [key(name)]: null }
+      shown.value = { ...shown.value, [key(name)]: [] }
       try {
-        shown.value = { ...shown.value, [key(name)]: (await goalsApi.list(name)).plan }
+        shown.value = { ...shown.value, [key(name)]: (await goalsApi.list(name)).plans || [] }
       } catch {
         // Not shown as on until it can be read.
       }
@@ -114,10 +117,10 @@ export function useProfilePlansFor(plans) {
   const available = (id) => !!ownerOf(find(id))
   const isOn = (id) => {
     const owner = ownerOf(find(id))
-    return !!owner && shown.value[key(owner)]?.planId === id
+    return !!owner && (shown.value[key(owner)] || []).some((p) => p.planId === id)
   }
 
-  /** Shows the plan on its profile (replacing whichever plan was there), or takes it off if it already is. */
+  /** Shows the plan on its profile (alongside any others), or takes it off if it already is. */
   async function toggle(id) {
     const plan = find(id)
     const owner = ownerOf(plan)
@@ -125,12 +128,12 @@ export function useProfilePlansFor(plans) {
     busy.value = true
     try {
       if (isOn(id)) {
-        shown.value = { ...shown.value, [key(owner)]: (await goalsApi.clearPlan(owner)).plan }
+        shown.value = { ...shown.value, [key(owner)]: (await goalsApi.removePlan(owner, id)).plans || [] }
         showToast('Removed from your profile.')
       } else {
-        const payload = { planId: plan.id, name: plan.name, goals: plan.goals.map((g) => ({ skill: g.skill, targetXp: g.targetXp })) }
-        shown.value = { ...shown.value, [key(owner)]: (await goalsApi.setPlan(owner, payload)).plan }
-        showToast(`"${plan.name}" is now the goal on your profile.`)
+        const payload = profilePlanPayload(plan)
+        shown.value = { ...shown.value, [key(owner)]: (await goalsApi.setPlan(owner, payload)).plans || [] }
+        showToast(`"${plan.name}" is now shown on your profile.`)
       }
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Could not update your profile. Please try again.', 4000)

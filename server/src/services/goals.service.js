@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
-import { MAX_ACTIVE_GOALS, cleanGoalInput, cleanPlanInput, goalProgress, goalTitle, planSummary } from '../utils/goals.js'
+import { MAX_ACTIVE_GOALS, cleanGoalInput, cleanOrigin, cleanPlanInput, goalProgress, goalTitle, planSummary } from '../utils/goals.js'
 import { addNotification, followersOfPlayer, ownerOfPlayer } from './inbox.service.js'
+import { cleanSharedPlan } from '../utils/sharedPlans.js'
 
 export class GoalError extends Error {
   constructor(message, status = 400) {
@@ -104,39 +105,123 @@ export async function checkGoals(playerId) {
   }
 }
 
-// --- A whole plan as the profile's goal ---------------------------------------------------------------------------------
+// --- Plans shown on a profile ---------------------------------------------------------------------------------------------
+// A profile can show several plans. Each is a card on the Goals tab with its own settings (what visitors may do with it) and its own count of
+// people who started their own plan from it. One of them, the first shown, is also the profile's goal: its skills are the profile's goals, with
+// live progress, and it is the plan in the profile header and on the dashboard. The others are shown as plans only.
 
-/** { name, planId, updatedAt, percent, reached, count } for the plan shown on a profile (given its goals), or null when none is. */
+/** How many people started their own plan from this shown plan, and how many of them finished it: { using, completed } (using = started and not finished). */
+export async function planUsage(playerId, planId) {
+  const { rows } = await pool.query(
+    `SELECT count(*) FILTER (WHERE completed_at IS NULL)::int AS using, count(*) FILTER (WHERE completed_at IS NOT NULL)::int AS completed FROM plan_uses WHERE player_id = $1 AND plan_id = $2`,
+    [playerId, planId],
+  )
+  return { using: rows[0]?.using || 0, completed: rows[0]?.completed || 0 }
+}
+
+/** The plan that is the profile's goal: { planId, name, updatedAt, percent, reached, count } from its goals, or null when none is. */
 export async function getProfilePlan(playerId, goals) {
   const { rows } = await pool.query('SELECT plan_id, name, updated_at FROM profile_plans WHERE player_id = $1', [playerId])
   if (!rows[0]) return null
   return { planId: rows[0].plan_id, name: rows[0].name, updatedAt: rows[0].updated_at, ...planSummary(goals.filter((g) => g.fromPlan)) }
 }
 
-/** What the profile page gets: every goal with live progress, and the plan they come from (if any). */
-export async function profileGoals(playerId) {
-  const goals = await listGoals(playerId)
-  return { goals, plan: await getProfilePlan(playerId, goals) }
+/** How far along a plan's goals are for a player's skills, 0 to 100, and how many are reached: the XP gained toward all the targets. */
+export function snapshotProgress(goals, skills) {
+  let total = 0
+  let done = 0
+  let reached = 0
+  for (const g of goals) {
+    const span = Math.max(g.targetXp - g.currentXp, 0)
+    const gained = Math.min(Math.max((skills?.[g.skill]?.xp ?? 0) - g.currentXp, 0), span)
+    total += span
+    done += gained
+    if (span === 0 || gained >= span) reached++
+  }
+  return { percent: total ? Math.min(Math.floor((done / total) * 100), 100) : reached === goals.length && goals.length ? 100 : 0, reached }
 }
 
 /**
- * Makes this plan the profile's goal: its skills become goals in plan order. Goals the plan still has are kept as they are (so a
- * reached goal stays reached), new ones are added, and ones the plan no longer has are dropped. A goal already reached when it is
- * added is marked reached without a notification. Safe to call again whenever the plan changes.
+ * Every plan shown on a profile, for the Goals tab, goal plan first: { planId, name, updatedAt, isGoal, skills, count, percent, reached, hasPlan, showFull, allowUse,
+ * showUsage, origin, usage, snapshot }. `snapshot` ({ plan, summary }) is the whole plan, only when the viewer may open or use it (the owner, or the owner allowed
+ * it); `usage` only when the owner shows it (or to the owner).
+ */
+export async function listShownPlans(playerId, { owner = false } = {}) {
+  const [{ rows }, { rows: goalRow }, skills, allGoals] = await Promise.all([
+    pool.query('SELECT * FROM shown_plans WHERE player_id = $1 ORDER BY updated_at DESC', [playerId]),
+    pool.query('SELECT plan_id FROM profile_plans WHERE player_id = $1', [playerId]),
+    latestSkills(playerId),
+    listGoals(playerId),
+  ])
+  const goalId = goalRow[0]?.plan_id || ''
+  // The goal plan's own goals are tracked on the profile, so it has its skills and progress even before its whole plan has been published.
+  const goalGoals = allGoals.filter((g) => g.fromPlan)
+  const out = []
+  for (const r of rows) {
+    const snap = r.plan
+    const goals = snap?.plan?.goals || []
+    const mayOpen = owner || r.show_full || r.allow_use
+    out.push({
+      planId: r.plan_id,
+      name: r.name,
+      updatedAt: r.updated_at,
+      isGoal: r.plan_id === goalId,
+      ...planCounts(r.plan_id === goalId, goals, goalGoals, skills),
+      hasPlan: Boolean(snap),
+      showFull: r.show_full,
+      allowUse: r.allow_use,
+      showUsage: r.show_usage,
+      origin: snap?.origin || null,
+      usage: owner || r.show_usage ? await planUsage(playerId, r.plan_id) : null,
+      snapshot: snap && mayOpen ? { plan: snap.plan, summary: snap.summary } : null,
+    })
+  }
+  return out.sort((a, b) => Number(b.isGoal) - Number(a.isGoal))
+}
+
+/** The skills, how many, how far along and how many reached for a shown plan: from its whole plan when it has one, else (for the goal plan) from the profile's goals. */
+function planCounts(isGoal, goals, goalGoals, skills) {
+  if (goals.length) return { skills: goals.map((g) => g.skill), count: goals.length, ...snapshotProgress(goals, skills) }
+  if (isGoal && goalGoals.length) return { skills: goalGoals.map((g) => g.skill), count: goalGoals.length, ...planSummary(goalGoals), percent: planSummary(goalGoals).percent }
+  return { skills: [], count: 0, percent: 0, reached: 0 }
+}
+
+/** What the profile page gets: every goal with live progress, the plan that is the goal (if any), and every plan shown on the profile. */
+export async function profileGoals(playerId, opts = {}) {
+  const goals = await listGoals(playerId)
+  return { goals, plan: await getProfilePlan(playerId, goals), plans: await listShownPlans(playerId, opts) }
+}
+
+/**
+ * Shows this plan on the profile, or refreshes it (the plan, its name and what it holds; the owner's choices are kept). The first plan shown also becomes the
+ * profile's goal: its skills become goals in plan order. Goals the plan still has are kept as they are (so a reached goal stays reached), new ones are added, and
+ * ones the plan no longer has are dropped. A goal already reached when it is added is marked reached without a notification. Safe to call whenever the plan changes.
  */
 export async function setProfilePlan(playerId, input) {
   const plan = cleanPlanInput(input)
   if (!plan) throw new GoalError('That plan can not be shown on a profile.')
   const skills = await latestSkills(playerId)
+  // The whole plan, when the owner's browser sent it: a cleaned copy that visitors can open or start their own plan from.
+  const snapshot = cleanPlanSnapshot(input)
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+    await client.query(
+      `INSERT INTO shown_plans (player_id, plan_id, name, plan, updated_at) VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (player_id, plan_id) DO UPDATE SET name = EXCLUDED.name, plan = COALESCE(EXCLUDED.plan, shown_plans.plan), updated_at = now()`,
+      [playerId, plan.planId, plan.name, snapshot ? JSON.stringify(snapshot) : null],
+    )
+    // Only the profile's goal plan keeps the profile's goals: the first one shown, or this one when it already is.
+    const { rows: goalRow } = await client.query('SELECT plan_id FROM profile_plans WHERE player_id = $1', [playerId])
+    if (goalRow[0] && goalRow[0].plan_id !== plan.planId) {
+      await client.query('COMMIT')
+      return
+    }
     await client.query(
       `INSERT INTO profile_plans (player_id, plan_id, name, updated_at) VALUES ($1, $2, $3, now())
        ON CONFLICT (player_id) DO UPDATE SET plan_id = EXCLUDED.plan_id, name = EXCLUDED.name, updated_at = now()`,
       [playerId, plan.planId, plan.name],
     )
-    // A different plan replaces the old one's goals; the same plan keeps the ones it still has.
     const key = (skill, type, target) => `${skill}|${type}|${Number(target)}`
     const wanted = new Map(plan.goals.map((g, pos) => [key(g.skill, g.type, g.target), { ...g, pos }]))
     const { rows: current } = await client.query('SELECT id, skill, target_type, target_value FROM profile_goals WHERE player_id = $1 AND from_plan', [playerId])
@@ -171,8 +256,89 @@ export async function setProfilePlan(playerId, input) {
   }
 }
 
-/** Takes the plan off the profile, along with the goals that came from it. */
+/** Takes a plan off the profile. If it was the profile's goal, its goals go too, and the plan shown most recently (when it has its whole plan) takes over as the goal. */
+export async function removeShownPlan(playerId, planId) {
+  const { rows: goalRow } = await pool.query('SELECT plan_id FROM profile_plans WHERE player_id = $1', [playerId])
+  await pool.query('DELETE FROM shown_plans WHERE player_id = $1 AND plan_id = $2', [playerId, planId])
+  await pool.query('DELETE FROM plan_uses WHERE player_id = $1 AND plan_id = $2', [playerId, planId])
+  if (goalRow[0]?.plan_id !== planId) return
+  await pool.query('DELETE FROM profile_goals WHERE player_id = $1 AND from_plan', [playerId])
+  await pool.query('DELETE FROM profile_plans WHERE player_id = $1', [playerId])
+  const { rows } = await pool.query("SELECT plan_id, name, plan FROM shown_plans WHERE player_id = $1 AND plan IS NOT NULL ORDER BY updated_at DESC LIMIT 1", [playerId])
+  if (!rows[0]) return
+  const goals = (rows[0].plan.plan?.goals || []).map((g) => ({ skill: g.skill, targetXp: g.targetXp }))
+  if (goals.length) await setProfilePlan(playerId, { planId: rows[0].plan_id, name: rows[0].name, goals })
+}
+
+/** Takes every plan off the profile, with the goals that came from them. */
 export async function clearProfilePlan(playerId) {
   await pool.query('DELETE FROM profile_goals WHERE player_id = $1 AND from_plan', [playerId])
   await pool.query('DELETE FROM profile_plans WHERE player_id = $1', [playerId])
+  await pool.query('DELETE FROM shown_plans WHERE player_id = $1', [playerId])
+  await pool.query('DELETE FROM plan_uses WHERE player_id = $1', [playerId])
+}
+
+// --- What visitors may do with a shown plan, and who uses it ----------------------------------------------------------------
+
+/** The cleaned whole plan from what the browser sent ({ plan, summary, origin } or nothing), as { plan, summary, origin }; null when none was sent or it is not usable. */
+function cleanPlanSnapshot(input) {
+  if (!input?.plan || typeof input.plan !== 'object') return null
+  try {
+    const row = cleanSharedPlan({ planId: input.planId, name: input.name, rsn: '', mode: 'static', plan: input.plan, summary: input.summary })
+    return { plan: row.plan, summary: row.summary, origin: cleanOrigin(input.origin) }
+  } catch {
+    return null
+  }
+}
+
+/** Owner: what visitors can do with one shown plan. Each of showFull, allowUse and showUsage is true or false; the ones left out are not changed. */
+export async function setPlanSettings(playerId, planId, body) {
+  const pick = (v) => (typeof v === 'boolean' ? v : null)
+  const { rowCount } = await pool.query(
+    `UPDATE shown_plans SET show_full = COALESCE($3, show_full), allow_use = COALESCE($4, allow_use), show_usage = COALESCE($5, show_usage) WHERE player_id = $1 AND plan_id = $2`,
+    [playerId, planId, pick(body?.showFull), pick(body?.allowUse), pick(body?.showUsage)],
+  )
+  if (!rowCount) throw new GoalError('That plan is not shown on your profile.', 404)
+}
+
+/**
+ * The whole plan for a visitor who may open or use it (or its owner): { planId, name, updatedAt, plan, summary, origin, showFull, allowUse, showUsage, usage,
+ * creator: { username, displayName } }. Null when there is no whole plan to show; throws when the owner has not allowed it.
+ */
+export async function getShownPlanFull(playerId, planId, { owner = false } = {}) {
+  const { rows } = await pool.query(
+    `SELECT sp.*, p.username, p.display_name FROM shown_plans sp JOIN players p ON p.id = sp.player_id WHERE sp.player_id = $1 AND sp.plan_id = $2`,
+    [playerId, planId],
+  )
+  const r = rows[0]
+  if (!r || !r.plan) return null
+  if (!owner && !r.show_full && !r.allow_use) throw new GoalError('The owner has not shared this plan.', 403)
+  return {
+    planId: r.plan_id,
+    name: r.name,
+    updatedAt: r.updated_at,
+    plan: r.plan.plan,
+    summary: r.plan.summary,
+    origin: r.plan.origin || null,
+    showFull: r.show_full,
+    allowUse: r.allow_use,
+    showUsage: r.show_usage,
+    usage: owner || r.show_usage ? await planUsage(playerId, r.plan_id) : null,
+    creator: { username: r.username, displayName: r.display_name },
+  }
+}
+
+/** Counts that someone started ('use') or finished ('complete') their own plan from a shown plan. Only when the owner allows using it. */
+export async function recordPlanOutcome(playerId, planId, who, type) {
+  const { rows } = await pool.query('SELECT allow_use FROM shown_plans WHERE player_id = $1 AND plan_id = $2 AND plan IS NOT NULL', [playerId, planId])
+  if (!rows[0] || !rows[0].allow_use) return false
+  if (type === 'use') {
+    await pool.query('INSERT INTO plan_uses (player_id, plan_id, who) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [playerId, planId, who])
+  } else {
+    await pool.query(
+      `INSERT INTO plan_uses (player_id, plan_id, who, completed_at) VALUES ($1, $2, $3, now()) ON CONFLICT (player_id, plan_id, who) DO UPDATE SET completed_at = COALESCE(plan_uses.completed_at, now())`,
+      [playerId, planId, who],
+    )
+  }
+  return true
 }

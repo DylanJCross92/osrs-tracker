@@ -3,7 +3,7 @@ import { getPlayerByUsername } from '../services/players.service.js'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
 import { isOwner } from '../services/profilePages.service.js'
-import { GoalError, addGoal, clearProfilePlan, deleteGoal, getGoal, pinGoal, profileGoals, setProfilePlan } from '../services/goals.service.js'
+import { GoalError, addGoal, clearProfilePlan, deleteGoal, getGoal, getShownPlanFull, pinGoal, profileGoals, recordPlanOutcome, removeShownPlan, setPlanSettings, setProfilePlan } from '../services/goals.service.js'
 import { renderGoalCardPng } from '../services/cardImage.service.js'
 
 export const goalsRouter = Router()
@@ -37,14 +37,21 @@ async function ownerOnly(req, res) {
   return player
 }
 
+const viewerOwns = async (req, player) => (req.user ? isOwner(req.user.id, player.id) : false)
+// A browser's id, for counting a person who is not signed in once.
+const VISITOR_RE = /^[A-Za-z0-9_-]{8,64}$/
+const eventLimiter = rateLimit({ windowMs: 60_000, max: 60 })
+const readLimiter = rateLimit({ windowMs: 60_000, max: 240 })
+
 // Public: a profile's goals with live progress.
 goalsRouter.get(
   '/players/:username/goals',
+  attachUser,
   handle(async (req, res) => {
     const player = await playerOr404(req, res)
     if (!player) return
     res.set('Cache-Control', 'no-store')
-    res.json(await profileGoals(player.id))
+    res.json(await profileGoals(player.id, { owner: await viewerOwns(req, player) }))
   }),
 )
 
@@ -57,7 +64,7 @@ goalsRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await addGoal(player.id, req.body)
-    res.status(201).json(await profileGoals(player.id))
+    res.status(201).json(await profileGoals(player.id, { owner: true }))
   }),
 )
 
@@ -70,7 +77,7 @@ goalsRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await deleteGoal(player.id, Number(req.params.id))
-    res.json(await profileGoals(player.id))
+    res.json(await profileGoals(player.id, { owner: true }))
   }),
 )
 
@@ -83,7 +90,7 @@ goalsRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await pinGoal(player.id, Number(req.params.id), req.body?.pinned !== false)
-    res.json(await profileGoals(player.id))
+    res.json(await profileGoals(player.id, { owner: true }))
   }),
 )
 
@@ -97,7 +104,7 @@ goalsRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await setProfilePlan(player.id, req.body)
-    res.json(await profileGoals(player.id))
+    res.json(await profileGoals(player.id, { owner: true }))
   }),
 )
 
@@ -110,7 +117,74 @@ goalsRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await clearProfilePlan(player.id)
-    res.json(await profileGoals(player.id))
+    res.json(await profileGoals(player.id, { owner: true }))
+  }),
+)
+
+const PLAN_ID_RE = /^[\w-]{1,40}$/
+
+// Owner: what visitors can do with one plan shown on the profile (see the whole plan, start their own from it, see how many use it).
+goalsRouter.post(
+  '/players/:username/plans/:planId/settings',
+  attachUser,
+  requireUser,
+  writeLimiter,
+  handle(async (req, res) => {
+    const player = await ownerOnly(req, res)
+    if (!player) return
+    if (!PLAN_ID_RE.test(req.params.planId)) return res.status(400).json({ error: 'Unknown plan.' })
+    await setPlanSettings(player.id, req.params.planId, req.body)
+    res.json(await profileGoals(player.id, { owner: true }))
+  }),
+)
+
+// Owner: take one plan off the profile.
+goalsRouter.post(
+  '/players/:username/plans/:planId/delete',
+  attachUser,
+  requireUser,
+  writeLimiter,
+  handle(async (req, res) => {
+    const player = await ownerOnly(req, res)
+    if (!player) return
+    if (!PLAN_ID_RE.test(req.params.planId)) return res.status(400).json({ error: 'Unknown plan.' })
+    await removeShownPlan(player.id, req.params.planId)
+    res.json(await profileGoals(player.id, { owner: true }))
+  }),
+)
+
+// The whole plan for anyone the owner lets see or use it (and for the owner).
+goalsRouter.get(
+  '/players/:username/plans/:planId/full',
+  attachUser,
+  readLimiter,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    if (!PLAN_ID_RE.test(req.params.planId)) return res.status(404).json({ error: 'This profile has no shared plan.' })
+    res.set('Cache-Control', 'no-store')
+    const full = await getShownPlanFull(player.id, req.params.planId, { owner: await viewerOwns(req, player) })
+    if (!full) return res.status(404).json({ error: 'This profile has no shared plan.' })
+    res.json({ plan: full })
+  }),
+)
+
+// Someone started ('use') or finished ('complete') their own plan from a plan shown on this profile. Only counts are kept. The owner is not counted.
+goalsRouter.post(
+  '/players/:username/plans/:planId/event',
+  attachUser,
+  eventLimiter,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    const type = req.body?.type
+    if (type !== 'use' && type !== 'complete') return res.status(400).json({ error: 'Unknown event.' })
+    if (!PLAN_ID_RE.test(req.params.planId)) return res.status(404).json({ error: 'Unknown plan.' })
+    if (await viewerOwns(req, player)) return res.json({ ok: true })
+    const vid = typeof req.body?.vid === 'string' && VISITOR_RE.test(req.body.vid) ? req.body.vid : ''
+    const who = req.user ? `user:${req.user.id}` : vid ? `visitor:${vid}` : ''
+    if (!who) return res.status(400).json({ error: 'Nobody to count.' })
+    res.json({ ok: await recordPlanOutcome(player.id, req.params.planId, who, type) })
   }),
 )
 

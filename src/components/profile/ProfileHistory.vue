@@ -1,8 +1,9 @@
 <template>
-  <div class="card">
+  <div :class="{ card: !bare, 'pov-history': bare }">
     <ProfileHighlights v-if="!compact && profile" class="hl-top" :snapshots="snapshots" :events="hlEvents" :before="hlBefore" @share99="(skill) => $emit('share99', skill)" />
     <div class="chart-header">
-      <h2 class="sec-title">{{ compact ? 'Recent milestones' : 'Progression timeline' }}</h2>
+      <h2 v-if="!bare" class="sec-title">{{ compact ? 'Recent milestones' : 'Progression timeline' }}</h2>
+      <h3 v-else class="pov-sub-h">Recent days</h3>
       <button v-if="compact" class="btn-text" @click="$emit('view-history')">View full history →</button>
       <div v-else class="range-tabs">
         <button :class="{ active: view === 'day' }" @click="view = 'day'">By day</button>
@@ -88,6 +89,8 @@ const props = defineProps({
   // Overview preview: newest few day-blocks only, no filters/notes.
   compact: { type: Boolean, default: false },
   limit: { type: Number, default: 3 },
+  // Inside another section: no box, and a small heading instead of the section one.
+  bare: { type: Boolean, default: false },
 })
 defineEmits(['view-history', 'share99'])
 const view = ref('day')

@@ -1,48 +1,36 @@
 <template>
   <div class="profile-overview">
-    <OverviewWeek v-if="weekDays.length" :days="weekDays" :streak-info="streakInfo" :month-gain="monthGain" :usual="usual" @day="(d) => $emit('day', d)" @challenge="$emit('challenge')" />
+    <OverviewWeek v-if="weekDays.length" flat :days="weekDays" :streak-info="streakInfo" :month-gain="monthGain" :usual="usual" @day="(d) => $emit('day', d)" @challenge="$emit('challenge')" />
     <TopGainerCard :username="player.username" :display-name="player.displayName" />
-    <OverviewRecords :records="records" :today="recordsToday" :loading="recordsLoading" :name="player.displayName" @records="$emit('records')" />
-    <OverviewSkillBoard :snapshot="latest" :days="weekDays" @skill="(s) => $emit('skill', s)" />
-    <OverviewRoadToMax :snapshot="latest" />
-
-    <div class="card">
-      <h2 class="sec-title">Skill highlights</h2>
-      <div class="showcase-grid">
-        <div v-for="s in showcase" :key="s.label" class="showcase-card">
-          <img :src="skillIconSrc(s.skill)" :alt="s.skill" width="32" height="32" />
-          <div>
-            <span class="showcase-label">{{ s.label }}</span>
-            <b>{{ s.skill }}</b>
-            <span class="showcase-meta" :class="{ 'is-gain': s.gain }">{{ s.meta }}</span>
-          </div>
-        </div>
-      </div>
+    <div class="pov-sec">
+      <OverviewRecords bare :records="records" :today="recordsToday" :loading="recordsLoading" :name="player.displayName" @records="$emit('records')" />
     </div>
+    <OverviewStory :player="player" :snapshot="latest" :streak="streakInfo" :first-at="snapshots[0]?.capturedAt || null" />
+    <OverviewStrengths :snapshot="latest" :days="weekDays" @skill="(s) => $emit('skill', s)" />
 
-    <div class="card" v-if="featured.length">
-      <h2 class="sec-title">Featured achievements</h2>
-      <div class="achievement-row">
-        <div v-for="a in featured" :key="a.key" class="achievement-chip">
-          <img v-if="a.skill" :src="skillIconSrc(a.skill)" :alt="a.skill" width="24" height="24" />
-          <span v-else class="achievement-total-icon">★</span>
-          <div><b>{{ a.title }}</b><span v-if="dateLabel(a)">{{ dateLabel(a) }}</span></div>
+    <section class="pov-sec" aria-labelledby="pov-journey-h">
+      <h2 id="pov-journey-h" class="sec-title">The journey</h2>
+      <ul v-if="featured.length" class="pov-marks" aria-label="Landmarks">
+        <li v-for="a in featured" :key="a.key">
+          <span class="pov-mark-ico"><img v-if="a.skill" :src="skillIconSrc(a.skill)" :alt="a.skill" width="22" height="22" /><span v-else aria-hidden="true">★</span></span>
+          <b>{{ a.title }}</b>
+          <small v-if="dateLabel(a)">{{ dateLabel(a) }}</small>
+        </li>
+      </ul>
+      <ProfileHistory compact bare :limit="3" :profile="profile" :snapshots="snapshots" @view-history="$emit('view-history')" />
+    </section>
+
+    <section class="pov-sec" aria-labelledby="pov-climb-h">
+      <header class="pov-head">
+        <h2 id="pov-climb-h" class="sec-title">The climb</h2>
+        <div class="pov-ranges" role="group" aria-label="Range">
+          <button v-for="r in ranges" :key="r.key" type="button" :class="{ active: range === r.key }" :aria-pressed="range === r.key" @click="range = r.key">{{ r.label }}</button>
         </div>
-      </div>
-    </div>
-
-    <ProfileHistory compact :limit="3" :profile="profile" :snapshots="snapshots" @view-history="$emit('view-history')" />
-
-    <div class="card">
-      <div class="chart-header">
-        <h2 class="sec-title">XP progress</h2>
-        <div class="range-tabs">
-          <button v-for="r in ranges" :key="r.key" :class="{ active: range === r.key }" @click="range = r.key">{{ r.label }}</button>
-        </div>
-      </div>
+      </header>
       <XpLineChart v-if="chartPoints.length > 1" :points="chartPoints" aria-label="Total experience over time" />
       <p v-else class="empty-hint">Not enough history in this range yet.</p>
-    </div>
+    </section>
+
   </div>
 </template>
 
@@ -53,11 +41,11 @@ import ProfileHistory from '@/components/profile/ProfileHistory.vue'
 import OverviewWeek from '@/components/profile/OverviewWeek.vue'
 import TopGainerCard from '@/components/profile/TopGainerCard.vue'
 import OverviewRecords from '@/components/profile/OverviewRecords.vue'
-import OverviewSkillBoard from '@/components/profile/OverviewSkillBoard.vue'
-import OverviewRoadToMax from '@/components/profile/OverviewRoadToMax.vue'
+import OverviewStory from '@/components/profile/OverviewStory.vue'
+import OverviewStrengths from '@/components/profile/OverviewStrengths.vue'
 import { recordsApi } from '@/api/records'
-import { skillIconSrc, formatXp } from '@/utils/osrsSkills'
-import { highestSkill, mostXpSkill, featuredAchievements } from '@/utils/profile'
+import { skillIconSrc } from '@/utils/osrsSkills'
+import { featuredAchievements } from '@/utils/profile'
 import { trackedSnapshots } from '@/utils/compare'
 import { usualByNow } from '@/utils/usualPace'
 import { useHourNow } from '@/composables/useHourNow'
@@ -100,19 +88,6 @@ watch(
 const streakInfo = computed(() => {
   const r = records.value.find((x) => x.key === 'longest-streak')
   return r ? { current: r.current?.value ?? 0, longest: r.value } : null
-})
-
-const showcase = computed(() => {
-  const list = []
-  const hi = highestSkill(latest.value)
-  if (hi) list.push({ label: 'Highest level', skill: hi.skill, meta: `Level ${hi.level} · ${formatXp(hi.xp)} XP${hi.rank > 0 ? ` · Rank ${hi.rank.toLocaleString('en-US')}` : ''}` })
-  const top = mostXpSkill(latest.value)
-  if (top) list.push({ label: 'Most XP', skill: top.skill, meta: `${formatXp(top.xp)} XP · Level ${top.level}` })
-  const w = props.player.gains?.week
-  if (w?.topSkill) list.push({ label: 'Top skill · 7 days', skill: w.topSkill, meta: `+${formatXp(w.topSkillXp)} XP`, gain: true })
-  const m = props.player.gains?.month
-  if (m?.topSkill) list.push({ label: 'Top skill · 30 days', skill: m.topSkill, meta: `+${formatXp(m.topSkillXp)} XP`, gain: true })
-  return list
 })
 
 const featured = computed(() => featuredAchievements(props.profile?.achievements || []))
