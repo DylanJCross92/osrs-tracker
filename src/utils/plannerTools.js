@@ -286,7 +286,7 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
 /**
  * When will the plan really finish, going by how fast the player has actually been gaining XP in the goal skills?
  * `snapshots` is the player's tracked history (oldest first, each with capturedAt and skills[skill].xp). The pace is measured
- * over the last `windowDays` days, or since the plan started when that is shorter, and compared with the planned finish date.
+ * since the plan started (all of it, not just recent days; `windowDays` can cap it), and compared with the planned finish date.
  * Returns { status: 'early' | 'late' | 'on', ... } or { status: 'none', reason } when there is too little to go on.
  *
  * XP a day is not the same in every skill, so one blended rate cannot be carried from one skill to the next. When the plan's
@@ -294,7 +294,7 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
  * into hours of planned training instead (each skill's XP divided by that skill's own planned XP an hour). That says how many
  * hours a day are really being trained, and every skill still to come is then finished at its own rate.
  */
-export function projectFinish({ snapshots, goals, remainingXp, plannedDays, baselineAt, now = new Date(), windowDays = 14, per = null, liveHours = null }) {
+export function projectFinish({ snapshots, goals, remainingXp, plannedDays, baselineAt, now = new Date(), windowDays = Infinity, per = null, liveHours = null }) {
   if (!remainingXp || remainingXp <= 0) return { status: 'none', reason: 'complete' }
   const baseline = baselineAt ? new Date(baselineAt) : null
   if (!baseline || Number.isNaN(baseline.getTime()) || !goals?.length) return { status: 'none', reason: 'no-baseline' }
@@ -321,10 +321,19 @@ export function projectFinish({ snapshots, goals, remainingXp, plannedDays, base
   const last = rows[rows.length - 1]
   const skillGain = {}
   let hoursDone = 0
+  // A skill's own pace is measured from when the plan moved on to it (the goals before it were done), not from the plan's start, so the days spent on the
+  // skills before it do not make it look slow. A skill the plan has not moved on to yet (or the first one) is measured from the plan's start.
+  const reachedBy = (skills, j) => (Number(skills?.[goals[j].skill]?.xp) || 0) >= goals[j].targetXp || goals[j].currentXp >= goals[j].targetXp
+  const movedOnAt = (i) => (i === 0 ? null : rows.find((r) => r.t >= startT && goals.slice(0, i).every((_, j) => reachedBy(r.skills, j))) || null)
   goals.forEach((g, i) => {
     const from = Math.max(g.currentXp, before ? Number(before.skills?.[g.skill]?.xp) || 0 : windowStart.getTime() === baseline.getTime() ? g.currentXp : Number(rows[0].skills?.[g.skill]?.xp) || 0)
     const gain = Math.max(0, Math.min(Number(last.skills?.[g.skill]?.xp) || 0, g.targetXp) - from)
-    skillGain[g.skill] = gain / days
+    const moved = movedOnAt(i)
+    if (moved && moved.t < last.t) {
+      const own = Math.max(0, Math.min(Number(last.skills?.[g.skill]?.xp) || 0, g.targetXp) - Math.max(g.currentXp, Number(moved.skills?.[g.skill]?.xp) || 0))
+      // Under a day on the skill, the gain so far counts as one day's, so a few hours of play are not blown up into a huge daily pace.
+      skillGain[g.skill] = own / Math.max((last.t - moved.t) / 86_400_000, 1)
+    } else skillGain[g.skill] = gain / days
     const p = per?.[i]
     if (p && p.hours > 0) hoursDone += gain / (p.total / p.hours)
   })

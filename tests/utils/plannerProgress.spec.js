@@ -130,17 +130,17 @@ describe('projectFinish', () => {
   const goals = [{ skill: 'Mining', currentXp: 1_000_000, targetXp: 2_000_000 }]
   const snap = (daysAgo, xp) => ({ capturedAt: new Date(now.getTime() - daysAgo * day).toISOString(), skills: { Mining: { xp } } })
 
-  it('projects the finish from the pace in the last 14 days and says how early it is', async () => {
+  it('projects the finish from the pace since the plan started (not just recent days) and says how early it is', async () => {
     const { projectFinish } = await import('@/utils/plannerTools')
-    // 140k gained over 14 days = 10k/day, 500k left = 50 more days. The plan was 100 days long, started 20 days ago.
+    // 500k gained over the 20 days since the plan started = 25k/day (the last 14 days alone were 10k/day), 500k left = 20 more days. The plan was 100 days long.
     const r = projectFinish({
       snapshots: [snap(20, 1_000_000), snap(14, 1_360_000), snap(0, 1_500_000)],
       goals, remainingXp: 500_000, plannedDays: 100, baselineAt: new Date(now.getTime() - 20 * day).toISOString(), now,
     })
     expect(r.status).toBe('early')
-    expect(Math.round(r.xpPerDay)).toBe(10_000)
-    expect(Math.round(r.daysLeft)).toBe(50)
-    expect(Math.round(r.diffDays)).toBe(30)
+    expect(Math.round(r.xpPerDay)).toBe(25_000)
+    expect(Math.round(r.daysLeft)).toBe(20)
+    expect(Math.round(r.diffDays)).toBe(60)
   })
 
   it('says late when the pace is slower than the plan needs', async () => {
@@ -184,6 +184,27 @@ describe('projectFinish by skill', () => {
     // A blended rate (50k XP a day) would have said 30 days.
     expect(Math.round(r.skillGain.Mining)).toBe(50_000)
     expect(r.skillGain.Attack).toBe(0)
+  })
+
+  it("measures a skill's own pace from when the plan moved on to it, not from the plan's start", async () => {
+    const { projectFinish } = await import('@/utils/plannerTools')
+    // 10 days since the plan started: Mining (goal 1) finished on day 4, and Attack (goal 2) gained 300k in the 6 days since. That is 50k a day, not 30k.
+    const r = projectFinish({
+      snapshots: [snap(10, 0, 0), snap(6, 1_000_000, 0), snap(3, 1_000_000, 150_000), snap(0, 1_000_000, 300_000)],
+      goals, per, liveHours: 28, remainingXp: 700_000, plannedDays: 25, baselineAt: new Date(now.getTime() - 10 * day).toISOString(), now,
+    })
+    expect(Math.round(r.skillGain.Attack)).toBe(50_000)
+    // The skill the plan started with is still measured from the plan's start.
+    expect(Math.round(r.skillGain.Mining)).toBe(100_000)
+  })
+
+  it('counts a few hours on a skill the plan just moved on to as one day, not a huge daily pace', async () => {
+    const { projectFinish } = await import('@/utils/plannerTools')
+    const r = projectFinish({
+      snapshots: [snap(10, 0, 0), snap(0.5, 1_000_000, 0), snap(0, 1_000_000, 20_000)],
+      goals, per, liveHours: 39, remainingXp: 980_000, plannedDays: 25, baselineAt: new Date(now.getTime() - 10 * day).toISOString(), now,
+    })
+    expect(Math.round(r.skillGain.Attack)).toBe(20_000)
   })
 
   it('draws the projection as one leg per skill and names the skill being trained', () => {
