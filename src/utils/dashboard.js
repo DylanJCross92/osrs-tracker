@@ -164,7 +164,7 @@ function goalTitle(a) {
 
 /**
  * The nearest things to reach, from the player's stats and how fast they have been training this week: the next level-ups
- * in the skills being trained, the closest 99s, and the achievements nearly earned. Each: { key, kind, skill, title,
+ * in the skills being trained (the closest, and the ones trained most), the closest 99s, and the achievements nearly earned. Each: { key, kind, skill, title,
  * detail, eta, pct } where eta is "about 9 days" (at the player's pace) or ''. Soonest first.
  */
 export function whatsNext({ latest, achievements = [], days = [], spanDays, pace = null, now = Date.now(), limit = 5 }) {
@@ -227,7 +227,11 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
 
   const seen = new Set()
   const picked = []
-  for (const item of [...levelUps.slice(0, 2), ...nines.slice(0, 2), ...near.slice(0, 2)]) {
+  // The two level-ups closest at the pace, and the two skills trained the most (the ones the player is really working on), even when their next level is a
+  // little further off: someone mining all day should see their next Mining level, not only the nearest ones in skills they barely touched.
+  const nearest = levelUps.slice(0, 2)
+  const busiest = [...levelUps].sort((a, b) => (rates.get(b.skill) || 0) - (rates.get(a.skill) || 0)).filter((x) => !nearest.includes(x)).slice(0, 2)
+  for (const item of [...nearest, ...busiest, ...nines.slice(0, 2), ...near.slice(0, 2)]) {
     if (seen.has(item.key)) continue
     seen.add(item.key)
     picked.push(item)

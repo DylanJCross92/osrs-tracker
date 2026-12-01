@@ -152,6 +152,15 @@ describe('whatsNext', () => {
     expect(titles).toContain('Reach 10M Slayer XP')
     expect(titles).toContain('Reach 50M total XP')
   })
+  it('also lists the next level in the skills trained the most, not only the nearest ones', () => {
+    // Three skills a few hundred XP from a level (barely trained), and Mining trained hard but 13K XP from its next level.
+    const week = Array.from({ length: 7 }, (_, i) => ({ key: `d${i}`, xp: 0, skills: i === 6 ? [{ skill: 'Smithing', xp: 700 }, { skill: 'Crafting', xp: 700 }, { skill: 'Fletching', xp: 700 }, { skill: 'Mining', xp: 170_000 }] : [] }))
+    const stats = { skills: { Smithing: { xp: xpAtLevel(31) - 50 }, Crafting: { xp: xpAtLevel(31) - 60 }, Fletching: { xp: xpAtLevel(31) - 70 }, Mining: { xp: xpAtLevel(56) - 13_800 } } }
+    const keys = whatsNext({ latest: stats, days: week, limit: 10 }).map((i) => i.key)
+    expect(keys).toContain('Mining:56')
+    // The nearest level-ups are still there.
+    expect(keys).toContain('Smithing:31')
+  })
   it('is empty with no stats', () => {
     expect(whatsNext({ latest: null, days: [] })).toEqual([])
   })
