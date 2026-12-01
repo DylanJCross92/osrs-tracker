@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { SKILL_NAMES, fetchHiscores } from './osrsHiscores.service.js'
 import { recordSnapshot } from './players.service.js'
-import { FINALIZE_DEADLINE_MS, cleanCompetitionInput, freezeResults, metricValue, skillGainsBetween, standings } from '../utils/competitions.js'
+import { FINALIZE_DEADLINE_MS, cleanCompetitionInput, describeCompetition, freezeResults, metricLabel, metricValue, skillGainsBetween, standings } from '../utils/competitions.js'
 import { MAX_ACTIVE_COMPETITIONS } from '../utils/clans.js'
 
 /** An error that is safe to show as-is. */
@@ -110,15 +110,47 @@ async function loadMembers(c) {
 /** A competition with its standing: frozen results once it has finished, otherwise worked out live. Null when there is none. */
 export async function getCompetition(id) {
   const { rows } = await pool.query(
-    `SELECT c.*, g.slug AS clan_slug, g.name AS clan_name FROM competitions c JOIN clans g ON g.id = c.clan_id WHERE c.id = $1`,
+    `SELECT c.*, g.slug AS clan_slug, g.name AS clan_name, g.open_join AS clan_open_join FROM competitions c JOIN clans g ON g.id = c.clan_id WHERE c.id = $1`,
     [id],
   )
   if (!rows[0]) return null
   const row = rows[0]
-  const competition = { ...shapeCompetition(row), clan: { slug: row.clan_slug, name: row.clan_name } }
+  const competition = { ...shapeCompetition(row), clan: { slug: row.clan_slug, name: row.clan_name, openJoin: Boolean(row.clan_open_join) } }
   const members = row.status === 'finished' && row.results ? null : await loadMembers(row)
   const table = row.status === 'finished' && row.results ? row.results : standings(members, { startsAt: row.starts_at }).map(({ ...r }) => r)
   return { competition, standings: table, entrants: table.length }
+}
+
+/**
+ * What a shared competition shows (its picture and its link preview): the title, the club, how it stands and the top five. Null when there is none.
+ * `cacheKey` changes whenever the standing does, so the link's picture is fetched again when something moved.
+ */
+export async function getCompetitionShareData(id) {
+  const found = await getCompetition(id)
+  if (!found) return null
+  const { competition: c, standings: table } = found
+  const rows = table.map((r) => ({ rank: r.rank, username: r.username, displayName: r.displayName, gain: r.gain, pending: Boolean(r.pending) }))
+  const text = describeCompetition({ ...c, entrants: found.entrants }, rows)
+  return {
+    id: c.id,
+    title: c.title,
+    clanName: c.clan.name,
+    status: c.status,
+    metricLabel: metricLabel(c),
+    skill: c.metric === 'overall_xp' ? 'Overall' : c.skill,
+    startsAt: c.startsAt,
+    endsAt: c.endsAt,
+    entrants: found.entrants,
+    rows: rows.slice(0, 5),
+    ...text,
+    cacheKey: `${c.status}-${rows.slice(0, 5).map((r) => `${r.username}${r.gain}`).join('-')}-${found.entrants}`.slice(0, 120),
+  }
+}
+
+/** The clan's finished competitions before this one, newest first, with their winners: the clan's past winners. */
+export async function pastWinners(clanId, exceptId, limit = 8) {
+  const list = await listClanCompetitions(clanId, 40)
+  return list.filter((c) => c.status === 'finished' && c.id !== exceptId).slice(0, limit).map((c) => ({ id: c.id, title: c.title, metric: c.metric, skill: c.skill, endsAt: c.endsAt, entrants: c.entrants, winners: c.winners }))
 }
 
 export async function cancelCompetition(competitionId) {

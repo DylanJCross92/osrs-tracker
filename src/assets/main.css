@@ -2968,7 +2968,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .adm-count { margin-left: 6px; padding: 1px 9px; border-radius: 999px; background: var(--panel-alt); color: var(--muted); font-size: 0.78rem; font-weight: 700; }
 .adm-email { color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .adm-reject { margin-left: auto; color: #d98a78; text-decoration: underline; font-size: 0.85rem; }
-@media (max-width: 520px) { .adm-lookup { flex-direction: column; } .claim-code { font-size: 1.6rem; } }
+@media (max-width: 520px) { .adm-lookup { flex-direction: column; } }
 .adm-found .acc-inline { flex-wrap: wrap; }
 .adm-found .acc-inline .btn { height: auto; min-height: 44px; padding-block: 10px; }
 .adm-found .acc-inline .btn-primary { flex: 1 1 220px; }
@@ -3078,7 +3078,7 @@ input[type='search']::-webkit-search-results-decoration { display: none; -webkit
   select,
   textarea { font-size: 16px !important; }
   .home-search input[type='search'], .home-search input[type='text'] { font-size: 1.05rem !important; }
-  .cl-code-input, .adm-code-input, .claim-code { font-size: 1.15rem !important; }
+  .cl-code-input, .adm-code-input { font-size: 1.15rem !important; }
 }
 /* The room kept for the Start Tracking button is only needed once something is typed, so the placeholder gets the full width. */
 .home-search input[type='search']:placeholder-shown { padding-right: 22px; }
@@ -9382,3 +9382,36 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .rlt-lv { font-weight: 700; }
 .rlt-rate { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
 .rlt-when { text-align: right; }
+
+/* Sharing a competition, joining it from its page, and who won before */
+.cmt-hero-top .cmt-share { margin-left: auto; min-height: 34px; padding: 0 14px; display: inline-flex; align-items: center; gap: 7px; font-size: 0.85rem; }
+.cmt-join-text { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; max-width: 60ch; }
+.cmt-join-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.cmt-join-actions .btn { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+.cmt-past { list-style: none; margin: 0; padding: 0; display: grid; }
+.cmt-past li + li { border-top: 1px solid var(--border); }
+.cmt-past-link { display: flex; align-items: center; gap: 12px; padding: 10px 2px; color: inherit; text-decoration: none; }
+.cmt-past-link:hover b { color: var(--gold-bright); }
+.cmt-past-ico { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--gold); border-radius: 10px; color: var(--gold-bright); background: rgba(217, 175, 82, 0.08); }
+.cmt-past-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cmt-past-body b { font-size: 0.98rem; }
+.cmt-past-body b.is-none { color: var(--muted); font-weight: 600; }
+.cmt-past-body small { color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-past-gain { font-weight: 800; font-variant-numeric: tabular-nums; }
+.cn-past { margin-top: 10px; }
+.cn-past-toggle { font-size: 0.85rem; }
+.cn-past-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+.cn-past-list li + li { border-top: 1px solid var(--border); }
+.cn-past-list a { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 2px; color: inherit; text-decoration: none; font-size: 0.9rem; }
+.cn-past-list a:hover b { color: var(--gold-bright); }
+.cn-past-when { color: var(--muted); font-size: 0.8rem; }
+.cn-past-gain { color: var(--green, #7cb869); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* The claim code is what a player has to read and type in game, so it stays large on a phone wherever it is shown (the window, the banner, the
+   dashboard reminder, the account page): the same size as on a desktop, not shrunk with the fields around it. */
+.claim-code-inline { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.18em; }
+@media (max-width: 520px) {
+  .ctb-code { font-size: 1.7rem; padding: 6px 16px; }
+  .doc-code { font-size: 1.55rem; padding: 3px 12px; }
+  .acp-code { font-size: 1.6rem; padding: 8px 16px; }
+}

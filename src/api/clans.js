@@ -52,6 +52,11 @@ export const competitionsApi = {
   // { competition: { id, title, metric, skill, startsAt, endsAt, status, clan: { slug, name } },
   //   standings: [{ rank, username, displayName, gain, startXp, currentXp/endXp, gapToAbove, pending, joinedLate }],
   //   entrants, viewer: { role, canManage } }
+  // `history`: the clan's finished competitions before this one, newest first: [{ id, title, metric, skill, endsAt, entrants, winners: [{ username, displayName, gain }] }].
+  // `viewer` also has canInvite and inviteToken (the clan's invite link, for its members), and `competition.clan.openJoin` says anyone may join.
   get: (id) => api.get(`/competitions/${id}`),
+  // The picture for a shared competition: its title and the top five. Public.
+  imageUrl: (id) => `${BASE_URL}/competitions/${id}/image.png`,
+  pageUrl: (id) => `${window.location.origin}/competitions/${id}`,
   cancel: (id) => api.post(`/competitions/${id}/cancel`),
 }

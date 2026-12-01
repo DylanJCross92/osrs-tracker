@@ -13,6 +13,7 @@
         <div class="cmt-hero-top">
           <RouterLink class="cmt-clan" :to="{ name: 'clan', params: { slug: c.clan.slug } }">{{ c.clan.name }}</RouterLink>
           <span class="cmt-pill-status" :class="`is-${c.status}`"><i aria-hidden="true" />{{ statusLabel }}</span>
+          <button v-if="c.status !== 'cancelled'" class="btn btn-ghost cmt-share" type="button" @click="shareOpen = true"><ShareIcon name="share" :size="16" />Share</button>
         </div>
 
         <div class="cmt-hero-main">
@@ -112,6 +113,30 @@
         <p class="clan-note">{{ note }}</p>
       </section>
 
+      <!-- Taking part: joining in, and bringing others -->
+      <section v-if="showJoin" class="card clan-card cmt-join" aria-labelledby="cmt-join-h">
+        <header class="dash-card-head">
+          <h2 id="cmt-join-h" class="sec-title">{{ openJoin ? (isOpen ? 'Join the race' : 'Join the next race') : 'Take part' }}</h2>
+        </header>
+        <template v-if="isOpen && openJoin">
+          <p class="cmt-join-text">Add your RuneScape name and you are in. Your XP counts from the moment you join. Everyone is welcome.</p>
+          <ClanAskToJoin :slug="c.clan.slug" instant from="competition" :members="memberNames" @joined="load" />
+        </template>
+        <p v-else-if="openJoin" class="cmt-join-text">A new race starts every Monday, open to every player.</p>
+        <template v-else-if="data.viewer.inviteToken">
+          <p class="cmt-join-text">Share the clan's invite link. People ask to join with their RuneScape name, and are in this competition once they are let in.</p>
+        </template>
+        <template v-else>
+          <p class="cmt-join-text">Ask to join {{ c.clan.name }} and you are in this competition once the owner or a moderator lets you in.</p>
+          <ClanAskToJoin :slug="c.clan.slug" from="competition" :members="memberNames" />
+        </template>
+        <div class="cmt-join-actions">
+          <RouterLink v-if="openJoin && !isOpen" class="btn btn-primary" :to="{ name: 'clans', hash: '#race' }">See the race</RouterLink>
+          <button v-if="data.viewer.inviteToken && !openJoin" class="btn btn-primary" type="button" @click="inviteOpen = true"><ShareIcon name="link" :size="16" />Invite players</button>
+          <button v-if="isOpen" class="btn btn-ghost" type="button" @click="shareOpen = true"><ShareIcon name="share" :size="16" />Send this race to friends</button>
+        </div>
+      </section>
+
       <!-- Who is gaining in which skill -->
       <section v-if="bySkill.length" class="card clan-card" aria-labelledby="cmt-skills-h">
         <header class="dash-card-head">
@@ -132,7 +157,31 @@
         <button v-if="bySkill.length > SKILLS_SHOWN" class="btn-text cmt-bs-more" type="button" @click="allSkills = !allSkills">{{ allSkills ? 'Show fewer skills' : `Show all ${bySkill.length} skills` }}</button>
         <p class="clan-note">Worked out from each player's hiscores at the start and now, so a skill appears once someone has gained XP in it.</p>
       </section>
+
+      <!-- Who won before -->
+      <section v-if="history.length" class="card clan-card" aria-labelledby="cmt-past-h">
+        <header class="dash-card-head">
+          <h2 id="cmt-past-h" class="sec-title">Past winners</h2>
+          <RouterLink class="dash-more" :to="{ name: 'clan', params: { slug: c.clan.slug } }">All competitions →</RouterLink>
+        </header>
+        <ol class="cmt-past">
+          <li v-for="h in history" :key="h.id">
+            <RouterLink class="cmt-past-link" :to="{ name: 'competition', params: { id: h.id } }">
+              <span class="cmt-past-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in RECORD_ICONS.trophy" :key="d" :d="d" /></svg></span>
+              <span class="cmt-past-body">
+                <b v-if="h.winners.length">{{ h.winners.map((w) => w.displayName).join(' and ') }}</b>
+                <b v-else class="is-none">No winner</b>
+                <small>{{ h.title }}</small>
+              </span>
+              <span v-if="h.winners.length" class="cmt-past-gain stat-gain">+{{ formatXp(h.winners[0].gain) }}</span>
+            </RouterLink>
+          </li>
+        </ol>
+      </section>
     </template>
+
+    <CompetitionShareModal v-if="shareOpen && data" :competition="c" :winners="winners" :open-join="openJoin" @close="shareOpen = false" />
+    <ClanInviteModal v-if="inviteOpen && data?.viewer.inviteToken" :clan="{ name: c.clan.name, slug: c.clan.slug }" :token="data.viewer.inviteToken" @close="inviteOpen = false" />
   </div>
 </template>
 
@@ -141,6 +190,10 @@ import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
+import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
+import CompetitionShareModal from '@/components/clans/CompetitionShareModal.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import { ApiError } from '@/api/client'
 import { competitionsApi } from '@/api/clans'
 import { useToast } from '@/composables/useToast'
@@ -158,6 +211,8 @@ const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
 const confirming = ref(false)
+const shareOpen = ref(false)
+const inviteOpen = ref(false)
 const now = ref(Date.now())
 
 async function load() {
@@ -234,6 +289,12 @@ const rows = computed(() =>
   (data.value?.standings || []).map((r, i, all) => ({ ...r, gap: r.gapToAbove !== undefined ? r.gapToAbove : i === 0 ? null : all[i - 1].gain - r.gain })),
 )
 const winners = computed(() => rows.value.filter((r) => r.rank === 1 && r.gain > 0 && !r.pending))
+// Joining in and inviting: a clan that lets everyone in (the weekly race) has a box to join from here; for any other clan its members pass the invite
+// link on and everyone else asks to join. A cancelled competition has none of it.
+const openJoin = computed(() => Boolean(c.value.clan.openJoin))
+const memberNames = computed(() => rows.value.map((r) => r.username.toLowerCase()))
+const history = computed(() => data.value?.history || [])
+const showJoin = computed(() => c.value.status !== 'cancelled' && (isOpen.value ? !data.value.viewer.role || openJoin.value || data.value.viewer.inviteToken : openJoin.value))
 const top = computed(() => Math.max(...rows.value.map((r) => r.gain), 0))
 const barWidth = (r) => (top.value > 0 && !r.pending ? `${Math.max((r.gain / top.value) * 100, r.gain > 0 ? 3 : 0)}%` : '0%')
 

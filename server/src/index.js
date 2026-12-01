@@ -30,6 +30,7 @@ import { pickMovers } from './utils/ge.js'
 import { getPublicShare } from './services/sharedPlans.service.js'
 import { startScheduler } from './jobs/sync.js'
 import { startCompetitionJob } from './jobs/competitions.js'
+import { getCompetitionShareData } from './services/competitions.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
@@ -922,6 +923,27 @@ if (distExists) {
           description: describeInvite(data),
           imageUrl: `${SITE_URL}/api/clans/invite/${token}/image.png?v=${version}`,
           pageUrl: `${SITE_URL}/join/${token}`,
+          noindex: true,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // A competition link, with its picture baked into the HTML so it unfurls in Discord, X and Reddit showing who is leading (or who won). The picture's
+  // address carries what the standing was, so a chat fetches a fresh one when something moved.
+  app.get('/competitions/:id', async (req, res, next) => {
+    try {
+      const id = Number(req.params.id)
+      const data = Number.isInteger(id) ? await getCompetitionShareData(id) : null
+      if (!data) return res.sendFile(path.join(distPath, 'index.html'))
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `${data.title} | ${data.clanName} | TickGains`,
+          description: data.description,
+          imageUrl: `${SITE_URL}/api/competitions/${id}/image.png?v=${encodeURIComponent(data.cacheKey)}`,
+          pageUrl: `${SITE_URL}/competitions/${id}`,
           noindex: true,
         }),
       )

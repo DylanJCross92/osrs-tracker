@@ -195,3 +195,45 @@ describe('summarizeClans', () => {
     expect(summarizeClans([clan(1, 'X Clan')], [member(1, 'a', -500)], []).clans[0].weekGain).toBe(0)
   })
 })
+
+describe('sharing a competition', () => {
+  const NOW = new Date('2026-12-01T12:00:00Z').getTime()
+  const base = { title: 'Weekly XP race, Nov 30 to Dec 6', metric: 'overall_xp', skill: '', startsAt: '2026-11-30T05:00:00Z', endsAt: '2026-12-07T05:00:00Z', entrants: 4 }
+  const rows = [
+    { rank: 1, displayName: 'Dylanz297', gain: 1_130_000, pending: false },
+    { rank: 2, displayName: 'Arne72', gain: 843_000, pending: false },
+  ]
+
+  it('says how long is left in words', async () => {
+    const { timeLeftText } = await import('../../server/src/utils/competitions.js')
+    expect(timeLeftText(2 * 86_400_000 + 11 * 3_600_000)).toBe('2 days 11 hours')
+    expect(timeLeftText(86_400_000)).toBe('1 day')
+    expect(timeLeftText(5 * 3_600_000 + 20 * 60_000)).toBe('5 hours 20 minutes')
+    expect(timeLeftText(30_000)).toBe('1 minute')
+  })
+
+  it('names the leader of a running race and the time left', async () => {
+    const { describeCompetition } = await import('../../server/src/utils/competitions.js')
+    const d = describeCompetition({ ...base, status: 'running' }, rows, NOW)
+    expect(d.statusLabel).toBe('Running')
+    expect(d.headline).toBe('Dylanz297 leads with +1.13M XP')
+    expect(d.timeLabel).toBe('5 days 17 hours left')
+    expect(d.description).toContain('Join in with your RuneScape name')
+  })
+
+  it('names the winner of a finished one, and ties', async () => {
+    const { describeCompetition } = await import('../../server/src/utils/competitions.js')
+    const done = describeCompetition({ ...base, status: 'finished' }, rows, NOW)
+    expect(done.headline).toBe('Dylanz297 won with +1.13M XP')
+    expect(done.statusLabel).toBe('Finished')
+    const tie = describeCompetition({ ...base, status: 'finished' }, [{ rank: 1, displayName: 'A', gain: 5000 }, { rank: 1, displayName: 'B', gain: 5000 }], NOW)
+    expect(tie.headline).toBe('A and B won with +5K XP')
+    expect(describeCompetition({ ...base, status: 'finished' }, [{ rank: 1, displayName: 'A', gain: 0 }], NOW).headline).toBe('Nobody gained any XP')
+  })
+
+  it('handles upcoming and cancelled ones', async () => {
+    const { describeCompetition } = await import('../../server/src/utils/competitions.js')
+    expect(describeCompetition({ ...base, status: 'scheduled', startsAt: '2026-12-05T05:00:00Z' }, [], NOW).statusLabel).toBe('Starting soon')
+    expect(describeCompetition({ ...base, status: 'cancelled' }, [], NOW).headline).toBe('This competition was cancelled')
+  })
+})

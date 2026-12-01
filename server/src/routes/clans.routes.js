@@ -1,9 +1,9 @@
 import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
-import { renderClanInviteCardPng } from '../services/cardImage.service.js'
+import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/cardImage.service.js'
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
-import { CompetitionError, cancelCompetition, createCompetition, getCompetition } from '../services/competitions.service.js'
+import { CompetitionError, cancelCompetition, createCompetition, getCompetition, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
 import { pool } from '../db.js'
 
@@ -162,8 +162,23 @@ clansRouter.get('/competitions/:id', attachUser, handle(async (req, res) => {
   const clan = await clanBySlug(found.competition.clan.slug)
   const role = clan ? await roleOf(clan, req.user?.id) : null
   res.set('Cache-Control', 'no-store')
-  res.json({ ...found, viewer: { role, canManage: canManage(role) } })
+  // `history`: the clan's finished competitions before this one, with who won. `viewer.inviteToken` is the clan's invite link, for its members to pass on.
+  res.json({ ...found, history: clan ? await pastWinners(clan.id, id) : [], viewer: { role, canManage: canManage(role), canInvite: Boolean(role), inviteToken: role && clan ? clan.invite_token : null } })
 }))
+
+// The picture for a shared competition: its title, where it stands and the top five. Public, like the page. Drawn from live numbers.
+clansRouter.get('/competitions/:id/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id)
+    const data = Number.isInteger(id) ? await getCompetitionShareData(id) : null
+    if (!data) return res.status(404).end()
+    const png = await renderCompetitionCardPng(data)
+    res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=120' })
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
 
 clansRouter.post('/competitions/:id/cancel', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
   const id = Number(req.params.id)

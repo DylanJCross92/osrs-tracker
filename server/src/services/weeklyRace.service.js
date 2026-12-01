@@ -80,7 +80,7 @@ export async function weeklyRaceView() {
   if (!clan) return null
   // Everyone in the clan by name (at most 100), so the page can tell a visitor their player is already in.
   const { rows: members } = await pool.query('SELECT lower(p.username) AS username FROM clan_members cm JOIN players p ON p.id = cm.player_id WHERE cm.clan_id = $1 ORDER BY cm.joined_at LIMIT 200', [clan.id])
-  const list = await listClanCompetitions(clan.id, 6)
+  const list = await listClanCompetitions(clan.id, 12)
   const current = list.find((c) => c.status === 'running') || list.find((c) => c.status === 'scheduled') || null
   const last = list.find((c) => c.status === 'finished') || null
   let top = []
@@ -94,5 +94,7 @@ export async function weeklyRaceView() {
     members: members.map((m) => m.username),
     top,
     last: last && { id: last.id, title: last.title, winners: last.winners },
+    // Every finished race (newest first, up to ten) with who won it: the past winners.
+    past: list.filter((c) => c.status === 'finished').slice(0, 10).map((c) => ({ id: c.id, title: c.title, endsAt: c.endsAt, entrants: c.entrants, winners: c.winners })),
   }
 }

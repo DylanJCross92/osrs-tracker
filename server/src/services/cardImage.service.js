@@ -1139,3 +1139,83 @@ async function buildClanInviteTree(d) {
 export async function renderClanInviteCardPng(data) {
   return renderPng(await buildClanInviteTree(data))
 }
+
+
+// --- Competition card (what a competition link unfurls into, and what is shared as a picture) ------------------------------
+
+async function buildCompetitionCardTree(d) {
+  const AV = 46
+  const icon = await skillIconDataUri(d.skill).catch(() => null)
+  const top = Math.max(...d.rows.map((r) => r.gain), 0)
+  const live = d.status === 'running'
+  const nameSize = d.title.length <= 26 ? 60 : d.title.length <= 40 ? 48 : 38
+  const BAR = 230
+
+  const row = (r) => {
+    const first = r.rank === 1 && r.gain > 0 && !r.pending
+    return node('div', { display: 'flex', alignItems: 'center', gap: 16 }, [
+      node('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: 20, flexShrink: 0, fontSize: 22, fontWeight: 800, color: first ? '#1b1508' : COLORS.cream, backgroundColor: first ? COLORS.gold : COLORS.panel, border: `1px solid ${first ? COLORS.gold : COLORS.border}` }, String(r.rank)),
+      node('div', { display: 'flex', width: AV, height: AV, borderRadius: 12, overflow: 'hidden', border: `2px solid ${COLORS.border}`, flexShrink: 0 }, [pixelAvatar(r.username, AV - 4)]),
+      node('div', { display: 'flex', flexDirection: 'column', flex: 1, gap: 6 }, [
+        node('div', { display: 'flex', fontSize: 27, fontWeight: 800, color: first ? COLORS.gold : COLORS.cream }, clip(r.displayName, 16)),
+        node('div', { display: 'flex', width: BAR, height: 8, borderRadius: 4, backgroundColor: '#2c2517' }, [
+          node('div', { display: 'flex', width: top > 0 && !r.pending ? Math.max(Math.round((r.gain / top) * BAR), r.gain > 0 ? 10 : 0) : 0, height: 8, borderRadius: 4, backgroundColor: first ? COLORS.gold : COLORS.green }, ''),
+        ]),
+      ]),
+      node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: r.gain > 0 ? COLORS.green : COLORS.muted }, r.pending ? 'Waiting' : r.gain > 0 ? `+${formatXp(r.gain)}` : '0'),
+    ])
+  }
+
+  return node(
+    'div',
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      boxSizing: 'border-box',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      padding: '40px 56px',
+      backgroundColor: '#16130e',
+      backgroundImage: 'radial-gradient(circle at 15% 30%, #3a2e14 0%, #1d1810 45%, #0e0c09 100%)',
+      fontFamily: 'Plus Jakarta Sans',
+      color: COLORS.cream,
+    },
+    [
+      node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+        node('div', { display: 'flex', alignItems: 'center', gap: 14 }, [
+          node('div', { display: 'flex', fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, clip(d.clanName, 30)),
+          node('div', { display: 'flex', alignItems: 'center', gap: 8, padding: '5px 14px', borderRadius: 999, border: `1px solid ${live ? COLORS.green : COLORS.border}`, fontSize: 19, fontWeight: 800, color: live ? COLORS.green : COLORS.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }, d.statusLabel),
+        ]),
+        brandBadge(),
+      ]),
+
+      node('div', { display: 'flex', gap: 44, alignItems: 'stretch' }, [
+        node('div', { display: 'flex', flexDirection: 'column', width: 440, justifyContent: 'center', gap: 20, flexShrink: 0 }, [
+          node('div', { display: 'flex', alignItems: 'center', gap: 18 }, [icon ? image(icon, 54, 54) : svgIcon(54, COLORS.gold, TROPHY, { stroke: true })]),
+          node('div', { display: 'flex', fontSize: nameSize, fontWeight: 800, color: COLORS.gold, lineHeight: 1.05 }, clip(d.title, 60)),
+          node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: COLORS.cream, lineHeight: 1.25 }, clip(d.headline, 60)),
+          node('div', { display: 'flex', flexWrap: 'wrap', gap: 10 }, [
+            chip([node('div', { display: 'flex', fontWeight: 800 }, d.metricLabel)]),
+            chip([node('div', { display: 'flex', fontWeight: 800 }, d.entrants.toLocaleString('en-US')), node('div', { display: 'flex', color: COLORS.muted }, d.entrants === 1 ? 'player' : 'players')]),
+            chip([node('div', { display: 'flex', color: live ? COLORS.green : COLORS.cream, fontWeight: 700 }, d.timeLabel)]),
+          ]),
+        ]),
+        node('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, padding: '22px 28px', borderRadius: 26, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, gap: 16 }, [
+          node('div', { display: 'flex', fontSize: 20, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.12em', textTransform: 'uppercase' }, d.status === 'finished' ? 'Final standings' : 'Leaderboard'),
+          ...(d.rows.length ? d.rows.map(row) : [node('div', { display: 'flex', fontSize: 26, color: COLORS.muted }, 'Nobody is taking part yet')]),
+        ]),
+      ]),
+
+      node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+        node('div', { fontSize: 28, fontWeight: 800, color: COLORS.gold }, d.status === 'finished' || d.status === 'cancelled' ? 'See the full results' : 'Join in with your RuneScape name'),
+        node('div', { fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com'),
+      ]),
+    ],
+  )
+}
+
+/** getCompetitionShareData(...) -> PNG Buffer. */
+export async function renderCompetitionCardPng(data) {
+  return renderPng(await buildCompetitionCardTree(data))
+}

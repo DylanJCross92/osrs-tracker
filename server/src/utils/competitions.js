@@ -1,4 +1,5 @@
 import { plain } from './clans.js'
+import { formatXp } from './format.js'
 
 // Scoring and validation for clan competitions. A competition is "who gained the most XP between two moments", in one skill
 // or overall. Everything here is pure: the database and the hiscores are handled by the service.
@@ -118,3 +119,56 @@ export const winnersOf = (rows) => rows.filter((r) => r.rank === 1 && r.gain > 0
 
 /** What a competition measures, in words: "Mining XP" or "Overall XP". */
 export const metricLabel = (c) => (c.metric === 'overall_xp' ? 'Overall XP' : `${c.skill} XP`)
+
+/** "2 days 11 hours", "5 hours 20 minutes", "12 minutes": a time left, as words (at least a minute). */
+export function timeLeftText(ms) {
+  const mins = Math.max(Math.floor(ms / 60_000), 1)
+  const days = Math.floor(mins / 1440)
+  const hours = Math.floor((mins % 1440) / 60)
+  const minutes = mins % 60
+  const unit = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`
+  if (days) return hours ? `${unit(days, 'day')} ${unit(hours, 'hour')}` : unit(days, 'day')
+  if (hours) return minutes ? `${unit(hours, 'hour')} ${unit(minutes, 'minute')}` : unit(hours, 'hour')
+  return unit(minutes, 'minute')
+}
+
+const dayOf = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })
+const names = (rows) => rows.map((r) => r.displayName).join(' and ')
+
+/**
+ * What a competition says about itself when it is shared, from the competition ({ title, status, metric, skill, startsAt, endsAt, entrants })
+ * and its standing: the status word, the line about time, a headline naming who leads (or won) and a sentence for the link preview.
+ */
+export function describeCompetition(c, rows, now = Date.now()) {
+  const lead = winnersOf(rows || [])
+  const people = `${c.entrants} ${c.entrants === 1 ? 'player' : 'players'}`
+  const what = metricLabel(c)
+  const gain = lead[0] ? `+${formatXp(lead[0].gain)} XP` : ''
+  const over = now >= new Date(c.endsAt).getTime()
+  let statusLabel
+  let timeLabel
+  let headline
+  let description
+  if (c.status === 'finished') {
+    statusLabel = 'Finished'
+    timeLabel = `Ended ${dayOf(c.endsAt)}`
+    headline = lead.length ? `${names(lead)} won with ${gain}` : 'Nobody gained any XP'
+    description = lead.length ? `${names(lead)} won ${c.title} with ${gain} (${what}). ${people} took part.` : `${c.title} finished with no winner: nobody gained any XP.`
+  } else if (c.status === 'cancelled') {
+    statusLabel = 'Cancelled'
+    timeLabel = 'Cancelled'
+    headline = 'This competition was cancelled'
+    description = `${c.title} was cancelled.`
+  } else if (c.status === 'scheduled' || now < new Date(c.startsAt).getTime()) {
+    statusLabel = 'Starting soon'
+    timeLabel = `Starts ${dayOf(c.startsAt)}`
+    headline = `${people} signed up so far`
+    description = `${c.title} (${what}) starts ${dayOf(c.startsAt)}. ${people} signed up. Join in with your RuneScape name.`
+  } else {
+    statusLabel = over ? 'Finishing up' : 'Running'
+    timeLabel = over ? 'Finishing up' : `${timeLeftText(new Date(c.endsAt).getTime() - now)} left`
+    headline = lead.length ? `${names(lead)} ${lead.length > 1 ? 'lead' : 'leads'} with ${gain}` : 'Nobody has gained yet'
+    description = `${lead.length ? `${names(lead)} ${lead.length > 1 ? 'lead' : 'leads'} ${c.title} with ${gain}.` : `${c.title} (${what}) is on.`} ${people}${over ? '' : `, ${timeLeftText(new Date(c.endsAt).getTime() - now)} left`}. Join in with your RuneScape name.`
+  }
+  return { statusLabel, timeLabel, headline, description }
+}

@@ -51,6 +51,20 @@
       <p v-else class="cn-foot-muted">A new race starts every Monday.</p>
       <RouterLink v-if="weekly.current" class="cn-more" :to="{ name: 'competition', params: { id: weekly.current.id } }">Full board →</RouterLink>
     </div>
+
+    <!-- Everyone who won a race before, newest first -->
+    <div v-if="past.length" class="cn-past">
+      <button class="btn-text cn-past-toggle" type="button" :aria-expanded="pastOpen" @click="pastOpen = !pastOpen">{{ pastOpen ? 'Hide past winners' : 'Past winners' }}</button>
+      <ol v-if="pastOpen" class="cn-past-list">
+        <li v-for="h in past" :key="h.id">
+          <RouterLink :to="{ name: 'competition', params: { id: h.id } }">
+            <span class="cn-past-when">{{ day(new Date(h.endsAt).getTime() - 3_600_000) }}</span>
+            <b>{{ h.winners.length ? h.winners.map((w) => w.displayName).join(' and ') : 'No winner' }}</b>
+            <span v-if="h.winners.length" class="cn-past-gain">+{{ formatXp(h.winners[0].gain) }} XP</span>
+          </RouterLink>
+        </li>
+      </ol>
+    </div>
   </section>
 </template>
 
@@ -75,6 +89,8 @@ const { player } = useTrackerPlayer()
 const youIn = computed(() => Boolean(player.value && (props.weekly.members || []).includes(player.value.username.toLowerCase())))
 const yourPlace = computed(() => (youIn.value ? props.weekly.top.find((r) => r.username.toLowerCase() === player.value.username.toLowerCase())?.rank || null : null))
 
+const pastOpen = ref(false)
+const past = computed(() => props.weekly.past || [])
 const live = computed(() => props.weekly.current?.status === 'running')
 const day = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 // The race ends at midnight, so the last day it counts is the one before.
