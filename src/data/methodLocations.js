@@ -86,6 +86,7 @@ const RAW = {
   'thieving-master-farmers': 'Draynor Village master farmer ; Farming Guild master farmers ; Hosidius master farmers',
   'thieving-blackjack': 'Pollnivneach bearded bandits: Ali the Dyer\'s house resets them; needs part of The Feud ; South of Pollnivneach: Menaphite thugs from level 65',
   'thieving-artefacts': 'Port Piscarilius: Captain Khaled assigns the house; a lockpick is needed ; Book of the Dead teleports to Fisher\'s Flute',
+  'thieving-port-roberts-stalls': 'Port Roberts marketplace: stalls that never deplete; needs 50 Sailing to dock',
   'thieving-varlamore-valuables': 'Civitas illa Fortis houses: needs Children of the Sun',
   'thieving-knights': 'Lure north of the Ardougne market: the Medium Ardougne Diary helps',
   'thieving-sorceress-garden': 'The Summer garden from 65 Thieving: talk to Osman first',

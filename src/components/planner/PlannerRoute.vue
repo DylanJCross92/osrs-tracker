@@ -267,6 +267,11 @@ const best = computed(() => {
   const top = (items, score) => items.length && ids.add(items.reduce((a, b) => (score(b) > score(a) ? b : a)).id)
   top(list, rateHere)
   top(list.filter((m) => !ids.has(m.id)), rateHere) // runner-up on XP
+  // Anything nearly as fast as the best is worth a look too (a method with no quest, Wilderness or desert needs can be the better choice for a player
+  // than the fastest one): up to six by speed, within a quarter of the top rate.
+  const byRate = [...list].sort((a, b) => rateHere(b) - rateHere(a))
+  const fastest = byRate[0] ? rateHere(byRate[0]) : 0
+  for (const m of byRate) if (ids.size < 6 && rateHere(m) >= fastest * 0.75) ids.add(m.id)
   top(list.filter((m) => m.gpPerHour != null && m.gpPerHour > 0), (m) => m.gpPerHour)
   top(list.filter((m) => m.gpPerHour != null), (m) => m.gpPerHour / rateHere(m))
   // The method the route uses for these levels right now stays in view.

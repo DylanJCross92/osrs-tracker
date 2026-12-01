@@ -335,6 +335,7 @@ export const METHOD_ICONS = {
   'thieving-pyramid': 'golden_scarab.png',
   'thieving-rogues-castle': 'rogue_top.png',
   'thieving-sorceress-garden': 'winter_sqirkjuice.png',
+  'thieving-port-roberts-stalls': 'cannonball.png',
   'thieving-varlamore-valuables': 'coins_10000.png',
   'thieving-vyres': 'vyre_noble_blazer_red.png',
   'woodcutting-achey': 'achey_tree_logs.png',
