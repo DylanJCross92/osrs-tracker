@@ -1,0 +1,92 @@
+<template>
+  <div v-show="text" ref="el" class="app-tip" :class="{ 'is-below': below }" :style="{ left: `${pos.left}px`, top: `${pos.top}px` }" role="tooltip" aria-hidden="true">{{ text }}</div>
+</template>
+
+<script setup>
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { tooltipPosition } from '@/utils/tooltipPosition'
+
+// The site's one tooltip. Anything with a `title` gets it instead of the browser's own plain box: on hover (after a short pause) or keyboard focus, the title
+// is lifted off the element while the tip shows (so the browser never draws its own) and put back when it goes. Touch devices have no hover, so nothing shows there.
+const text = ref('')
+const below = ref(false)
+const pos = ref({ left: 0, top: 0 })
+const el = ref(null)
+let current = null
+let saved = ''
+let timer = 0
+
+function release() {
+  clearTimeout(timer)
+  if (current && saved && !current.hasAttribute('title')) current.setAttribute('title', saved)
+  current = null
+  saved = ''
+  text.value = ''
+}
+
+async function show(target) {
+  text.value = saved.trim()
+  await nextTick()
+  if (current !== target || !el.value) return
+  const r = target.getBoundingClientRect()
+  const p = tooltipPosition(r, { width: el.value.offsetWidth, height: el.value.offsetHeight }, { width: window.innerWidth, height: window.innerHeight })
+  pos.value = { left: p.left, top: p.top }
+  below.value = p.below
+}
+
+function start(target, delay) {
+  if (target === current) return
+  release()
+  current = target
+  // The title comes off straight away so the browser's own tip never gets its turn; ours shows after the pause.
+  const value = target.getAttribute('title')
+  if (!value || !value.trim()) {
+    current = null
+    return
+  }
+  saved = value
+  target.removeAttribute('title')
+  timer = window.setTimeout(() => show(target), delay)
+}
+
+const find = (node) => {
+  const t = node instanceof Element ? node.closest('[title]') : null
+  return t instanceof HTMLElement ? t : null
+}
+const onOver = (e) => {
+  if (e.pointerType === 'touch') return
+  const t = find(e.target)
+  if (t) start(t, 250)
+  else if (current && !current.contains(e.target)) release()
+}
+const onOut = (e) => {
+  if (current && !current.contains(e.relatedTarget)) release()
+}
+const onFocus = (e) => {
+  const t = find(e.target)
+  if (t) start(t, 0)
+}
+const onKey = (e) => {
+  if (e.key === 'Escape') release()
+}
+
+onMounted(() => {
+  document.addEventListener('mouseover', onOver)
+  document.addEventListener('mouseout', onOut)
+  document.addEventListener('focusin', onFocus)
+  document.addEventListener('focusout', release)
+  document.addEventListener('mousedown', release)
+  document.addEventListener('keydown', onKey)
+  window.addEventListener('scroll', release, true)
+})
+onBeforeUnmount(() => {
+  release()
+  document.removeEventListener('mouseover', onOver)
+  document.removeEventListener('mouseout', onOut)
+  document.removeEventListener('focusin', onFocus)
+  document.removeEventListener('focusout', release)
+  document.removeEventListener('mousedown', release)
+  document.removeEventListener('keydown', onKey)
+  window.removeEventListener('scroll', release, true)
+})
+</script>
