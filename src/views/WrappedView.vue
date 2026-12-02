@@ -29,10 +29,17 @@
           <div :key="slide" class="wr-slide" :aria-live="'polite'">
             <!-- The start -->
             <template v-if="slide === 'summary'">
-              <p class="wr-kicker">{{ data.displayName }}</p>
-              <h1 class="wr-title">{{ data.fullYear ? `Your ${data.year}` : `Your ${data.year} so far` }}</h1>
-              <p class="wr-lede">{{ data.complete ? 'Here is the year you had.' : 'Here is the year you are having.' }}<template v-if="!data.fullYear"> Counted from {{ dayLabel(data.from) }}, when we started tracking you.</template></p>
-              <button class="btn btn-primary wr-start" type="button" @click="go(1)">Start</button>
+              <span class="wr-spark is-a" aria-hidden="true" /><span class="wr-spark is-b" aria-hidden="true" /><span class="wr-spark is-c" aria-hidden="true" /><span class="wr-spark is-d" aria-hidden="true" />
+              <div class="wr-hero" aria-hidden="true"><PlayerAvatar :name="data.username" /></div>
+              <p class="wr-kicker wr-in" style="--i: 1">{{ data.displayName }}'s</p>
+              <h1 class="wr-year wr-in" style="--i: 2" :aria-label="`${data.year} Wrapped`">{{ data.year }}</h1>
+              <p class="wr-yearsub wr-in" style="--i: 3">{{ data.fullYear ? 'The year in review' : 'The year so far' }}</p>
+              <p class="wr-lede wr-in" style="--i: 4">{{ introLine }}</p>
+              <ul class="wr-teasers wr-in" style="--i: 5" aria-label="What is inside">
+                <li v-for="t in teasers" :key="t.slide" :class="{ hot: t.hot }"><i aria-hidden="true">{{ t.hot ? '★' : '?' }}</i>{{ t.label }}</li>
+              </ul>
+              <button class="btn btn-primary wr-start wr-in" style="--i: 6" type="button" @click="go(1)">Show me my year<span aria-hidden="true">→</span></button>
+              <p class="wr-time wr-in" style="--i: 7">{{ data.slides.length - 1 }} quick slides · about {{ Math.round(((data.slides.length - 1) * SLIDE_SECONDS) / 5) * 5 }} seconds<template v-if="!data.fullYear"> · counted from {{ dayLabel(data.from) }}</template></p>
             </template>
 
             <template v-else-if="slide === 'xp'">
@@ -159,6 +166,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cardsApi } from '@/api/cards'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import Confetti from '@/components/wrapped/WrappedConfetti.vue'
 import WrappedShareModal from '@/components/wrapped/WrappedShareModal.vue'
@@ -195,6 +203,18 @@ const hidden = ref(typeof document !== 'undefined' && document.hidden)
 const restart = ref(0)
 const paused = computed(() => userPaused.value || shareOpen.value || hidden.value)
 const onVisibility = () => (hidden.value = document.hidden)
+
+// The start slide teases what is coming without giving the numbers away: a "?" for each reveal, and a star on the big ones.
+const TEASER_LABELS = { xp: 'XP gained', skill: 'Top skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: 'Your 99s', milestones: 'Milestones', persona: 'Who you are' }
+const teasers = computed(() => (data.value?.slides || []).filter((s) => TEASER_LABELS[s]).map((s) => ({ slide: s, label: TEASER_LABELS[s], hot: s === 'nines' || s === 'milestones' })))
+const introLine = computed(() => {
+  const w = data.value
+  if (!w) return ''
+  const nines = w.ninetyNines?.length || 0
+  if (nines >= 2) return `${w.activeDays} days of training and ${nines} skills to 99. Ready to see it?`
+  if (nines === 1) return `${w.activeDays} days of training and a level 99 to celebrate. Ready to see it?`
+  return `${w.activeDays} days of training. Ready to see what you did with them?`
+})
 
 const last = computed(() => (data.value ? data.value.slides.length - 1 : 0))
 const slide = computed(() => data.value?.slides[index.value] || 'summary')
