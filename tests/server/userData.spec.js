@@ -79,6 +79,9 @@ describe('planner preferences (hours a day)', () => {
   })
   it('drops anything else and a value that is not an object', () => {
     expect(sanitizeUserData({ plannerPrefs: { value: { hours: 'lots', evil: '<script>' } } }).plannerPrefs.value).toEqual({})
+    // The quest tracker's Quick set-up being dismissed is kept, and only as a plain true.
+    expect(sanitizeUserData({ plannerPrefs: { value: { trackerSetupHidden: true } } }).plannerPrefs.value).toEqual({ trackerSetupHidden: true })
+    expect(sanitizeUserData({ plannerPrefs: { value: { trackerSetupHidden: 'yes' } } }).plannerPrefs.value).toEqual({})
     expect(sanitizeUserData({ plannerPrefs: { value: 4 } }).plannerPrefs).toBeUndefined()
     // Ironman is kept, and so are the settings of each profile (by lower-case name, bad names and values dropped).
     expect(sanitizeUserData({ plannerPrefs: { value: { members: false, iron: true } } }).plannerPrefs.value).toEqual({ members: false, iron: true })

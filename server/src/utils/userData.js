@@ -111,6 +111,8 @@ function cleanPlannerPrefs(v) {
     }
     if (Object.keys(profiles).length) out.profiles = profiles
   }
+  // The quest tracker's Quick set-up was dismissed for good.
+  if (v.trackerSetupHidden === true) out.trackerSetupHidden = true
   return out
 }
 

@@ -46,6 +46,12 @@
         </div>
       </div>
 
+      <!-- Not needed: hide it for good (kept with the account when signed in; there is a way back at the foot of the page) -->
+      <div class="tpre-dismiss">
+        <span>Already set up, or not for you?</span>
+        <button class="btn-text" type="button" @click="$emit('dismiss')">Don't show this again</button>
+      </div>
+
       <!-- Done: say what happened, with a way back -->
       <div v-if="last" class="tpre-done" role="status">
         <span><span aria-hidden="true">✓</span> Marked {{ last.add }} {{ last.add === 1 ? singular(last.unit) : last.unit }} as done ({{ last.label }}).</span>
@@ -63,6 +69,7 @@ import { track } from '@/utils/analytics'
 
 // A few one-click shortcuts for the quest and diary tracker (see utils/trackerPresets.js). Nothing is changed until "Mark them done", and the
 // last one can be undone. A free-to-play account only gets the free quests, since it has no diaries or members areas.
+defineEmits(['dismiss'])
 const props = defineProps({ members: { type: Boolean, default: true }, startOpen: { type: Boolean, default: false } })
 
 // Whether it starts open is decided once, on load: ticking quests must not close it under the person's hands.

@@ -9758,3 +9758,9 @@ button.po-main { width: 100%; border: 0; background: none; font: inherit; text-a
   .trk-ctl-top { flex-wrap: wrap; }
   .trk-group-bar { display: none; }
 }
+
+.tpre-dismiss { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(217, 175, 82, 0.2); color: var(--muted); font-size: 0.86rem; }
+.tpre-dismiss .btn-text { color: var(--gold-bright); font-weight: 700; }
+.trk-setup-back { margin: 18px 0 0; text-align: center; font-size: 0.84rem; }
+.trk-setup-back .btn-text { color: var(--muted); }
+.trk-setup-back .btn-text:hover { color: var(--gold-bright); }

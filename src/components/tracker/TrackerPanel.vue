@@ -5,7 +5,7 @@
 
     <div id="trk-panel" class="trk-panel" role="tabpanel" :aria-labelledby="`trk-tab-${tab}`">
       <!-- Open for someone who has not ticked anything yet, tucked away once the tracker is in use -->
-      <TrackerPresets :members="members" :start-open="questStats.done + diaryStats.done === 0" />
+      <TrackerPresets v-if="!setupHidden" :members="members" :start-open="questStats.done + diaryStats.done === 0" @dismiss="dismissSetup" />
 
       <TrackerSuggest @focus="onFocus" />
 
@@ -15,6 +15,9 @@
         <button type="button" class="btn btn-ghost" @click="setMembersPref(true)">Switch to Members</button>
       </div>
       <DiariesTab v-else :focus="focusTarget" @focused="focusTarget = null" />
+
+      <!-- The way back for someone who dismissed Quick set-up -->
+      <p v-if="setupHidden" class="trk-setup-back"><button class="btn-text" type="button" @click="showSetup">Bring back Quick set-up</button></p>
     </div>
   </div>
 </template>
@@ -25,6 +28,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useRequirements } from '@/composables/useRequirements'
 import { questPoints } from '@/utils/questProgress'
 import { track } from '@/utils/analytics'
+import { useTrackerSetupHidden } from '@/composables/useTrackerSetupHidden'
 import TrackerSwitch from '@/components/tracker/TrackerSwitch.vue'
 import TrackerPresets from '@/components/tracker/TrackerPresets.vue'
 import TrackerSuggest from '@/components/tracker/TrackerSuggest.vue'
@@ -37,6 +41,11 @@ const emit = defineEmits(['update:tab'])
 
 const { questStats, diaryStats, confirmations } = useRequirements()
 const { members, setMembersPref } = useAccountType()
+const { hidden: setupHidden, hide: hideSetup, show: showSetup } = useTrackerSetupHidden()
+function dismissSetup() {
+  track('tracker_presets_dismissed')
+  hideSetup()
+}
 const qp = computed(() => questPoints(confirmations.value))
 
 // "Details" on a suggestion: go to that quest or diary below, open it and scroll to it.
