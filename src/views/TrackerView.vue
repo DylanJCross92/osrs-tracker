@@ -5,6 +5,10 @@
         <h1>Quest and diary tracker</h1>
         <p class="pgh-sub">Tick off what you have done once. The planner uses it, skips XP you already took, and suggests what to do next. No account needed to start.</p>
       </div>
+      <!-- The same membership choice as in the account settings and every planner: free-to-play shows the free quests only -->
+      <div class="pgh-actions trk-acct">
+        <AccountTypeToggle :model-value="members" @update:model-value="setMembersPref" />
+      </div>
     </header>
     <!-- The three tips are for someone who has not used the tracker yet; once a quest or diary is ticked they go away. -->
     <div v-if="!inUse" class="trk-head">
@@ -33,6 +37,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { setPageMeta } from '@/utils/pageMeta'
 import { useRequirements } from '@/composables/useRequirements'
 import TrackerPanel from '@/components/tracker/TrackerPanel.vue'
+import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
+import { useAccountType } from '@/composables/useAccountType'
 
 setPageMeta({
   title: 'OSRS Quest and Achievement Diary Tracker',
@@ -41,6 +47,7 @@ setPageMeta({
 })
 
 const { questStats, diaryStats } = useRequirements()
+const { members, setMembersPref } = useAccountType()
 const inUse = computed(() => questStats.value.done > 0 || diaryStats.value.done > 0)
 
 const route = useRoute()

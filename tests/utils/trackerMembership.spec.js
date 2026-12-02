@@ -14,7 +14,7 @@ async function load(members) {
   const type = await import('@/composables/useAccountType')
   const w = mount(TrackerPanel, {
     props: { tab: 'quests' },
-    global: { stubs: { TrackerSuggest: true, QuestsTab: { name: 'QuestsTab', template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, TrackerRing: { props: ['label'], template: '<i class="ring">{{ label }}</i>' }, RouterLink: { template: '<a><slot /></a>' } } },
+    global: { stubs: { TrackerSuggest: true, QuestsTab: { name: 'QuestsTab', template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, RouterLink: { template: '<a><slot /></a>' } } },
   })
   return { w, type }
 }
@@ -24,14 +24,16 @@ describe('the quest and diary tracker follows free-to-play or members', () => {
 
   it('a members account sees every quest and the diaries', async () => {
     const { w } = await load(true)
-    expect(w.findAll('.ring').map((r) => r.text())).toEqual(['Quests', 'Quest points', 'Diary tiers'])
+    expect(w.findAll('.tsw-label').map((r) => r.text())).toEqual(['Quests', 'Achievement diaries'])
+    expect(w.find('.tsw-card.locked').exists()).toBe(false)
     expect(w.find('.quests-real').exists()).toBe(true)
     expect(w.text()).not.toContain('Achievement diaries are for members')
   })
 
   it('a free-to-play account sees the free quests, and a note where the diaries would be', async () => {
     const { w } = await load(false)
-    expect(w.findAll('.ring').map((r) => r.text())).toEqual(['Free quests'])
+    expect(w.find('.tsw-card.locked').exists()).toBe(true)
+    expect(w.find('.tsw-card.locked').text()).toContain('Members only')
     await w.setProps({ tab: 'diaries' })
     expect(w.text()).toContain('Achievement diaries are for members')
     expect(w.find('.diaries-real').exists()).toBe(false)
@@ -44,9 +46,9 @@ describe('the quest and diary tracker follows free-to-play or members', () => {
 
   it('changing membership elsewhere (the account settings) changes the tracker at once', async () => {
     const { w, type } = await load(true)
-    expect(w.findAll('.ring')).toHaveLength(3)
+    expect(w.find('.tsw-card.locked').exists()).toBe(false)
     type.useAccountType().setMembersPref(false)
     await nextTick()
-    expect(w.findAll('.ring').map((r) => r.text())).toEqual(['Free quests'])
+    expect(w.find('.tsw-card.locked').exists()).toBe(true)
   })
 })

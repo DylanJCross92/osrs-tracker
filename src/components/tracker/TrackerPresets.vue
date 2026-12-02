@@ -1,9 +1,17 @@
 <template>
   <details class="tpre" :open="openAtStart" @toggle="onToggle">
     <summary>
-      <span class="tpre-title">Quick set-up</span>
-      <span class="tpre-sub">Mark a whole group as done in one click</span>
-      <svg class="tpre-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      <span class="tpre-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
+      </span>
+      <span class="tpre-text">
+        <span class="tpre-title">Quick set-up</span>
+        <span class="tpre-sub">Already done a lot? Mark a whole group of quests or diaries as done in one click.</span>
+      </span>
+      <span class="tpre-cta">
+        <span class="tpre-cta-t">{{ isOpen ? 'Hide' : 'Choose a group' }}</span>
+        <svg class="tpre-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </span>
     </summary>
 
     <div class="tpre-body">
@@ -59,6 +67,7 @@ const props = defineProps({ members: { type: Boolean, default: true }, startOpen
 
 // Whether it starts open is decided once, on load: ticking quests must not close it under the person's hands.
 const openAtStart = props.startOpen
+const isOpen = ref(openAtStart)
 
 const { confirmations, setMany } = useRequirements()
 
@@ -77,6 +86,7 @@ const pick = (id) => {
   picked.value = picked.value === id ? null : id
 }
 function onToggle(e) {
+  isOpen.value = e.target.open
   if (e.target.open) track('tracker_presets_opened')
 }
 

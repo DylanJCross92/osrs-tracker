@@ -1,21 +1,25 @@
 <template>
   <div class="trk-quests">
     <div class="trk-ctl">
-      <TrackerSearch v-model="search" :items="searchItems" placeholder="Search quests" aria-label="Search quests" @pick="pickQuest" />
-      <div class="trk-pills" role="group" aria-label="Show">
-        <button v-for="t in statusTabs" :key="t.key" type="button" :class="{ on: status === t.key }" :aria-pressed="status === t.key" @click="status = t.key">{{ t.label }}<small>{{ t.count }}</small></button>
+      <div class="trk-ctl-top">
+        <TrackerSearch v-model="search" :items="searchItems" placeholder="Search quests" aria-label="Search quests" @pick="pickQuest" />
+        <label class="trk-sort">Sort
+          <select v-model="sort" aria-label="Sort quests">
+            <option value="az">By type, A to Z</option>
+            <option value="useful">Most useful for training</option>
+            <option value="short">Shortest first</option>
+          </select>
+        </label>
       </div>
-      <div class="trk-pills" role="group" aria-label="Quest type">
-        <button type="button" :class="{ on: type === '' }" :aria-pressed="type === ''" @click="type = ''">Any type</button>
-        <button v-for="(label, key) in QUEST_TYPES" :key="key" type="button" :class="{ on: type === key }" :aria-pressed="type === key" @click="type = key">{{ label }}</button>
+      <div class="trk-ctl-pills">
+        <div class="trk-pills" role="group" aria-label="Show">
+          <button v-for="t in statusTabs" :key="t.key" type="button" :class="{ on: status === t.key }" :aria-pressed="status === t.key" @click="status = t.key">{{ t.label }}<small>{{ t.count }}</small></button>
+        </div>
+        <div class="trk-pills" role="group" aria-label="Quest type">
+          <button type="button" :class="{ on: type === '' }" :aria-pressed="type === ''" @click="type = ''">Any type</button>
+          <button v-for="(label, key) in QUEST_TYPES" :key="key" type="button" :class="{ on: type === key }" :aria-pressed="type === key" @click="type = key">{{ label }}</button>
+        </div>
       </div>
-      <label class="trk-sort">Sort
-        <select v-model="sort" aria-label="Sort quests">
-          <option value="az">By type, A to Z</option>
-          <option value="useful">Most useful for training</option>
-          <option value="short">Shortest first</option>
-        </select>
-      </label>
     </div>
 
     <p v-if="!shown.length" class="acc-empty">No quests match. <button class="btn-text" type="button" @click="reset">Clear the filters</button></p>
@@ -24,6 +28,7 @@
         <header v-if="g.title" class="trk-group-head">
           <h3>{{ g.title }}</h3>
           <span>{{ g.done }} of {{ g.rows.length }} done</span>
+          <i class="trk-group-bar" aria-hidden="true"><s :style="{ width: `${Math.round((g.done / g.rows.length) * 100)}%` }" /></i>
           <button class="btn-text" type="button" :disabled="g.done === g.rows.length" @click="markGroup(g, true)">Mark all done</button>
         </header>
         <ul class="trk-list">
