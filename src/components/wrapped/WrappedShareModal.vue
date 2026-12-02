@@ -1,29 +1,42 @@
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-card share-modal-card rec-share-modal" role="dialog" aria-modal="true" :aria-label="`Share your ${wrapped.year} Wrapped`">
-      <div class="share-modal-header">
-        <h2>Share your Wrapped</h2>
-        <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
+  <Teleport to="body">
+    <div class="wrs" @click.self="$emit('close')">
+      <div class="wrs-card" role="dialog" aria-modal="true" :aria-label="`Share your ${wrapped.year} Wrapped`">
+        <header class="wrs-head">
+          <div>
+            <p class="wrs-kicker"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" /></svg>Wrapped {{ wrapped.year }}</p>
+            <h2>Share your Wrapped</h2>
+          </div>
+          <button class="wrs-close" type="button" aria-label="Close" @click="$emit('close')">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </header>
+
+        <div class="wrs-body">
+          <div class="wrs-pic">
+            <SharePreview :src="imageUrl" :alt="`${wrapped.displayName}'s ${wrapped.year} Wrapped`" :filename="`${wrapped.username}-wrapped-${wrapped.year}-${picked}.png`" loading-text="Drawing your Wrapped…" @download="sent('download')" />
+          </div>
+
+          <div class="wrs-side">
+            <div v-if="wrapped.slides.length > 1" class="wrs-pick" role="group" aria-label="Which picture">
+              <button v-for="s in wrapped.slides" :key="s" type="button" class="wr-pick-chip" :class="{ on: picked === s }" :aria-pressed="picked === s" @click="picked = s">{{ SLIDE_NAMES[s] }}</button>
+            </div>
+
+            <p class="wrs-text">{{ text }}</p>
+
+            <div class="wrs-actions">
+              <button class="btn btn-primary wrs-copy" type="button" @click="copyLink"><ShareIcon name="link" />Copy link</button>
+              <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
+              <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
+              <button v-if="canCopyImage" class="btn btn-ghost" type="button" :disabled="copyingImage" @click="copyImage"><ShareIcon name="image" />{{ copyingImage ? 'Copying…' : 'Copy image' }}</button>
+              <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
+            </div>
+            <p class="wrs-hint">The link shows your summary card in Discord, X and Reddit. To share one of the other pictures, download or copy it.</p>
+          </div>
+        </div>
       </div>
-
-      <div v-if="wrapped.slides.length > 1" class="wr-pick" role="group" aria-label="Which picture">
-        <button v-for="s in wrapped.slides" :key="s" type="button" class="wr-pick-chip" :class="{ on: picked === s }" :aria-pressed="picked === s" @click="picked = s">{{ SLIDE_NAMES[s] }}</button>
-      </div>
-
-      <SharePreview :src="imageUrl" :alt="`${wrapped.displayName}'s ${wrapped.year} Wrapped`" :filename="`${wrapped.username}-wrapped-${wrapped.year}-${picked}.png`" loading-text="Drawing your Wrapped…" @download="sent('download')" />
-
-      <p class="rec-share-text">{{ text }}</p>
-
-      <div class="share-actions">
-        <button class="btn btn-primary share-wide" type="button" @click="copyLink"><ShareIcon name="link" />Copy link</button>
-        <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
-        <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
-        <button v-if="canCopyImage" class="btn btn-ghost" type="button" :disabled="copyingImage" @click="copyImage"><ShareIcon name="image" />{{ copyingImage ? 'Copying…' : 'Copy image' }}</button>
-        <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
-      </div>
-      <p class="empty-hint share-modal-hint">The link shows your summary card in Discord, X and Reddit. To share one of the other pictures, download or copy it.</p>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <script setup>

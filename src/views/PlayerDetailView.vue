@@ -37,9 +37,9 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.7l6.8-4M8.6 13.3l6.8 4" /></svg>
             Share
           </button>
-          <RouterLink v-if="wrappedOn && player" class="btn btn-ghost" :to="{ name: 'wrapped', params: { username: player.username }, query: { year: wrappedOn.year, ...(isHardcore ? { mode: 'hardcore' } : {}) } }" @click="track('wrapped_open', { from: 'profile' })">
+          <RouterLink v-if="wrappedOn && player" class="btn ph-wrapped" :to="{ name: 'wrapped', params: { username: player.username }, query: { year: wrappedOn.year, ...(isHardcore ? { mode: 'hardcore' } : {}) } }" @click="track('wrapped_open', { from: 'profile' })">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" /></svg>
-            Wrapped {{ wrappedOn.year }}
+            <span>Your Wrapped {{ wrappedOn.year }}</span>
           </RouterLink>
       </div>
     </div>
