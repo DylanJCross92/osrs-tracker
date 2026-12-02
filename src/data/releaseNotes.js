@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-02',
     items: [
+      { kind: 'new', text: 'A Wrapped page you can send to anyone: tickgains.com/wrapped. Type a name and the story opens. If TickGains has not seen that player before, it starts tracking them and pulls their history from Wise Old Man when it was tracked regularly.' },
+      { kind: 'improved', text: 'The first Wrapped slide is bigger and more inviting, the share window sits centred over the story, and the Wrapped button on a profile is gold and fits on a phone.' },
       { kind: 'new', text: 'TickGains Wrapped: your year in review, opened over the page from your profile or dashboard. It plays itself, about seven seconds a slide, with the bar at the top filling to show when the next one comes. It tells your XP, your skill of the year, your biggest day, your longest streak and the levels you gained, with a celebration slide for each 99 and one for the milestones you passed, and the player type your year earned. If Wise Old Man tracked you daily before you joined, that history counts too. Every slide has a picture you can save, copy or post.' },
       { kind: 'improved', text: 'On a phone the profile tabs are buttons you can see all at once, the account and competition tabs share the width, and no tab bar scrolls up and down any more.' },
     ],

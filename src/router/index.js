@@ -99,6 +99,8 @@ const routes = [
     component: () => import('@/views/PlayerDetailView.vue'),
   },
   // A player's year in review (Wrapped): the server gives the link its summary card, then the story opens.
+  // The Wrapped landing page: a link to hand people who want to see their year, with a name box.
+  { path: '/wrapped', name: 'wrappedLanding', component: () => import('@/views/WrappedLandingView.vue') },
   { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },
   // A shared "days as top gainer" link: the server gives it a link preview, then it lands on the profile.
   { path: '/player/:username/top-gainer', redirect: (to) => ({ name: 'playerDetail', params: { username: to.params.username } }) },

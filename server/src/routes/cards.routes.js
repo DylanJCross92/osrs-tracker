@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderWrappedCardPng } from '../services/cardImage.service.js'
+import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderWrappedCardPng, renderWrappedPromoCardPng } from '../services/cardImage.service.js'
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
@@ -65,6 +65,18 @@ cardsRouter.get('/players/:username/card/level99/image.png', imageLimiter, async
     const png = await renderLevel99CardPng(data)
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// The picture for a link to the Wrapped landing page (no player in it).
+cardsRouter.get('/wrapped/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const png = await renderWrappedPromoCardPng(wantedYear(req.query.year))
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=3600')
     res.send(png)
   } catch (err) {
     next(err)

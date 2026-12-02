@@ -1442,3 +1442,28 @@ export async function renderWrappedCardPng(data, slide = 'summary') {
   if (slide === 'summary') return renderPng(await buildWrappedSummaryTree(data))
   return renderPng(await buildWrappedSlideTree(data, slide), WRAPPED_PORTRAIT)
 }
+
+/** The picture a link to the Wrapped landing page unfurls into: the year, the promise and a taste of what is inside (example numbers, not anyone's). */
+export async function renderWrappedPromoCardPng(year = new Date().getFullYear()) {
+  const tile = (value, label, color) =>
+    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: '16px 26px', borderRadius: 18, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, width: 400 }, [
+      node('div', { display: 'flex', fontSize: 44, fontWeight: 800, color }, value),
+      node('div', { display: 'flex', fontSize: 22, color: COLORS.muted, fontWeight: 700 }, label),
+    ])
+  const tree = wrappedBackdrop(WIDTH, HEIGHT, [
+    wrappedHeader({ year }),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', flexDirection: 'column' }, [
+        node('div', { display: 'flex', fontSize: 34, fontWeight: 700, color: COLORS.cream }, 'Your OSRS year, wrapped.'),
+        bigNumber(String(year), 190),
+        node('div', { display: 'flex', fontSize: 26, color: COLORS.muted, marginTop: 8 }, 'XP, levels, streaks, 99s and your player type.'),
+      ]),
+      node('div', { display: 'flex', flexDirection: 'column', gap: 14 }, [tile('+8.5M', 'XP gained', COLORS.green), tile('99', 'Level up', COLORS.gold), tile('28 days', 'Longest streak', COLORS.gold)]),
+    ]),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, 'Type your name. See your year.'),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
+    ]),
+  ])
+  return renderPng(tree)
+}

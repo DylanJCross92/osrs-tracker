@@ -185,6 +185,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...clans.map((c) => ({ path: `/clans/${encodeURIComponent(c.slug)}`, changefreq: 'weekly', priority: '0.5', lastmod: c.lastmod })),
     // The Grand Exchange pages (about 4,500 items, well under the 50,000 a sitemap file may list).
     ...items.slugs.map((slug) => ({ path: `/items/${slug}`, changefreq: 'daily', priority: '0.4', lastmod: items.updatedAt ? items.updatedAt.slice(0, 10) : undefined })),
+    { path: '/wrapped', changefreq: 'monthly', priority: '0.6' },
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
     { path: '/release-notes', changefreq: 'weekly', priority: '0.3' },
@@ -509,6 +510,19 @@ if (distExists) {
       paragraphs: [
         'TickGains is a free Old School RuneScape XP tracker. Enter any username to see XP gains, level-ups, records and hiscores history, saved hourly while a player is active. No sign-up needed.',
         'Plan your next 99 with the Account Planner, work out hours and GP with the skill calculators, compare players and race your clan in XP competitions.',
+      ],
+    }),
+  )
+  app.get('/wrapped', (req, res) =>
+    plainPage(res, {
+      title: 'Your OSRS Wrapped: Your Year in Review | TickGains',
+      description: 'Type your RuneScape name and see your year in OSRS: XP gained, your skill of the year, biggest day, streaks, 99s and what kind of player you are. Free, with history from Wise Old Man.',
+      path: '/wrapped',
+      image: '/api/wrapped/image.png',
+      h1: 'Your OSRS Wrapped',
+      paragraphs: [
+        'TickGains Wrapped turns your Old School RuneScape year into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99 and what kind of player you are.',
+        'No history with TickGains yet? We pull your history from Wise Old Man when it was tracked regularly, and start tracking you from today. Free, no sign-up.',
       ],
     }),
   )
