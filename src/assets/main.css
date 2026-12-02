@@ -10099,3 +10099,27 @@ body.wr-open { overflow: hidden; }
 .wr-import-orbit i:nth-child(3) { animation-delay: 0.36s; }
 @keyframes wr-orbit { 0%, 100% { transform: translateY(0); opacity: 0.35; } 50% { transform: translateY(-9px); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wr-import-orbit i { animation: none; } }
+
+/* Admin Sharing page: ranked lines instead of wide tables, so nothing scrolls sideways */
+.sh-lead { margin: -4px 0 10px; }
+.sh-list { margin: 0; padding: 0; list-style: none; }
+.sh-row { padding: 12px 0; border-top: 1px solid var(--border); min-width: 0; }
+.sh-row:first-child { border-top: 0; padding-top: 4px; }
+.sh-top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; min-width: 0; }
+.sh-name { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.sh-name a { color: var(--gold-bright); }
+.sh-tag { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-style: normal; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.sh-nums { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.sh-nums b { color: var(--xp-green); font-size: 1.3rem; line-height: 1; }
+.sh-nums b.is-none { color: var(--muted); }
+.sh-nums small { color: var(--muted); font-size: 0.76rem; }
+.sh-bar { height: 5px; margin: 8px 0 7px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.sh-bar i { display: block; height: 100%; border-radius: 3px; background: var(--xp-green); }
+.sh-meta, .sh-parts, .sh-from { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 0; max-width: none; color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+.sh-meta b, .sh-src b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sh-parts span { padding: 1px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); font-size: 0.78rem; }
+.sh-from { align-items: baseline; gap: 2px 12px; margin-top: 4px; }
+.sh-from-k { color: var(--gold); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.sh-src.is-old { font-size: 0.78rem; opacity: 0.8; }
+.sh-more { margin-top: 6px; }
+@media (max-width: 560px) { .sh-top { flex-direction: column; align-items: flex-start; gap: 2px; } .sh-tag { margin-left: 6px; } }

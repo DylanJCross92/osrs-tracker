@@ -437,6 +437,18 @@ CREATE TABLE IF NOT EXISTS share_items (
   PRIMARY KEY (day, type, kind, item)
 );
 
+-- The same items with how they were shared (type 'share': link, image or social) or where their visitors came from (type 'visit':
+-- discord, x, reddit, direct ...), so the Sharing page can say which links brought people from where. Counting began when this was added.
+CREATE TABLE IF NOT EXISTS share_item_detail (
+  day DATE NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('share', 'visit')),
+  kind TEXT NOT NULL,
+  item TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, type, kind, item, detail)
+);
+
 -- Clans (a real clan, or a few friends) and the competitions they run. A clan is a set of tracked players; an account owns it. The
 -- slug is the public page, the invite token is what lets someone join.
 CREATE TABLE IF NOT EXISTS clans (

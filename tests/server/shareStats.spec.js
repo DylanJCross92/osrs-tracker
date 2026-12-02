@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanHost, cleanItem, cleanShare, cleanVisit, summarize, summarizeItems, summarizeTraffic } from '../../server/src/utils/shareStats.js'
+import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../../server/src/utils/shareStats.js'
 
 describe('request cleaning', () => {
   it('accepts only known shares', () => {
@@ -40,12 +40,47 @@ describe('what was shared', () => {
       { type: 'share', kind: 'weekly_card', item: 'lynx', n: 1 },
       { type: 'share', kind: 'nonsense', item: 'ignored', n: 9 },
     ]
-    expect(summarizeItems(rows)).toEqual([
-      { kind: 'weekly_card', label: 'Weekly card', item: 'zezima', shares: 2, visits: 5 },
-      { kind: 'clan', label: 'Clan invite', item: 'The Skilling Clan', shares: 3, visits: 0 },
-      { kind: 'weekly_card', label: 'Weekly card', item: 'lynx', shares: 1, visits: 0 },
+    expect(summarizeItems(rows).map(({ kind, label, item, player, shares, visits }) => ({ kind, label, item, player, shares, visits }))).toEqual([
+      { kind: 'weekly_card', label: 'Weekly card', item: 'zezima', player: 'zezima', shares: 2, visits: 5 },
+      { kind: 'clan', label: 'Clan invite', item: 'The Skilling Clan', player: '', shares: 3, visits: 0 },
+      { kind: 'weekly_card', label: 'Weekly card', item: 'lynx', player: 'lynx', shares: 1, visits: 0 },
     ])
     expect(summarizeItems(rows, 1)).toHaveLength(1)
+  })
+})
+
+describe('how links were shared and where their visitors came from', () => {
+  const rows = [
+    { type: 'share', kind: 'wrapped', item: 'zezima', n: 3 },
+    { type: 'visit', kind: 'wrapped', item: 'zezima', n: 7 },
+    { type: 'share', kind: 'record', item: 'Zezima · biggest-day', n: 1 },
+    { type: 'visit', kind: 'record', item: 'Zezima · biggest-day', n: 2 },
+    { type: 'visit', kind: 'wrapped', item: 'lynx', n: 1 },
+  ]
+  const detail = [
+    { type: 'share', kind: 'wrapped', item: 'zezima', detail: 'link', n: 2 },
+    { type: 'share', kind: 'wrapped', item: 'zezima', detail: 'social', n: 1 },
+    { type: 'visit', kind: 'wrapped', item: 'zezima', detail: 'discord', n: 5 },
+    { type: 'visit', kind: 'wrapped', item: 'zezima', detail: 'direct', n: 2 },
+    { type: 'visit', kind: 'record', item: 'Zezima · biggest-day', detail: 'x', n: 2 },
+  ]
+  it('names the player in a link, only for the kinds that have one', () => {
+    expect(playerOf('wrapped', 'zezima')).toBe('zezima')
+    expect(playerOf('record', 'Zezima · biggest-day')).toBe('Zezima')
+    expect(playerOf('clan', 'The Skilling Clan')).toBe('')
+  })
+  it('adds the way each item was shared and where its visitors came from', () => {
+    const [top] = summarizeItems(rows, 40, detail)
+    expect(top).toMatchObject({ item: 'zezima', visits: 7, methods: { link: 2, image: 0, social: 1 } })
+    expect(top.sources.map((s) => [s.source, s.visits])).toEqual([['discord', 5], ['direct', 2]])
+  })
+  it('rolls everything that names a player up into one line, busiest first', () => {
+    const [first, second] = summarizePlayers(rows, detail)
+    expect(first).toMatchObject({ shares: 4, visits: 9 })
+    expect(first.player.toLowerCase()).toBe('zezima')
+    expect(first.kinds.map((k) => [k.kind, k.shares, k.visits])).toEqual([['wrapped', 3, 7], ['record', 1, 2]])
+    expect(first.sources.map((s) => s.source)).toEqual(['discord', 'x', 'direct'])
+    expect(second).toMatchObject({ player: 'lynx', visits: 1 })
   })
 })
 

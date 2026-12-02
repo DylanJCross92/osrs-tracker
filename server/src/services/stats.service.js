@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { summarize, summarizeItems, summarizeTraffic } from '../utils/shareStats.js'
+import { summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
 import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
@@ -27,22 +27,39 @@ const bumpItem = (type, kind, item) =>
     [type, kind, item, MAX_ITEMS_PER_DAY],
   )
 
+// The same item with how it was shared or where the visitor came from. Capped like the items.
+const bumpItemDetail = (type, kind, item, detail) =>
+  pool.query(
+    `INSERT INTO share_item_detail (day, type, kind, item, detail, n)
+     SELECT ${SQL_STATS_TODAY}, $1, $2, $3, $4, 1
+     WHERE (SELECT count(*) FROM share_item_detail WHERE day = ${SQL_STATS_TODAY}) < $5
+     ON CONFLICT (day, type, kind, item, detail) DO UPDATE SET n = share_item_detail.n + 1`,
+    [type, kind, item, detail, MAX_ITEMS_PER_DAY * 3],
+  )
+
 export async function recordShare({ kind, method, item }) {
   await bump('share', kind, method)
-  if (item) await bumpItem('share', kind, item)
+  if (item) {
+    await bumpItem('share', kind, item)
+    await bumpItemDetail('share', kind, item, method)
+  }
 }
 export async function recordVisit({ kind, source, item }) {
   await bump('visit', kind, source)
-  if (item) await bumpItem('visit', kind, item)
+  if (item) {
+    await bumpItem('visit', kind, item)
+    await bumpItemDetail('visit', kind, item, source)
+  }
 }
 
 /** Shares and shared-link visits for the last `days` days (including today). */
 export async function shareOverview(days) {
-  const [{ rows }, { rows: itemRows }] = await Promise.all([
+  const [{ rows }, { rows: itemRows }, { rows: detailRows }] = await Promise.all([
     pool.query(`SELECT day::text AS day, type, kind, detail, n FROM share_stats WHERE day > ${SQL_STATS_TODAY} - $1::int`, [days]),
     pool.query(`SELECT type, kind, item, sum(n)::int AS n FROM share_items WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item`, [days]),
+    pool.query(`SELECT type, kind, item, detail, sum(n)::int AS n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item, detail`, [days]),
   ])
-  return { ...summarize(rows, days, today()), items: summarizeItems(itemRows) }
+  return { ...summarize(rows, days, today()), items: summarizeItems(itemRows, 60, detailRows), players: summarizePlayers(itemRows, detailRows) }
 }
 
 /**

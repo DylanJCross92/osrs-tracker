@@ -26,22 +26,25 @@
         <StatChart :labels="data.daily.map((d) => d.day)" :series="dailySeries" empty-text="Nothing shared or visited through a shared link in this time yet." />
       </section>
 
+      <!-- Which links get opened, and who they are about -->
+      <section class="st-card" aria-labelledby="st-links">
+        <div class="st-card-head"><h2 id="st-links" class="sec-title">Links people open</h2></div>
+        <p class="st-note sh-lead">Each shared link, busiest first: how many people opened it, how many times it was shared and where those visitors came from.</p>
+        <ShareRows :rows="linkRows" empty-text="Nothing recorded yet. From now on each share notes which player, clan, plan or skill it was." />
+        <p class="st-note">Visits are only matched to links that name a player; clan invites, plans and calculators are counted as shares only. Where visitors came from is recorded from the day it was added.</p>
+      </section>
+
+      <section class="st-card" aria-labelledby="st-players">
+        <div class="st-card-head"><h2 id="st-players" class="sec-title">Players whose links are shared</h2></div>
+        <p class="st-note sh-lead">Everything that names a player added together: their weekly cards, records, goals, challenges and Wrapped.</p>
+        <ShareRows :rows="playerRows" empty-text="No player's link has been shared or opened in this time yet." />
+      </section>
+
       <div class="st-pair">
         <section class="st-card" aria-labelledby="st-kinds">
           <div class="st-card-head"><h2 id="st-kinds" class="sec-title">What is being shared</h2></div>
-          <div class="st-table-wrap">
-            <table class="st-table">
-              <thead><tr><th>Kind</th><th>Shares</th><th>Links</th><th>Images</th><th>Posts</th><th>Visits</th><th>Per share</th></tr></thead>
-              <tbody>
-                <tr v-for="k in data.byKind" :key="k.kind" :class="{ 'is-zero': !k.shares && !k.visits }">
-                  <th scope="row">{{ k.label }}</th>
-                  <td>{{ fmt(k.shares) }}</td><td>{{ fmt(k.link) }}</td><td>{{ fmt(k.image) }}</td><td>{{ fmt(k.social) }}</td>
-                  <td>{{ fmt(k.visits) }}</td>
-                  <td>{{ k.shares ? (k.visits / k.shares).toFixed(1) : '-' }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <ShareRows :rows="kindRows" :limit="9" empty-text="Nothing shared in this time yet." />
+          <p v-if="quietKinds" class="st-note">Nothing yet for: {{ quietKinds }}.</p>
           <p class="st-note">Links are copied links and links sent with Copy message. Images are saved or copied pictures. Posts are X, Reddit and the phone share sheet.</p>
         </section>
         <section class="st-card" aria-labelledby="st-sources">
@@ -50,27 +53,8 @@
           <p class="st-note">Discord and most phone apps do not tell the site where a click came from, so those show as "Direct or app".</p>
         </section>
       </div>
-
-      <section class="st-card" aria-labelledby="st-items">
-        <div class="st-card-head"><h2 id="st-items" class="sec-title">What exactly is being shared</h2></div>
-        <p v-if="!data.items?.length" class="st-empty">Nothing recorded yet. From now on each share notes which player, clan, plan or skill it was.</p>
-        <div v-else class="st-table-wrap">
-          <table class="st-table">
-            <thead><tr><th>What</th><th>Kind</th><th>Shares</th><th>Visits</th></tr></thead>
-            <tbody>
-              <tr v-for="i in data.items" :key="i.kind + i.item">
-                <th scope="row"><RouterLink v-if="playerLink(i)" :to="playerLink(i)">{{ i.item }}</RouterLink><template v-else>{{ i.item }}</template></th>
-                <td>{{ i.label }}</td>
-                <td>{{ fmt(i.shares) }}</td>
-                <td>{{ fmt(i.visits) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="st-note">Players, weekly cards, Wrapped, records, goals and challenges show the player's name, and a record also its type. Clans and plans show their names, calculators their skill, compares both players. Visits are only known for links that name a player; clan invites and plans are not matched to visits.</p>
-      </section>
     </template>
-    <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added. Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only a daily tally. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
+    <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added, and which site brought each link's visitors is kept from the day that was added, so older visits show as "source not recorded". Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only a daily tally. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
   </div>
 </template>
 
@@ -78,6 +62,7 @@
 import { computed, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatBars from './StatBars.vue'
+import ShareRows from './ShareRows.vue'
 import StatChart from './StatChart.vue'
 import { count, fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
@@ -88,9 +73,40 @@ const data = shares.data
 const error = shares.error
 watch(() => props.days, (d) => shares.load(d), { immediate: true })
 
-// Player-named items link to the player's page.
-const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped']
-const playerLink = (i) => (PLAYER_KINDS.includes(i.kind) ? { name: 'playerDetail', params: { username: i.item.split(' · ')[0] } } : null)
+// A line a person can read: where it goes (a player's page), what kind of link it is and its numbers. Visits are only matched to links that name a player.
+const playerTo = (name) => (name ? { name: 'playerDetail', params: { username: name } } : null)
+const linkRows = computed(() =>
+  (data.value.items || []).map((i) => ({
+    key: `${i.kind}:${i.item}`,
+    name: i.item,
+    to: playerTo(i.player),
+    tag: i.label,
+    tracked: !!i.player,
+    shares: i.shares,
+    visits: i.visits,
+    methods: i.methods,
+    sources: i.sources,
+  })),
+)
+const playerRows = computed(() =>
+  (data.value.players || []).map((p) => ({
+    key: p.player.toLowerCase(),
+    name: p.player,
+    to: playerTo(p.player),
+    tracked: true,
+    shares: p.shares,
+    visits: p.visits,
+    methods: p.methods,
+    sources: p.sources,
+    parts: p.kinds.map((k) => `${k.label}: ${fmt(k.visits)} ${k.visits === 1 ? 'visit' : 'visits'}, ${fmt(k.shares)} ${k.shares === 1 ? 'share' : 'shares'}`),
+  })),
+)
+const kindRows = computed(() =>
+  data.value.byKind
+    .filter((k) => k.shares || k.visits)
+    .map((k) => ({ key: k.kind, name: k.label, tracked: true, shares: k.shares, visits: k.visits, methods: { link: k.link, image: k.image, social: k.social } })),
+)
+const quietKinds = computed(() => data.value.byKind.filter((k) => !k.shares && !k.visits).map((k) => k.label).join(', '))
 
 const dailySeries = computed(() => [
   { key: 'shares', label: 'Shares', color: 'var(--st-a)', values: data.value.daily.map((d) => d.shares) },

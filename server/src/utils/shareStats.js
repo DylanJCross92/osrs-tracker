@@ -69,21 +69,76 @@ export function cleanVisit(body) {
   return item ? { ...out, item } : out
 }
 
+// The kinds whose link names a player (the item starts with the player's name, a record also with its type after " · ").
+export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped']
+/** The player a line names, or '' when it is not a kind that names one. */
+export const playerOf = (kind, item) => (PLAYER_KINDS.includes(kind) ? String(item).split(' · ')[0].trim() : '')
+
+// Where a share went or a visitor came from, counted up from the detail rows ({ type, kind, item, detail, n }) for one line.
+function tallyDetail(detailRows, match) {
+  const methods = { link: 0, image: 0, social: 0 }
+  const from = new Map()
+  for (const r of detailRows || []) {
+    if (!match(r)) continue
+    const n = Number(r.n) || 0
+    if (r.type === 'share') {
+      if (r.detail in methods) methods[r.detail] += n
+    } else from.set(r.detail, (from.get(r.detail) || 0) + n)
+  }
+  const sources = SOURCES.map((s) => ({ source: s, label: SOURCE_LABELS[s], visits: from.get(s) || 0 })).filter((s) => s.visits > 0).sort((a, b) => b.visits - a.visits)
+  return { methods, sources }
+}
+
 /**
  * The most shared items from the stored rows ({ type, kind, item, n }): one line per kind and item with its shares and the
- * visits it brought, busiest first. [{ kind, label, item, shares, visits }].
+ * visits it brought, busiest first, and (from `detailRows`, { type, kind, item, detail, n }) how it was shared and where its
+ * visitors came from. [{ kind, label, item, player, shares, visits, methods, sources }].
  */
-export function summarizeItems(rows, limit = 40) {
+export function summarizeItems(rows, limit = 40, detailRows = []) {
   const out = new Map()
   for (const r of rows) {
     const label = KIND_LABELS[r.kind]
     if (!label || !r.item) continue
     const key = `${r.kind}\u0000${r.item}`
-    const line = out.get(key) || { kind: r.kind, label, item: r.item, shares: 0, visits: 0 }
+    const line = out.get(key) || { kind: r.kind, label, item: r.item, player: playerOf(r.kind, r.item), shares: 0, visits: 0 }
     line[r.type === 'share' ? 'shares' : 'visits'] += Number(r.n) || 0
     out.set(key, line)
   }
-  return [...out.values()].sort((a, b) => b.shares + b.visits - (a.shares + a.visits) || b.shares - a.shares || a.item.localeCompare(b.item)).slice(0, limit)
+  return [...out.values()]
+    .sort((a, b) => b.visits - a.visits || b.shares - a.shares || a.item.localeCompare(b.item))
+    .slice(0, limit)
+    .map((line) => ({ ...line, ...tallyDetail(detailRows, (r) => r.kind === line.kind && r.item === line.item) }))
+}
+
+/**
+ * The same, rolled up by player: everything that names a player (their weekly cards, records, goals, challenges and Wrapped) added together,
+ * so it is clear whose links are shared and opened most. [{ player, shares, visits, kinds: [{ kind, label, shares, visits }], methods, sources }].
+ */
+export function summarizePlayers(rows, detailRows = [], limit = 30) {
+  const out = new Map()
+  for (const r of rows) {
+    const player = playerOf(r.kind, r.item)
+    if (!player || !KIND_LABELS[r.kind]) continue
+    const key = player.toLowerCase()
+    const line = out.get(key) || { player, shares: 0, visits: 0, kinds: new Map() }
+    const k = line.kinds.get(r.kind) || { kind: r.kind, label: KIND_LABELS[r.kind], shares: 0, visits: 0 }
+    const n = Number(r.n) || 0
+    const field = r.type === 'share' ? 'shares' : 'visits'
+    line[field] += n
+    k[field] += n
+    line.kinds.set(r.kind, k)
+    out.set(key, line)
+  }
+  return [...out.values()]
+    .sort((a, b) => b.visits - a.visits || b.shares - a.shares || a.player.localeCompare(b.player))
+    .slice(0, limit)
+    .map((line) => ({
+      player: line.player,
+      shares: line.shares,
+      visits: line.visits,
+      kinds: [...line.kinds.values()].sort((a, b) => b.visits + b.shares - (a.visits + a.shares)),
+      ...tallyDetail(detailRows, (r) => playerOf(r.kind, r.item).toLowerCase() === line.player.toLowerCase()),
+    }))
 }
 
 /**
