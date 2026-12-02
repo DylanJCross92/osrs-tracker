@@ -189,7 +189,7 @@ const shareSlide = ref('summary')
 
 // The story plays itself: each slide stays for SLIDE_SECONDS, and the bar at the top fills to show when the next one comes. It waits while the
 // share window is open, while the tab is hidden, or when the person pauses it, and a tap or an arrow starts that slide's time again.
-const SLIDE_SECONDS = 15
+const SLIDE_SECONDS = 7.5
 const userPaused = ref(false)
 const hidden = ref(typeof document !== 'undefined' && document.hidden)
 const restart = ref(0)

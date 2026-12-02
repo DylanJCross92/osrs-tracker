@@ -9888,7 +9888,7 @@ body.wr-open { overflow: hidden; }
 
 /* Wrapped autoplay: the bar of the slide on screen fills while it plays, so it is plain when the next one is coming */
 .wr-bars li.on:has(.wr-fill) { background: rgba(255, 255, 255, 0.14); opacity: 1; }
-.wr-fill { position: absolute; inset: 0; background: var(--gold-bright); transform-origin: left; transform: scaleX(0); animation: wr-fill var(--wr-dur, 15s) linear forwards; }
+.wr-fill { position: absolute; inset: 0; background: var(--gold-bright); transform-origin: left; transform: scaleX(0); animation: wr-fill var(--wr-dur, 7.5s) linear forwards; }
 .wr-stage.is-paused .wr-fill { animation-play-state: paused; }
 @keyframes wr-fill { to { transform: scaleX(1); } }
 .wr-pause { display: grid; place-items: center; }
