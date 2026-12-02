@@ -295,7 +295,7 @@ if (distExists) {
         injectCardMeta(indexHtmlTemplate, {
           title: `${player.displayName}'s ${year} Wrapped | TickGains`,
           description: wrapped
-            ? `${player.displayName} gained ${formatXp(wrapped.totalXp)} XP in ${year}, on ${wrapped.activeDays} days, and is ${wrapped.persona.title}. See your own year in review on TickGains.`
+            ? `${player.displayName} gained ${formatXp(wrapped.totalXp)} XP in ${year}${wrapped.daily ? `, on ${wrapped.activeDays} days,` : ''} and is ${wrapped.persona.title}. See your own year in review on TickGains.`
             : `Your Old School RuneScape year in review: XP, levels, streaks and your skill of the year, on TickGains.`,
           imageUrl: wrapped ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/wrapped/image.png?year=${year}${hw}` : `${SITE_URL}/og-default.png`,
           pageUrl: `${base}?year=${year}${hw}`,

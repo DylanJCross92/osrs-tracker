@@ -30,6 +30,8 @@ export async function getWrapped(player, year, { fresh = false } = {}) {
     { year, createdAt: player.createdAt },
   )
   const value = data ? { ...data, username: player.username, displayName: player.displayName, slides: wrappedSlides(data) } : null
+  // While the Wise Old Man history is still coming in the answer changes by the second, so it is not kept.
+  if (player.womImportStatus === 'pending' || player.womImportStatus === 'running') return value
   cache.set(key, { at: Date.now(), value })
   if (cache.size > 500) cache.delete(cache.keys().next().value)
   return value

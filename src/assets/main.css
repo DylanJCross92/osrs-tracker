@@ -10091,3 +10091,11 @@ body.wr-open { overflow: hidden; }
   .wl-tiles li { padding: 16px 14px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .wl-shine, .wl-card, .wl-spark, .wl-dot { animation: none; } .wl-spark { opacity: 0.6; } }
+
+/* Wrapped, waiting for a new player's Wise Old Man history to come in */
+.wr-import-orbit { display: inline-flex; gap: 8px; margin: 6px 0 2px; }
+.wr-import-orbit i { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 14px rgba(240, 201, 118, 0.6); animation: wr-orbit 1.1s ease-in-out infinite; }
+.wr-import-orbit i:nth-child(2) { animation-delay: 0.18s; }
+.wr-import-orbit i:nth-child(3) { animation-delay: 0.36s; }
+@keyframes wr-orbit { 0%, 100% { transform: translateY(0); opacity: 0.35; } 50% { transform: translateY(-9px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wr-import-orbit i { animation: none; } }

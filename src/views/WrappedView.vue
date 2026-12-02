@@ -3,6 +3,15 @@
     <button class="wr-close" type="button" aria-label="Close" @click="close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
     <p v-if="loading" class="wr-note" aria-live="polite">Looking back at {{ year }}…</p>
 
+    <!-- A player we only just added: their history is still coming in from Wise Old Man, which can take a minute. This page waits and then opens. -->
+    <section v-else-if="importing" class="wr-empty card wr-import" aria-live="polite">
+      <p class="wr-eyebrow">Wrapped {{ year }}</p>
+      <span class="wr-import-orbit" aria-hidden="true"><i /><i /><i /></span>
+      <h1>Pulling in {{ name }}'s history…</h1>
+      <p>We are bringing in what Wise Old Man has tracked for {{ name }}, so your year is not just the days since today. This takes up to a minute, and your Wrapped opens by itself.</p>
+      <button class="btn btn-ghost" type="button" @click="close">Back to {{ name }}</button>
+    </section>
+
     <section v-else-if="!data" class="wr-empty card">
       <p class="wr-eyebrow">Wrapped {{ year }}</p>
       <h1>Not enough of {{ year }} to look back on yet</h1>
@@ -46,7 +55,7 @@
               <p class="wr-kicker">You gained</p>
               <p class="wr-big is-green" aria-label="XP gained">{{ countText }}</p>
               <p class="wr-unit">XP</p>
-              <p class="wr-lede">on {{ data.activeDays }} days, about {{ formatXp(data.xpPerActiveDay) }} a day</p>
+              <p class="wr-lede">{{ data.daily ? `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day` : rangeLabel(data.from, data.to) }}</p>
               <p v-if="data.ninetyNineWorths >= 0.5" class="wr-fun">That is {{ data.ninetyNineWorths }} skills' worth of 99</p>
               <div class="wr-months" role="img" :aria-label="monthsLabel">
                 <span v-for="m in data.months" :key="m.key" class="wr-month" :class="{ peak: data.busiestMonth && m.key === data.busiestMonth.key }">
@@ -131,7 +140,7 @@
               <p class="wr-lede">{{ data.persona.line }}</p>
               <dl class="wr-facts">
                 <div><dt>XP gained</dt><dd class="is-green">+{{ formatXp(data.totalXp) }}</dd></div>
-                <div><dt>Days trained</dt><dd>{{ data.activeDays }}</dd></div>
+                <div v-if="data.daily"><dt>Days trained</dt><dd>{{ data.activeDays }}</dd></div>
                 <div><dt>Levels</dt><dd>+{{ data.levelsGained }}</dd></div>
               </dl>
               <div class="wr-end">
@@ -211,9 +220,10 @@ const introLine = computed(() => {
   const w = data.value
   if (!w) return ''
   const nines = w.ninetyNines?.length || 0
-  if (nines >= 2) return `${w.activeDays} days of training and ${nines} skills to 99. Ready to see it?`
-  if (nines === 1) return `${w.activeDays} days of training and a level 99 to celebrate. Ready to see it?`
-  return `${w.activeDays} days of training. Ready to see what you did with them?`
+  const days = w.daily ? `${w.activeDays} days of training` : 'A year of XP and levels'
+  if (nines >= 2) return `${days} and ${nines} skills to 99. Ready to see it?`
+  if (nines === 1) return `${days} and a level 99 to celebrate. Ready to see it?`
+  return w.daily ? `${days}. Ready to see what you did with them?` : `${days}. Ready to see it?`
 })
 
 const last = computed(() => (data.value ? data.value.slides.length - 1 : 0))
@@ -296,15 +306,33 @@ watch(
 )
 onBeforeUnmount(() => cancelAnimationFrame(frame))
 
-async function load() {
-  loading.value = true
+// A player added a moment ago has their Wise Old Man history imported in the background: the server says so, and this asks again every few seconds.
+const importing = ref(false)
+let importTimer = null
+let importTries = 0
+async function load(quiet = false) {
+  clearTimeout(importTimer)
+  if (quiet !== true) {
+    loading.value = true
+    importTries = 0
+  }
   try {
-    data.value = await cardsApi.getWrapped(name.value, year.value, mode.value)
+    const res = await cardsApi.getWrapped(name.value, year.value, mode.value)
+    if (res?.importing && ++importTries <= 50) {
+      importing.value = true
+      data.value = null
+      importTimer = setTimeout(() => load(true), 4000)
+    } else {
+      importing.value = false
+      data.value = res?.importing ? null : res
+    }
   } catch {
+    importing.value = false
     data.value = null
   } finally {
     loading.value = false
   }
+  if (importing.value) return
   index.value = 0
   setPageMeta({
     title: data.value ? `${data.value.displayName}'s ${data.value.year} Wrapped` : `Wrapped ${year.value}`,
@@ -332,9 +360,10 @@ onMounted(() => {
   document.body.classList.add('wr-open')
 })
 onBeforeUnmount(() => {
+  clearTimeout(importTimer)
   document.removeEventListener('keydown', onKey)
   document.removeEventListener('visibilitychange', onVisibility)
   document.body.classList.remove('wr-open')
 })
-watch([name, year, mode], load)
+watch([name, year, mode], () => load())
 </script>

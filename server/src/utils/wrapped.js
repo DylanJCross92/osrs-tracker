@@ -1,8 +1,11 @@
 // TickGains Wrapped: a player's year, worked out from the snapshots TickGains saved. Pure (no database, no clock unless passed), so the story page and
 // the share pictures read the same numbers and the maths can be tested on its own.
 //
-// Only snapshots TickGains tracked itself are used (the same rule as the records and the compare page), and the year is the calendar year in game days
-// (6 AM to 6 AM Eastern). A player added part-way through the year gets the part they were here for, and `fullYear` says which it is.
+// Every snapshot is used, including the history imported from Wise Old Man for a player added part-way through the year, and the year is the calendar
+// year in game days (6 AM to 6 AM Eastern). Snapshots a day or two apart tell which day each bit of XP was gained on (the best day, the streak, the days
+// trained); snapshots further apart only tell how much was gained between them, so those stretches count toward the totals, the skills, the levels, the 99s
+// and the months, and are left out of the day by day numbers. `fullYear` says whether the year is measured from its first day, and `daily` whether there is
+// enough day by day data to tell a story about days.
 import { addDays, diffDays, localDay } from './dates.js'
 
 const SKILLS_OUT = new Set(['Overall'])
@@ -10,35 +13,19 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 // Fewer days than this and there is not a year to look back on yet.
 export const WRAPPED_MIN_ACTIVE_DAYS = 3
-// History from before the player was added (imported from Wise Old Man) is only trusted when it was tracked about daily, so a snapshot every day or two.
+// Two snapshots this close together say which day the XP between them was gained on. Further apart, they only say how much.
 export const HISTORY_MAX_GAP_MS = 48 * 3600_000
+// With no day by day data, a span of at least this many days is still worth a look back (the totals, skills, levels and 99s).
+export const WRAPPED_MIN_SPAN_DAYS = 14
+// The year is measured from the last snapshot before it, unless that is further back than this (then from the first one inside it).
+const BASE_MAX_GAP_MS = 14 * 86_400_000
+// The day by day story needs most of the year's XP to be in stretches where the day is known.
+const DAILY_MIN_SHARE = 0.6
 const XP_PER_99 = 13_034_431
 const TWO_HUNDRED_M = 200_000_000
 const TOTAL_LEVEL_STEPS = [1000, 1250, 1500, 1750, 2000, 2100, 2200, 2277]
 const OVERALL_XP_STEPS = [10_000_000, 25_000_000, 50_000_000, 100_000_000, 250_000_000, 500_000_000, 1_000_000_000, 2_000_000_000, 4_000_000_000]
 const msOf = (t) => new Date(t).getTime()
-
-/**
- * The snapshots to build a year from: the ones TickGains tracked itself, plus the history from before that (imported from Wise Old Man) when it runs
- * on without a gap of more than two days up to where our own tracking starts. History that was tracked now and then is left out, because it cannot say
- * which day anything happened on. `history` says whether any of it was used.
- */
-export function rowsWithHistory(rows, year, createdAt) {
-  const created = createdAt ? msOf(createdAt) - 60_000 : null
-  let firstTracked = created == null ? 0 : rows.findIndex((r) => msOf(r.capturedAt) >= created)
-  if (firstTracked < 0) firstTracked = rows.length
-  if (firstTracked === 0) return { rows, history: false }
-  const first = `${year}-01-01`
-  // Walk back from where our tracking starts (or the newest snapshot, when there is none yet) while the history stays regular.
-  let start = Math.min(firstTracked, rows.length - 1)
-  for (let i = start - 1; i >= 0; i--) {
-    if (msOf(rows[i + 1].capturedAt) - msOf(rows[i].capturedAt) > HISTORY_MAX_GAP_MS) break
-    start = i
-    if (localDay(rows[i].capturedAt) < first) break // one snapshot from before the year is all it is measured from
-  }
-  const tail = rows.slice(start)
-  return { rows: tail, history: firstTracked >= rows.length || start < firstTracked }
-}
 
 const weekdayOf = (day) => WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]
 
@@ -52,6 +39,8 @@ export function rowsForYear(rows, year) {
     if (k.day < first) base = i
   })
   const inside = keyed.filter((k) => k.day >= first && k.day <= last).map((k) => k.r)
+  // A base from long before the year would count the XP of all the time between as this year's, so then the year starts at its first snapshot.
+  if (base >= 0 && inside.length && msOf(inside[0].capturedAt) - msOf(keyed[base].r.capturedAt) > BASE_MAX_GAP_MS) base = -1
   const list = base >= 0 ? [keyed[base].r, ...inside] : inside
   return { list, fullYear: base >= 0 }
 }
@@ -61,23 +50,37 @@ export function rowsForYear(rows, year) {
  * rows: snapshots oldest first, { capturedAt, overallXp, overallLevel, skills: { Name: { xp, level } } }.
  */
 export function computeWrapped(rows, { year, createdAt = null, now = Date.now() } = {}) {
-  const { rows: tracked, history } = rowsWithHistory(rows || [], year, createdAt)
-  const { list, fullYear } = rowsForYear(tracked, year)
+  const { list, fullYear } = rowsForYear(rows || [], year)
   if (list.length < 2) return null
+  // History from before the player was added to TickGains (imported from Wise Old Man) is part of the year.
+  const created = createdAt ? msOf(createdAt) - 60_000 : null
+  const history = created != null && list.some((r) => msOf(r.capturedAt) < created)
 
   const today = localDay(now)
   const yearEnd = `${year}-12-31`
   const from = fullYear ? `${year}-01-01` : localDay(list[0].capturedAt)
   const to = today < yearEnd ? (today >= from ? today : from) : yearEnd
 
-  // What each game day gained: { xp, levels, skills }.
+  // What each game day gained: { xp, levels, skills }, from snapshots close enough together to say which day it was. `spread` is the same XP for the
+  // months chart, where a stretch with no snapshots for days is shared out evenly over the days it covers.
   const byDay = new Map()
+  const spread = new Map()
+  let fineXp = 0
   for (let i = 1; i < list.length; i++) {
     const prev = list[i - 1]
     const cur = list[i]
     const key = localDay(cur.capturedAt)
+    const gain = Math.max(cur.overallXp - prev.overallXp, 0)
+    if (msOf(cur.capturedAt) - msOf(prev.capturedAt) > HISTORY_MAX_GAP_MS) {
+      const prevKey = localDay(prev.capturedAt)
+      const n = Math.max(diffDays(prevKey, key), 1)
+      for (let k = 1; k <= n; k++) spread.set(addDays(prevKey, k), (spread.get(addDays(prevKey, k)) || 0) + gain / n)
+      continue
+    }
+    fineXp += gain
+    spread.set(key, (spread.get(key) || 0) + gain)
     const day = byDay.get(key) || { xp: 0, levels: 0, skills: {} }
-    day.xp += Math.max(cur.overallXp - prev.overallXp, 0)
+    day.xp += gain
     for (const [name, s] of Object.entries(cur.skills || {})) {
       const before = prev.skills?.[name]
       if (!before || SKILLS_OUT.has(name)) continue
@@ -92,14 +95,18 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
   const days = []
   for (let i = 0; i < trackedDays; i++) {
     const key = addDays(from, i)
-    days.push({ key, ...(byDay.get(key) || { xp: 0, levels: 0, skills: {} }) })
+    days.push({ key, spread: spread.get(key) || 0, ...(byDay.get(key) || { xp: 0, levels: 0, skills: {} }) })
   }
 
   const start = list[0]
   const end = list[list.length - 1]
   const totalXp = Math.max(end.overallXp - start.overallXp, 0)
-  const activeDays = days.filter((d) => d.xp > 0).length
-  if (totalXp <= 0 || activeDays < WRAPPED_MIN_ACTIVE_DAYS) return null
+  if (totalXp <= 0) return null
+  const dayCount = days.filter((d) => d.xp > 0).length
+  const daily = dayCount >= WRAPPED_MIN_ACTIVE_DAYS && fineXp / totalXp >= DAILY_MIN_SHARE
+  if (!daily && diffDays(localDay(start.capturedAt), localDay(end.capturedAt)) < WRAPPED_MIN_SPAN_DAYS) return null
+  // Without day by day data there are no days to tell about: no best day, streak or days trained, only the totals.
+  const activeDays = daily ? dayCount : 0
 
   // Skills, most XP first, with the levels they went through.
   const skillNames = Object.keys(end.skills || {}).filter((n) => !SKILLS_OUT.has(n))
@@ -116,13 +123,13 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
 
   // The biggest day, and the skill that made most of it.
   let bestDay = null
-  for (const d of days) if (d.xp > 0 && (!bestDay || d.xp > bestDay.xp)) bestDay = d
+  if (daily) for (const d of days) if (d.xp > 0 && (!bestDay || d.xp > bestDay.xp)) bestDay = d
   const topOfDay = bestDay ? Object.entries(bestDay.skills).sort((x, y) => y[1] - x[1])[0] : null
 
   // The longest run of days with XP in a row, and how long the run that is on now is.
   let longest = { days: 0, start: null, end: null }
   let runStart = null
-  days.forEach((d, i) => {
+  if (daily) days.forEach((d, i) => {
     if (d.xp > 0) {
       if (runStart == null) runStart = i
       const len = i - runStart + 1
@@ -134,11 +141,11 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
   const months = MONTHS.map((label, m) => {
     const key = `${year}-${String(m + 1).padStart(2, '0')}`
     const inMonth = days.filter((d) => d.key.startsWith(key))
-    return { key, label, xp: inMonth.reduce((n, d) => n + d.xp, 0), active: inMonth.length > 0 }
+    return { key, label, xp: Math.round(inMonth.reduce((n, d) => n + d.spread, 0)), active: inMonth.length > 0 }
   })
   const busiestMonth = months.reduce((top, m) => (m.xp > (top?.xp || 0) ? m : top), null)
   const weekdayXp = new Map()
-  for (const d of days) if (d.xp > 0) weekdayXp.set(weekdayOf(d.key), (weekdayXp.get(weekdayOf(d.key)) || 0) + d.xp)
+  if (daily) for (const d of days) if (d.xp > 0) weekdayXp.set(weekdayOf(d.key), (weekdayXp.get(weekdayOf(d.key)) || 0) + d.xp)
   const busiestWeekday = [...weekdayXp].sort((x, y) => y[1] - x[1])[0] || null
 
   // Each skill that got to 99 this year, and the day it happened (the first snapshot that showed it).
@@ -178,7 +185,8 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
     trackedDays,
     activeDays,
     totalXp,
-    xpPerActiveDay: Math.round(totalXp / activeDays),
+    daily,
+    xpPerActiveDay: daily ? Math.round(totalXp / activeDays) : 0,
     levelsGained,
     totalLevel: { start: start.overallLevel, end: end.overallLevel },
     skills: skills.slice(0, 5),

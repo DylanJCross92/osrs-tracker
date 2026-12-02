@@ -196,7 +196,7 @@ export async function listPlayers({ skillGains = false, ids = null, mode = 'main
 }
 
 export async function getPlayer(id) {
-  const result = await pool.query('SELECT id, username, display_name, created_at, mode, hardcore_status FROM players WHERE id = $1', [id])
+  const result = await pool.query('SELECT id, username, display_name, created_at, mode, hardcore_status, wom_import_status FROM players WHERE id = $1', [id])
   return result.rows[0] ? mapPlayerBase(result.rows[0]) : null
 }
 
@@ -207,6 +207,7 @@ const mapPlayerBase = (row) => ({
   createdAt: row.created_at,
   mode: row.mode || 'main',
   hardcoreStatus: row.hardcore_status || null,
+  womImportStatus: row.wom_import_status || 'none',
 })
 
 /**
@@ -218,11 +219,11 @@ export async function getPlayerByUsername(username, mode = 'main') {
   const result =
     cleanMode(mode) === 'hardcore'
       ? await pool.query(
-          "SELECT id, username, display_name, created_at, mode, hardcore_status FROM players WHERE lower(username) = lower($1) AND mode = 'hardcore'",
+          "SELECT id, username, display_name, created_at, mode, hardcore_status, wom_import_status FROM players WHERE lower(username) = lower($1) AND mode = 'hardcore'",
           [username],
         )
       : await pool.query(
-          "SELECT id, username, display_name, created_at, mode, hardcore_status FROM players WHERE lower(username) = lower($1) ORDER BY (mode = 'main') DESC LIMIT 1",
+          "SELECT id, username, display_name, created_at, mode, hardcore_status, wom_import_status FROM players WHERE lower(username) = lower($1) ORDER BY (mode = 'main') DESC LIMIT 1",
           [username],
         )
   return result.rows[0] ? mapPlayerBase(result.rows[0]) : null

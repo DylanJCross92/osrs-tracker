@@ -89,6 +89,11 @@ cardsRouter.get('/players/:username/wrapped', async (req, res, next) => {
     const player = await resolvePlayer(req, res)
     if (!player) return
     const data = await getWrapped(player, wantedYear(req.query.year))
+    // A player added a moment ago still has their Wise Old Man history coming in: not "nothing to show" yet, so the page waits and asks again.
+    if (!data && (player.womImportStatus === 'pending' || player.womImportStatus === 'running')) {
+      res.set('Cache-Control', 'no-store')
+      return res.json({ importing: true })
+    }
     if (!data) return res.status(404).json({ error: 'Not enough of this year to look back on yet.' })
     res.set('Cache-Control', 'public, max-age=60')
     res.json(data)

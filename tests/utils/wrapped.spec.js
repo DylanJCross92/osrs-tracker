@@ -23,8 +23,9 @@ describe('wrapped words', () => {
     expect(rangeLabel('2026-03-04', '2026-03-09')).toBe('Mar 4 to Mar 9')
   })
   it('writes the post', () => {
-    expect(shareText({ year: 2026, totalXp: 41_171_233, activeDays: 293, persona: { title: 'The Grinder' } })).toBe("My 2026 in OSRS: 41.2M XP on 293 days. I'm The Grinder. #TickGainsWrapped")
-    expect(shareText({ year: 2026, totalXp: 250_000, activeDays: 5, persona: { title: 'The Adventurer' } })).toContain('250K XP')
+    expect(shareText({ year: 2026, totalXp: 41_171_233, daily: true, activeDays: 293, persona: { title: 'The Grinder' } })).toBe("My 2026 in OSRS: 41.2M XP on 293 days. I'm The Grinder. #TickGainsWrapped")
+    expect(shareText({ year: 2026, totalXp: 250_000, daily: true, activeDays: 5, persona: { title: 'The Adventurer' } })).toContain('250K XP')
+    expect(shareText({ year: 2026, totalXp: 250_000, daily: false, activeDays: 0, persona: { title: 'The Adventurer' } })).toBe("My 2026 in OSRS: 250K XP. I'm The Adventurer. #TickGainsWrapped")
   })
   it('sizes the month bars against the biggest month', () => {
     expect(barHeight(0, 100)).toBe(0)

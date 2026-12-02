@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeWrapped, personaFor, rowsForYear, rowsWithHistory, wrappedSlides } from '../../server/src/utils/wrapped.js'
+import { computeWrapped, personaFor, rowsForYear, wrappedSlides } from '../../server/src/utils/wrapped.js'
 
 const at = (day) => `${day}T17:00:00Z`
 const snap = (day, overallXp, skills, overallLevel = 100) => ({
@@ -13,20 +13,25 @@ const NOW = Date.parse(at('2026-12-02'))
 
 // A player who was here before the year began: the last snapshot of 2025 is what 2026 is measured from.
 const ROWS = [
-  snap('2025-12-30', 10_000, { Attack: [5000, 40], Mining: [5000, 40] }),
+  snap('2025-12-31', 10_000, { Attack: [5000, 40], Mining: [5000, 40] }),
   snap('2026-01-02', 11_000, { Attack: [5000, 40], Mining: [6000, 40] }),
   snap('2026-01-03', 15_000, { Attack: [5000, 40], Mining: [10_000, 41] }),
   snap('2026-01-04', 15_500, { Attack: [5500, 40], Mining: [10_000, 41] }),
   snap('2026-01-05', 16_000, { Attack: [6000, 41], Mining: [10_000, 41] }),
-  snap('2026-03-10', 20_000, { Attack: [6000, 41], Mining: [14_000, 42] }),
+  snap('2026-01-06', 20_000, { Attack: [6000, 41], Mining: [14_000, 42] }),
 ]
 
 describe('rowsForYear', () => {
   it('starts from the last snapshot before the year and stops at its end', () => {
-    const rows = [snap('2025-06-01', 1, {}), snap('2025-12-31', 2, {}), snap('2026-05-05', 3, {}), snap('2027-01-02', 4, {})]
+    const rows = [snap('2025-06-01', 1, {}), snap('2025-12-31', 2, {}), snap('2026-01-05', 3, {}), snap('2027-01-02', 4, {})]
     const { list, fullYear } = rowsForYear(rows, 2026)
     expect(fullYear).toBe(true)
     expect(list.map((r) => r.overallXp)).toEqual([2, 3])
+  })
+  it('does not measure from a snapshot long before the year, which would count the time in between', () => {
+    const { list, fullYear } = rowsForYear([snap('2025-03-01', 1, {}), snap('2026-05-05', 3, {})], 2026)
+    expect(fullYear).toBe(false)
+    expect(list.map((r) => r.overallXp)).toEqual([3])
   })
   it('is not a full year for a player who started during it', () => {
     expect(rowsForYear([snap('2026-04-01', 1, {}), snap('2026-04-02', 2, {})], 2026).fullYear).toBe(false)
@@ -48,9 +53,9 @@ describe('computeWrapped', () => {
   })
   it('finds the biggest day, the longest run and the busiest month', () => {
     expect(w.bestDay).toMatchObject({ day: '2026-01-03', xp: 4000, skill: 'Mining', skillXp: 4000 })
-    expect(w.streak).toEqual({ days: 4, start: '2026-01-02', end: '2026-01-05' })
+    expect(w.streak).toEqual({ days: 5, start: '2026-01-02', end: '2026-01-06' })
     expect(w.busiestMonth.label).toBe('Jan')
-    expect(w.busiestMonth.xp).toBe(6000)
+    expect(w.busiestMonth.xp).toBe(10_000)
     expect(w.busiestWeekday.weekday).toBe('Saturday')
   })
   it('is only a year once it is over', () => {
@@ -109,18 +114,30 @@ describe('history from before the player was added', () => {
     expect(w.activeDays).toBeGreaterThan(60)
     expect(w.totalXp).toBe(own.at(-1).overallXp - imported[0].overallXp)
   })
-  it('leaves history out when it was only tracked now and then', () => {
+  it('uses history that was only tracked now and then for the totals, but not for the days', () => {
     const sparse = [snap('2026-02-01', 100, { Mining: [100, 40] }), snap('2026-03-20', 900, { Mining: [900, 40] })]
     const w = computeWrapped([...sparse, ...own], { year: 2026, createdAt: created, now: NOW })
-    expect(w.usedHistory).toBe(false)
-    expect(w.from).toBe('2026-05-01')
-    expect(rowsWithHistory([...sparse, ...own], 2026, created).history).toBe(false)
+    expect(w.usedHistory).toBe(true)
+    expect(w.daily).toBe(false)
+    expect(w.from).toBe('2026-02-01')
+    expect(w.totalXp).toBe(own.at(-1).overallXp - 100)
+    expect(w.skills[0].skill).toBe('Mining')
+    // No day by day numbers when the days are not known.
+    expect(w.activeDays).toBe(0)
+    expect(w.bestDay).toBeNull()
+    expect(w.streak.days).toBe(0)
+    expect(w.slides ?? wrappedSlides(w)).not.toContain('day')
   })
-  it('stops at the first gap going backwards', () => {
-    const gappy = [...imported.slice(0, 20), ...imported.slice(40)]
-    const r = rowsWithHistory([...gappy, ...own], 2026, created)
-    expect(r.history).toBe(true)
-    expect(localDayOf(r.rows[0])).toBe('2026-04-10')
+  it('shares a stretch with no snapshots over the months it covers', () => {
+    const rows = [snap('2026-01-20', 0, { Mining: [0, 1] }), snap('2026-03-20', 2000, { Mining: [2000, 30] })]
+    const w = computeWrapped(rows, { year: 2026, now: NOW })
+    expect(w.daily).toBe(false)
+    const [jan, feb, mar] = w.months
+    expect(jan.xp + feb.xp + mar.xp).toBeGreaterThan(1900)
+    expect(feb.xp).toBeGreaterThan(jan.xp)
+  })
+  it('has nothing to show for a short stretch with no day by day data', () => {
+    expect(computeWrapped([snap('2026-02-01', 0, {}), snap('2026-02-08', 500, {})], { year: 2026, now: NOW })).toBeNull()
   })
 })
 

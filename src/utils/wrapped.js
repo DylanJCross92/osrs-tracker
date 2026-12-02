@@ -25,7 +25,7 @@ export const rangeLabel = (a, b) => (a === b ? dayLabel(a) : `${dayLabel(a)} to 
 /** The text a person posts with their Wrapped. */
 export function shareText(w) {
   const xp = w.totalXp >= 1_000_000 ? `${(w.totalXp / 1_000_000).toFixed(1).replace(/\.0$/, '')}M` : w.totalXp >= 1000 ? `${Math.round(w.totalXp / 1000)}K` : String(w.totalXp)
-  return `My ${w.year} in OSRS: ${xp} XP on ${w.activeDays} days. I'm ${w.persona.title}. #TickGainsWrapped`
+  return `My ${w.year} in OSRS: ${xp} XP${w.daily ? ` on ${w.activeDays} days` : ''}. I'm ${w.persona.title}. #TickGainsWrapped`
 }
 
 /** The height of a month's bar in the chart, 0 to 100 (a month with some XP is never invisible). */

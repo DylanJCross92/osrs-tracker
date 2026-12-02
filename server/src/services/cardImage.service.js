@@ -1300,7 +1300,7 @@ async function buildWrappedSummaryTree(data) {
         node('div', { display: 'flex', fontSize: 34, fontWeight: 700, color: COLORS.cream }, `${data.displayName}'s ${data.fullYear ? data.year : `year ${wrappedWord(data)}`}`),
         node('div', { display: 'flex', alignItems: 'baseline', gap: 14, marginTop: 6 }, [bigNumber(`+${formatXp(data.totalXp)}`, 150, COLORS.green), node('div', { display: 'flex', fontSize: 40, fontWeight: 700, color: COLORS.muted }, 'XP')]),
         node('div', { display: 'flex', gap: 12, marginTop: 18 }, [
-          wrappedStat('days trained', String(data.activeDays), COLORS.gold),
+          data.daily ? wrappedStat('days trained', String(data.activeDays), COLORS.gold) : null,
           wrappedStat('levels gained', String(data.levelsGained), COLORS.gold),
           data.streak.days >= 2 ? wrappedStat('day streak', String(data.streak.days), COLORS.gold) : null,
         ].filter(Boolean)),
@@ -1328,7 +1328,7 @@ async function buildWrappedSlideTree(data, slide) {
       eyebrow(data.fullYear ? `You gained, in ${data.year}` : `You gained, ${wrappedWord(data)}`),
       bigNumber(formatXp(data.totalXp), 240, COLORS.green),
       node('div', { display: 'flex', fontSize: 52, fontWeight: 800, color: COLORS.muted }, 'XP'),
-      node('div', { display: 'flex', fontSize: 30, color: COLORS.cream, marginTop: 10 }, `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day`),
+      node('div', { display: 'flex', fontSize: 30, color: COLORS.cream, marginTop: 10 }, data.daily ? `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day` : rangeText(data.from, data.to)),
       node('div', { display: 'flex', marginTop: 24 }, [monthBars(data.months, 880, 200)]),
       data.ninetyNineWorths >= 0.5 ? node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold, padding: '10px 26px', borderRadius: 999, backgroundColor: '#2a2210' }, `That is ${data.ninetyNineWorths} skills' worth of 99`) : null,
       data.busiestMonth ? node('div', { display: 'flex', fontSize: 26, color: COLORS.muted }, `Biggest month: ${data.busiestMonth.label}, +${formatXp(data.busiestMonth.xp)} XP`) : null,
@@ -1431,7 +1431,7 @@ async function buildWrappedSlideTree(data, slide) {
       node('div', { display: 'flex', fontSize: 120, fontWeight: 800, color: COLORS.gold, lineHeight: 1.05, textAlign: 'center' }, data.persona.title),
       node('div', { display: 'flex', fontSize: 36, color: COLORS.cream, textAlign: 'center', maxWidth: 860 }, data.persona.line),
       node('div', { display: 'flex', gap: 16, marginTop: 24 }, icons.map((uri) => (uri ? image(uri, 72, 72) : null)).filter(Boolean)),
-      node('div', { display: 'flex', gap: 14, marginTop: 30 }, [wrappedStat('XP gained', `+${formatXp(data.totalXp)}`, COLORS.green), wrappedStat('days trained', String(data.activeDays), COLORS.gold), wrappedStat('levels', `+${data.levelsGained}`, COLORS.gold)]),
+      node('div', { display: 'flex', gap: 14, marginTop: 30 }, [wrappedStat('XP gained', `+${formatXp(data.totalXp)}`, COLORS.green), data.daily ? wrappedStat('days trained', String(data.activeDays), COLORS.gold) : null, wrappedStat('levels', `+${data.levelsGained}`, COLORS.gold)].filter(Boolean)),
     ])
   }
   return wrappedBackdrop(width, height, [wrappedHeader(data), body, wrappedFooter(data)])
