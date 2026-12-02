@@ -63,6 +63,8 @@ const onOut = (e) => {
   if (current && !current.contains(e.relatedTarget)) release()
 }
 const onFocus = (e) => {
+  // Keyboard focus only: a tap on a phone focuses the element too, and the tip would then show on top of whatever the tap opened.
+  if (e.target instanceof Element && !e.target.matches(':focus-visible')) return
   const t = find(e.target)
   if (t) start(t, 0)
 }

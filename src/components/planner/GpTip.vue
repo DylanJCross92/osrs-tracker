@@ -1,5 +1,5 @@
 <template>
-  <span v-if="method" ref="root" class="gp-tip" :class="{ 'is-open': open, 'is-below': below }" tabindex="0" :aria-label="`${method.name}. ${text} ${rateText}`" :aria-expanded="open" @click.stop="toggle" @mouseenter="place" @focus="place" @keydown.esc="close">
+  <span v-if="method" ref="root" class="gp-tip" :class="{ 'is-open': open, 'is-below': below }" tabindex="0" :aria-label="`${method.name}. ${text} ${rateText}`" :aria-expanded="open" :style="{ '--gt-shift': `${shift}px` }" @click.stop="toggle" @mouseenter="place" @focus="place" @keydown.esc="close">
     <slot />
     <span class="gp-tip-bubble gpt" role="tooltip">
       <span class="gpt-head">
@@ -36,7 +36,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { gpExplain } from '@/data/gpNotes'
 import { formatGp, formatHours, formatNum } from '@/utils/planner'
 import { ECONOMY } from '@/data/methodEconomy'
@@ -59,16 +59,26 @@ const close = () => {
 // The bubble opens above the amount; when the amount is near the top of the screen there is not room (the page header covers the rest), so it
 // opens below instead.
 const below = ref(false)
-function place() {
+// How far the bubble is nudged sideways to stay on the screen: it hangs off the amount, which on a phone can be near either edge.
+const shift = ref(0)
+async function place() {
   const el = root.value
   if (!el) return
   const r = el.getBoundingClientRect()
   const needed = 190 + (live.value?.lines.length || 0) * 46 + 70
   below.value = r.top < needed && window.innerHeight - r.bottom > r.top
+  shift.value = 0
+  // After the bubble is on the screen (an open click only shows it once the page has been updated), so it can be measured.
+  await nextTick()
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  const b = el.querySelector('.gp-tip-bubble')?.getBoundingClientRect()
+  if (!b || !b.width) return
+  const edge = 8
+  shift.value = b.left < edge ? edge - b.left : b.right > window.innerWidth - edge ? Math.max(window.innerWidth - edge - b.right, edge - b.left) : 0
 }
 function toggle() {
-  place()
   open.value = !open.value
+  place()
 }
 const onOutside = (e) => {
   if (root.value && !root.value.contains(e.target)) close()

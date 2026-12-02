@@ -1607,7 +1607,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 
 /* GP tooltip: explains why a method profits or costs gp. */
 .gp-tip { position: relative; display: inline-block; cursor: pointer; border-bottom: 1px dotted currentColor; outline: none; }
-.gp-tip-bubble { position: absolute; z-index: 30; bottom: calc(100% + 8px); right: 0; width: 260px; max-width: 70vw; display: none; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left; font-size: 0.82rem; font-weight: 400; line-height: 1.4; color: var(--text); background: var(--panel); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); white-space: normal; }
+.gp-tip-bubble { position: absolute; z-index: 30; bottom: calc(100% + 8px); right: 0; transform: translateX(var(--gt-shift, 0px)); width: 260px; max-width: 70vw; display: none; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left; font-size: 0.82rem; font-weight: 400; line-height: 1.4; color: var(--text); background: var(--panel); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); white-space: normal; }
 .gp-tip-bubble b { color: var(--gold-bright); font-weight: 600; }
 .gp-tip-bubble small { color: var(--muted); font-size: 0.76rem; }
 .gp-tip:hover .gp-tip-bubble, .gp-tip:focus .gp-tip-bubble, .gp-tip.is-open .gp-tip-bubble { display: flex; }
@@ -8942,7 +8942,8 @@ body:has(.gsb) .qt { bottom: calc(56px + env(safe-area-inset-bottom)); }
 .pd-tab.is-on { border-bottom-color: var(--gold); }
 .pd-tab.is-on .pd-tab-label { color: var(--gold-bright); }
 .pd-body { padding: 14px 2px 6px; }
-@media (max-width: 640px) { .pd-tabs { flex-wrap: nowrap; gap: 0 20px; overflow-x: auto; scrollbar-width: none; } .pd-tabs::-webkit-scrollbar { display: none; } .pd-tab { flex: none; flex-direction: column; align-items: flex-start; gap: 1px; } .pd-tab .pd-chev { display: none; } }
+/* On a phone the tabs share the full width equally, each one centred over its underline. */
+@media (max-width: 640px) { .pd-tabs { flex-wrap: nowrap; gap: 0; padding: 0; } .pd-tab { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; text-align: center; } .pd-tab-label, .pd-tab-value { max-width: 100%; overflow-wrap: anywhere; } .pd-tab .pd-chev { display: none; } }
 
 /* A quest that cannot be ticked says why, in the site's own bubble */
 .pd-quests li { position: relative; }

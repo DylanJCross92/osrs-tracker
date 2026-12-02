@@ -194,3 +194,23 @@ describe('plans for a build', () => {
     expect(goals.find((g) => g.skill === 'Prayer').targetXp).toBe(xpAtLevel(52))
   })
 })
+
+describe('Hitpoints in a plan', () => {
+  const ids = (plan) => plan.goals.map((g) => g.skill)
+  it('has no steps of its own when the plan trains Attack, Strength, Defence or Ranged', () => {
+    const plans = recommendedPlans(null)
+    for (const id of ['all-99', 'combat-99', 'all-70']) {
+      const plan = plans.find((p) => p.id === id)
+      expect(ids(plan)).toContain('Attack')
+      expect(ids(plan)).not.toContain('Hitpoints')
+      expect(plan.description).toMatch(/Hitpoints levels alongside/)
+    }
+    expect(plans.find((p) => p.id === 'all-99').skillCount).toBe(SKILL_NAMES.length - 1)
+  })
+  it('keeps Hitpoints when nothing else is fought for, or when the guides ask for every skill', () => {
+    const skills = Object.fromEntries(SKILL_NAMES.map((s) => [s, { xp: xpAtLevel(99), level: 99 }]))
+    skills.Hitpoints = { xp: xpAtLevel(60), level: 60 }
+    expect(ids(recommendedPlans(skills).find((p) => p.id === 'combat-99'))).toEqual(['Hitpoints'])
+    expect(ids(recommendedPlans(null, 'main', { keepHitpoints: true }).find((p) => p.id === 'combat-99'))).toContain('Hitpoints')
+  })
+})

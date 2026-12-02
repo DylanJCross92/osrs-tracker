@@ -30,6 +30,16 @@ const remaining = (g) => g.targetXp - g.currentXp
 // Quickest wins first, so the plan's timeline starts finishing goals soon.
 const byQuickest = (a, b) => remaining(a) - remaining(b)
 
+// Hitpoints comes with fighting: every point of damage gives the combat skill 4 xp and Hitpoints 1.33, a third as much. A plan that trains Attack, Strength, Defence
+// or Ranged by enough for the Hitpoints it asks for has no steps for Hitpoints of its own (its hours would be counted twice). The same rule the smart planner uses.
+const FIGHTING = ['Attack', 'Strength', 'Defence', 'Ranged']
+export function withoutCoveredHitpoints(goals) {
+  const fighting = goals.reduce((sum, g) => sum + (FIGHTING.includes(g.skill) ? remaining(g) : 0), 0)
+  const hp = goals.find((g) => g.skill === 'Hitpoints')
+  return hp && remaining(hp) <= fighting / 3 ? goals.filter((g) => g !== hp) : goals
+}
+const HP_NOTE = ' Hitpoints levels alongside the combat skills, so it has no steps of its own.'
+
 function describe(goals) {
   return { skillCount: goals.length, xpNeeded: goals.reduce((sum, g) => sum + remaining(g), 0) }
 }
@@ -79,7 +89,7 @@ const fmt = (n) => n.toLocaleString('en-US')
  * `rules` is the account, { build, members } (or just a build key): a free-to-play account only gets plans for the free skills.
  * Each: { id, kind: 'levels' | 'combat' | 'total', title, description, goals, skillCount, xpNeeded }
  */
-export function recommendedPlans(skills, rules = 'main') {
+export function recommendedPlans(skills, rules = 'main', { keepHitpoints = false } = {}) {
   const build = typeof rules === 'object' && rules ? { build: rules.build ?? 'main', members: rules.members !== false } : { build: rules || 'main', members: true }
   const free = !build.members
   const states = skillStates(skills)
@@ -88,7 +98,10 @@ export function recommendedPlans(skills, rules = 'main') {
   const b = buildOf(build.build)
   const plain = b.key === 'main'
   const out = []
-  const add = (plan) => plan.goals.length && out.push({ ...plan, ...describe(plan.goals) })
+  const add = (plan) => {
+    const goals = keepHitpoints ? plan.goals : withoutCoveredHitpoints(plan.goals)
+    if (goals.length) out.push({ ...plan, goals, ...(goals.length < plan.goals.length ? { description: plan.description + HP_NOTE } : {}), ...describe(goals) })
+  }
   // What a build adds to a plan's words, so it says who it is for.
   const note = (plain ? '' : ` ${b.planNote}`) + (free ? ' Free-to-play skills only.' : '')
 

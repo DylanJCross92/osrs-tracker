@@ -34,7 +34,7 @@ const money = (gp) => formatGp(Math.abs(gp)).replace(/^[+-]/, '')
  * of it (a page with a hole in its numbers is worse than no page).
  */
 export function buildPlanGuide(def) {
-  const plan = recommendedPlans(null).find((p) => p.id === def.planId)
+  const plan = recommendedPlans(null, 'main', { keepHitpoints: true }).find((p) => p.id === def.planId)
   if (!plan || !plan.goals.length) return null
   const planned = plan.goals.map((goal) => ({ goal, p: planGoal(resolveGoal(goal, AUTO_FAST, DEFAULT_GP_VALUE)) }))
   if (planned.some(({ p }) => !p.complete || p.hours == null)) return null
