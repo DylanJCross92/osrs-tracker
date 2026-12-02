@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { askedNotToTrack, isCrawler, cleanEvents, cleanProps, summarizeBreakdown, summarizeEvents, MAX_BATCH, MAX_STRING } from '../../server/src/utils/events.js'
+import { askedNotToTrack, isCrawler, cleanEvents, cleanProps, summarizeBreakdown, summarizeEvents, summarizeFeatures, MAX_BATCH, MAX_STRING } from '../../server/src/utils/events.js'
 
 describe('cleanProps', () => {
   it('keeps short strings, numbers and booleans', () => {
@@ -122,5 +122,24 @@ describe('isCrawler', () => {
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:125.0) Gecko/20100101 Firefox/125.0',
     ]
     for (const ua of people) expect(isCrawler(ua), ua).toBe(false)
+  })
+})
+
+describe('summarizeFeatures', () => {
+  const rows = [
+    { area: 'planner', day: '2026-12-01', n: 5 },
+    { area: 'planner', day: '2026-11-30', n: 2 },
+    { area: '', day: '2026-12-01', n: 9 },
+    { area: 'items', day: '2026-12-01', n: 1 },
+    { area: 'planner', day: '2026-01-01', n: 99 }, // outside the window
+  ]
+  it('adds page views per part of the site per day, busiest first, with the home page named', () => {
+    const out = summarizeFeatures(rows, 3, '2026-12-01')
+    expect(out.labels).toEqual(['2026-11-29', '2026-11-30', '2026-12-01'])
+    expect(out.features.map((f) => f.key)).toEqual(['home', 'planner', 'items'])
+    expect(out.features[1]).toEqual({ key: 'planner', total: 7, daily: [0, 2, 5] })
+  })
+  it('is empty without views', () => {
+    expect(summarizeFeatures([], 2, '2026-12-01').features).toEqual([])
   })
 })

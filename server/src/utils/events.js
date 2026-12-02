@@ -75,7 +75,7 @@ export function cleanEvents(body) {
 }
 
 /** The days between two YYYY-MM-DD dates, oldest first, ending at `today`. */
-function lastDays(days, today) {
+export function lastDays(days, today) {
   const end = new Date(`${today}T00:00:00Z`)
   return Array.from({ length: days }, (_, i) => new Date(end.getTime() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10))
 }
@@ -107,4 +107,25 @@ export function summarizeBreakdown(rows, limit = 6) {
     if (list.length < limit) list.push({ value: r.v, n: Number(r.n) || 0 })
   }
   return out
+}
+
+/**
+ * Page views per part of the site per day, for the feature-use chart. `rows`: [{ area, day, n }] where area is the first part of the page address
+ * ('planner', 'items'; '' is the home page). Returns { labels: ['YYYY-MM-DD', ...] oldest first, features: [{ key, total, daily }] } busiest first.
+ */
+export function summarizeFeatures(rows, days, today) {
+  const labels = lastDays(days, today)
+  const index = new Map(labels.map((d, i) => [d, i]))
+  const byArea = new Map()
+  for (const r of rows) {
+    const i = index.get(r.day)
+    if (i == null) continue
+    const key = r.area || 'home'
+    const f = byArea.get(key) || { key, total: 0, daily: labels.map(() => 0) }
+    const n = Number(r.n) || 0
+    f.daily[i] += n
+    f.total += n
+    byArea.set(key, f)
+  }
+  return { labels, features: [...byArea.values()].sort((a, b) => b.total - a.total || a.key.localeCompare(b.key)) }
 }

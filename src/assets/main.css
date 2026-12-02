@@ -9624,3 +9624,9 @@ button.po-main { width: 100%; border: 0; background: none; font: inherit; text-a
 .app-tip.is-below { animation-name: app-tip-in-below; }
 @keyframes app-tip-in-below { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .app-tip { animation: none; } }
+
+/* Statistics, Feature use: the list of every part of the site, each with its own small bars. */
+.st-use .st-spark { justify-content: flex-start; min-width: 160px; width: 100%; max-width: 280px; padding: 0 10px; border-bottom: 1px solid var(--border); }
+.st-use .st-spark i { background: var(--st-a); opacity: 0.85; max-width: 10px; }
+.st-use td.is-up { color: var(--xp-green); }
+.st-use td.is-down { color: #e08a7a; }

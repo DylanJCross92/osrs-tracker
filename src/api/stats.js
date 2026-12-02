@@ -14,6 +14,8 @@ export const statsApi = {
   traffic: (days = 30) => api.get(`/admin/stats/traffic?days=${days}`),
   // Site owner only: every product event with its counts, and one event in detail.
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
+  // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
+  features: (days = 90) => api.get(`/admin/stats/features?days=${days}`),
   // Site owner only: { total, players: [{ username, displayName, badge, claimed, trackedAt, level, xp }] }, newest first.
   recentPlayers: (limit = 25) => api.get(`/admin/stats/recent-players?limit=${limit}`),
   // Site owner only: { days: [{ day, xp, players }] }, oldest first, ending with today so far.

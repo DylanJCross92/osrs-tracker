@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents } from '../utils/events.js'
+import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures } from '../utils/events.js'
 import { fillDailyActive } from '../utils/dailyActive.js'
 import { ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
@@ -195,6 +195,21 @@ export async function eventsOverview(days) {
        FROM events WHERE ${WINDOW} GROUP BY name`, [days]),
   ])
   return { days, events: summarizeEvents(byDay.rows, totals.rows, days, today()) }
+}
+
+/**
+ * How much each part of the site is used, day by day: page views grouped by the first part of the page address (the Account Planner, GE prices, the
+ * calculators and so on). See summarizeFeatures for the shape. Everyone who is counted at all is counted, signed in or not.
+ */
+export async function featureUsage(days) {
+  const { rows } = await pool.query(
+    `SELECT area, day::text AS day, count(*)::int AS n
+     FROM (SELECT day, lower(split_part(ltrim(split_part(split_part(props->>'page_path', '#', 1), '?', 1), '/'), '/', 1)) AS area
+           FROM events WHERE name = 'spa_page_view' AND ${WINDOW}) t
+     GROUP BY area, day`,
+    [days],
+  )
+  return { days, ...summarizeFeatures(rows, days, today()) }
 }
 
 /** One event in detail: its days, plus the most common values of each detail it carries. */

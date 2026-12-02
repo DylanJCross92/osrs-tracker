@@ -17,6 +17,7 @@
     <div id="st-panel" role="tabpanel" :aria-labelledby="`st-tab-${tab}`">
       <StatsOverview v-if="tab === 'overview'" :days="days" @go="goTo" />
       <StatsFunnel v-else-if="tab === 'conversion'" @go="goTo" />
+      <StatsUsage v-else-if="tab === 'usage'" :days="days" />
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
       <StatsVisitors v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsSharing v-else :days="days" />
@@ -29,6 +30,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatsFunnel from '@/components/admin/stats/StatsFunnel.vue'
 import StatsFeatures from '@/components/admin/stats/StatsFeatures.vue'
+import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import StatsVisitors from '@/components/admin/stats/StatsVisitors.vue'
@@ -39,6 +41,7 @@ setPageMeta({ title: 'Statistics', description: 'Site statistics.', path: '/admi
 const RANGES = [7, 30, 90]
 const TABS = [
   { key: 'overview', label: 'Overview' },
+  { key: 'usage', label: 'Feature use' },
   { key: 'conversion', label: 'Funnels' },
   { key: 'features', label: 'What people do' },
   { key: 'visitors', label: 'Visitors' },

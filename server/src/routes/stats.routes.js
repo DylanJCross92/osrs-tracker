@@ -3,7 +3,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
-import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, journeyOf, recordEvents, visitors } from '../services/events.service.js'
+import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
@@ -122,6 +122,15 @@ statsRouter.get('/admin/stats/events', ...adminOnly, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await eventsOverview(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: how much each part of the site is used, per day.
+statsRouter.get('/admin/stats/features', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await featureUsage(askedDays(req)))
   } catch (err) {
     next(err)
   }
