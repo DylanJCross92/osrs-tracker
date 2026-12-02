@@ -181,7 +181,10 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
     const leftToday = Math.max(rate - gainedToday, 0)
     return remaining <= leftToday ? 0 : Math.ceil((remaining - leftToday) / rate)
   }
-  const totalRate = [...rates.values()].reduce((a, b) => a + b, 0)
+  // The pace to project at: the week's average day, or what has already been gained today when that is more. A big day (500K of Mining in two days
+  // against an average of 24K) is the pace the player is really on, so a level 42K away is not days off just because the week before was quiet.
+  const paceOf = (skill) => Math.max(rates.get(skill) || 0, todayGain(skill))
+  const totalRate = Math.max([...rates.values()].reduce((a, b) => a + b, 0), totalToday)
   const etaFor = (remaining, rate) => (rate > 0 ? etaText(remaining / rate) : '')
   const daysFor = (remaining, rate) => (rate > 0 ? remaining / rate : Infinity)
 
@@ -192,7 +195,7 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
     if (!Number.isFinite(xp)) continue
     const level = Math.min(levelAtXp(xp), 99)
     if (level >= 99) continue
-    const rate = rates.get(skill) || 0
+    const rate = paceOf(skill)
     const base = xpAtLevel(level)
     const nextXp = xpAtLevel(level + 1)
     if (rate > 0) {
@@ -210,7 +213,7 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
   for (const a of achievements) {
     if (a.completed || a.type === 'skill_level' || a.progress < 0.6) continue
     const left = a.value - a.current
-    const rate = a.type === 'skill_xp' ? rates.get(a.skill) || 0 : a.type === 'total_xp' ? totalRate : 0
+    const rate = a.type === 'skill_xp' ? paceOf(a.skill) : a.type === 'total_xp' ? totalRate : 0
     near.push({
       key: a.key,
       kind: 'achievement',
@@ -230,7 +233,7 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
   // The two level-ups closest at the pace, and the two skills trained the most (the ones the player is really working on), even when their next level is a
   // little further off: someone mining all day should see their next Mining level, not only the nearest ones in skills they barely touched.
   const nearest = levelUps.slice(0, 2)
-  const busiest = [...levelUps].sort((a, b) => (rates.get(b.skill) || 0) - (rates.get(a.skill) || 0)).filter((x) => !nearest.includes(x)).slice(0, 2)
+  const busiest = [...levelUps].sort((a, b) => paceOf(b.skill) - paceOf(a.skill)).filter((x) => !nearest.includes(x)).slice(0, 2)
   for (const item of [...nearest, ...busiest, ...nines.slice(0, 2), ...near.slice(0, 2)]) {
     if (seen.has(item.key)) continue
     seen.add(item.key)

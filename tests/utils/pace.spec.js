@@ -139,6 +139,14 @@ describe('pace from the last seven full game days', () => {
     // 100k today, then 150k on the next day.
     expect(far.dueOffset).toBe(1)
   })
+  it('projects at today\'s pace when a big day beats the weekly average', () => {
+    const now = Date.UTC(2026, 10, 23, 20, 0)
+    // The average is 300k a day, but 600k has already been gained today: 500k to go is no more than tomorrow, not a day on the average.
+    const pace = paceRates(snapsAt([snap(now, AT_EDGE + 600_000)]), now)
+    const item = whatsNext({ latest: { skills: { Agility: { xp: xpAtLevel(91) - 500_000, level: 90 } } }, days: [], pace, now, limit: 5 }).find((i) => i.key === 'Agility:91')
+    expect(item.dueOffset).toBe(1)
+    expect(item.etaDays).toBeCloseTo(500_000 / 600_000, 2)
+  })
   it('uses the days it has with a short history, and nothing without any', () => {
     const now = Date.UTC(2026, 10, 23, 13, 54)
     expect(paceRates([], now)).toBeNull()
