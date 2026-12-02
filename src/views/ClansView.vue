@@ -20,6 +20,9 @@
       <!-- The site's own weekly race: the one featured thing, and a way to join in one step -->
       <ClanWeekly v-if="weekly" :weekly="weekly" @joined="reload(true)" />
 
+      <!-- Competitions other clans are running, coming up and finished, and the ones you are in -->
+      <ClanExplore :mine="mine" :weekly="weekly" :racer="racer ? racer.username.toLowerCase() : ''" :logged-in="loggedIn" @start="startClan" />
+
       <!-- Player clans -->
       <section class="cn-dir" aria-labelledby="cn-dir-h">
         <header class="cn-dir-head">
@@ -64,6 +67,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClanRow from '@/components/clans/ClanRow.vue'
+import ClanExplore from '@/components/clans/ClanExplore.vue'
 import ClanWeekly from '@/components/clans/ClanWeekly.vue'
 import ClanCreateModal from '@/components/clans/ClanCreateModal.vue'
 import { clansApi } from '@/api/clans'

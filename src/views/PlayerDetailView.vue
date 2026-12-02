@@ -65,7 +65,7 @@
             <span><b>{{ formatCount(followCounts.followers) }}</b> {{ followCounts.followers === 1 ? 'follower' : 'followers' }}</span>
             <span><b>{{ formatCount(followCounts.following) }}</b> following</span>
           </p>
-          <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" @open-achievements="setTab('achievements')" />
+          <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
         </div>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
         <ul v-if="page.links.length" class="pp-links">

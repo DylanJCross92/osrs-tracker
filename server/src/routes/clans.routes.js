@@ -3,7 +3,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
 import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/cardImage.service.js'
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
-import { CompetitionError, cancelCompetition, createCompetition, getCompetition, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
+import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
 import { pool } from '../db.js'
 
@@ -153,6 +153,12 @@ clansRouter.post('/clans/:slug/competitions', attachUser, requireUser, manageLim
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
   res.status(201).json(await createCompetition(clan, req.user, req.body))
+}))
+
+// The Explore list on the Clans page: competitions running, starting soon and recently finished, across the public clans. Public.
+clansRouter.get('/competitions/explore', handle(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json(await exploreCompetitions())
 }))
 
 clansRouter.get('/competitions/:id', attachUser, handle(async (req, res) => {

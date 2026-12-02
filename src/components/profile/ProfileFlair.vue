@@ -5,6 +5,10 @@
       <b>{{ streak.text }}</b>
       <small v-if="streak.best">best {{ streak.best.toLocaleString('en-US') }}</small>
     </span>
+    <button v-if="wins" type="button" class="pf-pin pf-wins" :title="wins.hint" @click="$emit('open-achievements')">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" /></svg>
+      <b>{{ wins.text }}</b>
+    </button>
     <button v-if="pinned" type="button" class="pf-pin" :title="pinned.description" @click="$emit('open-achievements')">
       <svg class="pf-pin-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7" /></svg>
       <img v-if="pinned.skill" :src="skillIconSrc(pinned.skill)" alt="" width="18" height="18" />
@@ -16,6 +20,7 @@
 <script setup>
 import { computed } from 'vue'
 import { pinnedAchievement, streakFlair } from '@/utils/badges'
+import { winsChip } from '@/utils/competitionRecord'
 import { skillIconSrc } from '@/utils/osrsSkills'
 
 // The streak and the achievement the owner pinned, shown beside the follower counts. (The milestone totals are the stat chips
@@ -24,10 +29,12 @@ const props = defineProps({
   streak: { type: Object, default: null },
   achievements: { type: Array, default: () => [] },
   pinnedKey: { type: String, default: '' },
+  competitions: { type: Object, default: null },
 })
 defineEmits(['open-achievements'])
 
 const streak = computed(() => streakFlair(props.streak))
 const pinned = computed(() => pinnedAchievement(props.achievements, props.pinnedKey))
-const show = computed(() => Boolean(streak.value || pinned.value))
+const wins = computed(() => winsChip(props.competitions))
+const show = computed(() => Boolean(streak.value || pinned.value || wins.value))
 </script>

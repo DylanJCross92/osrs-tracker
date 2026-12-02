@@ -174,3 +174,28 @@ export function describeCompetition(c, rows, now = Date.now()) {
   }
   return { statusLabel, timeLabel, headline, description }
 }
+
+/**
+ * One competition as the Explore list on the Clans page shows it, from a row joined with its clan: what it measures, the window, how many
+ * are in, which clan runs it and who is on top. `leader` is the current leader of a running one; a finished one names its winner from
+ * the frozen results (`tied` is how many shared first place when more than one did).
+ */
+export function exploreEntry(row, leader = null) {
+  const finished = row.status === 'finished'
+  const results = finished && Array.isArray(row.results) ? row.results : []
+  const winners = winnersOf(results).map((r) => ({ username: r.username, displayName: r.displayName, gain: r.gain }))
+  return {
+    id: row.id,
+    title: row.title,
+    metric: row.metric,
+    skill: row.metric === 'overall_xp' ? '' : row.skill,
+    label: metricLabel(row),
+    status: row.status,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    entrants: finished ? results.length : Number(row.entrants) || 0,
+    clan: { slug: row.clan_slug, name: row.clan_name },
+    top: finished ? winners[0] || null : leader,
+    tied: finished && winners.length > 1 ? winners.length : 0,
+  }
+}

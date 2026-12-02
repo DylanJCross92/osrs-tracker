@@ -13,6 +13,9 @@
 
     <PageSkeleton v-if="!profile" kind="list" label="achievements" :row-count="6" />
     <template v-else>
+      <!-- Won against other players: wins, podiums and a badge for each -->
+      <ProfileCompetitions v-if="profile.competitions" :record="profile.competitions" />
+
       <!-- Overall level / total XP milestone tracks -->
       <section v-for="row in totalRows" :key="row.title" class="ach-section">
         <h3>{{ row.title }}</h3>
@@ -81,6 +84,7 @@
 
 <script setup>
 import PageSkeleton from '@/components/PageSkeleton.vue'
+import ProfileCompetitions from '@/components/profile/ProfileCompetitions.vue'
 import { computed, ref } from 'vue'
 import { skillIconSrc, SKILL_NAMES } from '@/utils/osrsSkills'
 

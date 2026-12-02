@@ -16,6 +16,7 @@ import { searchPlayers, invalidateDiscoverCache } from '../services/discover.ser
 import { invalidateHomeCache } from '../services/home.service.js'
 import { getFollowCounts } from '../services/follows.service.js'
 import { getStreak } from '../services/records.service.js'
+import { getCompetitionRecord } from '../services/competitions.service.js'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser } from './auth.routes.js'
 
@@ -82,8 +83,17 @@ playersRouter.get('/:id/profile', attachUser, async (req, res, next) => {
   try {
     const player = await getPlayer(req.params.id)
     if (!player) return res.status(404).json({ error: 'Player not found.' })
-    const [profile, celebrations, streak] = await Promise.all([getProfileAchievements(player.id), getCelebrations(player.id, visitorHash(req.ip), req.user?.id ?? null), getStreak(player)])
-    res.json({ ...profile, celebrations, streak })
+    const [profile, celebrations, streak, competitions] = await Promise.all([
+      getProfileAchievements(player.id),
+      getCelebrations(player.id, visitorHash(req.ip), req.user?.id ?? null),
+      getStreak(player),
+      // Never lets the competition record break the profile: it is left out if it cannot be worked out.
+      getCompetitionRecord(player.id).catch((err) => {
+        console.error('[profile] could not work out the competition record:', err.message)
+        return null
+      }),
+    ])
+    res.json({ ...profile, celebrations, streak, competitions })
   } catch (err) {
     next(err)
   }
