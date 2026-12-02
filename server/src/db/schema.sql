@@ -38,6 +38,17 @@ CREATE TABLE IF NOT EXISTS snapshots (
 );
 CREATE INDEX IF NOT EXISTS snapshots_player_captured_idx ON snapshots (player_id, captured_at);
 
+-- Every boss, clue scroll tier and minigame the hiscores report for a player, kept as history alongside the skill snapshots (not shown anywhere
+-- yet). `activities` is { "Zulrah": [score, rank] } with only the activities the player has a score in (a missing name means none). A row is added when any score changes and
+-- on a player's first check, so it is a change log: the value at any moment is the newest row at or before it. See services/activities.service.js.
+CREATE TABLE IF NOT EXISTS activity_snapshots (
+  id SERIAL PRIMARY KEY,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  captured_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  activities JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS activity_snapshots_player_captured_idx ON activity_snapshots (player_id, captured_at);
+
 -- A "frozen" shareable progress card, the computed numbers are captured
 -- once at share time and never recomputed, so a link someone shares today
 -- still shows the same numbers next week (see cards.service.js). A "live"

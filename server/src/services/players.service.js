@@ -5,6 +5,7 @@ import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
 import { fetchWomHistory } from './wiseOldMan.service.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
+import { recordActivitiesSafe } from './activities.service.js'
 
 // Local timezone used to decide where a calendar day starts for "today's" gains.
 const APP_TIMEZONE = process.env.APP_TIMEZONE || 'America/New_York'
@@ -272,6 +273,8 @@ export async function recordSnapshot(playerId, stats) {
   // A Hardcore Worlds character that started again (any skill has less xp than before) begins a new life: its milestones start over too.
   const reset = hardcore && prev.rowCount > 0 && detectLifeChange(prev.rows[0], stats)
   const life = reset ? await startNewLife(playerId, prev.rows[0], stats) : prev.rows[0]?.life ?? 1
+  // Boss kills, clues and minigame scores are kept as their own history, on every check (a clue scroll can change without any xp).
+  await recordActivitiesSafe(playerId, stats.activities)
   if (prev.rowCount > 0 && progressUnchanged(prev.rows[0], stats)) {
     if (!ranksUnchanged(prev.rows[0], stats)) {
       await pool.query('UPDATE snapshots SET overall_rank = $2, skills = $3 WHERE id = $1', [
@@ -353,6 +356,7 @@ export async function addPlayer(rawUsername) {
     )
     liveCapturedAt = snapshot.rows[0].captured_at
     await client.query('COMMIT')
+    await recordActivitiesSafe(playerId, stats.activities)
     syncMilestonesSafe(playerId)
     checkRecordsSafe(playerId)
   } catch (err) {
@@ -534,6 +538,7 @@ export async function ensureHardcoreRow(mainId) {
     [id, stats.overall.xp, stats.overall.level, stats.overall.rank, JSON.stringify(stats.skills)],
   )
   await pool.query("INSERT INTO hardcore_events (player_id, kind, life, new_level, new_xp) VALUES ($1, 'joined', 1, $2, $3)", [id, stats.overall.level, stats.overall.xp])
+  await recordActivitiesSafe(id, stats.activities)
   syncMilestonesSafe(id)
   return id
 }

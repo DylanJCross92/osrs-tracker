@@ -1,6 +1,8 @@
 // Thin client for the official OSRS hiscores lite feed. No API key, it's a
 // public endpoint Jagex also uses for the in-game hiscores widget.
 // Each game mode has its own table; Hardcore Worlds (released 4 Nov 2026) is 'hardcore'. The feed has the same shape for both.
+import { normalizeActivities } from '../utils/activities.js'
+
 export const MODES = ['main', 'hardcore']
 const HISCORES_URLS = {
   main: 'https://secure.runescape.com/m=hiscore_oldschool/index_lite.json',
@@ -109,7 +111,8 @@ export function completeOverall(overall, skills) {
 
 /**
  * Fetches a single player's current hiscores and returns
- * { overall: {level, xp, rank}, skills: { [skillName]: {level, xp, rank} } }.
+ * { overall: {level, xp, rank}, skills: { [skillName]: {level, xp, rank} }, activities: { [name]: [score, rank] } }
+ * (activities are the bosses, clues and minigames the player has a score in, see utils/activities.js).
  * Throws PlayerNotFoundError for an unknown/never-logged-in RSN.
  */
 export async function fetchHiscores(username, mode = 'main') {
@@ -135,5 +138,6 @@ export async function fetchHiscores(username, mode = 'main') {
   return {
     overall: completeOverall(normalizeEntry(byName.Overall), skills),
     skills,
+    activities: normalizeActivities(data.activities),
   }
 }
