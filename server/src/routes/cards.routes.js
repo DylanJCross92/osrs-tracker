@@ -2,7 +2,8 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng } from '../services/cardImage.service.js'
+import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderWrappedCardPng } from '../services/cardImage.service.js'
+import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
 
@@ -64,6 +65,38 @@ cardsRouter.get('/players/:username/card/level99/image.png', imageLimiter, async
     const png = await renderLevel99CardPng(data)
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// A player's year in review (?year=, default this year): the numbers the Wrapped story is drawn from. 404 when there is not enough of a year to show yet.
+cardsRouter.get('/players/:username/wrapped', async (req, res, next) => {
+  try {
+    const player = await resolvePlayer(req, res)
+    if (!player) return
+    const data = await getWrapped(player, wantedYear(req.query.year))
+    if (!data) return res.status(404).json({ error: 'Not enough of this year to look back on yet.' })
+    res.set('Cache-Control', 'public, max-age=60')
+    res.json(data)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|persona, ?year=). The summary is the link preview size, the rest are portrait.
+cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const player = await resolvePlayer(req, res)
+    if (!player) return
+    const data = await getWrapped(player, wantedYear(req.query.year))
+    if (!data) return res.status(404).end()
+    const slide = data.slides.includes(req.query.slide) ? req.query.slide : 'summary'
+    const png = await renderWrappedCardPng(data, slide)
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=300')
+    if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-wrapped-${data.year}-${slide}.png"`)
     res.send(png)
   } catch (err) {
     next(err)

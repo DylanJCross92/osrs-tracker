@@ -11,6 +11,16 @@ function cardQuery(skill, period, mode) {
   return qs ? `?${qs}` : ''
 }
 
+function wrappedQuery(year, mode, { slide, download } = {}) {
+  const params = new URLSearchParams()
+  if (year) params.set('year', String(year))
+  if (slide) params.set('slide', slide)
+  if (mode === 'hardcore') params.set('mode', 'hardcore')
+  if (download) params.set('download', '1')
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
 export const cardsApi = {
   getWeeklyData: (username, skill, period, mode) =>
     api.get(`/players/${encodeURIComponent(username)}/card/weekly/data${cardQuery(skill, period, mode)}`),
@@ -22,6 +32,12 @@ export const cardsApi = {
   level99ImageUrl: (username, skill, preview = false) => `${BASE_URL}/players/${encodeURIComponent(username)}/card/level99/image.png?skill=${encodeURIComponent(skill)}${preview ? '&preview=1' : ''}`,
   // The link people share: the server gives it the congratulations card, then the app opens the profile.
   level99ShareUrl: (username, skill) => `${window.location.origin}/player/${encodeURIComponent(username)}/level-99/${encodeURIComponent(skill)}`,
+  // The year in review (Wrapped): { year, from, to, fullYear, complete, totalXp, activeDays, skills, bestDay, streak, months, ninetyNines, persona, slides, ... }.
+  // A 404 when there is not enough of the year to look back on yet. `slide` is summary (link preview size) or xp, skill, day, streak, levels, persona (portrait).
+  getWrapped: (username, year, mode) => api.get(`/players/${encodeURIComponent(username)}/wrapped${wrappedQuery(year, mode)}`),
+  wrappedImageUrl: (username, slide, year, mode, download = false) => `${BASE_URL}/players/${encodeURIComponent(username)}/wrapped/image.png${wrappedQuery(year, mode, { slide, download })}`,
+  // The link people share: the server gives it the summary card as its preview, then the app opens the story.
+  wrappedShareUrl: (username, year, mode) => `${window.location.origin}/player/${encodeURIComponent(username)}/wrapped${wrappedQuery(year, mode)}`,
   cardQuery,
   frozenImageUrl: (slug) => `${BASE_URL}/cards/${encodeURIComponent(slug)}/image.png`,
 }

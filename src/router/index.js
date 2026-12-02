@@ -98,6 +98,8 @@ const routes = [
     name: 'playerDetail',
     component: () => import('@/views/PlayerDetailView.vue'),
   },
+  // A player's year in review (Wrapped): the server gives the link its summary card, then the story opens.
+  { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },
   // A shared "days as top gainer" link: the server gives it a link preview, then it lands on the profile.
   { path: '/player/:username/top-gainer', redirect: (to) => ({ name: 'playerDetail', params: { username: to.params.username } }) },
   // A shared record link: the server gives it a link preview, then it lands on the profile's Records tab.

@@ -10,6 +10,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-02',
+    items: [
+      { kind: 'new', text: 'TickGains Wrapped: your year in review, opened over the page from your profile or dashboard. It plays itself, 15 seconds a slide, with the bar at the top filling to show when the next one comes. It tells your XP, your skill of the year, your biggest day, your longest streak and the levels you gained, with a celebration slide for each 99 and one for the milestones you passed, and the player type your year earned. If Wise Old Man tracked you daily before you joined, that history counts too. Every slide has a picture you can save, copy or post.' },
+      { kind: 'improved', text: 'On a phone the profile tabs are buttons you can see all at once, the account and competition tabs share the width, and no tab bar scrolls up and down any more.' },
+    ],
+  },
+  {
     date: '2026-11-26',
     items: [
       { kind: 'improved', text: 'Or build your own in the planner now opens the same plan page as the ready-made plans, with the skill\'s editor open, instead of a separate window. In the Smart Planner, Show my plan takes you to that page too.' },

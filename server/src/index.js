@@ -43,6 +43,7 @@ import { getTopGainerStats } from './services/topGainers.service.js'
 import { topGainerHeadline } from './utils/topGainers.js'
 import { getGoal } from './services/goals.service.js'
 import { getLevel99Card } from './services/level99.service.js'
+import { getWrapped, wantedYear } from './services/wrapped.service.js'
 import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
 import { formatXp } from './services/cardImage.service.js'
@@ -273,6 +274,31 @@ if (distExists) {
             '@type': 'ProfilePage',
             mainEntity: { '@type': 'Person', name: player.displayName, url: pageUrl, description },
           },
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // A player's year in review. The SPA draws the story; this gives the link its preview (the summary picture). The same page for every year, noindex.
+  app.get('/player/:username/wrapped', async (req, res, next) => {
+    try {
+      const player = await getPlayerByUsername(req.params.username, wantedMode(req))
+      if (!player) return res.sendFile(path.join(distPath, 'index.html'))
+      const year = wantedYear(req.query.year)
+      const wrapped = await getWrapped(player, year).catch(() => null)
+      const hw = player.mode === 'hardcore' ? '&mode=hardcore' : ''
+      const base = `${SITE_URL}/player/${encodeURIComponent(player.username)}/wrapped`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `${player.displayName}'s ${year} Wrapped | TickGains`,
+          description: wrapped
+            ? `${player.displayName} gained ${formatXp(wrapped.totalXp)} XP in ${year}, on ${wrapped.activeDays} days, and is ${wrapped.persona.title}. See your own year in review on TickGains.`
+            : `Your Old School RuneScape year in review: XP, levels, streaks and your skill of the year, on TickGains.`,
+          imageUrl: wrapped ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/wrapped/image.png?year=${year}${hw}` : `${SITE_URL}/og-default.png`,
+          pageUrl: `${base}?year=${year}${hw}`,
+          noindex: true,
         }),
       )
     } catch (err) {

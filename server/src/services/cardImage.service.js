@@ -404,15 +404,16 @@ const pngCache = new Map()
 let drawing = Promise.resolve()
 let waiting = 0
 
-async function drawPng(tree) {
-  const svg = await satori(tree, { width: WIDTH, height: HEIGHT, fonts: FONTS })
+async function drawPng(tree, width = WIDTH, height = HEIGHT) {
+  const svg = await satori(tree, { width, height, fonts: FONTS })
   // satori has already drawn the text as shapes, so no fonts are needed here; loading the machine's fonts for every image used a lot of memory.
-  const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: WIDTH }, font: { loadSystemFonts: false } })
+  const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: width }, font: { loadSystemFonts: false } })
   return resvg.render().asPng()
 }
 
-async function renderPng(tree) {
-  const key = createHash('sha1').update(JSON.stringify(tree)).digest('hex')
+async function renderPng(tree, size = {}) {
+  const { width = WIDTH, height = HEIGHT } = size
+  const key = createHash('sha1').update(JSON.stringify([width, height, tree])).digest('hex')
   const hit = pngCache.get(key)
   if (hit && Date.now() - hit.at < PNG_CACHE_MS) return hit.png
   if (waiting >= MAX_WAITING) {
@@ -421,7 +422,7 @@ async function renderPng(tree) {
     throw err
   }
   waiting++
-  const run = drawing.then(() => drawPng(tree))
+  const run = drawing.then(() => drawPng(tree, width, height))
   drawing = run.catch(() => {})
   try {
     const png = await run
@@ -1218,4 +1219,226 @@ async function buildCompetitionCardTree(d) {
 /** getCompetitionShareData(...) -> PNG Buffer. */
 export async function renderCompetitionCardPng(data) {
   return renderPng(await buildCompetitionCardTree(data))
+}
+
+// --- TickGains Wrapped ---------------------------------------------------------------------------------------------
+
+const WRAPPED_PORTRAIT = { width: 1080, height: 1350 }
+const FIRE = ['M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z']
+const CALENDAR = ['M4 6h16v14H4z', 'M4 10h16', 'M8 3v4', 'M16 3v4']
+const dayLong = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })
+const rangeText = (a, b) => {
+  const fmt = (k) => new Date(`${k}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
+  return a === b ? fmt(a) : `${fmt(a)} to ${fmt(b)}`
+}
+const wrappedWord = (data) => (data.fullYear ? `${data.year}` : `since ${new Date(`${data.from}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })}`)
+
+function wrappedBackdrop(width, height, children) {
+  return node(
+    'div',
+    {
+      width,
+      height,
+      boxSizing: 'border-box',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      padding: width > height ? '44px 56px' : '64px 72px',
+      backgroundColor: '#16130e',
+      backgroundImage: 'radial-gradient(circle at 80% 20%, #3a2e14 0%, #1d1810 45%, #0e0c09 100%)',
+      fontFamily: 'Plus Jakarta Sans',
+      color: COLORS.cream,
+    },
+    children,
+  )
+}
+
+function wrappedHeader(data) {
+  return node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+    node('div', { display: 'flex', alignItems: 'center', gap: 12 }, [
+      svgIcon(32, COLORS.gold, ['M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z']),
+      node('div', { display: 'flex', fontSize: 24, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, `Wrapped ${data.year}`),
+    ]),
+    brandBadge(),
+  ])
+}
+
+const wrappedFooter = (data) =>
+  node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+    node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: COLORS.gold }, data.displayName),
+    node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com'),
+  ])
+
+const wrappedStat = (label, value, color = COLORS.cream) =>
+  node('div', { display: 'flex', flexDirection: 'column', gap: 4, padding: '14px 22px', borderRadius: 16, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}` }, [
+    node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color }, value),
+    node('div', { display: 'flex', fontSize: 19, color: COLORS.muted }, label),
+  ])
+
+const eyebrow = (text) => node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.12em', textTransform: 'uppercase' }, text)
+const bigNumber = (text, size = 190, color = COLORS.gold) => node('div', { display: 'flex', fontSize: size, fontWeight: 800, color, lineHeight: 1 }, text)
+
+/** A row of twelve bars, one a month, tallest in gold. */
+function monthBars(months, width, height) {
+  const top = Math.max(...months.map((m) => m.xp), 1)
+  const peak = months.find((m) => m.xp === top)
+  const gap = 10
+  const barW = Math.floor((width - gap * (months.length - 1)) / months.length)
+  return node('div', { display: 'flex', flexDirection: 'column', gap: 10 }, [
+    node('div', { display: 'flex', alignItems: 'flex-end', gap, height }, months.map((m) => node('div', { display: 'flex', width: barW, height: m.xp > 0 ? Math.max(Math.round((m.xp / top) * height), 8) : 4, borderRadius: 6, backgroundColor: m === peak ? COLORS.gold : m.xp > 0 ? '#6a5a2c' : '#2a2415' }, []))),
+    node('div', { display: 'flex', gap }, months.map((m) => node('div', { display: 'flex', width: barW, justifyContent: 'center', fontSize: 15, color: m === peak ? COLORS.gold : COLORS.muted }, m.label.slice(0, 1)))),
+  ])
+}
+
+async function buildWrappedSummaryTree(data) {
+  const icons = await Promise.all(data.skills.slice(0, 3).map((s) => skillIconDataUri(s.skill)))
+  const top = data.skills[0]
+  return wrappedBackdrop(WIDTH, HEIGHT, [
+    wrappedHeader(data),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', flexDirection: 'column' }, [
+        node('div', { display: 'flex', fontSize: 34, fontWeight: 700, color: COLORS.cream }, `${data.displayName}'s ${data.fullYear ? data.year : `year ${wrappedWord(data)}`}`),
+        node('div', { display: 'flex', alignItems: 'baseline', gap: 14, marginTop: 6 }, [bigNumber(`+${formatXp(data.totalXp)}`, 150, COLORS.green), node('div', { display: 'flex', fontSize: 40, fontWeight: 700, color: COLORS.muted }, 'XP')]),
+        node('div', { display: 'flex', gap: 12, marginTop: 18 }, [
+          wrappedStat('days trained', String(data.activeDays), COLORS.gold),
+          wrappedStat('levels gained', String(data.levelsGained), COLORS.gold),
+          data.streak.days >= 2 ? wrappedStat('day streak', String(data.streak.days), COLORS.gold) : null,
+        ].filter(Boolean)),
+      ]),
+      node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '26px 30px', borderRadius: 24, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.gold}`, width: 330 }, [
+        node('div', { display: 'flex', gap: 10 }, icons.map((uri) => (uri ? image(uri, 56, 56) : null)).filter(Boolean)),
+        node('div', { display: 'flex', fontSize: 36, fontWeight: 800, color: COLORS.gold, textAlign: 'center' }, data.persona.title),
+        node('div', { display: 'flex', fontSize: 19, color: COLORS.muted, textAlign: 'center' }, top ? `Most time in ${top.skill}` : ''),
+      ]),
+    ]),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, 'See your year in review'),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com'),
+    ]),
+  ])
+}
+
+async function buildWrappedSlideTree(data, slide) {
+  const { width, height } = WRAPPED_PORTRAIT
+  const centre = (children) => node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 22 }, children)
+  let body
+
+  if (slide === 'xp') {
+    body = centre([
+      eyebrow(data.fullYear ? `You gained, in ${data.year}` : `You gained, ${wrappedWord(data)}`),
+      bigNumber(formatXp(data.totalXp), 240, COLORS.green),
+      node('div', { display: 'flex', fontSize: 52, fontWeight: 800, color: COLORS.muted }, 'XP'),
+      node('div', { display: 'flex', fontSize: 30, color: COLORS.cream, marginTop: 10 }, `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day`),
+      node('div', { display: 'flex', marginTop: 24 }, [monthBars(data.months, 880, 200)]),
+      data.ninetyNineWorths >= 0.5 ? node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold, padding: '10px 26px', borderRadius: 999, backgroundColor: '#2a2210' }, `That is ${data.ninetyNineWorths} skills' worth of 99`) : null,
+      data.busiestMonth ? node('div', { display: 'flex', fontSize: 26, color: COLORS.muted }, `Biggest month: ${data.busiestMonth.label}, +${formatXp(data.busiestMonth.xp)} XP`) : null,
+    ].filter(Boolean))
+  } else if (slide === 'skill') {
+    const top = data.skills[0]
+    const icon = await skillIconDataUri(top.skill)
+    const rest = data.skills.slice(1, 5)
+    const restIcons = await Promise.all(rest.map((s) => skillIconDataUri(s.skill)))
+    body = centre([
+      eyebrow('Your skill of the year'),
+      icon ? image(icon, 150, 150) : null,
+      node('div', { display: 'flex', fontSize: 110, fontWeight: 800, color: COLORS.gold, lineHeight: 1 }, top.skill),
+      node('div', { display: 'flex', alignItems: 'baseline', gap: 12 }, [bigNumber(`+${formatXp(top.xp)}`, 96, COLORS.green), node('div', { display: 'flex', fontSize: 36, color: COLORS.muted, fontWeight: 700 }, 'XP')]),
+      node('div', { display: 'flex', fontSize: 30, color: COLORS.cream }, `${Math.round(top.share * 100)}% of your year${top.levelEnd > top.levelStart ? `, levels ${top.levelStart} to ${top.levelEnd}` : ''}`),
+      rest.length
+        ? node('div', { display: 'flex', flexDirection: 'column', gap: 12, width: 820, marginTop: 20 }, rest.map((s, i) =>
+            node('div', { display: 'flex', alignItems: 'center', gap: 16, padding: '12px 22px', borderRadius: 16, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}` }, [
+              restIcons[i] ? image(restIcons[i], 36, 36) : null,
+              node('div', { display: 'flex', flex: 1, fontSize: 26, fontWeight: 700, color: COLORS.cream }, s.skill),
+              node('div', { display: 'flex', fontSize: 26, fontWeight: 800, color: COLORS.green }, `+${formatXp(s.xp)}`),
+            ].filter(Boolean)),
+          ))
+        : null,
+    ].filter(Boolean))
+  } else if (slide === 'day') {
+    const d = data.bestDay
+    const icon = d.skill ? await skillIconDataUri(d.skill) : null
+    body = centre([
+      eyebrow('Your biggest day'),
+      node('div', { display: 'flex', fontSize: 64, fontWeight: 800, color: COLORS.cream }, dayLong(d.day)),
+      bigNumber(`+${formatXp(d.xp)}`, 230, COLORS.green),
+      node('div', { display: 'flex', fontSize: 52, fontWeight: 800, color: COLORS.muted }, 'XP in one day'),
+      d.skill
+        ? node('div', { display: 'flex', alignItems: 'center', gap: 16, padding: '16px 30px', borderRadius: 999, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, marginTop: 24 }, [
+            icon ? image(icon, 44, 44) : null,
+            node('div', { display: 'flex', fontSize: 30, color: COLORS.cream }, `${formatXp(d.skillXp)} of it in ${d.skill}`),
+          ].filter(Boolean))
+        : null,
+    ].filter(Boolean))
+  } else if (slide === 'streak') {
+    body = centre([
+      eyebrow('Your longest streak'),
+      svgIcon(150, COLORS.gold, FIRE),
+      bigNumber(String(data.streak.days), 280),
+      node('div', { display: 'flex', fontSize: 56, fontWeight: 800, color: COLORS.muted }, 'days in a row'),
+      node('div', { display: 'flex', fontSize: 30, color: COLORS.cream }, rangeText(data.streak.start, data.streak.end)),
+      node('div', { display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }, [svgIcon(34, COLORS.muted, CALENDAR, { stroke: true }), node('div', { display: 'flex', fontSize: 26, color: COLORS.muted }, `${data.activeDays} days trained out of ${data.trackedDays}`)]),
+    ])
+  } else if (slide === 'levels') {
+    body = centre([
+      eyebrow('Levels gained'),
+      bigNumber(`+${data.levelsGained}`, 260),
+      node('div', { display: 'flex', alignItems: 'center', gap: 14, fontSize: 38, fontWeight: 700, color: COLORS.cream }, [
+        node('div', { display: 'flex' }, `Total level ${data.totalLevel.start}`),
+        svgIcon(34, COLORS.muted, [ICON.right]),
+        node('div', { display: 'flex', color: COLORS.gold }, String(data.totalLevel.end)),
+      ]),
+    ].filter(Boolean))
+  } else if (slide === 'nines') {
+    const nines = data.ninetyNines.slice(0, 12)
+    const icons = await Promise.all(nines.map((n) => skillIconDataUri(n.skill)))
+    const line = data.maxed ? 'Every skill at 99. Time to put the cape on.' : nines.length === 1 ? 'Welcome to the club.' : nines.length <= 3 ? 'On a roll.' : nines.length <= 6 ? 'Absolutely unstoppable.' : 'A year people will talk about.'
+    const glow = { display: 'flex', fontWeight: 800, lineHeight: 1, color: '#f5d176', textShadow: '0 0 60px rgba(245,209,118,0.6)' }
+    body = centre([
+      eyebrow(nines.length === 1 ? 'Level 99' : 'Level 99, again and again'),
+      nines.length === 1
+        ? node('div', { ...glow, fontSize: 520, letterSpacing: '-0.03em' }, '99')
+        : node('div', { display: 'flex', alignItems: 'baseline', gap: 20 }, [node('div', { ...glow, fontSize: 300 }, String(data.ninetyNines.length)), node('div', { display: 'flex', fontSize: 56, fontWeight: 800, color: COLORS.muted }, 'new 99s')]),
+      nines.length === 1
+        ? node('div', { display: 'flex', alignItems: 'center', gap: 22 }, [icons[0] ? image(icons[0], 96, 96) : null, node('div', { display: 'flex', fontSize: 96, fontWeight: 800, color: COLORS.cream }, nines[0].skill)].filter(Boolean))
+        : node('div', { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 14, width: 900, marginTop: 10 }, nines.map((n, i) =>
+            node('div', { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 22px', borderRadius: 999, backgroundColor: '#2a2210', border: `1px solid ${COLORS.gold}` }, [
+              icons[i] ? image(icons[i], 40, 40) : null,
+              node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: COLORS.cream }, n.skill),
+            ].filter(Boolean)),
+          )),
+      nines.length === 1 && nines[0].day ? node('div', { display: 'flex', fontSize: 32, color: COLORS.muted }, `Reached on ${dayLong(nines[0].day)}`) : null,
+      node('div', { display: 'flex', fontSize: 34, fontWeight: 800, color: COLORS.gold, marginTop: 24, padding: '12px 30px', borderRadius: 999, backgroundColor: '#2a2210' }, line),
+    ].filter(Boolean))
+  } else if (slide === 'milestones') {
+    const moments = data.milestones.filter((m) => m.kind !== '99').slice(0, 6)
+    const icons = await Promise.all(moments.map((m) => (m.skill ? skillIconDataUri(m.skill) : null)))
+    body = centre([
+      eyebrow('Big moments'),
+      node('div', { display: 'flex', fontSize: 92, fontWeight: 800, color: COLORS.gold, lineHeight: 1 }, 'Milestones unlocked'),
+      node('div', { display: 'flex', flexDirection: 'column', gap: 14, width: 860, marginTop: 24 }, moments.map((m, i) =>
+        node('div', { display: 'flex', alignItems: 'center', gap: 20, padding: '18px 28px', borderRadius: 20, backgroundColor: m.kind === 'max' || m.kind === '200m' ? '#2a2210' : COLORS.panel, border: `1px solid ${m.kind === 'max' || m.kind === '200m' ? COLORS.gold : COLORS.border}` }, [
+          node('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 64, height: 64, borderRadius: 32, border: `2px solid ${COLORS.gold}`, backgroundColor: '#1d1810' }, [icons[i] ? image(icons[i], 40, 40) : svgIcon(34, COLORS.gold, ['M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z'])]),
+          node('div', { display: 'flex', flex: 1, fontSize: 34, fontWeight: 800, color: COLORS.cream, textAlign: 'left' }, m.label),
+          m.day ? node('div', { display: 'flex', fontSize: 24, color: COLORS.muted }, rangeText(m.day, m.day)) : null,
+        ].filter(Boolean)),
+      )),
+    ])
+  } else {
+    // The persona: the one line the year earned.
+    const icons = await Promise.all(data.skills.slice(0, 3).map((s) => skillIconDataUri(s.skill)))
+    body = centre([
+      eyebrow(`${data.displayName}, you are`),
+      node('div', { display: 'flex', fontSize: 120, fontWeight: 800, color: COLORS.gold, lineHeight: 1.05, textAlign: 'center' }, data.persona.title),
+      node('div', { display: 'flex', fontSize: 36, color: COLORS.cream, textAlign: 'center', maxWidth: 860 }, data.persona.line),
+      node('div', { display: 'flex', gap: 16, marginTop: 24 }, icons.map((uri) => (uri ? image(uri, 72, 72) : null)).filter(Boolean)),
+      node('div', { display: 'flex', gap: 14, marginTop: 30 }, [wrappedStat('XP gained', `+${formatXp(data.totalXp)}`, COLORS.green), wrappedStat('days trained', String(data.activeDays), COLORS.gold), wrappedStat('levels', `+${data.levelsGained}`, COLORS.gold)]),
+    ])
+  }
+  return wrappedBackdrop(width, height, [wrappedHeader(data), body, wrappedFooter(data)])
+}
+
+/** data: see services/wrapped.service.js; slide: summary (link preview size) or one of the portrait slides -> PNG Buffer. */
+export async function renderWrappedCardPng(data, slide = 'summary') {
+  if (slide === 'summary') return renderPng(await buildWrappedSummaryTree(data))
+  return renderPng(await buildWrappedSlideTree(data, slide), WRAPPED_PORTRAIT)
 }

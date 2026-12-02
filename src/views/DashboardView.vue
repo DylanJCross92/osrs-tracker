@@ -27,6 +27,9 @@
       <!-- Claims still waiting for their code, with the code and a ping -->
       <DashOpenClaims />
 
+      <!-- December and January: the year in review -->
+      <DashWrapped v-if="profiles.length && current" :username="current.username" :display-name="current.displayName" />
+
       <!-- Just claimed: the first recap and three things that make the site work for you (goal, alerts, Discord) -->
       <DashGetStarted v-if="profiles.length && current && player" :username="current.username" :display-name="current.displayName" :recap="recap" :has-goal="!!(shownGoals.length || goalPlan || plans.length)" />
 
@@ -181,6 +184,7 @@ import { listSavedPlans } from '@/utils/plannerTools'
 import { firstRecap } from '@/utils/firstRecap'
 import { trackerPick } from '@/utils/trackerPick'
 import { formatRelative } from '@/utils/time'
+import DashWrapped from '@/components/dashboard/DashWrapped.vue'
 import { paceRates, paceSpanDays, weekDaysFrom } from '@/utils/weekDays'
 import { usualByNow } from '@/utils/usualPace'
 import { useHourNow } from '@/composables/useHourNow'
