@@ -195,6 +195,7 @@ export function exploreEntry(row, leader = null) {
     endsAt: row.ends_at,
     entrants: finished ? results.length : Number(row.entrants) || 0,
     clan: { slug: row.clan_slug, name: row.clan_name },
+    official: Boolean(row.official),
     top: finished ? winners[0] || null : leader,
     tied: finished && winners.length > 1 ? winners.length : 0,
   }

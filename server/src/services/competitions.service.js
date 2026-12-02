@@ -312,13 +312,13 @@ let exploreCache = { at: 0, value: null }
 
 /**
  * The competitions on the Clans page's Explore list: those running now (ending soonest first, each with who leads), those starting soon
- * (soonest first) and the latest finished ones with their winners. Public clans only; the site's own weekly race has its own panel.
+ * (soonest first) and the latest finished ones with their winners. Public clans only, the site's own weekly race included (marked `official`).
  * Kept for a minute, since every visitor to the Clans page asks.
  */
 export async function exploreCompetitions(now = Date.now()) {
   if (exploreCache.value && now - exploreCache.at < EXPLORE_TTL_MS) return exploreCache.value
-  const head = `SELECT c.id, c.title, c.metric, c.skill, c.status, c.starts_at, c.ends_at, g.slug AS clan_slug, g.name AS clan_name`
-  const from = `FROM competitions c JOIN clans g ON g.id = c.clan_id WHERE g.visibility = 'public' AND NOT g.official AND c.status = $1`
+  const head = `SELECT c.id, c.title, c.metric, c.skill, c.status, c.starts_at, c.ends_at, g.slug AS clan_slug, g.name AS clan_name, g.official`
+  const from = `FROM competitions c JOIN clans g ON g.id = c.clan_id WHERE g.visibility = 'public' AND c.status = $1`
   const entrants = `(SELECT count(*)::int FROM competition_members cm WHERE cm.competition_id = c.id) AS entrants`
   const [live, soon, done] = await Promise.all([
     pool.query(`${head}, ${entrants} ${from} ORDER BY c.ends_at LIMIT $2`, ['running', EXPLORE_LIMIT]),

@@ -52,7 +52,7 @@ export function mineEntries(clans, weekly, racer = '') {
   const cur = weekly?.current
   if (cur && racer && (weekly.members || []).includes(racer) && !out.some((c) => c.id === cur.id)) {
     const row = (weekly.top || []).find((r) => r.username.toLowerCase() === racer)
-    out.push({ id: cur.id, title: cur.title, label: 'Overall XP', skill: '', status: cur.status, startsAt: cur.startsAt, endsAt: cur.endsAt, entrants: cur.entrants, clan: { slug: weekly.clan.slug, name: weekly.clan.name }, my: row ? { displayName: row.displayName, rank: row.rank, gain: row.gain, of: cur.entrants } : null })
+    out.push({ id: cur.id, title: cur.title, label: 'Overall XP', skill: '', status: cur.status, startsAt: cur.startsAt, endsAt: cur.endsAt, entrants: cur.entrants, clan: { slug: weekly.clan.slug, name: weekly.clan.name }, official: true, my: row ? { displayName: row.displayName, rank: row.rank, gain: row.gain, of: cur.entrants } : null })
   }
   // Running ones first (the soonest to end), then the ones about to start.
   return out.sort((a, b) => Number(b.status === 'running') - Number(a.status === 'running') || new Date(a.status === 'running' ? a.endsAt : a.startsAt) - new Date(b.status === 'running' ? b.endsAt : b.startsAt))

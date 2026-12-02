@@ -49,7 +49,7 @@ export const clansApi = {
 }
 
 export const competitionsApi = {
-  // Public. The Explore list on the Clans page, from every public clan except the weekly race:
+  // Public. The Explore list on the Clans page, from every public clan (the weekly race is there too, with `official: true`):
   // { live, upcoming, completed }, each [{ id, title, metric, skill, label, status, startsAt, endsAt, entrants, clan: { slug, name },
   // top: { username, displayName, gain } | null (the leader of a live one, the winner of a finished one), tied }]. At most a dozen of each.
   explore: () => api.get('/competitions/explore'),

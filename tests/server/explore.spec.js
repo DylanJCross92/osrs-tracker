@@ -9,6 +9,10 @@ describe('exploreEntry', () => {
     expect(e).toMatchObject({ id: 7, title: 'Mining Madness', skill: 'Mining', label: 'Mining XP', status: 'running', entrants: 5, clan: { slug: 'ore-a1b2c', name: 'Ore Brothers' }, top: { username: 'a', gain: 120_000 }, tied: 0 })
     expect(e.startsAt).toBe(row.starts_at)
   })
+  it('marks the site\'s own weekly race as official', () => {
+    expect(exploreEntry({ ...row, official: true }).official).toBe(true)
+    expect(exploreEntry(row).official).toBe(false)
+  })
   it('has no leader for a competition nobody has gained in yet', () => {
     expect(exploreEntry(row).top).toBeNull()
   })

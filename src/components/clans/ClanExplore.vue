@@ -3,7 +3,7 @@
     <header class="cx-head">
       <div>
         <h2 id="cx-h" class="sec-title">Explore competitions</h2>
-        <p class="cx-sub">Races other clans are running. Open one to see the whole board.</p>
+        <p class="cx-sub">Every race on TickGains, the weekly one and the ones clans run. Open one to see the whole board.</p>
       </div>
       <button class="btn-text cx-start" type="button" @click="$emit('start')">Run your own →</button>
     </header>
@@ -35,6 +35,7 @@
             <span class="cx-main">
               <span class="cx-name">
                 <b>{{ c.title }}</b>
+                <i v-if="c.official" class="cx-tag is-mine">Official</i>
                 <i v-if="c.status === 'running'" class="cx-tag is-live">Live</i>
               </span>
               <span class="cx-meta">{{ c.label }} · {{ c.clan.name }}</span>
