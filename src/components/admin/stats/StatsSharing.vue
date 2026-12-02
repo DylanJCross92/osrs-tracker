@@ -67,7 +67,7 @@
             </tbody>
           </table>
         </div>
-        <p class="st-note">Players, weekly cards, records, goals and challenges show the player's name, and a record also its type. Clans and plans show their names, calculators their skill, compares both players. Visits are only known for links that name a player; clan invites and plans are not matched to visits.</p>
+        <p class="st-note">Players, weekly cards, Wrapped, records, goals and challenges show the player's name, and a record also its type. Clans and plans show their names, calculators their skill, compares both players. Visits are only known for links that name a player; clan invites and plans are not matched to visits.</p>
       </section>
     </template>
     <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added. Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only a daily tally. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
@@ -89,7 +89,7 @@ const error = shares.error
 watch(() => props.days, (d) => shares.load(d), { immediate: true })
 
 // Player-named items link to the player's page.
-const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge']
+const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped']
 const playerLink = (i) => (PLAYER_KINDS.includes(i.kind) ? { name: 'playerDetail', params: { username: i.item.split(' · ')[0] } } : null)
 
 const dailySeries = computed(() => [

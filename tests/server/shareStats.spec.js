@@ -24,6 +24,8 @@ describe('what was shared', () => {
     expect(cleanItem(undefined)).toBe('')
   })
   it('keeps the item on a share or visit, and drops it when empty', () => {
+    expect(cleanShare({ kind: 'wrapped', method: 'image', item: 'zezima' })).toEqual({ kind: 'wrapped', method: 'image', item: 'zezima' })
+    expect(cleanVisit({ kind: 'wrapped', source: 'discord', item: 'zezima' })).toEqual({ kind: 'wrapped', source: 'discord', item: 'zezima' })
     expect(cleanShare({ kind: 'weekly_card', method: 'link', item: 'zezima' })).toEqual({ kind: 'weekly_card', method: 'link', item: 'zezima' })
     expect(cleanShare({ kind: 'weekly_card', method: 'link', item: '  ' })).toEqual({ kind: 'weekly_card', method: 'link' })
     expect(cleanVisit({ kind: 'record', source: 'x', item: 'zezima · biggest-day' })).toEqual({ kind: 'record', source: 'x', item: 'zezima · biggest-day' })

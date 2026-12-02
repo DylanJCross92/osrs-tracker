@@ -13,6 +13,12 @@ describe('shareFromEvent', () => {
     expect(shareFromEvent('clan_share', { method: 'copy_link' })).toEqual({ kind: 'clan', method: 'link' })
     expect(shareFromEvent('clan_share', { method: 'copy_image' })).toEqual({ kind: 'clan', method: 'image' })
   })
+  it('counts Wrapped shares, by the player, in each group', () => {
+    expect(shareFromEvent('wrapped_share', { method: 'copy_link', item: 'zezima', slide: 'nines' })).toEqual({ kind: 'wrapped', method: 'link', item: 'zezima' })
+    expect(shareFromEvent('wrapped_share', { method: 'download', item: 'zezima' })).toEqual({ kind: 'wrapped', method: 'image', item: 'zezima' })
+    expect(shareFromEvent('wrapped_share', { method: 'x', item: 'zezima' })).toEqual({ kind: 'wrapped', method: 'social', item: 'zezima' })
+    expect(shareFromEvent('wrapped_share_open', { slide: 'xp' })).toBeNull()
+  })
   it('counts copied calculator, compare and plan links', () => {
     expect(shareFromEvent('calc_share', { skill: 'Mining' })).toEqual({ kind: 'calculator', method: 'link' })
     expect(shareFromEvent('compare_share_copy')).toEqual({ kind: 'compare', method: 'link' })
@@ -144,5 +150,14 @@ describe('what was shared', () => {
     expect(sharedLinkItem('/plan/my-plan')).toBe('')
     expect(sharedLinkItem('/player/Zezima')).toBe('')
     expect(sharedLinkItem(undefined)).toBe('')
+  })
+})
+
+describe('Wrapped links', () => {
+  it('counts a visit to a shared Wrapped, on the same line as its shares', () => {
+    expect(sharedLinkKind('/player/Zezima/wrapped', {})).toBe('wrapped')
+    expect(sharedLinkKind('/player/Zezima/wrapped/', { year: '2026' })).toBe('wrapped')
+    expect(sharedLinkItem('/player/Zezima/wrapped')).toBe('zezima')
+    expect(sharedLinkKind('/player/Zezima', {})).toBeNull()
   })
 })

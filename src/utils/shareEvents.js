@@ -23,6 +23,7 @@ const SHARE_EVENTS = {
   goal_share: 'goal',
   plan_share: 'plan',
   clan_share: 'clan',
+  wrapped_share: 'wrapped',
 }
 // Events that are always a copied link.
 const LINK_EVENTS = { calc_share: 'calculator', compare_share_copy: 'compare', shared_plan_link_copied: 'plan' }
@@ -56,12 +57,12 @@ export function sharedLinkItem(path) {
   if (m) return decode(m[1])
   m = /^\/player\/([^/?#]+)\/records\/([^/?#]+)/i.exec(p)
   if (m) return `${decode(m[1])} · ${decode(m[2])}`
-  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly)(?:\/|$|\?)/i.exec(p)
+  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped)(?:\/|$|\?)/i.exec(p)
   return m ? decode(m[1]) : ''
 }
 
 /**
- * What a page load was, if it came through a shared link: a challenge, a record, a goal, a weekly card, a plan, or (for
+ * What a page load was, if it came through a shared link: a challenge, a record, a goal, a weekly card, a Wrapped, a plan, or (for
  * links that carry ?from=share) a planner, compare or calculator link. `path` is where the person first asked to go,
  * before the app redirected them. Returns null for everything else.
  */
@@ -71,6 +72,7 @@ export function sharedLinkKind(path, query = {}) {
   if (/^\/player\/[^/]+\/records\/[^/]+/i.test(p)) return 'record'
   if (/^\/player\/[^/]+\/goals\/[^/]+/i.test(p)) return 'goal'
   if (/^\/player\/[^/]+\/card\/weekly/i.test(p)) return 'weekly_card'
+  if (/^\/player\/[^/]+\/wrapped(?:\/|$)/i.test(p)) return 'wrapped'
   if (/^\/plan\/[^/]+/i.test(p)) return 'plan'
   if (/^\/join\/[^/]+/i.test(p)) return 'clan'
   if (query?.from === 'share') {

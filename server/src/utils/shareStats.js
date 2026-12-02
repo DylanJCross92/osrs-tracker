@@ -11,6 +11,7 @@ export const KIND_LABELS = {
   calculator: 'Calculator',
   compare: 'Compare',
   clan: 'Clan invite',
+  wrapped: 'Wrapped',
 }
 export const KINDS = Object.keys(KIND_LABELS)
 
