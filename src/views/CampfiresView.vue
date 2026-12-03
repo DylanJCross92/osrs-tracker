@@ -36,7 +36,7 @@
           <em v-if="data.mine[f.skill]" class="cf-you">You +{{ formatXp(data.mine[f.skill]) }}</em>
         </button>
       </div>
-      <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" @choose="choose" />
+      <CampfirePicker :fires="data.fires" :mine="data.mine" :selected="skill" :me="me" @choose="choose" />
 
       <div class="cf-main">
         <section ref="fireEl" class="cf-fire" :aria-label="`The ${skill} fire`">
@@ -99,23 +99,26 @@
           </template>
         </section>
 
-        <aside class="cf-say" aria-labelledby="cf-say-h">
-          <h2 id="cf-say-h">Say something</h2>
-          <div class="cf-phrases">
-            <button v-for="p in data.phrases" :key="p.key" type="button" :disabled="saying" @click="say(p)">{{ p.text }}</button>
-          </div>
-          <p class="cf-note">Set phrases keep it friendly. One line per fire.</p>
-          <ul v-if="open && open.says.length" class="cf-feed">
-            <li v-for="(s, i) in open.says" :key="i" :class="{ 'is-mine': s.mine }">
-              <span class="cf-ava" aria-hidden="true"><PlayerAvatar v-if="s.username" :name="s.username" /><FlameIcon v-else /></span>
-              <div>
-                <span class="cf-by"><RouterLink v-if="s.username" :to="{ name: 'playerDetail', params: { username: s.username } }">{{ s.who }}</RouterLink><b v-else>{{ s.mine ? 'You' : s.who }}</b><small>{{ when(s.at) }}</small></span>
-                <p>{{ s.text }}</p>
-              </div>
-            </li>
-          </ul>
-          <p v-else-if="open" class="empty-hint">Nobody has said anything yet.</p>
-        </aside>
+        <div class="cf-side">
+          <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" @choose="choose" />
+          <aside class="cf-say" aria-labelledby="cf-say-h">
+            <h2 id="cf-say-h">Say something</h2>
+            <div class="cf-phrases">
+              <button v-for="p in data.phrases" :key="p.key" type="button" :disabled="saying" @click="say(p)">{{ p.text }}</button>
+            </div>
+            <p class="cf-note">Set phrases keep it friendly. One line per fire.</p>
+            <ul v-if="open && open.says.length" class="cf-feed">
+              <li v-for="(s, i) in open.says" :key="i" :class="{ 'is-mine': s.mine }">
+                <span class="cf-ava" aria-hidden="true"><PlayerAvatar v-if="s.username" :name="s.username" /><FlameIcon v-else /></span>
+                <div>
+                  <span class="cf-by"><RouterLink v-if="s.username" :to="{ name: 'playerDetail', params: { username: s.username } }">{{ s.who }}</RouterLink><b v-else>{{ s.mine ? 'You' : s.who }}</b><small>{{ when(s.at) }}</small></span>
+                  <p>{{ s.text }}</p>
+                </div>
+              </li>
+            </ul>
+            <p v-else-if="open" class="empty-hint">Nobody has said anything yet.</p>
+          </aside>
+        </div>
       </div>
     </template>
 
@@ -127,6 +130,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CampFire from '@/components/campfires/CampFire.vue'
+import CampfirePicker from '@/components/campfires/CampfirePicker.vue'
 import CampfireShareModal from '@/components/campfires/CampfireShareModal.vue'
 import CampfireStages from '@/components/campfires/CampfireStages.vue'
 import CampfireYesterday from '@/components/campfires/CampfireYesterday.vue'
@@ -263,15 +267,23 @@ onMounted(() => {
   loadFire()
 })
 useLivePoll(() => Promise.all([load(), loadFire()]), 20_000)
+// A name added from the page: read everything again as them, opening their fire unless the address already names one.
+watch(me, () => {
+  first.value = ''
+  load()
+  loadFire()
+})
 
 const fireEl = ref(null)
 async function choose(name) {
   track('campfire_pick', { skill: name })
+  // Read first: the page is shorter while the next fire loads, which would hide that this one was scrolled past.
+  const above = fireEl.value?.getBoundingClientRect().top < 0
   await router.replace({ name: 'campfires', params: { skill: name.toLowerCase() } })
   await nextTick()
-  // On a phone the fire's own details are below the fold: bring them up.
+  // The fire's own details can be off screen: below the fold on a phone, or above for a skill picked from yesterday. Bring them in.
   const top = fireEl.value?.getBoundingClientRect().top
-  if (top > window.innerHeight * 0.8) fireEl.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  if (above || top > window.innerHeight * 0.8) fireEl.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 // The first few, then everyone sent when asked for, with the viewer's own row added below when it is further down.

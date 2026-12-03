@@ -283,14 +283,16 @@ export async function planBoundarySweep() {
 }
 
 // --- The campfires -----------------------------------------------------------
-// Opening the Campfires page brings the players around the fires up to date: everyone who gained XP in the last day (and the visitor's own
-// player) who has not been looked at for a few minutes. One run serves every visitor, runs are spaced out so that a busy page cannot flood
-// the hiscores, and a run gives way as soon as a scheduled sweep is due. Tunable in .env:
+// Opening the Campfires page brings the players around the fires up to date: of those who gained XP most recently in the last day (and the
+// visitor's own player), the ones not looked at for a few minutes. One run serves every visitor, runs are spaced out so that a busy page
+// cannot flood the hiscores, and a run gives way as soon as a scheduled sweep is due. Tunable in .env:
 //   CAMPFIRE_REFRESH=off          turns it off
 //   CAMPFIRE_RECHECK_MINUTES      how long a check stays good for (default 10)
 const CAMPFIRE_ENABLED = process.env.CAMPFIRE_REFRESH !== 'off'
 const CAMPFIRE_RECHECK_MINUTES = Number(process.env.CAMPFIRE_RECHECK_MINUTES) || 10
-const CAMPFIRE_MAX = 1000
+// Only this many of the most recently active are kept up to date here (a run checks about one a second, so about five minutes at most).
+// Everyone past it is covered by the hourly sweep.
+const CAMPFIRE_MAX = 300
 const CAMPFIRE_GAP_MS = 2 * 60_000
 const CAMPFIRE_OUTAGE_GAP_MS = 15 * 60_000
 
@@ -301,13 +303,16 @@ let campfireNextAt = 0
 /** Who a campfire run checks, the visitor's own player (`me`) first and then whoever gained XP most recently. */
 export async function selectCampfirePlayers(me = '') {
   const { rows } = await pool.query(
+    // The cap comes first and "checked a moment ago" second, so a following run does not move on down the list to those past the cap.
     `SELECT p.id, p.username, p.mode, 'hot' AS tier, true AS active,
             EXISTS (SELECT 1 FROM profile_claims pc WHERE pc.player_id = p.id AND pc.status = 'verified') AS claimed
-     FROM players p
-     WHERE p.mode = 'main' AND (p.last_xp_gain_at >= now() - interval '24 hours' OR lower(p.username) = lower($1))
-       AND (p.last_checked_at IS NULL OR p.last_checked_at <= now() - ($2::numeric * interval '1 minute'))
-     ORDER BY (lower(p.username) = lower($1)) DESC, p.last_xp_gain_at DESC NULLS LAST
-     LIMIT $3`,
+     FROM (SELECT p.id, p.username, p.mode, p.last_checked_at, p.last_xp_gain_at
+           FROM players p
+           WHERE p.mode = 'main' AND (p.last_xp_gain_at >= now() - interval '24 hours' OR lower(p.username) = lower($1))
+           ORDER BY (lower(p.username) = lower($1)) DESC, p.last_xp_gain_at DESC NULLS LAST
+           LIMIT $3) p
+     WHERE p.last_checked_at IS NULL OR p.last_checked_at <= now() - ($2::numeric * interval '1 minute')
+     ORDER BY (lower(p.username) = lower($1)) DESC, p.last_xp_gain_at DESC NULLS LAST`,
     [me, CAMPFIRE_RECHECK_MINUTES, CAMPFIRE_MAX],
   )
   return rows

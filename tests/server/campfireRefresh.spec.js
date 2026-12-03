@@ -28,6 +28,9 @@ describe('bringing the campfire players up to date', () => {
     expect(sql).toContain('(lower(p.username) = lower($1)) DESC')
     expect(params[0]).toBe('Zed')
     expect(params[1]).toBeGreaterThan(0)
+    expect(params[2]).toBe(300)
+    // Capped before leaving out the just checked, or the next run would carry on down to everyone past the cap.
+    expect(sql.indexOf('LIMIT $3')).toBeLessThan(sql.indexOf('p.last_checked_at <='))
   })
 
   it('runs once for everyone, gives way to a scheduled sweep, and does not start again straight away', async () => {

@@ -10288,12 +10288,14 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 @keyframes cf-rise { 0% { opacity: 0; transform: translate(-50%, 90px) scale(0.4); } 14% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 24% { transform: translate(-50%, 0) scale(1); } 82% { opacity: 1; transform: translate(-50%, -16px); } 100% { opacity: 0; transform: translate(-50%, -34px); } }
 .cf-burst i { position: absolute; left: calc(50% - 4px); bottom: 24%; width: 8px; height: 8px; border-radius: 50%; background: #ffd978; box-shadow: 0 0 12px 2px #ff9628; opacity: 0; animation: cf-spark 1.15s ease-out var(--d) 2; }
 @keyframes cf-spark { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.25); } }
-.cf-yday { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-top: -8px; font-size: 0.86rem; }
-/* Under the row of fires: how yesterday ended on one side, the recap on the other */
-.cf > .cf-yday { justify-content: space-between; margin-top: -10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-@media (max-width: 560px) { .cf > .cf-yday { justify-content: center; text-align: center; } }
-.cf-yday p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 6px; margin: 0; color: var(--muted); }
-.cf-yday .cf-link { display: inline-flex; align-items: center; gap: 5px; padding-inline: 0; }
+/* How yesterday ended, a short section over the chat: its name and the recap on one line, who won under it */
+.cf-yday { display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; }
+.cf-side .cf-yday { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.cf-empty .cf-yday { width: min(100%, 340px); margin-top: 6px; }
+.cf-yday-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cf-yday h2 { margin: 0; color: var(--text); font-size: 1rem; }
+.cf-yday p { margin: 0; color: var(--muted); line-height: 1.7; text-align: left; }
+.cf-yday .cf-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; vertical-align: bottom; }
 .cf-yday img { object-fit: contain; image-rendering: pixelated; }
 .cf-recap { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 14px; font-size: 0.8rem; }
 .cf-flame-icon { flex: none; color: #f2a93b; }
@@ -10418,7 +10420,8 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .cf-follow.on { border-color: var(--border); color: var(--muted); }
 .cf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; text-align: center; }
 .cf-foot:empty { display: none; }
-.cf-say { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-left: 32px; border-left: 1px solid var(--border); }
+.cf-side { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding-left: 32px; border-left: 1px solid var(--border); }
+.cf-say { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cf-phrases { display: flex; flex-wrap: wrap; gap: 8px; }
 .cf-phrases button { flex: 1 1 auto; min-height: 42px; padding: 6px 16px; background: rgba(232, 150, 58, 0.07); border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.15s; }
 .cf-phrases button:hover:not(:disabled) { background: rgba(232, 150, 58, 0.18); border-color: #e8963a; transform: translateY(-1px); }
@@ -10438,7 +10441,7 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
   .cf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; }
   .cf-main { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .cf-fire { padding-right: 0; }
-  .cf-say { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--border-strong); }
+  .cf-side { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--border-strong); }
 }
 @media (max-width: 560px) {
   .cf { gap: 18px; }
@@ -10464,6 +10467,41 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 }
 /* The narrowest phones: the Firekeeper's caption gets the room the picture took */
 @media (max-width: 360px) { .cf-keeper .cf-ava { display: none; } .cf-keeper { padding-left: 12px; } }
+
+/* Finding a fire: your own for today, and every skill */
+.cf-find { display: flex; flex-direction: column; gap: 14px; margin-top: -10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.cf-find-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.cf-mine { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.cf-mine-h { margin-right: 4px; font-size: 0.86rem; font-weight: 700; }
+.cf-mine-none { color: var(--muted); font-size: 0.84rem; }
+.cf-chip, .cf-all { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 3px 14px; background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cf-chip:hover, .cf-all:hover { border-color: #e8963a; background: rgba(232, 150, 58, 0.1); }
+.cf-chip.on { border-color: #f2a93b; background: rgba(232, 150, 58, 0.2); box-shadow: 0 0 14px rgba(232, 150, 58, 0.3); }
+.cf-chip em { color: var(--xp-green); font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-all { flex: none; margin-left: auto; color: var(--gold-bright); }
+.cf-all svg { transition: transform 0.15s; }
+.cf-all[aria-expanded='true'] svg { transform: rotate(180deg); }
+.cf-name-box { width: min(100%, 430px); }
+.cf-skills { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.cf-skill { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 2px 8px; background: transparent; border: 1px solid transparent; border-radius: 12px; color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cf-skill:hover { background: rgba(232, 150, 58, 0.12); }
+.cf-skill.on { border-color: #f2a93b; background: radial-gradient(ellipse closest-side at 50% 60%, rgba(232, 150, 58, 0.3), rgba(232, 150, 58, 0.08)); }
+.cf-skill b { overflow: hidden; max-width: 100%; font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+.cf-skill small { color: #ffc46b; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+/* A skill nobody has trained today waits dim */
+.cf-skill.is-out img { opacity: 0.4; filter: grayscale(1); }
+.cf-skill.is-out b, .cf-skill.is-out small { color: var(--muted); }
+.cf-dot { position: absolute; top: 7px; right: calc(50% - 22px); width: 8px; height: 8px; border-radius: 50%; background: var(--xp-green); box-shadow: 0 0 6px var(--xp-green); }
+@media (max-width: 760px) { .cf-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+  /* On a phone your fires sit two across, the skill over its XP, and "All skills" takes its own line. */
+  .cf-mine { flex-basis: 100%; justify-content: center; }
+  .cf-mine-h, .cf-mine-none, .cf-mine .cf-link { flex-basis: 100%; margin: 0; text-align: center; }
+  .cf-chip { display: grid; flex: 0 0 calc(50% - 4px); grid-template-columns: auto auto; justify-content: center; gap: 0 9px; min-width: 0; padding: 5px 8px; border-radius: 14px; line-height: 1.35; text-align: left; }
+  .cf-chip img { grid-row: span 2; align-self: center; }
+  .cf-all { margin: 0 auto; }
+  .cf-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* The ways in to the campfires from the dashboard, Discover and the welcome page */
 .ov-fact-fire { color: var(--muted); border-color: rgba(232, 150, 58, 0.55); transition: border-color 0.15s, background-color 0.15s; }

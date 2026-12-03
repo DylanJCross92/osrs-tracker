@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { reactive } from 'vue'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import CampfirePicker from '@/components/campfires/CampfirePicker.vue'
 import CampfiresView from '@/views/CampfiresView.vue'
 import { campfiresApi } from '@/api/campfires'
 import { useRivals } from '@/composables/useRivals'
@@ -23,7 +25,7 @@ const phrases = [{ key: 'gains', text: 'Nice gains' }]
 
 let wrapper
 const make = async () => {
-  wrapper = mount(CampfiresView, { global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
+  wrapper = mount(CampfiresView, { global: { plugins: [createPinia()], stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
   await flushPromises()
   return wrapper
 }
@@ -157,6 +159,51 @@ describe('the campfires page', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('offers your own fires and every skill, lit or not', async () => {
+    useRivals().setMe('Zed')
+    const w = await make()
+    expect(w.findAll('.cf-chip').map((c) => c.text())).toEqual(['Mining +1K'])
+    expect(w.find('.cf-skills').exists()).toBe(false)
+    await w.find('.cf-all').trigger('click')
+    expect(w.findAll('.cf-skill')).toHaveLength(24)
+    const tile = (name) => w.findAll('.cf-skill').find((s) => s.find('b').text() === name)
+    expect(tile('Strength').classes()).not.toContain('is-out')
+    expect(tile('Mining').classes()).toContain('is-mine')
+    campfiresApi.fire.mockResolvedValue({ skill: 'Cooking', xp: 0, count: 0, stage, warms: 0, campers: [], you: null, warmed: false, says: [] })
+    expect(tile('Cooking').classes()).toContain('is-out')
+    await tile('Cooking').trigger('click')
+    await flushPromises()
+    // Picking one opens it and puts the list away.
+    expect(w.find('.cf-fire h2').text()).toBe('The Cooking fire')
+    expect(w.find('.cf-skills').exists()).toBe(false)
+  })
+
+  it('shows only your biggest fires, and the open one, until asked for the rest', async () => {
+    const mine = { Mining: 700, Strength: 600, Attack: 500, Cooking: 400, Magic: 300, Agility: 200, Slayer: 100 }
+    const w = mount(CampfirePicker, { props: { fires: [], mine, selected: 'Agility', me: 'Zed' } })
+    const chips = () => w.findAll('.cf-chip').map((c) => c.text().split(' ')[0])
+    expect(chips()).toEqual(['Mining', 'Strength', 'Attack', 'Cooking', 'Agility'])
+    expect(w.find('.cf-more').text()).toBe('+2 more')
+    await w.find('.cf-more').trigger('click')
+    expect(chips()).toHaveLength(7)
+    expect(w.find('.cf-more').text()).toBe('Fewer')
+    w.unmount()
+  })
+
+  it('asks a visitor with no saved name for one, then shows their fires', async () => {
+    const w = await make()
+    expect(w.find('.cf-chip').exists()).toBe(false)
+    expect(w.find('.cf-name-box').exists()).toBe(false)
+    await w.find('.cf-mine .cf-link').trigger('click')
+    expect(w.find('.cf-name-box').exists()).toBe(true)
+    useRivals().setMe('Zed')
+    await flushPromises()
+    expect(w.find('.cf-name-box').exists()).toBe(false)
+    expect(campfiresApi.list).toHaveBeenLastCalledWith('Zed')
+    expect(w.find('.cf-chip').text()).toContain('Mining')
+    expect(w.find('.cf-fire h2').text()).toBe('The Mining fire')
   })
 
   it('says so before the first XP of the day', async () => {
