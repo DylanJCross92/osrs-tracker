@@ -4,7 +4,7 @@
     <div class="cf-track">
       <span class="cf-bar" role="progressbar" :aria-valuenow="stage.pct" aria-valuemin="0" aria-valuemax="100" :aria-label="line"><i :style="{ width: `${fill}%` }" /></span>
       <span v-for="n in nodes" :key="n.key" class="cf-stop" :class="{ 'is-lit': n.lit, 'is-now': n.now }" :style="{ left: n.left }" aria-hidden="true">
-        <span class="cf-stop-art"><CampFire :size="n.size" /></span>
+        <span class="cf-stop-art"><CampFire :size="n.size" :stage="n.key" /></span>
         <i />
         <b>{{ n.label }}</b>
         <small v-if="n.from">{{ n.from }}</small>
@@ -27,8 +27,8 @@ const props = defineProps({
 })
 
 const SIZES = [
-  { key: 'ember', label: 'Ember', size: 20 },
-  { key: 'campfire', label: 'Campfire', size: 28 },
+  { key: 'ember', label: 'Ember', size: 36 },
+  { key: 'campfire', label: 'Campfire', size: 30 },
   { key: 'bonfire', label: 'Bonfire', size: 38 },
 ]
 const at = computed(() => Math.max(SIZES.findIndex((s) => s.key === props.stage.key), 0))

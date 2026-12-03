@@ -23,7 +23,7 @@
         <button v-for="(f, i) in big" :key="f.skill" type="button" class="cf-pick" :class="{ on: f.skill === skill, 'is-flaring': isFlaring(f.skill) }" :aria-pressed="f.skill === skill" @click="choose(f.skill)">
           <!-- Keyed by what set it off, so that two things in a row on one fire each do so -->
           <span :key="flareKey(f.skill)" class="cf-flames" :style="{ '--k': SIZES[i] }">
-            <CampFire :size="150" />
+            <CampFire :size="150" :stage="f.stage?.key" />
             <span v-if="isFlaring(f.skill)" class="cf-burst" aria-hidden="true">
               <i v-for="(s, n) in SPARKS" :key="n" :style="sparkStyle(s)"></i>
               <b v-if="landing?.skill === f.skill"><span>{{ whoLanded }}</span> <em>+{{ formatXp(landing.gain) }}</em></b>

@@ -4129,13 +4129,19 @@ button.pc-seg { border: 0; padding: 0; font: inherit; color: inherit; cursor: po
 .ph-honours:empty { display: none; }
 .pf-streak, .pf-pin, .cf-keeper-mark { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.9rem; }
 .pf-streak svg { color: #f0a35c; }
-.pf-streak b, .pf-pin b, .cf-keeper-mark b { font-weight: 600; }
+.pf-streak b, .pf-pin b { font-weight: 600; }
 .pf-streak small { color: var(--muted); font-size: 0.76rem; }
 .pf-streak.is-best svg { color: var(--muted); }
 .pf-pin, .cf-keeper-mark { cursor: pointer; }
 .pf-pin svg { color: var(--gold-bright); }
 .pf-pin img { display: block; }
-.pf-pin:hover b, .pf-pin:focus-visible b, .cf-keeper-mark:hover b, .cf-keeper-mark:focus-visible b { color: var(--gold-bright); text-decoration: underline; text-decoration-color: rgba(224, 180, 85, 0.55); text-underline-offset: 4px; }
+.pf-pin:hover b, .pf-pin:focus-visible b { color: var(--gold-bright); text-decoration: underline; text-decoration-color: rgba(224, 180, 85, 0.55); text-underline-offset: 4px; }
+/* The Firekeeper is the one honour that burns: a little live fire, and its name lit from yellow down to red */
+.cf-keeper-mark .cf-art { flex: none; width: 22px; margin-top: -4px; filter: drop-shadow(0 0 6px rgba(255, 135, 35, 0.8)); }
+.cf-keeper-mark b { background: linear-gradient(180deg, #ffe9a0 18%, #ffab3d 55%, #f2682f 88%); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; animation: cf-lit 1.6s ease-in-out infinite alternate; }
+@keyframes cf-lit { from { filter: drop-shadow(0 0 3px rgba(255, 120, 30, 0.35)); } to { filter: drop-shadow(0 0 8px rgba(255, 130, 30, 0.75)); } }
+.cf-keeper-mark:hover b, .cf-keeper-mark:focus-visible b { text-decoration: underline; text-decoration-color: rgba(255, 160, 60, 0.7); text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .cf-keeper-mark b { animation: none; filter: drop-shadow(0 0 5px rgba(255, 125, 30, 0.5)); } }
 .cf-keeper-mark:hover { text-decoration: none; }
 
 .xt-main .calc-lead { margin-bottom: 16px; }
@@ -10321,7 +10327,17 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .cf-flame.is-mid { animation-duration: 0.9s; }
 .cf-flame.is-core { animation-duration: 0.7s; }
 @keyframes cf-flick { 0% { transform: scale(1, 1) skewX(0deg); } 50% { transform: scale(0.95, 1.07) skewX(2deg); } 100% { transform: scale(1.04, 0.95) skewX(-2deg); } }
-@media (prefers-reduced-motion: reduce) { .cf-flame { animation: none; } }
+/* An ember's coals and the light under it breathe, and sparks drift up off the smallest and the biggest fires */
+.cf-coal, .cf-glow { animation: cf-breathe 2.1s ease-in-out infinite alternate; }
+.cf-coal:nth-of-type(odd) { animation-delay: -1.1s; }
+@keyframes cf-breathe { from { opacity: 0.16; } to { opacity: 0.36; } }
+.cf-coal { animation-name: cf-heat; }
+@keyframes cf-heat { from { opacity: 0.72; } to { opacity: 1; } }
+.cf-fly { animation: cf-drift 2.4s ease-out infinite; }
+.cf-fly:nth-of-type(3n) { animation-duration: 3.1s; animation-delay: -1.3s; }
+.cf-fly:nth-of-type(3n + 1) { animation-delay: -0.7s; }
+@keyframes cf-drift { 0% { opacity: 0; transform: translateY(14px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .cf-flame, .cf-coal, .cf-glow, .cf-fly { animation: none; } }
 .cf-ic { object-fit: contain; image-rendering: pixelated; }
 .cf-row { isolation: isolate; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; border-bottom: 1px solid var(--border-strong); }
 .cf-pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; align-self: stretch; min-width: 0; padding: 10px 4px 12px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--text); font: inherit; cursor: pointer; }
@@ -10363,7 +10379,7 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .cf-stop-art { display: flex; align-items: flex-end; justify-content: center; height: 44px; }
 /* Sizes not reached yet wait unlit */
 .cf-stop:not(.is-lit) .cf-stop-art { opacity: 0.35; filter: grayscale(1); }
-.cf-stop:not(.is-lit) .cf-flame { animation: none; }
+.cf-stop:not(.is-lit) :is(.cf-flame, .cf-coal, .cf-glow, .cf-fly) { animation: none; }
 .cf-stop > i { box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--border-strong); border-radius: 50%; background: #2c2618; }
 .cf-stop.is-lit > i { border-color: #ffd58a; background: #e8763a; }
 .cf-stop.is-now > i { box-shadow: 0 0 0 4px rgba(255, 150, 40, 0.22), 0 0 14px rgba(255, 150, 40, 0.8); }

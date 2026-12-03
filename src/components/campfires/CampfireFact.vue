@@ -1,7 +1,7 @@
 <template>
   <!-- The way to the fires from the dashboard's week: your own fire when you have trained today, otherwise the biggest one -->
   <RouterLink class="ov-fact ov-fact-fire" :to="to" @click="track('campfire_link', { source: 'dashboard' })">
-    <CampFire :size="26" />
+    <CampFire :size="26" :stage="(mine || top)?.stage?.key" />
     <span><b>{{ title }}</b><small>{{ note }}</small></span>
     <span class="ov-fact-go" aria-hidden="true">→</span>
   </RouterLink>
