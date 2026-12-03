@@ -36,6 +36,7 @@
       </div>
 
       <PageSkeleton v-if="loading" kind="leaderboard" />
+      <p v-else-if="!error && !skillReady(skill)" class="empty-hint">Loading {{ skill }}…</p>
       <p v-else-if="error" class="empty-hint">{{ error }}</p>
       <template v-else>
         <ol class="disc-board-list lb-list">
@@ -68,6 +69,7 @@ import { useRoute, useRouter } from 'vue-router'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import { playersApi } from '@/api/players'
+import { useDiscoverSkills } from '@/composables/useDiscoverSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { SKILL_NAMES, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
@@ -139,7 +141,9 @@ function setWorld(next) {
 const data = ref({ players: [] })
 const loading = ref(true)
 const error = ref('')
-const players = computed(() => data.value.players || [])
+// Per-skill figures are fetched when a skill is picked (see useDiscoverSkills).
+const { players, ready: skillReady, need: needSkill, refresh: refreshSkills } = useDiscoverSkills(data)
+watch(skill, (s) => needSkill(s))
 const now = ref(Date.now())
 let timer = null
 let tick = null
@@ -147,6 +151,8 @@ async function load(initial = false) {
   try {
     data.value = await playersApi.discover(world.value)
     error.value = ''
+    if (initial) needSkill(skill.value)
+    else refreshSkills([skill.value])
   } catch {
     if (initial) error.value = 'Could not load the leaderboard right now.'
   } finally {

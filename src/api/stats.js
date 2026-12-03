@@ -12,6 +12,8 @@ export const statsApi = {
   active: () => api.get('/admin/stats/active'),
   // Site owner only: { days, total, previous, direct, referred, sources: [{ source, label, visits, pct }], sites: [{ site, visits }], daily: [{ day, total, referred }] }.
   traffic: (days = 30) => api.get(`/admin/stats/traffic?days=${days}`),
+  // Site owner only: { days, totals: { follows, players, accounts }, players: [{ username, displayName, badge, mode, hasBoth, claimed, followers, added }] }, the 50 most followed first.
+  followers: (days = 30) => api.get(`/admin/stats/followers?days=${days}`),
   // Site owner only: every product event with its counts, and one event in detail.
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.

@@ -48,6 +48,27 @@ export const usePlayersStore = defineStore('players', () => {
     hardcoreLoaded.value = true
   }
 
+  const looking = new Map() // name -> the request for it that is on its way
+
+  /**
+   * Reads just this name (its normal and Hardcore Worlds characters) and puts them in the lists: all a profile or the dashboard needs, so
+   * neither waits for every tracked player. `loaded` stays false: the lists are still only complete once loadPlayers / loadHardcore ran.
+   */
+  function loadPlayer(username) {
+    const key = String(username).toLowerCase()
+    if (!looking.has(key)) {
+      const request = playersApi
+        .named(username)
+        .then(({ player, hardcore }) => {
+          put(player)
+          put(hardcore)
+        })
+        .finally(() => looking.delete(key))
+      looking.set(key, request)
+    }
+    return looking.get(key)
+  }
+
   function withPlayer(list, player) {
     return [...list.filter((p) => p.id !== player.id), player].sort(byDayGain)
   }
@@ -127,5 +148,5 @@ export const usePlayersStore = defineStore('players', () => {
     schedule()
   }
 
-  return { players, loaded, hardcorePlayers, hardcoreLoaded, loadHardcore, loadPlayers, addPlayer, refreshPlayer, checkWomHistory, syncAll, fetchSnapshots, watchImport }
+  return { players, loaded, hardcorePlayers, hardcoreLoaded, loadHardcore, loadPlayers, loadPlayer, addPlayer, refreshPlayer, checkWomHistory, syncAll, fetchSnapshots, watchImport }
 })

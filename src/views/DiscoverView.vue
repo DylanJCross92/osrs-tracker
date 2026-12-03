@@ -131,7 +131,8 @@
             <option v-for="s in SKILL_NAMES" :key="s" :value="s">{{ s }}</option>
           </select>
         </label>
-        <ol class="disc-board-list">
+        <p v-if="!skillReady(skill)" class="empty-hint">Loading {{ skill }}…</p>
+        <ol v-else class="disc-board-list">
           <li v-for="(r, i) in board" :key="r.p.id + skill + period" :style="{ '--i': i }">
             <RouterLink :to="profileTo(r.p.username)">
               <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
@@ -143,7 +144,7 @@
             </RouterLink>
           </li>
         </ol>
-        <p v-if="board.length && !board[0].xp" class="empty-hint">Nobody has gained {{ skill === 'Overall' ? '' : skill + ' ' }}XP {{ periodWord }} yet.</p>
+        <p v-if="skillReady(skill) && board.length && !board[0].xp" class="empty-hint">Nobody has gained {{ skill === 'Overall' ? '' : skill + ' ' }}XP {{ periodWord }} yet.</p>
       </section>
     </div>
 
@@ -244,7 +245,8 @@
           </select>
         </label>
       </div>
-      <ol v-if="exRows.length" class="disc-board-list">
+      <p v-if="!skillReady(exSkill)" class="empty-hint">Loading {{ exSkill }}…</p>
+      <ol v-else-if="exRows.length" class="disc-board-list">
         <li v-for="(r, i) in exRows" :key="r.p.id + exSkill" :style="{ '--i': i }">
           <RouterLink :to="profileTo(r.p.username)">
             <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
@@ -349,6 +351,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLivePoll } from '@/composables/useLivePoll'
+import { useDiscoverSkills } from '@/composables/useDiscoverSkills'
 import { groupActivity } from '@/utils/activityGroups'
 import { useRouter } from 'vue-router'
 import PlayerBadge from '@/components/PlayerBadge.vue'
@@ -380,7 +383,8 @@ const data = ref({ players: [], activity: [] })
 const loading = ref(true)
 const error = ref('')
 
-const players = computed(() => data.value.players || [])
+// Per-skill figures are fetched for the skills on screen (see useDiscoverSkills).
+const { players, ready: skillReady, need: needSkill, refresh: refreshSkills } = useDiscoverSkills(data)
 const events = computed(() => {
   const list = data.value.activity || []
   const f = feedFilter.value
@@ -392,31 +396,50 @@ const events = computed(() => {
 })
 const profileTo = (username) => ({ name: 'playerDetail', params: { username } })
 
-// --- live refresh: refetch every 30 seconds and keep relative times ticking ---
+// --- live refresh: the activity every 30 seconds, everything else every few minutes, and keep relative times ticking ---
 const now = ref(Date.now())
 const newIds = ref(new Set())
 let seenIds = null
 let tickTimer = null
+const FULL_EVERY_MS = 5 * 60_000
+let fullAt = 0
+function noteNew(activity) {
+  const ids = new Set((activity || []).map((e) => e.id))
+  if (seenIds) newIds.value = new Set([...ids].filter((id) => !seenIds.has(id)))
+  seenIds = ids
+}
 async function load(initial = false) {
   try {
     const fresh = await playersApi.discover()
-    const ids = new Set((fresh.activity || []).map((e) => e.id))
-    if (seenIds) newIds.value = new Set([...ids].filter((id) => !seenIds.has(id)))
-    seenIds = ids
+    noteNew(fresh.activity)
     data.value = fresh
+    fullAt = Date.now()
     error.value = ''
+    if (!initial) refreshSkills([skill.value, exSkill.value])
   } catch {
     if (initial) error.value = 'Could not load discovery right now.'
   } finally {
     loading.value = false
   }
 }
+async function loadFeed() {
+  try {
+    const feed = await playersApi.discoverFeed()
+    noteNew(feed.activity)
+    data.value = { ...data.value, ...feed }
+    // A skill that could not be fetched is tried again.
+    needSkill(skill.value)
+    needSkill(exSkill.value)
+  } catch {
+    /* the next one will do */
+  }
+}
 onMounted(() => {
   load(true)
   tickTimer = setInterval(() => (now.value = Date.now()), 30_000)
 })
-// Live activity: refreshed every 30 seconds while the tab is in view, and when it comes back into view.
-useLivePoll(() => load(), 30_000)
+// While the tab is in view (and when it comes back into view): the live activity, and now and then everything.
+useLivePoll(() => (Date.now() - fullAt < FULL_EVERY_MS ? loadFeed() : load()), 30_000)
 onBeforeUnmount(() => clearInterval(tickTimer))
 const ago = (iso) => {
   void now.value // re-evaluate as time passes
@@ -475,6 +498,7 @@ const board = computed(() =>
 )
 const boardMax = computed(() => Math.max(board.value[0]?.xp || 0, 1))
 watch([period, skill], () => track('discover_leaderboard', { period: period.value, skill: skill.value }))
+watch(skill, (s) => needSkill(s))
 
 // --- hero ---
 // Admins can open the player count and the XP total for more detail.
@@ -637,11 +661,10 @@ watch(players, (list) => {
   if (exAutoPicked || !list.length) return
   exAutoPicked = true
   // Start on whichever skill saw the most XP this week.
-  const totals = {}
-  for (const p of list) for (const [k, v] of Object.entries(p.skillGains?.week || {})) totals[k] = (totals[k] || 0) + v
-  const top = Object.entries(totals).sort((a, b) => b[1] - a[1])[0]
-  if (top) exSkill.value = top[0]
+  if (data.value.topSkillWeek) exSkill.value = data.value.topSkillWeek
+  needSkill(exSkill.value)
 })
+watch(exSkill, (s) => needSkill(s))
 const SKILL_XP_STEPS = [10_000_000, 50_000_000, 100_000_000, 200_000_000]
 const XP99 = xpAtLevel(99)
 const XP90 = xpAtLevel(90)

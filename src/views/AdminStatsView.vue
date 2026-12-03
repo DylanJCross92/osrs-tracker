@@ -20,6 +20,7 @@
       <StatsUsage v-else-if="tab === 'usage'" :days="days" />
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
       <StatsVisitors v-else-if="tab === 'visitors'" :days="days" :select="pick" />
+      <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
       <StatsSharing v-else :days="days" />
     </div>
   </div>
@@ -30,6 +31,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatsFunnel from '@/components/admin/stats/StatsFunnel.vue'
 import StatsFeatures from '@/components/admin/stats/StatsFeatures.vue'
+import StatsFollowers from '@/components/admin/stats/StatsFollowers.vue'
 import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
@@ -45,6 +47,7 @@ const TABS = [
   { key: 'conversion', label: 'Funnels' },
   { key: 'features', label: 'What people do' },
   { key: 'visitors', label: 'Visitors' },
+  { key: 'followers', label: 'Most followed' },
   { key: 'sharing', label: 'Sharing' },
 ]
 const route = useRoute()

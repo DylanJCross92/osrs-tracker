@@ -4,7 +4,7 @@ import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
 
 vi.mock('@/api/players', () => ({
-  playersApi: { list: vi.fn(), hardcoreList: vi.fn(), add: vi.fn(), refresh: vi.fn(), checkWomHistory: vi.fn(), importStatus: vi.fn() },
+  playersApi: { list: vi.fn(), hardcoreList: vi.fn(), named: vi.fn(), add: vi.fn(), refresh: vi.fn(), checkWomHistory: vi.fn(), importStatus: vi.fn() },
 }))
 
 const player = (id, name, xp = null, extra = {}) => ({ id, username: name, displayName: name, mode: 'main', womImportStatus: 'done', gains: { day: xp == null ? null : { xp } }, ...extra })
@@ -97,5 +97,30 @@ describe('the players store', () => {
     playersApi.importStatus.mockClear()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(playersApi.importStatus).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('reading one name', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('puts both of its characters in, once however many ask, without reading the list', async () => {
+    playersApi.named.mockResolvedValue({ player: player(1, 'a'), hardcore: player(2, 'a', null, { mode: 'hardcore' }) })
+    const store = usePlayersStore()
+    await Promise.all([store.loadPlayer('A'), store.loadPlayer('a')])
+    expect(playersApi.named).toHaveBeenCalledTimes(1)
+    expect(store.players.map((p) => p.id)).toEqual([1])
+    expect(store.hardcorePlayers.map((p) => p.id)).toEqual([2])
+    expect(store.loaded).toBe(false)
+    expect(playersApi.list).not.toHaveBeenCalled()
+  })
+
+  it('leaves the lists alone for a name that is not tracked', async () => {
+    playersApi.named.mockResolvedValue({ player: null, hardcore: null })
+    const store = usePlayersStore()
+    await store.loadPlayer('nobody')
+    expect(store.players).toEqual([])
   })
 })

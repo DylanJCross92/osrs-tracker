@@ -38,6 +38,8 @@ import { startGePricesJob } from './jobs/gePrices.js'
 import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
+import { discoverFeed, discoverSkill, partBody, slimDiscover } from './utils/discoverParts.js'
+import { SKILL_NAMES } from './services/osrsHiscores.service.js'
 import { getPlayerRecords } from './services/records.service.js'
 import { getTopGainerStats } from './services/topGainers.service.js'
 import { topGainerHeadline } from './utils/topGainers.js'
@@ -91,7 +93,20 @@ app.get('/api/home', async (req, res, next) => {
 app.get('/api/discover', async (req, res, next) => {
   try {
     // ?world=hardcore is the Hardcore Worlds leaderboard (tracked characters only).
-    res.json(req.query.world === 'hardcore' ? await getHardcoreBoard() : await getDiscover())
+    if (req.query.world === 'hardcore') return res.json(await getHardcoreBoard())
+    // The pages ask for parts (utils/discoverParts.js): ?slim=1, ?part=feed or ?skill=Mining. Without any it is everything, which pages
+    // opened before the parts existed still expect.
+    const full = await getDiscover()
+    const { skill, part, slim } = req.query
+    if (skill !== undefined && !SKILL_NAMES.includes(skill)) return res.status(400).json({ error: 'Unknown skill.' })
+    const { json, etag } = skill
+      ? partBody(full, `skill:${skill}`, (f) => discoverSkill(f, skill))
+      : part === 'feed'
+        ? partBody(full, 'feed', discoverFeed)
+        : slim
+          ? partBody(full, 'slim', slimDiscover)
+          : partBody(full, 'all', (f) => f)
+    res.set('ETag', etag).type('application/json').send(json)
   } catch (err) {
     next(err)
   }

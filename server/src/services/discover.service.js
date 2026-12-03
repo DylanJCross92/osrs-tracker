@@ -8,6 +8,7 @@ import { pickTopGainer } from '../utils/topGainers.js'
 import { activityEvents } from '../utils/activityEvents.js'
 import { MAX_TOTAL_LEVEL } from './milestones.service.js'
 import { COUNTED_PLAYER } from './stats.service.js'
+import { keptCopy } from '../utils/keptCopy.js'
 
 function card(p, featured = null) {
   const skills = p.latest?.skills || {}
@@ -129,57 +130,31 @@ async function getActivity(byId) {
   return feed
 }
 
-// Cached: live pieces for 45s (the page polls every minute), the heavier
-// insights (history comparisons, spotlight) for 10 minutes. Both are dropped
-// when a scheduled sync finishes, so fresh data shows up without a page-load
-// recompute.
-const LIVE_TTL = 45_000
-const INSIGHTS_TTL = 10 * 60_000
-let liveCache = { value: null, at: 0, promise: null }
-let insightsCache = { value: null, at: 0, promise: null }
+// Kept copies (utils/keptCopy.js): live pieces for 45s (the page asks every 30 seconds), the heavier insights (history comparisons, spotlight)
+// for 10 minutes. After new data (a refresh, a scheduled sync) the next request starts a rebuild but is still answered at once from the copy
+// there is, so new activity shows up a poll later instead of someone waiting for every player to be read again.
+const logFailure = (what) => (err) => console.error(`[discover] could not rebuild ${what}: ${err.message}`)
+const liveCopy = keptCopy({ ttl: 45_000, minGap: 15_000, onError: logFailure('the live lists') })
+const hardcoreCopy = keptCopy({ ttl: 45_000, minGap: 15_000, onError: logFailure('the Hardcore Worlds board') })
+const insightsCopy = keptCopy({ ttl: 10 * 60_000, maxStale: 60 * 60_000, onError: logFailure('the insights') })
 
-/**
- * Drops the cached pieces so the next request builds them again from the newest data (and is not served the old copy while that happens).
- * `insights: false` keeps the heavy history insights, which do not need to follow every single new snapshot.
- */
+/** Says the data has changed. `insights: false` keeps the heavy history insights, which do not need to follow every single new snapshot. */
 export function invalidateDiscoverCache({ insights = true } = {}) {
-  for (const c of insights ? [liveCache, hardcoreCache, insightsCache] : [liveCache, hardcoreCache]) {
-    c.at = 0
-    c.epoch = (c.epoch || 0) + 1
-  }
+  liveCopy.expire()
+  hardcoreCopy.expire()
+  if (insights) insightsCopy.expire()
 }
 
-// A copy that is merely old (past its time) is served at once while a new one is built in the background. One that was invalidated
-// (at is 0) is not: the request waits for the fresh build, so new activity shows up on the very next poll. A build that started before an
-// invalidation is not kept as fresh.
-async function cached(cache, ttl, build) {
-  if (cache.value && Date.now() - cache.at < ttl) return cache.value
-  if (cache.promise) return cache.value && cache.at ? cache.value : cache.promise
-  const started = cache.epoch || 0
-  cache.promise = build()
-    .then((v) => {
-      cache.value = v
-      cache.at = started === (cache.epoch || 0) ? Date.now() : 0
-      return v
-    })
-    .finally(() => {
-      cache.promise = null
-    })
-  return cache.value && cache.at ? cache.value : cache.promise
+export function getDiscover({ wait = false } = {}) {
+  return liveCopy.get(buildDiscover, { wait })
 }
-
-export function getDiscover() {
-  return cached(liveCache, LIVE_TTL, buildDiscover)
-}
-
-let hardcoreCache = { value: null, at: 0, promise: null }
 
 /**
  * The leaderboard for Hardcore Worlds characters (the same player shape as the main one, so the page can rank it the same ways), plus what only
  * they have: when the current life began and how many times the character has started again. Tracked characters only.
  */
 export function getHardcoreBoard() {
-  return cached(hardcoreCache, LIVE_TTL, buildHardcoreBoard)
+  return hardcoreCopy.get(buildHardcoreBoard)
 }
 
 async function buildHardcoreBoard() {
@@ -256,7 +231,7 @@ async function buildDiscover() {
   }
 
   const activity = await getActivity(byId)
-  const insights = await cached(insightsCache, INSIGHTS_TTL, () => buildInsights({ players, activity, byId }))
+  const insights = await insightsCopy.get(() => buildInsights({ players, activity, byId }))
 
   // Everyone tracked, by name: the normal characters (the lists here) plus names that only exist on Hardcore Worlds.
   const { rows: counted } = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${COUNTED_PLAYER}`)

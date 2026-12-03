@@ -5,6 +5,7 @@ import {
   getPlayerListBody,
   getPlayerRow,
   getImportStatuses,
+  getNamedPlayers,
   updatePlayerInList,
   addPlayer,
   getPlayer,
@@ -63,6 +64,17 @@ playersRouter.get('/', async (req, res, next) => {
 playersRouter.get('/hardcore', async (req, res, next) => {
   try {
     await sendList(res, 'hardcore')
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One name (?name=Zezima) with its characters, { player, hardcore }, shaped like rows of the list: what a profile or the dashboard needs.
+playersRouter.get('/named', async (req, res, next) => {
+  try {
+    const name = String(req.query.name || '').trim()
+    if (!/^[A-Za-z0-9 _-]{1,12}$/.test(name)) return res.json({ player: null, hardcore: null })
+    res.json(await getNamedPlayers(name))
   } catch (err) {
     next(err)
   }

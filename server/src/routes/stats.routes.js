@@ -8,6 +8,7 @@ import { siteOverview } from '../services/siteOverview.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
 import { funnelsOverview } from '../services/funnels.service.js'
+import { mostFollowed } from '../services/follows.service.js'
 import { SEGMENTS } from '../utils/funnels.js'
 import { AuthError, adminDeleteAccount } from '../services/auth.service.js'
 import { sendClaimNudgeToUser } from '../services/claimNudge.service.js'
@@ -152,6 +153,15 @@ statsRouter.get('/admin/stats/funnels', ...adminOnly, async (req, res, next) => 
     const days = DAY_CHOICES.includes(Number(req.query.days)) ? Number(req.query.days) : null
     const segment = SEGMENTS.some((s) => s.key === req.query.segment) ? req.query.segment : 'all'
     res.json(await funnelsOverview({ days, segment }))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: the 50 players the most accounts follow.
+statsRouter.get('/admin/stats/followers', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await mostFollowed(askedDays(req)))
   } catch (err) {
     next(err)
   }

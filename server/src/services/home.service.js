@@ -1,16 +1,16 @@
 import { pool } from '../db.js'
 import { getDiscover } from './discover.service.js'
+import { keptCopy } from '../utils/keptCopy.js'
 
 // Homepage data: community stats + a real example profile. Built entirely from
 // the already-cached Discover payload (no extra player queries) plus one small
 // snapshot query for the example's chart, and cached itself so visiting the
 // homepage never triggers hiscores / Wise Old Man calls or heavy SQL.
-const TTL = 60_000
-let cache = { value: null, at: 0, promise: null }
+const kept = keptCopy({ ttl: 60_000, minGap: 15_000, onError: (err) => console.error(`[home] could not rebuild: ${err.message}`) })
 
+/** Says the data has changed: the next request starts a rebuild and is answered meanwhile from the copy there is. */
 export function invalidateHomeCache() {
-  cache.at = 0
-  cache.epoch = (cache.epoch || 0) + 1
+  kept.expire()
 }
 
 const positive = (n) => (Number.isFinite(n) && n > 0 ? n : 0)
@@ -73,7 +73,8 @@ async function activeCompetitions() {
 }
 
 async function build() {
-  const discover = await getDiscover()
+  // Built in the background, so it can wait for the newest Discover rather than being made from the copy before it.
+  const discover = await getDiscover({ wait: true })
   const players = discover.players || []
 
   const xpToday = players.reduce((s, p) => s + positive(p.gains?.day?.xp), 0)
@@ -138,18 +139,5 @@ async function build() {
 }
 
 export function getHome() {
-  if (cache.value && Date.now() - cache.at < TTL) return Promise.resolve(cache.value)
-  // An old copy is served at once while a new one is built; one that was invalidated (at is 0) is not, so new activity shows on the next poll.
-  if (cache.promise) return cache.value && cache.at ? Promise.resolve(cache.value) : cache.promise
-  const started = cache.epoch || 0
-  cache.promise = build()
-    .then((v) => {
-      cache.value = v
-      cache.at = started === (cache.epoch || 0) ? Date.now() : 0
-      return v
-    })
-    .finally(() => {
-      cache.promise = null
-    })
-  return cache.value && cache.at ? Promise.resolve(cache.value) : cache.promise
+  return kept.get(build)
 }

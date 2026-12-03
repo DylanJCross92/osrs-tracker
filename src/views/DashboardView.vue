@@ -84,7 +84,7 @@
                 <p v-else class="dash-plan-meta is-muted">
                   <span>{{ r.plan.goals.length }} goal{{ r.plan.goals.length === 1 ? '' : 's' }}</span>
                   <span>{{ formatHours(r.status.summary.totalHours) }}</span>
-                  <span>{{ r.plan.player?.rsn ? `${r.plan.player.rsn} is not tracked yet` : 'Open it and enter a username to start tracking' }}</span>
+                  <span v-if="!r.looking">{{ r.plan.player?.rsn ? `${r.plan.player.rsn} is not tracked yet` : 'Open it and enter a username to start tracking' }}</span>
                 </p>
               </li>
             </ul>
@@ -205,10 +205,19 @@ function notMe() {
   track('dashboard_not_me')
 }
 const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
-onMounted(() => {
-  if (!store.loaded) store.loadPlayers().catch(() => {})
-})
-const booting = computed(() => !profilesReady.value || !store.loaded)
+// Only the players this page shows are read, not the whole list: the account's profiles (or the name saved as "me") and the players of the plans.
+const tracks = (name) => store.players.some((p) => sameName(p.username, name))
+const tried = ref(new Set())
+async function need(name) {
+  const key = String(name || '').toLowerCase()
+  if (!key || tried.value.has(key)) return
+  if (!tracks(name)) await store.loadPlayer(name).catch(() => {})
+  tried.value = new Set(tried.value).add(key)
+}
+const mineNames = computed(() => (profiles.value.length ? profiles.value.map((p) => p.username) : me.value ? [me.value] : []))
+watch([profilesReady, mineNames], () => profilesReady.value && mineNames.value.forEach(need), { immediate: true })
+// Ready once each of those names has been looked for (found or not), so the welcome page never flashes up while they are on their way.
+const booting = computed(() => !profilesReady.value || mineNames.value.some((n) => !tracks(n) && !tried.value.has(n.toLowerCase())))
 
 // The profile this page is about: one the account owns, or failing that the name saved as "me".
 const choices = computed(() => {
@@ -319,6 +328,9 @@ const refreshPlans = () => (plans.value = listSavedPlans())
 onMounted(() => window.addEventListener(SYNCED_EVENT, refreshPlans))
 onBeforeUnmount(() => window.removeEventListener(SYNCED_EVENT, refreshPlans))
 
+const planNames = computed(() => [...new Set(plans.value.map((p) => p.player?.rsn).filter(Boolean))].slice(0, 20))
+watch(planNames, (names) => names.forEach(need), { immediate: true })
+
 const histories = reactive({})
 const owner = (plan) => store.players.find((p) => sameName(p.username, plan.player?.rsn)) || null
 watch(
@@ -356,6 +368,8 @@ const allPlanRows = computed(() =>
       finish: status.tracked ? finishText(status.projection) : '',
       soon: finishDays(plan, status),
       latest: p?.latest || null,
+      // Its player is still being read, so nothing is said yet about whether they are tracked.
+      looking: !p && Boolean(plan.player?.rsn) && !tried.value.has(plan.player.rsn.toLowerCase()),
     }
   }),
 )

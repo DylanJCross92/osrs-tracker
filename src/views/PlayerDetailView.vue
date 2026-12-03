@@ -412,7 +412,7 @@ async function loadHardcore() {
     const { character } = await playersApi.hardcore(id)
     hardcore.value = character
     if (character) prefetchSnapshots([mainPlayer.value?.id, character.id])
-    if (character && !store.hardcorePlayers.some((p) => p.id === character.id)) await store.loadHardcore()
+    if (character && !store.hardcorePlayers.some((p) => p.id === character.id)) await store.loadPlayer(usernameParam.value)
   } catch {
     hardcore.value = null
   }
@@ -720,9 +720,15 @@ const currentLife = (rows) => {
 async function load() {
   // Switching characters: what was already fetched shows straight away (and is refreshed below), so the page does not collapse into the skeleton.
   loading.value = !(playerId.value && snapCache.has(playerId.value))
-  if (!store.loaded) await store.loadPlayers()
-  // A name with no normal character might be a Hardcore Worlds one, so look there before saying it is not tracked.
-  if ((isHardcore.value || !mainPlayer.value) && !store.hardcoreLoaded) await store.loadHardcore().catch(() => {})
+  // Only this name is read, not the whole list. Asked unless the character being shown is already here (a name with no normal character might be a
+  // Hardcore Worlds one, and both come back, so that is known before saying it is not tracked).
+  if (!mainPlayer.value || (isHardcore.value && !hardcorePlayer.value)) {
+    try {
+      await store.loadPlayer(usernameParam.value)
+    } catch {
+      showToast('Could not load this player.')
+    }
+  }
   if (!tab.value || !visibleTabs.value.some((t) => t.key === tab.value)) tab.value = 'overview'
   loadHardcore()
 
@@ -752,7 +758,6 @@ async function load() {
   try {
     await store.refreshPlayer(playerId.value)
     snapshots.value = currentLife(await snapshotsFor(playerId.value))
-    if (isHardcore.value) store.loadHardcore().catch(() => {})
   } catch {
     // Non-fatal, the page already has the last saved data.
   } finally {

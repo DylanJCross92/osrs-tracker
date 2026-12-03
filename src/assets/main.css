@@ -10132,6 +10132,20 @@ body.wr-open { overflow: hidden; }
 .sh-more { margin-top: 6px; }
 @media (max-width: 560px) { .sh-top { flex-direction: column; align-items: flex-start; gap: 2px; } .sh-tag { margin-left: 6px; } }
 
+/* Statistics, Most followed: a ranked list on the page itself, hairlines between rows */
+.mf-head { margin: 4px 0 2px; font-size: 1.05rem; }
+.mf-sum { margin: 0 0 10px; max-width: none; color: var(--muted); font-size: 0.88rem; }
+.mf-sum b { color: var(--text); font-variant-numeric: tabular-nums; }
+.mf-list { margin: 0; padding: 0; list-style: none; }
+.mf-list li { border-top: 1px solid var(--border); }
+.mf-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px; color: var(--text); text-decoration: none; }
+a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-decoration: none; }
+.mf-rank { flex: none; width: 2ch; color: var(--muted); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.mf-nums { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.mf-nums b { color: var(--gold-bright); font-size: 1.15rem; line-height: 1.2; }
+.mf-nums small { color: var(--muted); font-size: 0.76rem; }
+.mf-nums small.is-up { color: var(--xp-green); }
+
 /* ---------- copy and download buttons: the moment it works (see CopyButton) ---------- */
 .copy-btn { position: relative; }
 .copy-btn:active:not(:disabled) { transform: scale(0.96); }

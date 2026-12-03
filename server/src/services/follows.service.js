@@ -3,6 +3,7 @@ import { listPlayers } from './players.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
 import { achievementDefinitions } from './milestones.service.js'
 import { addNotification, ownerOfPlayer } from './inbox.service.js'
+import { SQL_STATS_TODAY, sqlStatsDay } from '../utils/statsDay.js'
 
 // There is no limit on how many players an account can follow; these only bound a single request.
 const SAFETY_MAX = 5000
@@ -34,6 +35,45 @@ export async function getFollowCounts(playerId) {
   let following = 0
   if (ownerId) following = (await pool.query('SELECT count(*)::int AS n FROM follows WHERE user_id = $1', [ownerId])).rows[0].n
   return { followers: followers.rows[0].n, following }
+}
+
+const TOP_FOLLOWED = 50
+
+/**
+ * For the site owner: the players the most accounts follow, most followed first, each with how many of those follows are from the last `days`
+ * days (midnight to midnight Eastern, like the other statistics), and the totals across all follows. Follows made while signed out are not counted.
+ */
+export async function mostFollowed(days) {
+  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
+  const [top, totals] = await Promise.all([
+    pool.query(
+      `SELECT p.username, p.display_name, p.badge, p.mode,
+              EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
+              (p.mode = 'hardcore' AND EXISTS (SELECT 1 FROM players m WHERE m.username = p.username AND m.mode = 'main')) AS has_both,
+              count(*)::int AS followers,
+              count(*) FILTER (WHERE ${sqlStatsDay('f.created_at')} > ${SQL_STATS_TODAY} - $1::int)::int AS added
+       FROM follows f JOIN players p ON p.id = f.player_id
+       GROUP BY p.id
+       ORDER BY followers DESC, added DESC, p.display_name ASC
+       LIMIT ${TOP_FOLLOWED}`,
+      [n],
+    ),
+    pool.query('SELECT count(*)::int AS follows, count(DISTINCT player_id)::int AS players, count(DISTINCT user_id)::int AS accounts FROM follows'),
+  ])
+  return {
+    days: n,
+    totals: totals.rows[0],
+    players: top.rows.map((r) => ({
+      username: r.username,
+      displayName: r.display_name,
+      badge: r.badge,
+      mode: r.mode || 'main',
+      hasBoth: r.has_both,
+      claimed: r.claimed,
+      followers: r.followers,
+      added: r.added,
+    })),
+  }
 }
 
 /**

@@ -216,6 +216,16 @@ export async function getPlayerRow(id) {
   return row ?? null
 }
 
+/**
+ * One name read fresh, as rows of the list: { player, hardcore }, its normal and its Hardcore Worlds character (null for one it does not have).
+ * A page about one player asks for this instead of the whole list.
+ */
+export async function getNamedPlayers(name) {
+  const { rows } = await pool.query('SELECT id FROM players WHERE lower(username) = lower($1)', [name])
+  const found = rows.length ? await listPlayers({ ids: rows.map((r) => r.id) }) : []
+  return { player: found.find((p) => p.mode !== 'hardcore') ?? null, hardcore: found.find((p) => p.mode === 'hardcore') ?? null }
+}
+
 /** After a change to a player: brings their row in the kept list up to date. A failure is only logged; the next rebuild picks the change up. */
 export async function updatePlayerInList(id) {
   if (!lists.main.inUse() && !lists.hardcore.inUse()) return
