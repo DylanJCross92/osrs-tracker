@@ -93,7 +93,7 @@
               </div>
             </div>
             <div class="cmp-actions">
-              <button class="btn btn-ghost" @click="copyLink">Copy link</button>
+              <CopyButton class="btn btn-ghost" :action="copyLink">Copy link</CopyButton>
               <RouterLink class="btn btn-ghost" :to="pairLink(sideB.player.username, sideA.player.username, sideB.player.mode, sideA.player.mode)">Swap</RouterLink>
               <button v-if="!isMe(sideA.player.username) && !profiles.length" class="btn btn-ghost" @click="iAm(sideA.player.displayName)">I am {{ sideA.player.displayName }}</button>
               <button v-if="!isMe(sideB.player.username)" class="btn btn-ghost" @click="toggleRival(sideB.player.displayName)">{{ isFollowing(sideB.player.displayName) ? `Unfollow ${sideB.player.displayName}` : `Follow ${sideB.player.displayName}` }}</button>
@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import CombatBadge from '@/components/CombatBadge.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
@@ -640,8 +641,10 @@ async function copyLink() {
     link.searchParams.set('from', 'share')
     await navigator.clipboard.writeText(link.toString())
     showToast('Link copied.')
+    return true
   } catch {
     showToast('Could not copy, copy the address bar instead.')
+    return false
   }
 }
 function iAm(name) {

@@ -13,7 +13,7 @@
       </p>
       <div class="ps-link">
         <input type="text" readonly :value="shareUrl" aria-label="Plan link" @focus="$event.target.select()" />
-        <button class="btn btn-primary" type="button" @click="copyLink">Copy link</button>
+        <CopyButton class="btn btn-primary" :action="copyLink">Copy link</CopyButton>
       </div>
       <div class="share-actions ps-socials">
         <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="track('plan_share', { method: 'x', item: plan.name })"><ShareIcon name="x" />Post on X</a>
@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
@@ -181,8 +182,10 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(url.value)
     showToast('Link copied!')
+    return true
   } catch {
     showToast('Could not copy the link.')
+    return false
   }
 }
 async function nativeShare() {

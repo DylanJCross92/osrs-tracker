@@ -24,7 +24,7 @@
         </div>
         <div class="sp-head-actions">
           <button v-if="!adminRef" class="btn btn-primary" type="button" @click="useThisPlan">Use this plan</button>
-          <button class="btn btn-ghost" type="button" @click="copyLink">Copy link</button>
+          <CopyButton class="btn btn-ghost" :action="copyLink">Copy link</CopyButton>
         </div>
       </section>
 
@@ -44,6 +44,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -93,8 +94,10 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(window.location.href)
     showToast('Link copied!')
+    return true
   } catch {
     showToast('Could not copy the link.')
+    return false
   }
 }
 </script>

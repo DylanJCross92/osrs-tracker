@@ -3082,6 +3082,10 @@ img.pavatar-photo, .profile-avatar img.pavatar-photo { width: 100% !important; h
 .bell-item:hover { background: var(--panel-alt); text-decoration: none; }
 .bell-item.is-live { padding-left: 12px; background: rgba(217, 175, 82, 0.07); box-shadow: inset 0 0 0 1px rgba(217, 175, 82, 0.22); margin-bottom: 4px; }
 .bell-item.is-live:hover { background: rgba(217, 175, 82, 0.12); }
+.bell-claims-more { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin: 0 0 4px; padding: 9px 12px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; font-weight: 600; text-align: left; cursor: pointer; }
+.bell-claims-more:hover, .bell-claims-more:focus-visible { background: var(--panel-alt); color: var(--text); }
+.bell-claims-go { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--gold-bright); font-weight: 700; }
+.bell-claims-more[aria-expanded='true'] .bell-claims-go svg { transform: rotate(180deg); }
 .bell-item .bell-dot { position: absolute; left: 4px; top: 50%; margin-top: -4.5px; }
 .bell-item.is-unread .bell-dot { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
 .bell-item.is-unread .bell-line { font-weight: 600; }
@@ -9905,7 +9909,10 @@ body.wr-open { overflow: hidden; }
 .wrs-body { display: grid; gap: 16px; }
 .wrs-pic .share-preview { margin: 0; }
 .wrs-pic .share-modal-preview { border-radius: 14px; background: #0e0c09; }
-.wrs-pic .share-modal-preview img { width: auto; max-width: 100%; max-height: min(42dvh, 400px); margin: 0 auto; }
+.wrs-pic .share-modal-preview img { width: auto; max-width: 100%; max-height: min(52dvh, 460px); aspect-ratio: 480 / 780; margin: 0 auto; }
+.wrs-pic .share-modal-preview:has(.empty-hint) { min-height: min(52dvh, 460px); }
+/* With no hover, the download badge sits under the picture: on top of it, it would cover the story's own footer. */
+@media (hover: none) { .wrs-pic .share-dl { position: static; width: max-content; margin: 8px auto 0; } }
 .wrs-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .wrs-pick .wr-pick-chip { padding: 5px 12px; }
 .wrs-text { margin: 0 0 14px; padding: 2px 0 2px 12px; border-left: 2px solid var(--gold); color: var(--text); font-size: 0.92rem; line-height: 1.4; }
@@ -9919,7 +9926,8 @@ body.wr-open { overflow: hidden; }
 @media (min-width: 760px) {
   .wrs-card { width: min(100%, 780px); padding: 24px 26px 26px; }
   .wrs-body { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 26px; align-items: start; }
-  .wrs-pic .share-modal-preview img { max-height: 520px; }
+  .wrs-pic .share-modal-preview img { max-height: min(70dvh, 520px); }
+  .wrs-pic .share-modal-preview:has(.empty-hint) { min-height: 480px; }
 }
 @media (max-width: 420px) { .wrs { padding: 10px; } .wrs-card { padding: 16px 16px 18px; max-height: calc(100dvh - 20px); } }
 @media (prefers-reduced-motion: reduce) { .wrs { animation: none; } }
@@ -10123,3 +10131,37 @@ body.wr-open { overflow: hidden; }
 .sh-src.is-old { font-size: 0.78rem; opacity: 0.8; }
 .sh-more { margin-top: 6px; }
 @media (max-width: 560px) { .sh-top { flex-direction: column; align-items: flex-start; gap: 2px; } .sh-tag { margin-left: 6px; } }
+
+/* ---------- copy and download buttons: the moment it works (see CopyButton) ---------- */
+.copy-btn { position: relative; }
+.copy-btn:active:not(:disabled) { transform: scale(0.96); }
+.copy-btn .cb-body { display: contents; }
+.copy-btn.is-done { animation: cb-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.copy-btn.is-done .cb-body { visibility: hidden; }
+.cb-done { position: absolute; inset: -1px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: inherit; background: var(--xp-green); color: #0f1a0b; white-space: nowrap; pointer-events: none; animation: cb-fill 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.cb-done b { font-weight: 800; animation: cb-rise 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) 0.08s both; }
+.cb-tick { width: 1.3em; height: 1.3em; flex: none; }
+.cb-tick path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: cb-draw 0.32s ease-out 0.14s forwards; }
+.cb-burst { position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
+.cb-burst::before { content: ''; position: absolute; inset: 0; border-radius: inherit; animation: cb-ring 0.65s ease-out both; }
+.cb-burst i { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--gold-bright); opacity: 0; animation: cb-spark 0.62s ease-out 0.05s both; }
+.cb-burst i:nth-child(even) { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--xp-green); }
+/* Copy buttons that read as a line of text stay one: green words and a tick, no filled box. */
+.qt-copy .cb-done, .gsb-link .cb-done { inset: 0; gap: 4px; background: none; color: var(--xp-green); }
+@keyframes cb-pop { 0% { transform: scale(0.95); } 55% { transform: scale(1.045); } 100% { transform: scale(1); } }
+@keyframes cb-fill { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes cb-rise { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes cb-draw { to { stroke-dashoffset: 0; } }
+@keyframes cb-ring { from { box-shadow: 0 0 0 0 rgba(124, 184, 105, 0.75); } to { box-shadow: 0 0 0 13px rgba(124, 184, 105, 0); } }
+@keyframes cb-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); } }
+/* The picture on a share window, just after it has been saved. */
+.share-dl.is-saved { opacity: 1; color: var(--xp-green); }
+.share-dl.is-saved > * { animation: cb-rise 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.share-dl.is-saved .cb-tick { width: 30px; height: 30px; }
+@media (hover: none) { .share-dl.is-saved .cb-tick { width: 18px; height: 18px; } }
+@media (prefers-reduced-motion: reduce) {
+  .copy-btn.is-done, .cb-done, .cb-done b, .share-dl.is-saved > * { animation: none; }
+  .copy-btn:active:not(:disabled) { transform: none; }
+  .cb-tick path { stroke-dashoffset: 0; animation: none; }
+  .cb-burst { display: none; }
+}

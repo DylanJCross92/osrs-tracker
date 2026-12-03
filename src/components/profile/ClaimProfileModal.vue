@@ -21,7 +21,7 @@
         <p class="claim-lead">You can use <b>{{ displayName }}</b> for now, until {{ tempUntil }}. It only becomes yours for good once your code is checked, so send it in game before then.</p>
         <div class="claim-code-box">
           <span class="claim-code" aria-label="Your code">{{ state.code }}</span>
-          <button class="btn btn-ghost" type="button" @click="copyCode">Copy code</button>
+          <CopyButton class="btn btn-ghost" :action="copyCode">Copy code</CopyButton>
         </div>
         <ol class="claim-steps">
           <li>Log in to Old School RuneScape as <b>{{ displayName }}</b>.</li>
@@ -38,7 +38,7 @@
         <p class="claim-lead">Almost there. Prove <b>{{ displayName }}</b> is yours by sending this code in game.</p>
         <div class="claim-code-box">
           <span class="claim-code" aria-label="Your code">{{ state.code }}</span>
-          <button class="btn btn-ghost" type="button" @click="copyCode">Copy code</button>
+          <CopyButton class="btn btn-ghost" :action="copyCode">Copy code</CopyButton>
         </div>
         <ol class="claim-steps">
           <li>Log in to Old School RuneScape as <b>{{ displayName }}</b>.</li>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ClaimAvailability from '@/components/profile/ClaimAvailability.vue'
@@ -187,8 +188,10 @@ async function copyCode() {
   try {
     await navigator.clipboard.writeText(props.state.code)
     showToast('Code copied!')
+    return true
   } catch {
     showToast('Could not copy. Select the code and copy it by hand.')
+    return false
   }
 }
 

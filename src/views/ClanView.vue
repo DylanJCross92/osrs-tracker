@@ -17,7 +17,7 @@
         </div>
         <div class="cd-title">
           <h1>{{ view.clan.name }}</h1>
-          <button class="btn btn-ghost cd-copy" type="button" @click="copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</button>
+          <CopyButton class="btn btn-ghost cd-copy" :action="() => copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</CopyButton>
         </div>
         <p v-if="view.clan.description" class="cd-desc">{{ view.clan.description }}</p>
         <p class="cd-meta">
@@ -128,7 +128,7 @@
             </button>
             <input class="clan-link" type="text" readonly :value="clansApi.inviteUrl(view.viewer.inviteToken)" aria-label="Invite link" @focus="$event.target.select()" />
             <div class="clan-btns">
-              <button class="btn btn-primary" type="button" @click="copyInvite">Copy invite link</button>
+              <CopyButton class="btn btn-primary" :action="copyInvite">Copy invite link</CopyButton>
               <button class="btn btn-ghost" type="button" @click="inviteOpen = true">Share card</button>
             </div>
             <button v-if="view.viewer.canManage" class="btn-text clan-newlink" type="button" :disabled="busy" @click="resetInvite" @blur="confirming = ''">{{ confirming === '@reset' ? 'The old link stops working. Sure?' : 'Make a new link' }}</button>
@@ -178,6 +178,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -248,8 +249,10 @@ async function copy(text, done) {
     await navigator.clipboard.writeText(text)
     showToast(done)
     track('clan_link_copy', { what: done.includes('Invite') ? 'invite' : 'page' })
+    return true
   } catch {
     showToast('Could not copy. Select the link and copy it by hand.')
+    return false
   }
 }
 
@@ -262,7 +265,7 @@ function onCreated(competition) {
 
 async function copyInvite() {
   track('clan_share', { method: 'copy_link', item: view.value.clan.name })
-  await copy(clansApi.inviteUrl(view.value.viewer.inviteToken), 'Invite link copied')
+  return copy(clansApi.inviteUrl(view.value.viewer.inviteToken), 'Invite link copied')
 }
 
 // Each risky action asks for a second press.

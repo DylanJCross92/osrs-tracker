@@ -23,8 +23,8 @@
       <SharePreview :src="previewUrl" :alt="`${username}'s ${period}ly card`" :filename="`${username}-${skill}-${period}.png`" loading-text="Loading preview…" @download="track('share_card', { method: 'download', period, skill, item: username.toLowerCase() })" />
 
       <div class="share-actions is-pair">
-        <button class="btn btn-primary" type="button" :disabled="copyingLive" @click="copyLiveLink"><ShareIcon name="live" />{{ copyingLive ? 'Copying…' : 'Copy live link' }}</button>
-        <button class="btn btn-ghost" type="button" :disabled="freezing" @click="copySnapshotLink"><ShareIcon name="snapshot" />{{ freezing ? 'Creating…' : 'Copy snapshot link' }}</button>
+        <CopyButton class="btn btn-primary" :action="copyLiveLink"><ShareIcon name="live" />Copy live link</CopyButton>
+        <CopyButton class="btn btn-ghost" :action="copySnapshotLink" busy-label="Creating…"><ShareIcon name="snapshot" />Copy snapshot link</CopyButton>
       </div>
       <p class="empty-hint share-modal-hint">
         <strong>Live link</strong> always reflects {{ periodPhrase }}. <strong>Snapshot link</strong> freezes today's numbers
@@ -35,6 +35,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { ref, computed } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
@@ -60,8 +61,6 @@ const PERIODS = [
 ]
 const period = ref('week')
 const skill = ref(props.initialSkill || 'Overall')
-const copyingLive = ref(false)
-const freezing = ref(false)
 
 const periodPhrase = computed(() => ({ day: 'today so far', week: 'the last 7 days', month: 'the last 30 days' })[period.value])
 const previewUrl = computed(() => cardsApi.weeklyImageUrl(props.username, skill.value, period.value, props.mode))
@@ -70,28 +69,27 @@ async function copyToClipboard(url) {
   try {
     await navigator.clipboard.writeText(url)
     showToast('Link copied!')
+    return true
   } catch {
     showToast('Could not copy the link.')
+    return false
   }
 }
 
 function copyLiveLink() {
   track('share_card', { method: 'live', period: period.value, skill: skill.value, item: props.username.toLowerCase() })
-  copyingLive.value = true
   const path = `/player/${encodeURIComponent(props.username)}/card/weekly${cardsApi.cardQuery(skill.value, period.value, props.mode)}`
-  copyToClipboard(`${window.location.origin}${path}`).finally(() => (copyingLive.value = false))
+  return copyToClipboard(`${window.location.origin}${path}`)
 }
 
 async function copySnapshotLink() {
   track('share_card', { method: 'snapshot', period: period.value, skill: skill.value, item: props.username.toLowerCase() })
-  freezing.value = true
   try {
     const frozen = await cardsApi.freezeWeekly(props.username, skill.value, period.value, props.mode)
-    await copyToClipboard(`${window.location.origin}/player/${encodeURIComponent(props.username)}/card/weekly/${frozen.slug}`)
+    return await copyToClipboard(`${window.location.origin}/player/${encodeURIComponent(props.username)}/card/weekly/${frozen.slug}`)
   } catch {
     showToast('Could not create a share link right now.')
-  } finally {
-    freezing.value = false
+    return false
   }
 }
 </script>

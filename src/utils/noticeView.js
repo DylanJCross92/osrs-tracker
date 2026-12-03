@@ -103,6 +103,21 @@ export function sectionsByDay(rows, now = new Date()) {
 }
 
 // --- Claims waiting for the site owner --------------------------------------------------------------------------------
+/**
+ * The rows of "Needs your attention", with the profile claims folded: the newest claim shows, and one line under it says how many more are
+ * waiting and opens them. `open` is whether that line has been pressed. Rows are { key, n } or { key, more: { count, open } }.
+ */
+export function waitingRows(items, open = false) {
+  const row = (n) => ({ key: n.id, n })
+  // The server sends claims newest first.
+  const [newest, ...older] = items.filter((n) => n.type === 'claims_waiting')
+  const others = items.filter((n) => n.type !== 'claims_waiting').map(row)
+  if (!newest) return others
+  if (!older.length) return [row(newest), ...others]
+  const count = older.reduce((sum, n) => sum + n.count, 0)
+  return [row(newest), ...(open ? older.map(row) : []), { key: 'claims-fold', more: { count, open } }, ...others]
+}
+
 // A claim waiting for a code check stays in the list until it is dealt with, but the red number on the bell should only
 // shout about it once: after the owner has opened the menu and seen it, it stops counting as new. (The "Profile claims"
 // line in the account menu keeps its own number.)

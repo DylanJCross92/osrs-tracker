@@ -4,15 +4,17 @@
       <span v-if="loading" class="empty-hint">{{ loadingText }}</span>
       <img v-show="!loading" :src="src" :alt="alt" @load="loading = false" @error="loading = false" />
     </span>
-    <span v-if="!loading" class="share-dl" aria-hidden="true">
-      <ShareIcon name="download" :size="22" />
-      <b>{{ busy ? 'Saving…' : 'Download image' }}</b>
+    <span v-if="!loading" class="share-dl" :class="{ 'is-saved': saved }" aria-hidden="true">
+      <DoneTick v-if="saved" />
+      <ShareIcon v-else name="download" :size="22" />
+      <b>{{ saved ? 'Saved!' : busy ? 'Saving…' : 'Download image' }}</b>
     </span>
   </button>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import DoneTick from '@/components/DoneTick.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 
 const props = defineProps({
@@ -25,7 +27,10 @@ const emit = defineEmits(['download'])
 
 const loading = ref(true)
 const busy = ref(false)
-watch(() => props.src, () => (loading.value = true))
+const saved = ref(false)
+let savedTimer
+onBeforeUnmount(() => clearTimeout(savedTimer))
+watch(() => props.src, () => ((loading.value = true), (saved.value = false)))
 
 // The image comes from the API, possibly another origin in development, so the download attribute alone would be
 // ignored. Fetch the bytes and save them; if that fails, open the image so it can be saved by hand.
@@ -45,6 +50,9 @@ async function download() {
     a.click()
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
+    clearTimeout(savedTimer)
+    saved.value = true
+    savedTimer = setTimeout(() => (saved.value = false), 1800)
   } catch {
     window.open(props.src, '_blank', 'noopener')
   } finally {

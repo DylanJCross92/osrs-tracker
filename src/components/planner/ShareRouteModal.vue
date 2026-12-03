@@ -21,9 +21,9 @@
         </button>
 
         <div class="share-actions">
-          <button class="btn btn-primary" type="button" :disabled="!blob" @click="download"><ShareIcon name="download" />Download image</button>
-          <button v-if="canCopyImage" class="btn btn-ghost" type="button" :disabled="!blob" @click="copyImage"><ShareIcon name="image" />Copy image</button>
-          <button class="btn btn-ghost" type="button" @click="copyLink"><ShareIcon name="link" />Copy link</button>
+          <CopyButton class="btn btn-primary" :disabled="!blob" :action="download" done-label="Saved!"><ShareIcon name="download" />Download image</CopyButton>
+          <CopyButton v-if="canCopyImage" class="btn btn-ghost" :disabled="!blob" :action="copyImage"><ShareIcon name="image" />Copy image</CopyButton>
+          <CopyButton class="btn btn-ghost" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
           <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'x', skill })"><ShareIcon name="x" />Post on X</a>
           <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'reddit', skill })"><ShareIcon name="reddit" />Reddit</a>
           <button v-if="canNativeShare" class="btn btn-ghost" type="button" :disabled="!blob" @click="nativeShare"><ShareIcon name="share" />More</button>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { useToast } from '@/composables/useToast'
@@ -86,6 +87,7 @@ async function download() {
   track('route_share', { method: 'download', skill: props.skill })
   const result = await saveRouteImage(blob.value, fileName.value, { share: false })
   if (result === 'saved') showToast('Picture saved')
+  return result === 'saved'
 }
 // Older route: select the picture on the page and run the browser's own copy command. It needs no clipboard permission,
 // so it can still work where navigator.clipboard.write is refused.
@@ -113,10 +115,15 @@ async function copyImage() {
     // The picture goes in as a promise, which is what Safari needs to allow the copy.
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(blob.value) })])
     showToast('Image copied')
+    return true
   } catch {
     // This route cannot confirm what landed on the clipboard, so say so and point at the sure thing.
-    if (copyBySelection()) showToast('Copied. If pasting shows nothing, use Download image.', 4200)
-    else showToast('Your browser blocked copying here. Use Download image instead.')
+    if (copyBySelection()) {
+      showToast('Copied. If pasting shows nothing, use Download image.', 4200)
+      return true
+    }
+    showToast('Your browser blocked copying here. Use Download image instead.')
+    return false
   }
 }
 async function copyLink() {
@@ -124,8 +131,10 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(link.value)
     showToast('Link copied!')
+    return true
   } catch {
     showToast('Could not copy the link.')
+    return false
   }
 }
 async function nativeShare() {

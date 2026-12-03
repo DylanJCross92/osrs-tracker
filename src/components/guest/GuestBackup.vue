@@ -16,8 +16,8 @@
           <textarea ref="codeBox" readonly rows="4" :value="code || 'Working it out…'" @focus="$event.target.select()" />
         </label>
         <div class="gb-actions">
-          <button class="btn btn-primary" type="button" :disabled="!code" @click="copy(code, 'Code copied.')">Copy code</button>
-          <button class="btn" type="button" :disabled="!link" @click="copy(link, 'Link copied. Open it on the other device.')">Copy link</button>
+          <CopyButton class="btn btn-primary" :disabled="!code" :action="() => copy(code, 'Code copied.')">Copy code</CopyButton>
+          <CopyButton class="btn" :disabled="!link" :action="() => copy(link, 'Link copied. Open it on the other device.')">Copy link</CopyButton>
           <small v-if="link && link.length > 1800">The link is long. If a messaging app cuts it off, copy the code instead.</small>
         </div>
         <p class="gb-note">Anyone with the code can read what is in it, so keep it to yourself. Restoring adds it to the other device and never removes anything there.</p>
@@ -45,6 +45,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { applyBackup, collectBackup, decodeBackup, describeBackup, encodeBackup } from '@/utils/guestBackup'
 import { useToast } from '@/composables/useToast'
@@ -73,8 +74,10 @@ async function copy(text, message) {
     await navigator.clipboard.writeText(text)
     showToast(message)
     track('guest_backup_copy')
+    return true
   } catch {
     showToast('Could not copy. Select the code and copy it yourself.')
+    return false
   }
 }
 

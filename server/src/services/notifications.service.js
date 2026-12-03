@@ -12,10 +12,10 @@ import { pendingRequestCounts, pendingRequestsFor } from './clans.service.js'
 export async function getNotifications(user) {
   const items = []
 
-  // Site admins: each profile claim waiting for a code to be checked, with the profile's picture and name. A long queue
-  // shows the newest few and one line for the rest.
+  // Site admins: each profile claim waiting for a code to be checked, with the profile's picture and name, newest first. The bell shows the
+  // newest and opens the others on request, so they are all sent; only a very long queue ends in one line for the rest.
   if (hasRole(user.roles, 'admin', 'owner')) {
-    const MAX_CLAIM_ITEMS = 6
+    const MAX_CLAIM_ITEMS = 50
     const { rows: pending } = await pool.query(
       `SELECT c.id, c.created_at, p.username, p.display_name FROM profile_claims c JOIN players p ON p.id = c.player_id
        WHERE c.status = 'pending' AND c.expires_at > now() ORDER BY c.created_at DESC LIMIT $1`,

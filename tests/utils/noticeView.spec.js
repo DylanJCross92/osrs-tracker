@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bellTotal, dayBucket, foldRuns, noticeKind, sectionsByDay, seenKey, seenNow } from '@/utils/noticeView'
+import { bellTotal, dayBucket, foldRuns, noticeKind, sectionsByDay, seenKey, seenNow, waitingRows } from '@/utils/noticeView'
 
 const now = new Date(2026, 10, 18, 15, 0)
 const at = (daysAgo, hour = 9) => new Date(2026, 10, 18 - daysAgo, hour).toISOString()
@@ -80,5 +80,26 @@ describe('claims waiting and the bell number', () => {
   })
   it('never goes below zero', () => {
     expect(bellTotal({ items: [claim], unread: 0, total: 0 }, seenNow([claim]))).toBe(0)
+  })
+})
+
+describe('waitingRows', () => {
+  const claim = (id, count = 1) => ({ id, type: 'claims_waiting', count })
+  const request = { id: 'r', type: 'clan_request', count: 1 }
+  const ids = (rows) => rows.map((r) => (r.more ? `+${r.more.count}${r.more.open ? ' open' : ''}` : r.n.id))
+
+  it('shows the newest claim and how many more are waiting, ahead of everything else', () => {
+    expect(ids(waitingRows([claim('a'), claim('b'), claim('c'), request]))).toEqual(['a', '+2', 'r'])
+  })
+  it('opens the others under the newest', () => {
+    expect(ids(waitingRows([claim('a'), claim('b'), claim('c'), request], true))).toEqual(['a', 'b', 'c', '+2 open', 'r'])
+  })
+  it('counts the claims behind a line for the rest of a very long queue', () => {
+    expect(ids(waitingRows([claim('a'), claim('b'), claim('claims-waiting-more', 12)]))).toEqual(['a', '+13'])
+  })
+  it('has no fold for one claim or none', () => {
+    expect(ids(waitingRows([claim('a'), request]))).toEqual(['a', 'r'])
+    expect(ids(waitingRows([request]))).toEqual(['r'])
+    expect(ids(waitingRows([]))).toEqual([])
   })
 })

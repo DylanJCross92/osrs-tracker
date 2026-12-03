@@ -5,13 +5,14 @@
       <span class="gsb-short">Saved here only</span>
     </p>
     <div class="gsb-cta">
-      <button class="gsb-link" type="button" title="Copies a link that brings back everything you saved, on any device" @click="copySessionLink('bar')">Copy link</button>
+      <CopyButton class="gsb-link" done-label="Copied" title="Copies a link that brings back everything you saved, on any device" :action="() => copySessionLink('bar')">Copy link</CopyButton>
       <RouterLink class="btn btn-primary" :to="{ name: 'signup', query: { next: route.fullPath } }" @click="track('guest_bar_signup')">Create account</RouterLink>
     </div>
   </aside>
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'

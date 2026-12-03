@@ -6,6 +6,7 @@ import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, rend
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
+import { getAvatar } from '../services/profilePages.service.js'
 
 export const cardsRouter = Router()
 
@@ -102,7 +103,7 @@ cardsRouter.get('/players/:username/wrapped', async (req, res, next) => {
   }
 })
 
-// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|persona, ?year=). The summary is the link preview size, the rest are portrait.
+// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|persona, ?year=). Every one is the story's own portrait shape; the summary is also the link preview.
 cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req, res, next) => {
   try {
     const player = await resolvePlayer(req, res)
@@ -110,7 +111,10 @@ cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req
     const data = await getWrapped(player, wantedYear(req.query.year))
     if (!data) return res.status(404).end()
     const slide = data.slides.includes(req.query.slide) ? req.query.slide : 'summary'
-    const png = await renderWrappedCardPng(data, slide)
+    // The start slide shows the player's own uploaded picture, as the story does (a WebP upload falls back to the generated one).
+    const avatar = slide === 'summary' ? await getAvatar(player.id) : null
+    const photo = avatar && (avatar.type === 'image/jpeg' || avatar.type === 'image/png') ? `data:${avatar.type};base64,${Buffer.from(avatar.data).toString('base64')}` : null
+    const png = await renderWrappedCardPng({ ...data, photo }, slide)
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-wrapped-${data.year}-${slide}.png"`)

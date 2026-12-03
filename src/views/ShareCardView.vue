@@ -13,7 +13,7 @@
     <div class="card share-card-combined">
       <img :src="imageUrl" :alt="`${card.displayName}'s weekly XP gains`" class="share-card-image" />
       <div class="share-card-actions">
-        <button class="btn btn-primary" @click="copyLink">{{ copied ? 'Link copied!' : 'Copy Link' }}</button>
+        <CopyButton class="btn btn-primary" :action="copyLink">Copy Link</CopyButton>
         <a class="btn btn-ghost" :href="imageUrl" target="_blank" rel="noopener">Download Image</a>
         <button v-if="canNativeShare" class="btn btn-ghost" @click="nativeShare">Share…</button>
       </div>
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cardsApi } from '@/api/cards'
@@ -50,7 +51,6 @@ const cardPeriod = computed(() => card.value?.period || periodParam.value)
 
 const loading = ref(true)
 const card = ref(null)
-const copied = ref(false)
 
 const skillSuffix = computed(() => (card.value?.skill && card.value.skill !== 'Overall' ? ` ${card.value.skill}` : ''))
 
@@ -85,10 +85,10 @@ onMounted(async () => {
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(window.location.href)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
+    return true
   } catch {
     showToast('Could not copy the link, copy it from the address bar instead.')
+    return false
   }
 }
 

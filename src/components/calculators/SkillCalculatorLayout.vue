@@ -141,7 +141,7 @@
         <p v-if="plan.warning" class="planner-warning">⚠ {{ plan.warning }}</p>
 
         <div class="calc-actions">
-          <button class="btn btn-primary" type="button" @click="copyLink">Copy link</button>
+          <CopyButton class="btn btn-primary" :action="copyLink">Copy link</CopyButton>
           <button class="btn btn-ghost" type="button" @click="addToPlanner">Add to Account Planner</button>
         </div>
         <p v-if="ironModeRef" class="planner-hint">Time is an approximate estimate from community rates. It does not include the time to gather the supplies below.</p>
@@ -222,6 +222,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { ironModeRef, ironPref, useAccountType } from '@/composables/useAccountType'
 import { ironStrategy } from '@/utils/ironman'
@@ -545,8 +546,10 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(withShareMark(shareUrl()))
     showToast('Calculator link copied')
+    return true
   } catch {
     showToast('Could not copy, select and copy the address bar instead.')
+    return false
   }
 }
 

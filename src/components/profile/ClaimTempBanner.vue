@@ -10,7 +10,7 @@
       </p>
       <div class="ctb-codebar">
         <code class="ctb-code" aria-label="Claim code">{{ code }}</code>
-        <button class="btn btn-ghost" type="button" @click="copy">Copy code</button>
+        <CopyButton class="btn btn-ghost" :action="copy">Copy code</CopyButton>
       </div>
       <div class="ctb-actions">
         <button class="btn btn-primary" type="button" :disabled="pinging || wait > 0" @click="ping">
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ClaimChat from '@/components/claims/ClaimChat.vue'
 import { DISCORD_URL } from '@/config'
@@ -87,8 +88,10 @@ async function copy() {
   try {
     await navigator.clipboard.writeText(props.code)
     showToast('Code copied!')
+    return true
   } catch {
     showToast('Could not copy. Select the code and copy it by hand.')
+    return false
   }
 }
 </script>

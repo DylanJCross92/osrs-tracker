@@ -11,11 +11,11 @@
       <p class="rec-share-text">{{ text }}</p>
 
       <div class="share-actions">
-        <button class="btn btn-primary share-wide" type="button" @click="copyLink"><ShareIcon name="link" />Copy link</button>
+        <CopyButton class="btn btn-primary share-wide" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
         <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
         <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
-        <button class="btn btn-ghost" type="button" @click="copyMessage"><ShareIcon name="message" />Copy message</button>
-        <button v-if="canCopyImage" class="btn btn-ghost" type="button" :disabled="copyingImage" @click="copyImage"><ShareIcon name="image" />{{ copyingImage ? 'Copying…' : 'Copy image' }}</button>
+        <CopyButton class="btn btn-ghost" :action="copyMessage"><ShareIcon name="message" />Copy message</CopyButton>
+        <CopyButton v-if="canCopyImage" class="btn btn-ghost" :action="copyImage" busy-label="Copying…"><ShareIcon name="image" />Copy image</CopyButton>
         <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
       </div>
       <p class="empty-hint share-modal-hint">Paste the link into Discord, a clan chat or a text. It shows this card, and your friend sees the two of you side by side after typing their RSN. No sign-up. The numbers update as you play.</p>
@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
@@ -43,8 +44,6 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 const { showToast } = useToast()
 
-const copyingImage = ref(false)
-
 const imageUrl = computed(() => challengeImageUrl(props.username, props.mode))
 const link = computed(() => challengeUrl(props.username, props.mode))
 const text = computed(() => challengeText(props.displayName, props.weekXp))
@@ -59,8 +58,10 @@ async function copy(value, done) {
   try {
     await navigator.clipboard.writeText(value)
     showToast(done)
+    return true
   } catch {
     showToast('Could not copy, select the text and copy it by hand.')
+    return false
   }
 }
 function copyLink() {
@@ -74,15 +75,14 @@ function copyMessage() {
 
 async function copyImage() {
   sent('copy_image')
-  copyingImage.value = true
   try {
     const blob = await fetch(imageUrl.value).then((r) => r.blob())
     await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })])
     showToast('Image copied! Paste it anywhere.')
+    return true
   } catch {
     showToast('Could not copy the image.')
-  } finally {
-    copyingImage.value = false
+    return false
   }
 }
 

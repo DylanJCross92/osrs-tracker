@@ -11,10 +11,10 @@
       <p class="rec-share-text">{{ text }}</p>
 
       <div class="share-actions">
-        <button class="btn btn-primary share-wide" type="button" @click="copyLink"><ShareIcon name="link" />Copy link</button>
+        <CopyButton class="btn btn-primary share-wide" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
         <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
         <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
-        <button v-if="canCopyImage" class="btn btn-ghost" type="button" :disabled="copyingImage" @click="copyImage"><ShareIcon name="image" />{{ copyingImage ? 'Copying…' : 'Copy image' }}</button>
+        <CopyButton v-if="canCopyImage" class="btn btn-ghost" :action="copyImage" busy-label="Copying…"><ShareIcon name="image" />Copy image</CopyButton>
         <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
       </div>
       <p class="empty-hint share-modal-hint">The link shows this card in Discord, X and Reddit.</p>
@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
@@ -39,7 +40,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['close'])
 const { showToast } = useToast()
-const copyingImage = ref(false)
 
 const imageUrl = computed(() => cardsApi.level99ImageUrl(props.username, props.skill, props.preview))
 const link = computed(() => cardsApi.level99ShareUrl(props.username, props.skill))
@@ -55,21 +55,22 @@ async function copyLink() {
   try {
     await navigator.clipboard.writeText(link.value)
     showToast('Link copied!')
+    return true
   } catch {
     showToast('Could not copy the link.')
+    return false
   }
 }
 async function copyImage() {
   sent('copy_image')
-  copyingImage.value = true
   try {
     const blob = await fetch(imageUrl.value).then((r) => r.blob())
     await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })])
     showToast('Image copied! Paste it anywhere.')
+    return true
   } catch {
     showToast('Could not copy the image. Use the download button on the card instead.')
-  } finally {
-    copyingImage.value = false
+    return false
   }
 }
 async function nativeShare() {

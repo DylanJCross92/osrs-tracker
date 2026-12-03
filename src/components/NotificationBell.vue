@@ -18,15 +18,22 @@
         <!-- Things waiting on you -->
         <section v-if="notifications.items.length" class="bell-sec" aria-label="Needs your attention">
           <h3 class="bell-label">Needs your attention</h3>
-          <RouterLink v-for="n in notifications.items" :key="n.id" class="bell-item is-live" :to="n.to" @click="open = false">
-            <span class="bell-av" :class="`tone-${kind(n.type).tone}`" aria-hidden="true">
-              <PlayerAvatar v-if="n.subject" :name="n.subject" />
-              <svg v-else class="bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in kind(n.type).paths" :key="d" :d="d" /></svg>
-              <span v-if="n.subject" class="bell-badge-ico" :class="`tone-${kind(n.type).tone}`"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in kind(n.type).paths" :key="d" :d="d" /></svg></span>
-            </span>
-            <span class="bell-text"><span class="bell-line">{{ n.text }}</span><small v-if="n.createdAt">{{ ago(n.createdAt) }}</small></span>
-            <span v-if="kind(n.type).action" class="bell-act">{{ kind(n.type).action }}</span>
-          </RouterLink>
+          <template v-for="{ key, n, more } in waiting" :key="key">
+            <!-- The other profile claims, behind their count -->
+            <button v-if="more" class="bell-claims-more" type="button" :aria-expanded="more.open" @click="claimsOpen = !claimsOpen">
+              <span>{{ more.count }} more profile claim{{ more.count === 1 ? '' : 's' }} waiting</span>
+              <span class="bell-claims-go">{{ more.open ? 'Show fewer' : 'Show all' }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
+            </button>
+            <RouterLink v-else class="bell-item is-live" :to="n.to" @click="open = false">
+              <span class="bell-av" :class="`tone-${kind(n.type).tone}`" aria-hidden="true">
+                <PlayerAvatar v-if="n.subject" :name="n.subject" />
+                <svg v-else class="bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in kind(n.type).paths" :key="d" :d="d" /></svg>
+                <span v-if="n.subject" class="bell-badge-ico" :class="`tone-${kind(n.type).tone}`"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in kind(n.type).paths" :key="d" :d="d" /></svg></span>
+              </span>
+              <span class="bell-text"><span class="bell-line">{{ n.text }}</span><small v-if="n.createdAt">{{ ago(n.createdAt) }}</small></span>
+              <span v-if="kind(n.type).action" class="bell-act">{{ kind(n.type).action }}</span>
+            </RouterLink>
+          </template>
         </section>
 
         <p v-if="loading && !inbox.length" class="bell-empty">Loading…</p>
@@ -71,7 +78,7 @@ import { useRouter } from 'vue-router'
 import { notificationsApi } from '@/api/notifications'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { usePlayersStore } from '@/stores/players'
-import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow } from '@/utils/noticeView'
+import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow, waitingRows } from '@/utils/noticeView'
 import { refreshNotifications, useAuth } from '@/composables/useAuth'
 
 const { notifications, user } = useAuth()
@@ -87,6 +94,9 @@ const seen = ref(loadSeen(user.value?.id))
 const total = computed(() => bellTotal(notifications.value, seen.value))
 const unread = computed(() => inbox.value.filter((n) => !n.read).length)
 const kind = noticeKind
+// Only the newest profile claim shows until its "more" line is pressed; the menu starts folded each time it is opened.
+const claimsOpen = ref(false)
+const waiting = computed(() => waitingRows(notifications.value.items, claimsOpen.value))
 // Runs of the same kind of notice (daily record notices, say) the person has opened up.
 const openRuns = ref(new Set())
 const sections = computed(() => sectionsByDay(foldRuns(inbox.value, openRuns.value)))
@@ -99,6 +109,7 @@ function toggleRun(key) {
 async function toggle() {
   open.value = !open.value
   if (!open.value) return
+  claimsOpen.value = false
   loading.value = true
   refreshNotifications().then(() => {
     if (!open.value) return

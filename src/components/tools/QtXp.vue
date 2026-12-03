@@ -18,7 +18,7 @@
         <p class="qt-line">
           <template v-if="info.fromLevel"><b>Level {{ info.level }}</b> needs <b>{{ fmt(info.xp) }} XP</b></template>
           <template v-else>{{ fmt(info.xp) }} XP is <b>level {{ info.level }}</b></template>
-          <button type="button" class="qt-copy" @click="copy(info.xp)">Copy XP</button>
+          <CopyButton class="qt-copy" done-label="Copied" :action="() => copy(info.xp)">Copy XP</CopyButton>
         </p>
         <p v-if="info.nextXp != null" class="qt-sub">Level {{ info.level + 1 }} at {{ fmt(info.nextXp) }} XP, {{ fmt(info.toNext) }} to go</p>
         <p v-else class="qt-sub">That is the highest level.</p>
@@ -41,7 +41,7 @@
       </div>
       <p v-if="between" class="qt-line qt-between" role="status">
         <span>{{ between.from }} to {{ between.to }} needs</span> <b>{{ fmt(between.xp) }} XP</b>
-        <button type="button" class="qt-copy" @click="copy(between.xp)">Copy XP</button>
+        <CopyButton class="qt-copy" done-label="Copied" :action="() => copy(between.xp)">Copy XP</CopyButton>
       </p>
     </section>
 
@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import CopyButton from '@/components/CopyButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { REFERENCE_LEVELS, levelInfo, parseAmount, parseLevel, xpBetween, xpInfo, MAX_XP } from '@/utils/quickTools'
@@ -130,8 +131,10 @@ async function copy(n) {
   try {
     await navigator.clipboard.writeText(String(n))
     showToast(`Copied ${fmt(n)}`)
+    return true
   } catch {
     showToast('Could not copy. Select the number and copy it by hand.')
+    return false
   }
 }
 </script>
