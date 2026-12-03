@@ -70,32 +70,29 @@ async function fetchPage(username, offset) {
 }
 
 /**
- * Fetches a player's full historical snapshots from Wise Old Man, oldest
- * first, mapped to our own snapshot shape ({ capturedAt, overall, skills }).
- * WOM only has data going back to whenever the community started tracking
- * that player, which varies hugely, this is a best-effort backfill, not a
- * guarantee of full account history. Never throws: returns [] if WOM
- * doesn't know the player, is unreachable, or returns anything unexpected.
+ * Walks a player's historical snapshots on Wise Old Man one page at a time (newest first, as WOM serves them), handing each page, already
+ * mapped to our own snapshot shape ({ capturedAt, overall, skills }), to `onPage` and then letting it go. Only one page is ever held, however
+ * deep the history is: a densely tracked account has 15,000+ snapshots, and WOM's raw snapshots (every skill, boss and activity) filled the
+ * server's memory when they were all kept at once. Returns how many snapshots WOM gave.
+ * WOM only has data going back to whenever the community started tracking that player, which varies hugely, this is a best-effort backfill,
+ * not a guarantee of full account history. Never throws for WOM itself (an unknown player, an unreachable WOM or an unexpected answer just
+ * ends the walk); an error from `onPage` is the caller's and passes through.
  *
- * This runs in the background (see players.service.js) and can take well
- * over a minute for a densely-tracked account, since WOM's rate limit caps
- * us at ~20 req/min, hence the console logging, our only visibility into
- * a long-running import once it's detached from the request that started it.
+ * This runs in the background (see players.service.js) and can take well over a minute for a densely-tracked account, since WOM's rate limit
+ * caps us at ~20 req/min, hence the console logging, our only visibility into a long-running import once it's detached from the request that
+ * started it.
  */
-export async function fetchWomHistory(username) {
-  const batches = []
+export async function streamWomHistory(username, onPage) {
+  let seen = 0
   for (let page = 0; page < MAX_PAGES; page++) {
     const batch = await fetchPage(username, page * PAGE_SIZE)
     if (!Array.isArray(batch) || batch.length === 0) break
 
-    batches.push(...batch)
-    console.log(`Wise Old Man import for "${username}": ${batches.length} snapshots so far...`)
+    seen += batch.length
+    await onPage(batch.map(mapSnapshot).filter((s) => !Number.isNaN(s.capturedAt.getTime())))
+    console.log(`Wise Old Man import for "${username}": ${seen} snapshots so far...`)
     if (batch.length < PAGE_SIZE) break // last page
     if (page < MAX_PAGES - 1) await sleep(REQUEST_DELAY_MS)
   }
-
-  return batches
-    .map(mapSnapshot)
-    .filter((s) => !Number.isNaN(s.capturedAt.getTime()))
-    .sort((a, b) => a.capturedAt - b.capturedAt)
+  return seen
 }

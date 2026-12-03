@@ -2,7 +2,8 @@ import { pool } from '../db.js'
 import { fetchHiscores, cleanMode, PlayerNotFoundError } from './osrsHiscores.service.js'
 import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
-import { fetchWomHistory } from './wiseOldMan.service.js'
+import { streamWomHistory } from './wiseOldMan.service.js'
+import { newRows, serialQueue } from '../utils/womImport.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
 import { recordActivitiesSafe } from './activities.service.js'
@@ -196,6 +197,8 @@ export async function listPlayers({ skillGains = false, ids = null, mode = 'main
 }
 
 export async function getPlayer(id) {
+  // A request can carry anything as the id ("null", a huge number); only a real row number is looked up.
+  if (!/^\d{1,9}$/.test(String(id))) return null
   const result = await pool.query('SELECT id, username, display_name, created_at, mode, hardcore_status, wom_import_status FROM players WHERE id = $1', [id])
   return result.rows[0] ? mapPlayerBase(result.rows[0]) : null
 }
@@ -362,6 +365,12 @@ export async function addPlayer(rawUsername) {
     checkRecordsSafe(playerId)
   } catch (err) {
     await client.query('ROLLBACK')
+    // Two requests added the same new name at the same moment: the second one lost the race, which is the same answer as a name already tracked.
+    if (err.code === '23505') {
+      const dup = new Error(`"${username}" is already being tracked.`)
+      dup.status = 409
+      throw dup
+    }
     throw err
   } finally {
     client.release()
@@ -412,7 +421,15 @@ export async function startWomImport(id) {
   runWomImportInBackground(id, player.username, beforeDate)
 }
 
-async function runWomImportInBackground(playerId, username, liveCapturedAt) {
+// One import at a time. Each one holds a connection to Wise Old Man that is rate limited for the whole server, and several dense accounts at once
+// (a few hundred new people arriving together) are what ran the server out of memory. The rest wait as 'pending'.
+const womQueue = serialQueue()
+
+function runWomImportInBackground(playerId, username, liveCapturedAt) {
+  return womQueue.add(() => runWomImport(playerId, username, liveCapturedAt))
+}
+
+async function runWomImport(playerId, username, liveCapturedAt) {
   try {
     await pool.query("UPDATE players SET wom_import_status = 'running' WHERE id = $1", [playerId])
     const count = await importWomHistory(playerId, username, liveCapturedAt)
@@ -430,42 +447,57 @@ async function runWomImportInBackground(playerId, username, liveCapturedAt) {
   }
 }
 
+/**
+ * Run on start: an import that was waiting or running when the server stopped (a deploy, a crash) is picked up again, so the player is not left
+ * on "importing" for good. Whatever it had saved is kept (times already saved are skipped), the rest is fetched again.
+ */
+export async function resumeWomImports() {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.username,
+            (SELECT min(captured_at) FROM snapshots s WHERE s.player_id = p.id AND s.captured_at >= p.created_at - interval '1 minute') AS first_live
+     FROM players p
+     WHERE p.mode = 'main' AND p.wom_import_status IN ('pending', 'running')
+     ORDER BY p.id
+     LIMIT 100`,
+  )
+  for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date())
+  if (rows.length) console.log(`[wom] resuming ${rows.length} unfinished history import(s)`)
+  return rows.length
+}
+
 // Backfills snapshots strictly older than the player's first live snapshot
 // from Wise Old Man's history, so a brand-new player shows legacy data
 // instead of starting from a blank slate. WOM's depth varies a lot per
 // player, this is a best-effort import, not guaranteed full history.
+// Saved a page at a time, so memory stays small however deep the history is.
 async function importWomHistory(playerId, username, beforeDate) {
-  const history = await fetchWomHistory(username)
-
   // Excludes timestamps we already have for this player, not just
   // duplicates within this WOM fetch, matters for the manual "Check Wise
   // Old Man" button, which can run against a player who (for whatever
   // reason) already has some overlapping history saved.
   const existing = await pool.query('SELECT captured_at FROM snapshots WHERE player_id = $1', [playerId])
-  const seenTimestamps = new Set(existing.rows.map((r) => r.captured_at.toISOString()))
+  const seen = new Set(existing.rows.map((r) => r.captured_at.getTime()))
+  const beforeMs = new Date(beforeDate).getTime()
 
-  const rows = history.filter((snap) => {
-    if (snap.capturedAt >= beforeDate) return false
-    const key = snap.capturedAt.toISOString()
-    if (seenTimestamps.has(key)) return false
-    seenTimestamps.add(key)
-    return true
+  let saved = 0
+  await streamWomHistory(username, async (page) => {
+    const rows = newRows(page, beforeMs, seen)
+    if (!rows.length) return
+    await pool.query(
+      `INSERT INTO snapshots (player_id, captured_at, overall_xp, overall_level, overall_rank, skills)
+       SELECT $1, * FROM unnest($2::timestamptz[], $3::bigint[], $4::int[], $5::int[], $6::jsonb[])`,
+      [
+        playerId,
+        rows.map((s) => s.capturedAt),
+        rows.map((s) => s.overall.xp),
+        rows.map((s) => s.overall.level),
+        rows.map((s) => s.overall.rank),
+        rows.map((s) => JSON.stringify(s.skills)),
+      ],
+    )
+    saved += rows.length
   })
-  if (!rows.length) return 0
-
-  await pool.query(
-    `INSERT INTO snapshots (player_id, captured_at, overall_xp, overall_level, overall_rank, skills)
-     SELECT $1, * FROM unnest($2::timestamptz[], $3::bigint[], $4::int[], $5::int[], $6::jsonb[])`,
-    [
-      playerId,
-      rows.map((s) => s.capturedAt),
-      rows.map((s) => s.overall.xp),
-      rows.map((s) => s.overall.level),
-      rows.map((s) => s.overall.rank),
-      rows.map((s) => JSON.stringify(s.skills)),
-    ],
-  )
-  return rows.length
+  return saved
 }
 
 export async function getSnapshots(playerId) {

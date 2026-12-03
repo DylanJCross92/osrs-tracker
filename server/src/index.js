@@ -35,7 +35,7 @@ import { startEventsPurgeJob } from './jobs/purgeEvents.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
-import { listPlayers, getPlayerByUsername, getLatestSnapshot } from './services/players.service.js'
+import { listPlayers, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
 import { getPlayerRecords } from './services/records.service.js'
@@ -1136,5 +1136,7 @@ startClaimNudgeJob()
 startGePricesJob()
 // Warm the cached homepage/Discover data so the first visitor doesn't pay for it.
 getHome().catch(() => {})
+// A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing".
+resumeWomImports().catch((err) => console.error('[wom] resume failed:', err))
 // Reconstruct achievements/milestones for players tracked before they existed (idempotent).
 backfillAllMilestones().catch((err) => console.error('[milestones] backfill failed:', err))
