@@ -23,7 +23,7 @@ import { pinnedAchievement, streakFlair } from '@/utils/badges'
 import { winsChip } from '@/utils/competitionRecord'
 import { skillIconSrc } from '@/utils/osrsSkills'
 
-// The streak and the achievement the owner pinned, shown beside the follower counts. (The milestone totals are the stat chips
+// The streak, competition wins and the achievement the owner pinned, on the header's honours line. (The milestone totals are the stat chips
 // below, and the achievement count lives on the Achievements tab; the owner pins from Customize.)
 const props = defineProps({
   streak: { type: Object, default: null },

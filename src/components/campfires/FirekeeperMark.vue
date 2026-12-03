@@ -1,8 +1,8 @@
 <template>
   <!-- On a profile: the fires this player kept yesterday, theirs until the day now going ends -->
   <RouterLink v-if="fires.length" class="cf-keeper-mark" :to="{ name: 'campfires', params: { skill: fires[0].skill.toLowerCase() } }" :title="hint">
-    <FlameIcon />
     <img v-if="fires.length === 1" :src="skillIconSrc(fires[0].skill)" alt="" width="18" height="18" />
+    <FlameIcon v-else />
     <b>{{ fires.length === 1 ? `${fires[0].skill} Firekeeper` : `Firekeeper of ${fires.length} fires` }}</b>
   </RouterLink>
 </template>

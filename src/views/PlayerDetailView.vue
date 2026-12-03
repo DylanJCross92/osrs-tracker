@@ -20,12 +20,12 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
             Customize
           </button>
-          <button v-if="player && !isProfileOwner" class="btn btn-ghost" :class="{ 'is-following': isFollowing(player.displayName) }" type="button" :aria-pressed="isFollowing(player.displayName)" :title="loggedIn || isFollowing(player.displayName) ? '' : 'Following needs a free account'" @click="toggleFollow">
+          <button v-if="player && !isProfileOwner" class="btn btn-ghost ph-keep" :class="{ 'is-following': isFollowing(player.displayName) }" type="button" :aria-pressed="isFollowing(player.displayName)" :title="loggedIn || isFollowing(player.displayName) ? '' : 'Following needs a free account'" @click="toggleFollow">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9.1C1.1 8.7 3 5 6.4 5c2 0 3.4 1.1 4.2 2.4h2.8C14.2 6.1 15.6 5 17.6 5 21 5 22.9 8.7 21.3 11.9 19 16.4 12 21 12 21z" /></svg>
             {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
             <svg v-if="!loggedIn && !isFollowing(player.displayName)" class="btn-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a free account"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
           </button>
-          <button v-if="player && claim && !claim.claimed" class="btn btn-ghost" @click="openClaim">
+          <button v-if="player && claim && !claim.claimed" class="btn btn-ghost ph-keep" @click="openClaim">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" /><path d="M9 12l2 2 4-4" /></svg>
             {{ claim.mine === 'pending' ? 'Finish claim' : 'Claim' }}
           </button>
@@ -44,40 +44,42 @@
       </div>
     </div>
     <div class="ph-main">
-      <div class="ph-avatar-wrap">
-        <div class="ph-avatar" aria-hidden="true">
-          <PlayerAvatar :name="player?.username || usernameParam" />
+      <div class="ph-avatar-col">
+        <div class="ph-avatar-wrap">
+          <div class="ph-avatar" aria-hidden="true">
+            <PlayerAvatar :name="player?.username || usernameParam" />
+          </div>
+          <CombatBadge :skills="latest?.skills" />
         </div>
-        <CombatBadge :skills="latest?.skills" />
-      </div>
-      <div class="ph-info">
+        <!-- One line that says when the figures last moved and fetches them again when pressed. -->
         <p v-if="latest" class="ph-sync">
-          <i class="ph-dot" :class="{ 'is-stale': syncStale }" aria-hidden="true" />
-          <span class="ph-sync-text" :title="`Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}`">Updated {{ lastXpAt ? formatRelative(lastXpAt) : 'never (no XP gained yet)' }}</span>
-          <span v-if="checkingForUpdates" class="checking-indicator" title="Checking for updates">
-            <span class="spinner" /> Checking…
-          </span>
-          <button class="ph-refresh" :class="{ 'is-spinning': refreshing }" type="button" :title="refreshing ? 'Syncing…' : 'Refresh from the OSRS hiscores'" :aria-label="refreshing ? 'Syncing' : 'Refresh now'" :disabled="refreshing || !player" @click="refresh">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
+          <button class="ph-refresh" :class="{ 'is-spinning': refreshing || checkingForUpdates, 'is-stale': syncStale }" type="button" :title="refreshing ? 'Syncing…' : `Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}. Press to refresh from the OSRS hiscores`" :disabled="refreshing || !player" @click="refresh">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
+            <span>{{ refreshing || checkingForUpdates ? 'Checking…' : updatedText() }}</span>
           </button>
         </p>
+      </div>
+      <div class="ph-info">
         <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
         <AccountBadge :build="page.build" :iron-kind="page.ironKind" />
         <WorldSwitch v-if="hardcore" :switchable="!!mainPlayer" :world="world" :character="hardcore" :rank="Number(hardcorePlayer?.latest?.overallRank) || 0" @update:world="setWorld" />
-        <div v-if="followCounts || profile || ownerActivity" class="pp-meta">
+        <div v-if="followCounts || ownerActivity" class="pp-meta">
           <p v-if="followCounts" class="pp-follows" aria-label="Followers and following">
             <!-- A count with somebody behind it opens the list of them. -->
             <component :is="followCounts.followers ? 'button' : 'span'" :type="followCounts.followers ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.followers }" :aria-haspopup="followCounts.followers ? 'dialog' : undefined" @click="openFollows('followers')"><b>{{ formatCount(followCounts.followers) }}</b> {{ followCounts.followers === 1 ? 'follower' : 'followers' }}</component>
             <component :is="followCounts.following ? 'button' : 'span'" :type="followCounts.following ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.following }" :aria-haspopup="followCounts.following ? 'dialog' : undefined" @click="openFollows('following')"><b>{{ formatCount(followCounts.following) }}</b> following</component>
           </p>
           <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
-          <FirekeeperMark v-if="player && !isHardcore" :username="player.username" />
-          <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
         </div>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
         <ul v-if="page.links.length" class="pp-links">
           <li v-for="l in page.links" :key="l.url"><a :href="l.url" target="_blank" rel="noopener nofollow ugc">{{ LINK_LABELS[l.kind] || l.kind }}</a></li>
         </ul>
+        <!-- What they have earned, as one quiet line: the streak, the fires kept, competition wins and the pinned achievement. -->
+        <div class="ph-honours">
+          <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
+          <FirekeeperMark v-if="player && !isHardcore" :username="player.username" />
+        </div>
         <button v-if="headerGoal" type="button" class="pp-goal" @click="setTab('goals')" :aria-label="`Goal: ${headerGoal.title}, ${headerGoal.percent} percent. Open goals`">
           <span class="pp-goal-label">Goal</span>
           <b>{{ headerGoal.title }}</b>
@@ -579,7 +581,15 @@ const lastXpAt = computed(() => {
 })
 
 const topSkill = computed(() => highestSkill(snapshots.value[snapshots.value.length - 1]))
-// The dot beside "Updated" is green while the hiscores were checked in the last few hours, grey when the checks have not been keeping up.
+// What the line under the picture says, kept short enough to stay on one line there. (Read at each render: "ago" times move on.)
+function updatedText() {
+  if (!lastXpAt.value) return 'No XP yet'
+  const ago = formatRelative(lastXpAt.value)
+  if (ago === 'Just now') return 'Just updated'
+  return `Updated ${/^\d+[mhd]$/.test(ago) ? ago : new Date(lastXpAt.value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+}
+
+// The arrow beside it is green while the hiscores were checked in the last few hours, grey when the checks have not been keeping up.
 const syncStale = computed(() => {
   const at = player.value?.lastCheckedAt || latest.value?.capturedAt
   return at ? Date.now() - new Date(at).getTime() > 3 * 3_600_000 : false
