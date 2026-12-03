@@ -55,7 +55,8 @@ const CLAIM_SELECT = `SELECT c.*, p.username, p.display_name, u.email,
 async function ownerRow(playerId) {
   // A claim covers the name, so a normal and a Hardcore Worlds character of it have the same owner.
   const { rows } = await pool.query(
-    `SELECT c.id, c.user_id, c.code, c.provisional_until, c.last_ping_at FROM profile_claims c JOIN players p ON p.id = c.player_id
+    `SELECT c.id, c.user_id, c.code, c.provisional_until, c.last_ping_at, u.last_seen_at FROM profile_claims c JOIN players p ON p.id = c.player_id
+     JOIN users u ON u.id = c.user_id
      WHERE c.status = 'verified' AND p.username = (SELECT username FROM players WHERE id = $1) LIMIT 1`,
     [playerId],
   )
@@ -75,6 +76,9 @@ async function unreadFor(claimId) {
 export async function getClaimState(player, user) {
   const owner = await ownerRow(player.id)
   const state = { claimed: Boolean(owner), mine: 'none', contact: claimContact(), canPing: true }
+  // Public on a claimed profile: when its owner was last on the site while signed in (never set for a browser that asks not to be tracked).
+  // A temporary claim has not proved whose profile it is yet, so it says nothing.
+  if (owner?.last_seen_at && !owner.provisional_until) state.lastActiveAt = new Date(owner.last_seen_at).toISOString()
   if (!user) return state
   if (owner && owner.user_id === user.id) {
     // A temporary owner still has to send their code in game, so they get it back along with the deadline.

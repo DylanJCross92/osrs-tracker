@@ -37,6 +37,51 @@ export async function getFollowCounts(playerId) {
   return { followers: followers.rows[0].n, following }
 }
 
+const LIST_MAX = 500
+
+// What a row of a follower or following list needs, for the player row `p`.
+const LIST_COLUMNS = `p.username, p.display_name, p.badge, p.mode,
+  EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
+  (p.mode = 'hardcore' AND EXISTS (SELECT 1 FROM players m WHERE m.username = p.username AND m.mode = 'main')) AS has_both,
+  (SELECT s.overall_level FROM snapshots s WHERE s.player_id = p.id ORDER BY s.captured_at DESC LIMIT 1) AS overall_level`
+
+const listPlayer = (r) => ({
+  username: r.username,
+  displayName: r.display_name,
+  badge: r.badge,
+  mode: r.mode || 'main',
+  hasBoth: r.has_both,
+  claimed: r.claimed,
+  overallLevel: r.overall_level ?? null,
+})
+
+/**
+ * The people behind a profile's two counts, newest follow first (at most LIST_MAX): `{ total, unnamed, players }`.
+ * 'following' is the players the profile's owner follows. 'followers' are accounts, and an account is only ever shown as the player it has
+ * claimed (the first, when it has several), never by its email. Followers with no claimed player are only counted, in `unnamed`.
+ */
+export async function getFollowList(playerId, kind) {
+  if (kind === 'following') {
+    const ownerId = await ownerOfPlayer(playerId)
+    if (!ownerId) return { total: 0, unnamed: 0, players: [] }
+    const [list, count] = await Promise.all([
+      pool.query(`SELECT ${LIST_COLUMNS} FROM follows f JOIN players p ON p.id = f.player_id WHERE f.user_id = $1 ORDER BY f.created_at DESC, p.id LIMIT ${LIST_MAX}`, [ownerId]),
+      pool.query('SELECT count(*)::int AS total FROM follows WHERE user_id = $1', [ownerId]),
+    ])
+    return { total: count.rows[0].total, unnamed: 0, players: list.rows.map(listPlayer) }
+  }
+  const named = `JOIN LATERAL (SELECT c.player_id FROM profile_claims c WHERE c.user_id = f.user_id AND c.status = 'verified' ORDER BY c.decided_at ASC LIMIT 1) mine ON true`
+  const [list, count] = await Promise.all([
+    pool.query(`SELECT ${LIST_COLUMNS} FROM follows f ${named} JOIN players p ON p.id = mine.player_id WHERE f.player_id = $1 ORDER BY f.created_at DESC, p.id LIMIT ${LIST_MAX}`, [playerId]),
+    pool.query(
+      `SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = f.user_id AND c.status = 'verified'))::int AS unnamed
+       FROM follows f WHERE f.player_id = $1`,
+      [playerId],
+    ),
+  ])
+  return { total: count.rows[0].total, unnamed: count.rows[0].unnamed, players: list.rows.map(listPlayer) }
+}
+
 const TOP_FOLLOWED = 50
 
 /**

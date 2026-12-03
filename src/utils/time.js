@@ -23,3 +23,20 @@ export function formatRelative(iso) {
   const suffix = day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th'
   return `${date.toLocaleDateString(undefined, { month: 'long' })} ${day}${suffix}`
 }
+
+// The server notes a visit at most every five minutes, so anything inside ten is "now".
+const ON_NOW_MS = 10 * 60_000
+
+/**
+ * When a claimed profile's owner was last on the site, as the line shown on the profile: { now, text }, or null when that is not known.
+ */
+export function siteActivity(iso) {
+  const at = iso ? new Date(iso) : null
+  if (!at || Number.isNaN(at.getTime())) return null
+  if (Date.now() - at.getTime() < ON_NOW_MS) return { now: true, text: 'On TickGains now' }
+  const rel = formatRelative(iso)
+  // "5m", "3h" and "2d" take an "ago"; a date does not, and says which year once it is not this one.
+  if (/^\d+[mhd]$/.test(rel)) return { now: false, text: `On TickGains ${rel} ago` }
+  const year = at.getFullYear() === new Date().getFullYear() ? '' : `, ${at.getFullYear()}`
+  return { now: false, text: `Last on TickGains ${rel}${year}` }
+}

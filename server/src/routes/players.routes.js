@@ -19,7 +19,7 @@ import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, visitorHash } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
-import { getFollowCounts } from '../services/follows.service.js'
+import { getFollowCounts, getFollowList } from '../services/follows.service.js'
 import { getStreak } from '../services/records.service.js'
 import { getCompetitionRecord } from '../services/competitions.service.js'
 import { rateLimit } from '../utils/rateLimit.js'
@@ -154,6 +154,21 @@ playersRouter.get('/:id/follow-counts', async (req, res, next) => {
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     res.set('Cache-Control', 'no-store')
     res.json(await getFollowCounts(player.id))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Who is behind those two counts (public). Followers show as the player they have claimed; accounts are never named any other way.
+const followListLimiter = rateLimit({ windowMs: 60_000, max: 60, message: 'Too many requests.' })
+playersRouter.get('/:id/follows/:kind', followListLimiter, async (req, res, next) => {
+  try {
+    const { kind } = req.params
+    if (kind !== 'followers' && kind !== 'following') return res.status(404).json({ error: 'Not found.' })
+    const player = await getPlayer(req.params.id)
+    if (!player) return res.status(404).json({ error: 'Player not found.' })
+    res.set('Cache-Control', 'no-store')
+    res.json(await getFollowList(player.id, kind))
   } catch (err) {
     next(err)
   }

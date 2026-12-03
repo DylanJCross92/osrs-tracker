@@ -4014,6 +4014,25 @@ button.pc-seg { border: 0; padding: 0; font: inherit; color: inherit; cursor: po
 /* Followers and following on a profile */
 .pp-follows { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; max-width: none; }
 .pp-follows b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pp-follow-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(224, 180, 85, 0.45); text-underline-offset: 4px; }
+.pp-follow-btn:hover, .pp-follow-btn:focus-visible { color: var(--gold-bright); text-decoration-color: currentColor; }
+.pp-follow-btn:hover b, .pp-follow-btn:focus-visible b { color: var(--gold-bright); }
+
+/* when the owner of a claimed profile was last on the site */
+.pp-active { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 0.88rem; }
+.pp-active i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--border-strong); }
+.pp-active.is-now { color: var(--text); }
+.pp-active.is-now i { background: var(--xp-green); box-shadow: 0 0 0 3px rgba(124, 184, 105, 0.18); }
+
+/* the list behind a profile's follower or following count (FollowListModal) */
+.fl-modal.modal-card { width: min(440px, calc(100vw - 24px)); max-width: none; margin-bottom: 24px; }
+.fl-count { margin-left: 8px; color: var(--muted); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.fl-list { max-height: min(60vh, 480px); margin: 12px -6px 0; padding: 0; overflow-y: auto; list-style: none; }
+.fl-list li + li { border-top: 1px solid var(--border); }
+.fl-row { display: flex; align-items: center; gap: 12px; padding: 9px 6px; color: var(--text); text-decoration: none; }
+.fl-row:hover, .fl-row:focus-visible { background: var(--panel-alt); text-decoration: none; }
+.fl-go { flex: none; color: var(--muted); font-size: 1.2rem; }
+.fl-note { margin: 12px 0 0; max-width: none; color: var(--muted); font-size: 0.86rem; }
 
 /* Admin: navigation between the admin pages, and the statistics page */
 .st { --st-a: #e0b455; --st-b: #7cb869; --st-c: #6aa8d8; --st-d: #d7744a; max-width: 1100px; margin: 0 auto; padding: 8px 0 40px; }

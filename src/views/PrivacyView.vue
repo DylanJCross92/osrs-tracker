@@ -22,6 +22,8 @@
       your preferred gain period. Signed-in browsers keep a cookie so you stay logged in for 30 days. When you are signed in we also keep, with your account, the browser data that
       makes the site follow you between devices: saved planner plans and goals, recent searches, the players you follow, the Grand Exchange items you watch and which
       congratulations you have sent or hidden, plus a list of notifications about things like claims and the players you follow. The site owner can see the plans an account has saved, listed by the player each plan is for and without the account's email, to understand how the planner is used.
+      Follower counts on profiles can be opened by anyone to see who they are: if you have claimed a player and you follow someone, your player is listed among their followers, and your player's profile lists the players you follow.
+      If you have not claimed a player you are only counted, never named, and your email is never shown.
       An account does not give anyone else access to or control over any OSRS profile. You can change your password on the account page,
       and you can ask us to delete your account and its saved settings from the contact page. Password reset emails are sent through Resend. If you confirm your email but never claim a player, we send you one reminder email about a day later that explains what claiming gives you. It has an unsubscribe link, and we remember that you unsubscribed so it is not sent again. If you open a claim on a player and do not finish it, we email you a day later to say the claim closes 48 hours after that email.
     </p>
@@ -29,7 +31,8 @@
     <p>
       A signed-in account can ask to claim a tracked OSRS name. We create a short one-time code and store it with the link between
       your account and that name. To verify the claim you send the code to the site owner in a private message in the game, and the
-      owner enters it to approve it. A claimed profile shows a "Claimed" label to everyone, but never says which account owns it. If you
+      owner enters it to approve it. A claimed profile shows a "Claimed" label to everyone, but never says which account owns it. It also shows everyone roughly when its owner
+      was last on TickGains while signed in; if your browser sends Do Not Track or Global Privacy Control, your visits do not update that time. If you
       delete your account (ask us on the contact page), your claims are removed and the profile becomes unclaimed. Claiming does not
       change anything on the OSRS account, and we never ask for your OSRS password.
     </p>

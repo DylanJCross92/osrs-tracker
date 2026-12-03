@@ -64,11 +64,13 @@
         <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
         <AccountBadge :build="page.build" :iron-kind="page.ironKind" />
         <WorldSwitch v-if="hardcore" :switchable="!!mainPlayer" :world="world" :character="hardcore" :rank="Number(hardcorePlayer?.latest?.overallRank) || 0" @update:world="setWorld" />
-        <div v-if="followCounts || profile" class="pp-meta">
+        <div v-if="followCounts || profile || ownerActivity" class="pp-meta">
           <p v-if="followCounts" class="pp-follows" aria-label="Followers and following">
-            <span><b>{{ formatCount(followCounts.followers) }}</b> {{ followCounts.followers === 1 ? 'follower' : 'followers' }}</span>
-            <span><b>{{ formatCount(followCounts.following) }}</b> following</span>
+            <!-- A count with somebody behind it opens the list of them. -->
+            <component :is="followCounts.followers ? 'button' : 'span'" :type="followCounts.followers ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.followers }" :aria-haspopup="followCounts.followers ? 'dialog' : undefined" @click="openFollows('followers')"><b>{{ formatCount(followCounts.followers) }}</b> {{ followCounts.followers === 1 ? 'follower' : 'followers' }}</component>
+            <component :is="followCounts.following ? 'button' : 'span'" :type="followCounts.following ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.following }" :aria-haspopup="followCounts.following ? 'dialog' : undefined" @click="openFollows('following')"><b>{{ formatCount(followCounts.following) }}</b> following</component>
           </p>
+          <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
           <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
         </div>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
@@ -94,6 +96,7 @@
     </div>
   </header>
 
+  <FollowListModal v-if="followKind && mainPlayer" :player-id="mainPlayer.id" :display-name="mainPlayer.displayName" :kind="followKind" @close="followKind = ''" />
   <DayRecapModal v-if="recapDay && player" :day="recapDay" :days="weekDays" :username="player.username" :display-name="player.displayName" @close="recapDay = null" @records="recapDay = null; setTab('records')" />
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
   <GoalShareModal v-if="shareGoal && player" :username="player.username" :display-name="player.displayName" :goal="shareGoal" @close="shareGoal = null" />
@@ -316,7 +319,7 @@ import { usePlayersStore } from '@/stores/players'
 import { useToast } from '@/composables/useToast'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
-import { formatRelative, withYearIfNotCurrent } from '@/utils/time'
+import { formatRelative, siteActivity, withYearIfNotCurrent } from '@/utils/time'
 import XpLineChart from '@/components/XpLineChart.vue'
 import ShareCardModal from '@/components/ShareCardModal.vue'
 import Level99ShareModal from '@/components/profile/Level99ShareModal.vue'
@@ -349,6 +352,7 @@ import { gameDay, startOfGameDay, recentGameDays, formatGameDay, gameMonthKey } 
 import { weekDaysFrom } from '@/utils/weekDays'
 import XpSparkline from '@/components/profile/XpSparkline.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
+import FollowListModal from '@/components/profile/FollowListModal.vue'
 import {
   SKILL_NAMES,
   skillIconSrc,
@@ -515,8 +519,14 @@ async function loadProfile() {
 }
 watch([playerId, () => snapshots.value.length], loadProfile, { immediate: true })
 
-// Who follows this profile and who its owner follows. Counts only.
+// Who follows this profile and who its owner follows: the counts, and which of the two lists is open ('' for neither).
 const followCounts = ref(null)
+const followKind = ref('')
+function openFollows(kind) {
+  if (followCounts.value?.[kind]) followKind.value = kind
+}
+// Opening someone from a list (or going to any other profile) leaves the list behind.
+watch(() => route.params.username, () => (followKind.value = ''))
 const formatCount = (n) => Number(n).toLocaleString('en-US')
 // Followers belong to the person (the normal character's profile), so they stay the same whichever character is shown and never blink on a switch.
 async function loadFollowCounts() {
@@ -623,6 +633,8 @@ watch(
   { immediate: true },
 )
 const isProfileOwner = computed(() => claim.value?.mine === 'owner')
+// Claimed profiles only: when the person behind it was last on the site (not when the character last gained XP, which is the "Updated" line).
+const ownerActivity = computed(() => siteActivity(claim.value?.lastActiveAt))
 // Development only: ?fake99=agility,firemaking,runecrafting shows a fresh 99 in each of those skills (up to six, in that order) on any profile
 // (nothing is saved), to watch the celebration. Names can be in any case; "runecrafting" works for Runecraft.
 const fakeNinetyNine = import.meta.env.DEV
