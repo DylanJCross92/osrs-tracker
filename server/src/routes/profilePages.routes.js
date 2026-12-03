@@ -5,6 +5,7 @@ import { attachUser, requireRole, requireUser } from './auth.routes.js'
 import { pool } from '../db.js'
 import { MAX_AVATAR_BYTES } from '../utils/profilePage.js'
 import { PageError, getAvatar, getProfilePage, isOwner, removeAvatar, resetProfilePage, saveAvatar, saveProfilePage } from '../services/profilePages.service.js'
+import { updatePlayerInList } from '../services/players.service.js'
 
 export const profilePagesRouter = Router()
 
@@ -104,6 +105,7 @@ profilePagesRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await saveAvatar(player.id, req.body)
+    await updatePlayerInList(player.id)
     res.json(await getProfilePage(player.id))
   }),
 )
@@ -117,6 +119,7 @@ profilePagesRouter.post(
     const player = await ownerOnly(req, res)
     if (!player) return
     await removeAvatar(player.id)
+    await updatePlayerInList(player.id)
     res.json(await getProfilePage(player.id))
   }),
 )

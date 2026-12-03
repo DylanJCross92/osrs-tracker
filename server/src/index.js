@@ -35,7 +35,7 @@ import { startEventsPurgeJob } from './jobs/purgeEvents.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
-import { listPlayers, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
+import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
 import { getPlayerRecords } from './services/records.service.js'
@@ -143,7 +143,7 @@ app.get('/sitemap.xml', async (req, res) => {
   let clans = []
   let items = { slugs: [], updatedAt: null }
   try {
-    players = await listPlayers()
+    players = await getPlayerList()
   } catch (err) {
     console.error('Failed to build sitemap.xml', err)
   }

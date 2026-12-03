@@ -456,10 +456,16 @@ const isImportingWomHistory = computed(
   () => player.value?.womImportStatus === 'pending' || player.value?.womImportStatus === 'running',
 )
 
-// The store polls for Wise Old Man import status in the background (see
-// stores/players.js), once it flips away from pending/running for this
-// specific player, re-fetch their snapshots so the chart/table pick up
-// whatever history just landed, without the user having to reload.
+watch(
+  () => (isImportingWomHistory.value ? player.value.id : null),
+  (id) => id && store.watchImport(id),
+  { immediate: true },
+)
+
+// While this player's history is importing the store asks how it is going (see
+// stores/players.js). Once it flips away from pending/running, re-fetch their
+// snapshots so the chart/table pick up whatever history just landed, without
+// the user having to reload.
 watch(
   () => player.value?.womImportStatus,
   (status, previousStatus) => {

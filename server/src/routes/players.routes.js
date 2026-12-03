@@ -2,6 +2,10 @@ import { Router } from 'express'
 import { PlayerNotFoundError } from '../services/osrsHiscores.service.js'
 import {
   listPlayers,
+  getPlayerListBody,
+  getPlayerRow,
+  getImportStatuses,
+  updatePlayerInList,
   addPlayer,
   getPlayer,
   getSnapshots,
@@ -31,9 +35,25 @@ function handleKnownErrors(err, res, next) {
   next(err)
 }
 
+// The kept list goes out as it is (already JSON); a browser that has the same copy is answered with "not modified".
+async function sendList(res, mode = 'main', status = 200) {
+  const { json, etag } = await getPlayerListBody(mode)
+  res.status(status).set('ETag', etag).type('application/json').send(json)
+}
+
+// The answer to adding or changing a player: just that player ({ player }) when asked with ?one=1, as the site does. Without it the whole
+// list, which is what pages opened before this change still expect.
+async function sendChanged(req, res, id, status = 200) {
+  if (!req.query.one) {
+    await updatePlayerInList(id)
+    return sendList(res, 'main', status)
+  }
+  res.status(status).json({ player: await getPlayerRow(id) })
+}
+
 playersRouter.get('/', async (req, res, next) => {
   try {
-    res.json(await listPlayers())
+    await sendList(res)
   } catch (err) {
     next(err)
   }
@@ -42,7 +62,23 @@ playersRouter.get('/', async (req, res, next) => {
 // Hardcore Worlds characters that are tracked (the normal list above never has them), same shape as the normal list.
 playersRouter.get('/hardcore', async (req, res, next) => {
   try {
-    res.json(await listPlayers({ mode: 'hardcore' }))
+    await sendList(res, 'hardcore')
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Where the history import of up to 50 players stands (?ids=1,2): what a page waiting on an import asks every few seconds.
+const importStatusLimiter = rateLimit({ windowMs: 60_000, max: 120 })
+playersRouter.get('/import-status', importStatusLimiter, async (req, res, next) => {
+  try {
+    const ids = String(req.query.ids || '')
+      .split(',')
+      .filter((v) => /^[1-9]\d{0,8}$/.test(v))
+      .slice(0, 50)
+      .map(Number)
+    res.set('Cache-Control', 'no-store')
+    res.json(await getImportStatuses(ids))
   } catch (err) {
     next(err)
   }
@@ -144,8 +180,8 @@ playersRouter.post('/:id/cheer', cheerLimiter, attachUser, async (req, res, next
 
 playersRouter.post('/', importLimiter, async (req, res, next) => {
   try {
-    await addPlayer(req.body.username)
-    res.status(201).json(await listPlayers())
+    const { playerId } = await addPlayer(req.body.username)
+    await sendChanged(req, res, playerId, 201)
   } catch (err) {
     handleKnownErrors(err, res, next)
   }
@@ -167,7 +203,7 @@ playersRouter.get('/:id/snapshots', async (req, res, next) => {
 playersRouter.post('/:id/check-wom-history', importLimiter, async (req, res, next) => {
   try {
     await startWomImport(req.params.id)
-    res.json(await listPlayers())
+    await sendChanged(req, res, Number(req.params.id))
   } catch (err) {
     handleKnownErrors(err, res, next)
   }
@@ -183,7 +219,7 @@ playersRouter.post('/:id/refresh', rateLimit({ windowMs: 60_000, max: 20 }), asy
       invalidateDiscoverCache({ insights: false })
       invalidateHomeCache()
     }
-    res.json(await listPlayers())
+    await sendChanged(req, res, Number(req.params.id))
   } catch (err) {
     handleKnownErrors(err, res, next)
   }

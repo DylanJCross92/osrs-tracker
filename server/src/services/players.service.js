@@ -4,6 +4,7 @@ import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
 import { streamWomHistory } from './wiseOldMan.service.js'
 import { newRows, serialQueue } from '../utils/womImport.js'
+import { listCache } from '../utils/listCache.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
 import { recordActivitiesSafe } from './activities.service.js'
@@ -184,16 +185,52 @@ export async function listPlayers({ skillGains = false, ids = null, mode = 'main
   `,
     ids ? [APP_TIMEZONE, ids] : [APP_TIMEZONE, cleanMode(mode)],
   )
-  const players = result.rows.map((row) => mapPlayerRow(row, { skillGains }))
-  // Most xp gained today first; players with no gain (or no data to
-  // compare yet) sink to the bottom, alphabetically among themselves.
-  players.sort((a, b) => {
-    const gainA = a.gains.day?.xp ?? -Infinity
-    const gainB = b.gains.day?.xp ?? -Infinity
-    if (gainB !== gainA) return gainB - gainA
-    return a.displayName.localeCompare(b.displayName)
-  })
-  return players
+  return result.rows.map((row) => mapPlayerRow(row, { skillGains })).sort(byDayGain)
+}
+
+// Most xp gained today first; players with no gain (or no data to
+// compare yet) sink to the bottom, alphabetically among themselves.
+function byDayGain(a, b) {
+  const gainA = a.gains.day?.xp ?? -Infinity
+  const gainB = b.gains.day?.xp ?? -Infinity
+  if (gainB !== gainA) return gainB - gainA
+  return a.displayName.localeCompare(b.displayName)
+}
+
+// --- The list kept ready ---------------------------------------------------------------------------------------------------------------
+// Building the whole list reads several snapshots of every player and is the heaviest request there is, so it is built at most about once a
+// minute and shared (see utils/listCache.js). A player who is added, refreshed or finishes importing is swapped into it straight away.
+const keepList = (mode) => listCache({ build: () => listPlayers({ mode }), sort: byDayGain, onError: (err) => console.error(`[players] could not rebuild the ${mode} list: ${err.message}`) })
+const lists = { main: keepList('main'), hardcore: keepList('hardcore') }
+
+/** The whole list (up to about a minute old, except for players changed since). */
+export const getPlayerList = (mode = 'main') => lists[cleanMode(mode)].get()
+
+/** The same, already turned into JSON with its ETag: { json, etag }. */
+export const getPlayerListBody = (mode = 'main') => lists[cleanMode(mode)].body()
+
+/** One player read fresh, as a row of the list, and put into the kept list. null when there is no such player. */
+export async function getPlayerRow(id) {
+  const [row] = await listPlayers({ ids: [Number(id)] })
+  if (row) lists[cleanMode(row.mode)].patch([row])
+  return row ?? null
+}
+
+/** After a change to a player: brings their row in the kept list up to date. A failure is only logged; the next rebuild picks the change up. */
+export async function updatePlayerInList(id) {
+  if (!lists.main.inUse() && !lists.hardcore.inUse()) return
+  try {
+    await getPlayerRow(id)
+  } catch (err) {
+    console.error(`[players] could not update player ${id} in the list: ${err.message}`)
+  }
+}
+
+/** Where the Wise Old Man import of each of these players stands, for a page waiting on it: [{ id, womImportStatus, womImportedCount }]. */
+export async function getImportStatuses(ids) {
+  if (!ids.length) return []
+  const { rows } = await pool.query('SELECT id, wom_import_status, wom_imported_count FROM players WHERE id = ANY($1::int[])', [ids])
+  return rows.map((r) => ({ id: r.id, womImportStatus: r.wom_import_status, womImportedCount: r.wom_imported_count }))
 }
 
 export async function getPlayer(id) {
@@ -376,6 +413,8 @@ export async function addPlayer(rawUsername) {
     client.release()
   }
 
+  await updatePlayerInList(playerId)
+
   // Legacy backfill from Wise Old Man can take well over a minute (WOM's
   // rate limit caps us at ~20 req/min, and dense history needs many pages),
   // so it runs in the background rather than blocking the response, the
@@ -418,6 +457,7 @@ export async function startWomImport(id) {
   )
   const beforeDate = latest.rows[0]?.captured_at ?? new Date()
 
+  await updatePlayerInList(id)
   runWomImportInBackground(id, player.username, beforeDate)
 }
 
@@ -445,6 +485,7 @@ async function runWomImport(playerId, username, liveCapturedAt) {
       .query("UPDATE players SET wom_import_status = 'failed' WHERE id = $1", [playerId])
       .catch(() => {})
   }
+  await updatePlayerInList(playerId)
 }
 
 /**
@@ -573,5 +614,6 @@ export async function ensureHardcoreRow(mainId) {
   await pool.query("INSERT INTO hardcore_events (player_id, kind, life, new_level, new_xp) VALUES ($1, 'joined', 1, $2, $3)", [id, stats.overall.level, stats.overall.xp])
   await recordActivitiesSafe(id, stats.activities)
   syncMilestonesSafe(id)
+  await updatePlayerInList(id)
   return id
 }
