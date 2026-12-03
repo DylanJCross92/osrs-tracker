@@ -166,44 +166,61 @@ function goalTitle(a) {
  * The nearest things to reach, from the player's stats and how fast they have been training this week: the next level-ups
  * in the skills being trained (the closest, and the ones trained most), the closest 99s, and the achievements nearly earned. Each: { key, kind, skill, title,
  * detail, eta, pct } where eta is "about 9 days" (at the player's pace) or ''. Soonest first.
+ * A skill left alone for two days while others were trained is not projected at all.
+ * A level-up names the highest level today should reach in that skill, which can be more than the next one.
  */
 export function whatsNext({ latest, achievements = [], days = [], spanDays, pace = null, now = Date.now(), limit = 5 }) {
   const skills = latest?.skills || {}
-  // `pace` ({ rates, today } from paceRates) is the average of the last seven full game days plus what was gained so far today; without it the
-  // week's days and `spanDays` are used.
+  // `pace` (from paceRates) is the average of the last seven full game days, what was gained so far today, and what a day of training each
+  // skill has brought; without it the week's days and `spanDays` are used.
   const rates = pace?.rates || skillRates(days, spanDays)
   const todayGain = (skill) => (pace ? pace.today.get(skill) || 0 : 0)
   const totalToday = pace ? [...pace.today.values()].reduce((a, b) => a + b, 0) : 0
-  // Which game day (counted from today, 0 = today) the XP runs out on: the rest of today first (an average day less what has been gained),
-  // then whole days. Days run 6 AM to 6 AM, so XP gained at 1 AM still counts for the day before.
-  const offsetFor = (remaining, rate, gainedToday) => {
-    if (!pace || !(rate > 0)) return null
-    const leftToday = Math.max(rate - gainedToday, 0)
-    return remaining <= leftToday ? 0 : Math.ceil((remaining - leftToday) / rate)
-  }
   // The pace to project at: the week's average day, or what has already been gained today when that is more. A big day (500K of Mining in two days
   // against an average of 24K) is the pace the player is really on, so a level 42K away is not days off just because the week before was quiet.
   const paceOf = (skill) => Math.max(rates.get(skill) || 0, todayGain(skill))
   const totalRate = Math.max([...rates.values()].reduce((a, b) => a + b, 0), totalToday)
+  // The skills being trained now: the ones with XP today, or before any has come in, yesterday's.
+  const current = pace ? (pace.today.size ? pace.today : pace.yesterday) : null
+  // What today should come to in a skill. For one being trained now that is a usual day of training it this week: the seven day average also
+  // counts the days it was left alone, which says nothing about a day spent on it.
+  const todayTotal = (skill) => Math.max(current?.has(skill) ? pace.typical?.get(skill) || 0 : 0, paceOf(skill))
+  const leftToday = (skill) => Math.max(todayTotal(skill) - todayGain(skill), 0)
+  const leftTodayTotal = Math.max(totalRate - totalToday, 0)
+  // Which game day (counted from today, 0 = today) the XP runs out on: what is left of today first, then whole days at the pace. Days run
+  // 6 AM to 6 AM, so XP gained at 1 AM still counts for the day before.
+  const offsetFor = (remaining, rate, left) => {
+    if (!pace || !(rate > 0)) return null
+    return remaining <= left ? 0 : Math.ceil((remaining - left) / rate)
+  }
+  // The speed an amount is measured at: today's, when today covers it.
+  const speedFor = (skill, remaining) => (pace && remaining <= leftToday(skill) ? todayTotal(skill) : paceOf(skill))
   const etaFor = (remaining, rate) => (rate > 0 ? etaText(remaining / rate) : '')
   const daysFor = (remaining, rate) => (rate > 0 ? remaining / rate : Infinity)
+  // The player has moved on from a skill with nothing in it for two days while others gained. After a break from everything, all of the week counts.
+  const setAside = (skill) => Boolean(pace?.recent?.size) && !pace.recent.has(skill)
 
   const levelUps = []
   const nines = []
   for (const skill of SKILL_NAMES) {
     const xp = Number(skills[skill]?.xp)
-    if (!Number.isFinite(xp)) continue
+    if (!Number.isFinite(xp) || setAside(skill)) continue
     const level = Math.min(levelAtXp(xp), 99)
     if (level >= 99) continue
     const rate = paceOf(skill)
     const base = xpAtLevel(level)
-    const nextXp = xpAtLevel(level + 1)
     if (rate > 0) {
-      levelUps.push({ key: `${skill}:${level + 1}`, kind: 'level', skill, title: `Reach level ${level + 1} ${skill}`, detail: `${formatXp(nextXp - xp)} XP to go`, eta: etaFor(nextXp - xp, rate), days: daysFor(nextXp - xp, rate), dueOffset: offsetFor(nextXp - xp, rate, todayGain(skill)), pct: (xp - base) / (nextXp - base) })
+      // The next level, or the highest one today should reach when that is further.
+      const target = pace ? Math.max(level + 1, Math.min(levelAtXp(xp + leftToday(skill)), 99)) : level + 1
+      const targetXp = xpAtLevel(target)
+      const toGo = targetXp - xp
+      const speed = speedFor(skill, toGo)
+      const detail = `${formatXp(toGo)} XP to go${target > level + 1 ? ` · ${target - level} levels` : ''}`
+      levelUps.push({ key: `${skill}:${target}`, kind: 'level', skill, title: `Reach level ${target} ${skill}`, detail, eta: etaFor(toGo, speed), days: daysFor(toGo, speed), dueOffset: offsetFor(toGo, rate, leftToday(skill)), pct: (xp - base) / (targetXp - base) })
     }
     if (level >= 85) {
       const left = xpAtLevel(99) - xp
-      nines.push({ key: `${skill}:99`, kind: 'ninetynine', skill, title: `Reach 99 ${skill}`, detail: `${formatXp(left)} XP to go`, eta: etaFor(left, rate), days: daysFor(left, rate), dueOffset: offsetFor(left, rate, todayGain(skill)), pct: xp / xpAtLevel(99), left })
+      nines.push({ key: `${skill}:99`, kind: 'ninetynine', skill, title: `Reach 99 ${skill}`, detail: `${formatXp(left)} XP to go`, eta: etaFor(left, speedFor(skill, left)), days: daysFor(left, speedFor(skill, left)), dueOffset: offsetFor(left, rate, leftToday(skill)), pct: xp / xpAtLevel(99), left })
     }
   }
   levelUps.sort((a, b) => a.days - b.days)
@@ -212,17 +229,19 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
   const near = []
   for (const a of achievements) {
     if (a.completed || a.type === 'skill_level' || a.progress < 0.6) continue
+    if (a.type === 'skill_xp' && setAside(a.skill)) continue
     const left = a.value - a.current
     const rate = a.type === 'skill_xp' ? paceOf(a.skill) : a.type === 'total_xp' ? totalRate : 0
+    const speed = a.type === 'skill_xp' ? speedFor(a.skill, left) : rate
     near.push({
       key: a.key,
       kind: 'achievement',
       skill: a.type === 'skill_xp' ? a.skill : null,
       title: goalTitle(a),
       detail: a.type === 'total_level' ? `${formatNum(left)} level${left === 1 ? '' : 's'} to go` : `${formatXp(left)} XP to go`,
-      eta: a.type === 'total_level' ? '' : etaFor(left, rate),
-      days: a.type === 'total_level' ? Infinity : daysFor(left, rate),
-      dueOffset: a.type === 'total_level' ? null : offsetFor(left, rate, a.type === 'skill_xp' ? todayGain(a.skill) : totalToday),
+      eta: a.type === 'total_level' ? '' : etaFor(left, speed),
+      days: a.type === 'total_level' ? Infinity : daysFor(left, speed),
+      dueOffset: a.type === 'total_level' ? null : offsetFor(left, rate, a.type === 'skill_xp' ? leftToday(a.skill) : leftTodayTotal),
       pct: a.progress,
     })
   }
@@ -233,7 +252,7 @@ export function whatsNext({ latest, achievements = [], days = [], spanDays, pace
   // The two level-ups closest at the pace, and the two skills trained the most (the ones the player is really working on), even when their next level is a
   // little further off: someone mining all day should see their next Mining level, not only the nearest ones in skills they barely touched.
   const nearest = levelUps.slice(0, 2)
-  const busiest = [...levelUps].sort((a, b) => paceOf(b.skill) - paceOf(a.skill)).filter((x) => !nearest.includes(x)).slice(0, 2)
+  const busiest = [...levelUps].sort((a, b) => todayTotal(b.skill) - todayTotal(a.skill)).filter((x) => !nearest.includes(x)).slice(0, 2)
   for (const item of [...nearest, ...busiest, ...nines.slice(0, 2), ...near.slice(0, 2)]) {
     if (seen.has(item.key)) continue
     seen.add(item.key)

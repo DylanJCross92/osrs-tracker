@@ -147,6 +147,91 @@ describe('pace from the last seven full game days', () => {
     expect(item.dueOffset).toBe(1)
     expect(item.etaDays).toBeCloseTo(500_000 / 600_000, 2)
   })
+  // Four quiet days, then three of 300k, 340k and 380k, and 30k so far today: a week like Mining's on 3 December.
+  const burst = (now, soFar = 30_000) => {
+    const gains = [0, 0, 0, 0, 300_000, 340_000, 380_000]
+    let xp = 900_000
+    const mine = (t, v) => ({ capturedAt: new Date(t).toISOString(), overallXp: v, skills: { Mining: { xp: v } } })
+    const out = [mine(todayStart - 7 * DAY, xp)]
+    gains.forEach((g, i) => out.push(mine(todayStart - (6 - i) * DAY, (xp += g))))
+    if (soFar) out.push(mine(now, (xp += soFar)))
+    return { snaps: out, xp }
+  }
+  it('knows what a day of training a skill brings, apart from the average over every day', () => {
+    const now = Date.UTC(2026, 10, 23, 20, 0)
+    const p = paceRates(burst(now).snaps, now)
+    expect(p.rates.get('Mining')).toBeCloseTo(1_020_000 / 7, 0)
+    expect(p.typical.get('Mining')).toBeCloseTo(340_000, 0)
+    expect(p.yesterday.get('Mining')).toBe(380_000)
+  })
+  it('names the highest level today should reach in the skill being trained', () => {
+    const now = Date.UTC(2026, 10, 23, 20, 0)
+    // 60k short of 73, with 310k of a usual mining day still to come: that covers 75 (277k) but not 76 (403k).
+    const cur = xpAtLevel(73) - 60_000
+    const pace = paceRates(burst(now).snaps, now)
+    const mining = whatsNext({ latest: { skills: { Mining: { xp: cur } } }, days: [], pace, now }).find((i) => i.kind === 'level')
+    expect(mining.title).toBe('Reach level 75 Mining')
+    expect(mining.detail).toContain('3 levels')
+    expect(mining.dueOffset).toBe(0)
+  })
+  it('keeps that through the morning, before today has any XP, on the strength of yesterday', () => {
+    const now = Date.UTC(2026, 10, 23, 13, 54)
+    const pace = paceRates(burst(now, 0).snaps, now)
+    const mining = whatsNext({ latest: { skills: { Mining: { xp: xpAtLevel(73) - 60_000 } } }, days: [], pace, now }).find((i) => i.kind === 'level')
+    expect(mining.title).toBe('Reach level 75 Mining')
+  })
+  it('goes by the seven day average for a skill that is not the one being trained', () => {
+    const now = Date.UTC(2026, 10, 23, 20, 0)
+    const { snaps } = burst(now)
+    // Today's XP is in another skill, so Mining is back to its 146k a day: 73 (60k) today, not 74.
+    const last = snaps[snaps.length - 1]
+    last.skills = { Mining: { xp: snaps[snaps.length - 2].skills.Mining.xp }, Attack: { xp: 5_000 } }
+    const pace = paceRates(snaps, now)
+    const mining = whatsNext({ latest: { skills: { Mining: { xp: xpAtLevel(73) - 60_000 } } }, days: [], pace, now }).find((i) => i.skill === 'Mining')
+    expect(mining.title).toBe('Reach level 73 Mining')
+  })
+  // Attack was trained until `idleDays` complete game days ago, Mining in the days since (and a little so far today).
+  const movedOn = (now, idleDays) => {
+    let attack = 200_000
+    let mining = 900_000
+    const at = (t) => ({ capturedAt: new Date(t).toISOString(), overallXp: attack + mining, skills: { Attack: { xp: attack }, Mining: { xp: mining } } })
+    const out = [at(todayStart - 7 * DAY)]
+    for (let back = 7; back >= 1; back--) {
+      if (back > idleDays) attack += 100_000
+      else mining += 300_000
+      out.push(at(todayStart - (back - 1) * DAY))
+    }
+    mining += 30_000
+    out.push(at(now))
+    return { pace: paceRates(out, now), latest: { skills: { Attack: { xp: xpAtLevel(90) - 20_000 }, Mining: { xp: xpAtLevel(90) - 20_000 } } } }
+  }
+  const nextFor = (now, idleDays) => {
+    const { pace, latest } = movedOn(now, idleDays)
+    const achievements = [{ key: 'a', type: 'skill_xp', skill: 'Attack', value: 6_000_000, current: 5_000_000, progress: 0.83 }]
+    return whatsNext({ latest, achievements, days: [], pace, now, limit: 10 })
+  }
+  it('leaves out a skill with nothing in it for two days while another was trained', () => {
+    const items = nextFor(Date.UTC(2026, 10, 23, 20, 0), 2)
+    expect(items.some((i) => i.skill === 'Attack')).toBe(false)
+    expect(items.some((i) => i.skill === 'Mining')).toBe(true)
+  })
+  it('keeps a skill that has only had one day off', () => {
+    const items = nextFor(Date.UTC(2026, 10, 23, 20, 0), 1)
+    expect(items.some((i) => i.skill === 'Attack' && i.kind === 'level')).toBe(true)
+    expect(items.some((i) => i.key === 'a')).toBe(true)
+  })
+  it('keeps the whole week after a break from everything', () => {
+    const now = Date.UTC(2026, 10, 23, 20, 0)
+    // Nothing at all gained in the last three days.
+    const snaps = [
+      { capturedAt: new Date(todayStart - 7 * DAY).toISOString(), overallXp: 1, skills: { Attack: { xp: 100_000 } } },
+      { capturedAt: new Date(todayStart - 4 * DAY).toISOString(), overallXp: 2, skills: { Attack: { xp: 200_000 } } },
+    ]
+    const rested = paceRates(snaps, now)
+    expect(rested.recent.size).toBe(0)
+    const latest = { skills: { Attack: { xp: xpAtLevel(90) - 20_000 } } }
+    expect(whatsNext({ latest, days: [], pace: rested, now }).some((i) => i.skill === 'Attack')).toBe(true)
+  })
   it('uses the days it has with a short history, and nothing without any', () => {
     const now = Date.UTC(2026, 10, 23, 13, 54)
     expect(paceRates([], now)).toBeNull()

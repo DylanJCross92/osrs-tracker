@@ -3,7 +3,7 @@ import { fetchHiscores, cleanMode, PlayerNotFoundError } from './osrsHiscores.se
 import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
 import { streamWomHistory } from './wiseOldMan.service.js'
-import { newRows, serialQueue } from '../utils/womImport.js'
+import { newRows, serialQueue, withAdvisoryLock } from '../utils/womImport.js'
 import { listCache } from '../utils/listCache.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
@@ -464,13 +464,33 @@ export async function startWomImport(id) {
 // One import at a time. Each one holds a connection to Wise Old Man that is rate limited for the whole server, and several dense accounts at once
 // (a few hundred new people arriving together) are what ran the server out of memory. The rest wait as 'pending'.
 const womQueue = serialQueue()
+const queuedImports = new Set()
+// During a deploy the old and new server run side by side. Each player is locked while importing, because two imports of the same player at
+// once each save every snapshot. One found locked is looked at again later, in case the server holding it stops before finishing.
+const WOM_LOCK_SPACE = 872_431_200
+const WOM_BUSY_RETRY_MS = 60_000
 
 function runWomImportInBackground(playerId, username, liveCapturedAt) {
-  return womQueue.add(() => runWomImport(playerId, username, liveCapturedAt))
+  if (queuedImports.has(playerId)) return
+  queuedImports.add(playerId)
+  womQueue.add(async () => {
+    let ran = false
+    try {
+      ran = await withAdvisoryLock(pool, WOM_LOCK_SPACE, playerId, () => runWomImport(playerId, username, liveCapturedAt))
+    } catch (err) {
+      console.error(`[wom] could not start the import for "${username}": ${err.message}`)
+    } finally {
+      queuedImports.delete(playerId)
+    }
+    if (!ran) setTimeout(() => runWomImportInBackground(playerId, username, liveCapturedAt), WOM_BUSY_RETRY_MS).unref()
+  })
 }
 
 async function runWomImport(playerId, username, liveCapturedAt) {
   try {
+    // Another server may have finished it while it waited here.
+    const { rows } = await pool.query('SELECT wom_import_status FROM players WHERE id = $1', [playerId])
+    if (!['pending', 'running'].includes(rows[0]?.wom_import_status)) return await updatePlayerInList(playerId)
     await pool.query("UPDATE players SET wom_import_status = 'running' WHERE id = $1", [playerId])
     const count = await importWomHistory(playerId, username, liveCapturedAt)
     await pool.query("UPDATE players SET wom_import_status = 'done', wom_imported_count = $2 WHERE id = $1", [
@@ -499,7 +519,7 @@ export async function resumeWomImports() {
      FROM players p
      WHERE p.mode = 'main' AND p.wom_import_status IN ('pending', 'running')
      ORDER BY p.id
-     LIMIT 100`,
+     LIMIT 5000`,
   )
   for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date())
   if (rows.length) console.log(`[wom] resuming ${rows.length} unfinished history import(s)`)

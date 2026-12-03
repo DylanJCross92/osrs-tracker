@@ -1136,7 +1136,8 @@ startClaimNudgeJob()
 startGePricesJob()
 // Warm the cached homepage/Discover data so the first visitor doesn't pay for it.
 getHome().catch(() => {})
-// A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing".
-resumeWomImports().catch((err) => console.error('[wom] resume failed:', err))
+// A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing". Not straight
+// away: during a deploy the old server is still importing for a minute or two.
+setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 3 * 60_000).unref()
 // Reconstruct achievements/milestones for players tracked before they existed (idempotent).
 backfillAllMilestones().catch((err) => console.error('[milestones] backfill failed:', err))

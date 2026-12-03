@@ -64,8 +64,12 @@ export function weekDaysFrom(snapshots, now = Date.now()) {
  * measured to the hour from the snapshots at those 6 AM edges. The game day in progress is left out of the average (a morning with
  * nothing played yet is not a day of nothing), and what was gained so far today comes back separately in `today`, so a projection can
  * count it against today. With fewer than seven days of history the days that exist are used (never fewer than one).
- * `snapshots` are tracked snapshots, oldest first. Returns { rates: Map(skill -> xp/day), today: Map(skill -> xp so far today), days }, or null
- * when there is nothing before today to measure from.
+ * Two more readings of the same days: `typical` is what a day of training a skill has brought (the average of the days it was really trained;
+ * a day with under a tenth of its best one is a leftover, not a training day), and `yesterday` what the last complete game day gained.
+ * `recent` is the skills with XP today or in the two complete game days before it.
+ * `snapshots` are tracked snapshots, oldest first. Returns { rates: Map(skill -> xp/day), today: Map(skill -> xp so far today),
+ * typical: Map(skill -> xp on a day it is trained), yesterday: Map(skill -> xp), recent: Set(skill), days }, or null when there is nothing
+ * before today to measure from.
  */
 export function paceRates(snapshots, now = Date.now()) {
   const list = snapshots || []
@@ -81,7 +85,9 @@ export function paceRates(snapshots, now = Date.now()) {
     return found
   }
   const edge = at(todayStart)
-  const first = at(startOfGameDay(new Date(`${addGameDays(gameDay(now), -7)}T12:00:00Z`).getTime()))
+  // Where each of the seven complete game days began, and where today did: edges[0] is today's start, edges[7] the oldest day's.
+  const edges = [edge, ...[1, 2, 3, 4, 5, 6, 7].map((back) => at(startOfGameDay(new Date(`${addGameDays(gameDay(now), -back)}T12:00:00Z`).getTime())))]
+  const first = edges[7]
   const newest = list[list.length - 1]
   const spanMs = new Date(edge.capturedAt).getTime() - new Date(first.capturedAt).getTime()
   if (!(spanMs > 0)) return null
@@ -89,12 +95,23 @@ export function paceRates(snapshots, now = Date.now()) {
   const days = Math.max(spanMs / 86_400_000, 1)
   const rates = new Map()
   const today = new Map()
+  const typical = new Map()
+  const yesterday = new Map()
+  const recent = new Set()
   for (const name of SKILL_NAMES) {
     if (name === 'Overall') continue
+    const byDay = [0, 1, 2, 3, 4, 5, 6].map((i) => Math.max(xpForSkill(edges[i], name) - xpForSkill(edges[i + 1], name), 0))
+    const best = Math.max(...byDay)
+    if (best > 0) {
+      const trained = byDay.filter((xp) => xp >= best / 10)
+      typical.set(name, trained.reduce((a, b) => a + b, 0) / trained.length)
+    }
+    if (byDay[0] > 0) yesterday.set(name, byDay[0])
     const gained = xpForSkill(edge, name) - xpForSkill(first, name)
     if (gained > 0) rates.set(name, gained / days)
     const sofar = xpForSkill(newest, name) - xpForSkill(edge, name)
     if (sofar > 0) today.set(name, sofar)
+    if (sofar > 0 || byDay[0] > 0 || byDay[1] > 0) recent.add(name)
   }
-  return { rates, today, days }
+  return { rates, today, typical, yesterday, recent, days }
 }
