@@ -103,7 +103,7 @@ cardsRouter.get('/players/:username/wrapped', async (req, res, next) => {
   }
 })
 
-// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|persona, ?year=). Every one is the story's own portrait shape; the summary is also the link preview.
+// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|bosses|extras|persona, ?year=). Every one is the story's own portrait shape; the summary is also the link preview.
 cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req, res, next) => {
   try {
     const player = await resolvePlayer(req, res)

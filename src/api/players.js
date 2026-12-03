@@ -19,6 +19,7 @@ export const playersApi = {
   // { followers, following }: accounts following this profile, and players its owner follows.
   followCounts: (id) => api.get(`/players/${id}/follow-counts`),
   followList: (id, kind) => api.get(`/players/${id}/follows/${kind}`),
+  activities: (id) => api.get(`/players/${id}/activities`),
   cheer: (id, milestone) => api.post(`/players/${id}/cheer`, milestone),
   // A signed-in account has watched the celebration for this milestone (never shown to them again).
   celebrationSeen: (id, milestone) => api.post(`/players/${id}/celebration-seen`, milestone),

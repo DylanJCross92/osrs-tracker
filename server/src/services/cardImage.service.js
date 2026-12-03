@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import { pixelIconDataUri, skillIconDataUri } from './skillIcons.service.js'
+import { activityIcon } from './activityIcons.service.js'
 import { dayCount, formatRange } from '../utils/dates.js'
 import { formatDays, formatGp, formatHours, formatXp } from '../utils/format.js'
 
@@ -1300,6 +1301,36 @@ function monthBars(months) {
   ))
 }
 
+// A hiscores picture held to a square of `box` pixels without being stretched (or the same space left empty when there is none).
+const activityPicture = (icon, box) => row({ justifyContent: 'center', width: box, height: box, flexShrink: 0 }, [icon ? image(icon.uri, Math.round(box * icon.wide), Math.round(box * icon.tall)) : null])
+const bigCount = (n) => {
+  const value = n.toLocaleString('en-US')
+  return bigText(value, value.length > 6 ? 66 : 100)
+}
+const gainText = (value, size) => node('div', { display: 'flex', fontSize: size, fontWeight: 800, color: COLORS.green }, value)
+
+/** The boss and minigame lists: picture, name, score and what it gained. */
+function activityList(rows, icons) {
+  return column({ alignItems: 'stretch', width: 360, marginTop: 8 }, rows.map((r, i) =>
+    row({ gap: 10, padding: '9px 2px', borderTop: `1px solid ${STORY_COLORS.border}`, fontSize: 14 }, [
+      activityPicture(icons[i], 24),
+      node('div', { display: 'flex', flex: 1, fontWeight: 700 }, r.label),
+      node('div', { display: 'flex', fontWeight: 800, color: r.value.startsWith('+') ? COLORS.green : COLORS.cream }, r.value),
+      r.change ? gainText(r.change, 12) : null,
+    ]),
+  ))
+}
+
+function clueTiles(tiles) {
+  return row({ flexWrap: 'wrap', justifyContent: 'center', gap: 8, width: 376, marginTop: 8 }, tiles.map((t) =>
+    column({ width: 118, gap: 2, padding: '8px 4px', borderRadius: 14, border: `1px solid ${STORY_COLORS.border}`, backgroundColor: '#1c1710' }, [
+      text(t.label, { fontSize: 11, fontWeight: 700, color: COLORS.muted, letterSpacing: '0.06em', textTransform: 'uppercase' }),
+      text(t.value, { fontSize: 18, fontWeight: 800, color: t.value.startsWith('+') ? COLORS.green : STORY_COLORS.goldBright }),
+      t.change ? gainText(t.change, 11) : null,
+    ]),
+  ))
+}
+
 // The start slide, as a picture: the player and the year as the story opens, with the year's headline numbers where the site has its button.
 async function storySummary(data) {
   const top = data.skills.slice(0, 3)
@@ -1441,6 +1472,28 @@ async function buildWrappedStoryTree(data, slide) {
           m.day ? node('div', { display: 'flex', fontSize: 12, color: COLORS.muted }, dayShort(m.day)) : null,
         ])
       })),
+    ]
+  } else if (slide === 'bosses') {
+    const log = data.activities.bosses
+    const icons = await Promise.all(log.rows.map((r) => activityIcon(r.name)))
+    body = [
+      kicker('Your boss log'),
+      bigCount(log.headline),
+      unit(log.unit),
+      lede(log.line),
+      log.note ? fun(log.note) : null,
+      activityList(log.rows, icons),
+    ]
+  } else if (slide === 'extras') {
+    const more = data.activities.extras
+    const icons = await Promise.all(more.rows.map((r) => activityIcon(r.name)))
+    body = [
+      kicker(more.kicker),
+      more.headline == null ? null : bigCount(more.headline),
+      more.unit ? unit(more.unit) : null,
+      more.note ? fun(more.note) : null,
+      more.tiles.length ? clueTiles(more.tiles) : null,
+      more.rows.length ? activityList(more.rows, icons) : null,
     ]
   } else {
     // The persona: the one line the year earned.

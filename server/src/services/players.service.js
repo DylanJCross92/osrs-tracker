@@ -114,7 +114,7 @@ function mapSnapshotRow(row) {
 // "day" runs from 6:00 AM to 6:00 AM in the app timezone, not a
 // rolling 24h window; "h24" is a plain rolling window. "week" and "month" are the last 7 and the last 30 game days (the current game day and
 // the days before it, so they start at a 6 AM edge), the same windows as the profile's This week and 30 days, so every number agrees.
-const BASELINE_CUTOFF_SQL = {
+export const BASELINE_CUTOFF_SQL = {
   day: `(date_trunc('day', (now() AT TIME ZONE $1) - interval '6 hours') + interval '6 hours') AT TIME ZONE $1`,
   h24: `now() - interval '24 hours'`,
   week: `(date_trunc('day', (now() AT TIME ZONE $1) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $1`,

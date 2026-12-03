@@ -32,6 +32,7 @@
       </div>
     </header>
     <main class="app-main">
+      <FeatureNotice />
       <RouterView />
     </main>
     <footer class="app-footer">
@@ -64,6 +65,7 @@ import { DISCORD_URL } from '@/config'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ToastHost from '@/components/ToastHost.vue'
+import FeatureNotice from '@/components/FeatureNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'
 import ItemModal from '@/components/ItemModal.vue'

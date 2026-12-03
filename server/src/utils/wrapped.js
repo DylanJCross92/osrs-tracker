@@ -250,6 +250,8 @@ export function wrappedSlides(w) {
   // One passing milestone is not a slide of its own, unless it is a maxed account or 200M XP.
   const moments = (w.milestones || []).filter((m) => m.kind !== '99')
   if (moments.length >= 2 || moments.some((m) => m.kind === 'max' || m.kind === '200m')) slides.push('milestones')
+  if (w.activities?.bosses) slides.push('bosses')
+  if (w.activities?.extras) slides.push('extras')
   slides.push('persona')
   return slides
 }

@@ -116,11 +116,12 @@
   <PageSkeleton v-if="loading" kind="profile" />
 
   <template v-else-if="snapshots.length">
-    <nav class="profile-tabs" aria-label="Profile sections">
+    <nav class="profile-tabs pp-tabs" aria-label="Profile sections">
       <button v-for="t in visibleTabs" :key="t.key" :class="{ active: tab === t.key }" @click="setTab(t.key)">{{ t.label }}</button>
     </nav>
     <div v-if="isHardcore && hardcore" class="hl-wrap"><HardcoreLives :character="hardcore" /></div>
     <ProfileOverview v-if="tab === 'overview'" :player="player" :snapshots="snapshots" :profile="profile" :week-days="weekDays" @view-history="setTab('history')" @day="(d) => (recapDay = d)" @skill="openPlanner" @records="setTab('records')" @challenge="openChallenge('overview')" />
+    <ProfileActivities v-else-if="tab === 'bosses'" :player-id="player.id" :display-name="player.displayName" :checked-at="player.lastCheckedAt || ''" />
     <ProfileAchievements v-else-if="tab === 'achievements'" :profile="profile" />
     <ProfileRecords v-else-if="tab === 'records'" :player="player" />
     <template v-else-if="tab === 'goals'">
@@ -353,6 +354,7 @@ import { weekDaysFrom } from '@/utils/weekDays'
 import XpSparkline from '@/components/profile/XpSparkline.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
 import FollowListModal from '@/components/profile/FollowListModal.vue'
+import ProfileActivities from '@/components/profile/ProfileActivities.vue'
 import {
   SKILL_NAMES,
   skillIconSrc,
@@ -491,6 +493,7 @@ const snapshots = ref([])
 const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'stats', label: 'Stats' },
+  { key: 'bosses', label: 'Bosses & more' },
   { key: 'achievements', label: 'Achievements' },
   { key: 'records', label: 'Records' },
   { key: 'goals', label: 'Goals' },
@@ -499,6 +502,13 @@ const TABS = [
 // Records and goals belong to the person, not a character, so the Hardcore Worlds view leaves them out.
 const visibleTabs = computed(() => (isHardcore.value ? TABS.filter((t) => !['records', 'goals'].includes(t.key)) : TABS))
 const tab = ref(TABS.some((t) => t.key === route.query.tab) ? route.query.tab : 'overview')
+// A link to another tab of the profile already open (the new-feature note) switches to it.
+watch(
+  () => route.query.tab,
+  (key) => {
+    if (TABS.some((t) => t.key === key)) tab.value = key
+  },
+)
 function setTab(key) {
   tab.value = key
   track('profile_tab', { tab: key })

@@ -134,6 +134,29 @@
               </ol>
             </template>
 
+            <!-- Bosses, then clue scrolls and minigames: only there for a player the hiscores list scores for -->
+            <template v-else-if="slide === 'bosses'">
+              <p class="wr-kicker">Your boss log</p>
+              <p class="wr-big" :class="{ 'is-mid': isLong }">{{ countText }}</p>
+              <p class="wr-unit">{{ bosses.unit }}</p>
+              <p class="wr-lede">{{ bosses.line }}</p>
+              <p v-if="bosses.note" class="wr-fun">{{ bosses.note }}</p>
+              <WrappedActivityList :rows="bosses.rows" />
+            </template>
+
+            <template v-else-if="slide === 'extras'">
+              <p class="wr-kicker">{{ extras.kicker }}</p>
+              <template v-if="extras.headline != null">
+                <p class="wr-big" :class="{ 'is-mid': isLong }">{{ countText }}</p>
+                <p class="wr-unit">{{ extras.unit }}</p>
+              </template>
+              <p v-if="extras.note" class="wr-fun">{{ extras.note }}</p>
+              <ul v-if="extras.tiles.length" class="wr-tiles">
+                <li v-for="t in extras.tiles" :key="t.label"><span>{{ t.label }}</span><b :class="{ up: t.value.startsWith('+') }">{{ t.value }}</b><small v-if="t.change">{{ t.change }}</small></li>
+              </ul>
+              <WrappedActivityList v-if="extras.rows.length" :rows="extras.rows" />
+            </template>
+
             <template v-else>
               <p class="wr-kicker">{{ data.displayName }}, you are</p>
               <h2 class="wr-title is-persona">{{ data.persona.title }}</h2>
@@ -177,6 +200,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { cardsApi } from '@/api/cards'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
+import WrappedActivityList from '@/components/wrapped/WrappedActivityList.vue'
 import Confetti from '@/components/wrapped/WrappedConfetti.vue'
 import WrappedShareModal from '@/components/wrapped/WrappedShareModal.vue'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
@@ -214,8 +238,9 @@ const paused = computed(() => userPaused.value || shareOpen.value || hidden.valu
 const onVisibility = () => (hidden.value = document.hidden)
 
 // The start slide teases what is coming without giving the numbers away: a "?" for each reveal, and a star on the big ones.
-const TEASER_LABELS = { xp: 'XP gained', skill: 'Top skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: 'Your 99s', milestones: 'Milestones', persona: 'Who you are' }
-const teasers = computed(() => (data.value?.slides || []).filter((s) => TEASER_LABELS[s]).map((s) => ({ slide: s, label: TEASER_LABELS[s], hot: s === 'nines' || s === 'milestones' })))
+const TEASER_LABELS = { xp: 'XP gained', skill: 'Top skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: 'Your 99s', milestones: 'Milestones', bosses: 'Boss log', extras: 'Clues & more', persona: 'Who you are' }
+const teaserLabel = (s) => (s === 'extras' ? data.value.activities.extras.short : TEASER_LABELS[s])
+const teasers = computed(() => (data.value?.slides || []).filter((s) => TEASER_LABELS[s]).map((s) => ({ slide: s, label: teaserLabel(s), hot: s === 'nines' || s === 'milestones' })))
 const introLine = computed(() => {
   const w = data.value
   if (!w) return ''
@@ -239,6 +264,8 @@ function close() {
 }
 
 const nines = computed(() => data.value?.ninetyNines || [])
+const bosses = computed(() => data.value?.activities?.bosses || null)
+const extras = computed(() => data.value?.activities?.extras || null)
 const moments = computed(() => (data.value?.milestones || []).filter((m) => m.kind !== '99'))
 const ninesLine = computed(() => {
   if (data.value?.maxed) return 'Every skill at 99. Time to put the cape on.'
@@ -281,10 +308,18 @@ const target = computed(() => {
   if (slide.value === 'streak') return w.streak.days
   if (slide.value === 'levels') return w.levelsGained
   if (slide.value === 'nines' && w.ninetyNines.length > 1) return w.ninetyNines.length
+  if (slide.value === 'bosses') return bosses.value?.headline || 0
+  if (slide.value === 'extras') return extras.value?.headline || 0
   return 0
 })
 const isXp = computed(() => ['xp', 'skill', 'day'].includes(slide.value))
-const countText = computed(() => (isXp.value ? formatXp(Math.round(shown.value)) : String(Math.round(shown.value))))
+const isCount = computed(() => slide.value === 'bosses' || slide.value === 'extras')
+const countText = computed(() => {
+  const n = Math.round(shown.value)
+  return isXp.value ? formatXp(n) : isCount.value ? n.toLocaleString('en-US') : String(n)
+})
+// A long kill count is set smaller so it stays on one line (judged on the final figure, so it does not change size while counting up).
+const isLong = computed(() => target.value.toLocaleString('en-US').length > 6)
 watch(
   [target, slide],
   () => {

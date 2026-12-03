@@ -15,6 +15,7 @@ import {
   ensureHardcoreRow,
 } from '../services/players.service.js'
 import { getHardcoreCharacter } from '../services/hardcore.service.js'
+import { getActivityStats } from '../services/activityStats.service.js'
 import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, visitorHash } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
@@ -211,6 +212,18 @@ playersRouter.post('/', importLimiter, async (req, res, next) => {
     await sendChanged(req, res, playerId, 201)
   } catch (err) {
     handleKnownErrors(err, res, next)
+  }
+})
+
+// Boss kill counts, clue scrolls and minigame scores, with what each gained today, this week and this month.
+playersRouter.get('/:id/activities', async (req, res, next) => {
+  try {
+    const player = await getPlayer(req.params.id)
+    if (!player) return res.status(404).json({ error: 'Player not found.' })
+    res.set('Cache-Control', 'no-store')
+    res.json(await getActivityStats(player.id))
+  } catch (err) {
+    next(err)
   }
 })
 

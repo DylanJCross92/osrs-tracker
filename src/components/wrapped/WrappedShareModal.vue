@@ -19,7 +19,7 @@
 
           <div class="wrs-side">
             <div v-if="wrapped.slides.length > 1" class="wrs-pick" role="group" aria-label="Which picture">
-              <button v-for="s in wrapped.slides" :key="s" type="button" class="wr-pick-chip" :class="{ on: picked === s }" :aria-pressed="picked === s" @click="picked = s">{{ SLIDE_NAMES[s] }}</button>
+              <button v-for="s in wrapped.slides" :key="s" type="button" class="wr-pick-chip" :class="{ on: picked === s }" :aria-pressed="picked === s" @click="picked = s">{{ slideName(s) }}</button>
             </div>
 
             <p class="wrs-text">{{ text }}</p>
@@ -58,7 +58,8 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 const { showToast } = useToast()
 
-const SLIDE_NAMES = { summary: 'Summary', xp: 'XP', skill: 'Skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: '99s', milestones: 'Milestones', persona: 'You are' }
+const SLIDE_NAMES = { summary: 'Summary', xp: 'XP', skill: 'Skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: '99s', milestones: 'Milestones', bosses: 'Bosses', extras: 'Clues & more', persona: 'You are' }
+const slideName = (s) => (s === 'extras' ? props.wrapped.activities?.extras?.short : null) || SLIDE_NAMES[s]
 const picked = ref(props.wrapped.slides.includes(props.slide) ? props.slide : 'summary')
 
 const imageUrl = computed(() => cardsApi.wrappedImageUrl(props.wrapped.username, picked.value, props.wrapped.year, props.mode))

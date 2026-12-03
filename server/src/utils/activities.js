@@ -33,3 +33,17 @@ export function compareActivities(prev, next) {
   }
   return { scores, ranks }
 }
+
+/**
+ * The newest scores as rows for a profile, each with what it gained in every window: `baselines` is { period: scores at the window's start }.
+ * A gain of null means the activity was not on the hiscores when the window began. The hiscores leave low scores out, so counting its first
+ * appearance as a gain from nothing would overstate it.
+ */
+export function activityRows(latest, baselines) {
+  return Object.entries(latest || {}).map(([name, [score, rank]]) => ({
+    name,
+    score,
+    rank,
+    gains: Object.fromEntries(Object.entries(baselines).map(([period, base]) => [period, base?.[name] ? Math.max(score - base[name][0], 0) : null])),
+  }))
+}
