@@ -16,6 +16,7 @@
             <span class="disc-stat-icon green"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9" /><path d="M15 6h6v6" /></svg></span>
             <span><b class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}</b><small>XP {{ totalToday ? '· 24 hours' : '· 7 days' }}</small></span>
           </button>
+          <CampfireTile />
         </div>
 
         <Teleport to="body">
@@ -342,6 +343,7 @@
 </template>
 
 <script setup>
+import CampfireTile from '@/components/campfires/CampfireTile.vue'
 import AdminRecentPlayersModal from '@/components/admin/AdminRecentPlayersModal.vue'
 import SiteXpModal from '@/components/SiteXpModal.vue'
 import { useAuth } from '@/composables/useAuth'

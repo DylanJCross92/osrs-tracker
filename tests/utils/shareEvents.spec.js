@@ -48,6 +48,13 @@ describe('sharedLinkKind', () => {
     expect(sharedLinkKind('/planner', {})).toBeNull()
     expect(sharedLinkKind('/compare/a/b')).toBeNull()
   })
+  it('knows a shared fire, and whose part of which fire it was', () => {
+    expect(sharedLinkKind('/campfires/mining', { from: 'share' })).toBe('campfire')
+    expect(sharedLinkKind('/campfires/mining', {})).toBeNull()
+    expect(sharedLinkKind('/campfires', { from: 'share' })).toBe('campfire')
+    expect(sharedLinkItem('/campfires/mining?player=Iron+Zed&from=share')).toBe('iron zed · mining')
+    expect(shareFromEvent('campfire_share', { method: 'copy_link', skill: 'Mining', item: 'zed · mining' })).toMatchObject({ kind: 'campfire' })
+  })
   it('does not count ordinary pages or the bare records tab', () => {
     expect(sharedLinkKind('/')).toBeNull()
     expect(sharedLinkKind('/player/Zezima')).toBeNull()

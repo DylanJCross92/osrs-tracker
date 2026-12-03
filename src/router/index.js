@@ -40,6 +40,8 @@ const routes = [
   { path: '/calculators', name: 'calculators', component: () => import('@/views/CalculatorsView.vue') },
   { path: '/calculators/:skill', name: 'skillCalculator', component: () => import('@/views/SkillCalculatorView.vue') },
   { path: '/calculators/:skill/:goal', name: 'skillGoalCalculator', component: () => import('@/views/SkillGoalView.vue') },
+  // Every skill trained today has a campfire; /campfires/mining opens on that one.
+  { path: '/campfires/:skill?', name: 'campfires', component: () => import('@/views/CampfiresView.vue') },
   {
     path: '/leaderboard',
     name: 'leaderboard',
@@ -140,6 +142,8 @@ export function createAppRouter() {
       if (to.params.id && to.params.id === from.params.id) return false
       // The quest and diary tracker keeps its place when its Quests / Diaries tab changes (the tab is in the address).
       if (to.name === 'quests' && from.name === 'quests') return false
+      // Picking another campfire leaves the page where it is.
+      if (to.name === 'campfires' && from.name === 'campfires') return false
       return { top: 0 }
     },
   })

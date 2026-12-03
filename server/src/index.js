@@ -17,6 +17,7 @@ import { challengesRouter } from './routes/challenges.routes.js'
 import { wantedMode } from './routes/cards.routes.js'
 import { parsePlanLink, planLinkText } from './utils/planLink.js'
 import { followsRouter } from './routes/follows.routes.js'
+import { campfiresRouter } from './routes/campfires.routes.js'
 import { profilePagesRouter } from './routes/profilePages.routes.js'
 import { goalsRouter } from './routes/goals.routes.js'
 import { plansRouter } from './routes/plans.routes.js'
@@ -77,6 +78,7 @@ app.use('/api', claimsRouter)
 app.use('/api', notificationsRouter)
 app.use('/api', challengesRouter)
 app.use('/api', followsRouter)
+app.use('/api', campfiresRouter)
 app.use('/api', profilePagesRouter)
 app.use('/api', goalsRouter)
 app.use('/api', plansRouter)
@@ -181,6 +183,7 @@ app.get('/sitemap.xml', async (req, res) => {
     { path: '/', changefreq: 'daily', priority: '1.0', lastmod: today },
     { path: '/discover', changefreq: 'hourly', priority: '0.9', lastmod: today },
     { path: '/leaderboard', changefreq: 'hourly', priority: '0.9', lastmod: today },
+    { path: '/campfires', changefreq: 'hourly', priority: '0.8', lastmod: today },
     { path: '/compare', changefreq: 'weekly', priority: '0.6' },
     { path: '/planner', changefreq: 'weekly', priority: '0.9' },
     { path: '/clans', changefreq: 'daily', priority: '0.7', lastmod: today },
@@ -490,6 +493,7 @@ if (distExists) {
   const OTHER_PAGES = [
     ['/discover', 'Discover players'],
     ['/leaderboard', 'Leaderboard'],
+    ['/campfires', 'Campfires'],
     ['/planner', 'Account Planner'],
     ['/calculators', 'Skill calculators'],
     ['/clans', 'Clans'],
@@ -1005,6 +1009,27 @@ if (distExists) {
     } catch (err) {
       next(err)
     }
+  })
+
+  // Campfires, and one skill's fire. A shared fire (?player=) unfurls into the picture of today's fire with that player's part on it.
+  app.get(['/campfires', '/campfires/:skill'], (req, res) => {
+    const skill = SKILL_NAMES.find((s) => s.toLowerCase() === String(req.params.skill || '').toLowerCase())
+    const player = typeof req.query.player === 'string' && /^[A-Za-z0-9 _-]{1,12}$/.test(req.query.player.trim()) ? req.query.player.trim() : ''
+    const title = skill ? (player ? `${player} at the ${skill} fire | TickGains` : `The ${skill} fire | TickGains`) : 'OSRS Campfires: what everyone is training today | TickGains'
+    const description = skill
+      ? `See who has trained ${skill} today in Old School RuneScape and how big their fire has grown on TickGains.`
+      : 'Every skill trained today has a campfire, and the more XP it gets, the bigger it burns. See who is around each fire, follow them and warm your hands.'
+    const pagePath = skill ? `/campfires/${skill.toLowerCase()}` : '/campfires'
+    res.send(
+      injectCardMeta(indexHtmlTemplate, {
+        title,
+        description,
+        imageUrl: skill ? `${SITE_URL}/api/campfires/${skill.toLowerCase()}/card.png${player ? `?player=${encodeURIComponent(player)}` : ''}` : `${SITE_URL}/og-default.png`,
+        pageUrl: `${SITE_URL}${pagePath}`,
+        noindex: Boolean(player),
+        bodyHtml: pageBody(skill ? `The ${skill} fire` : 'Campfires', [description], '/campfires'),
+      }),
+    )
   })
 
   app.get('/discover', (req, res) => {

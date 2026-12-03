@@ -1514,6 +1514,73 @@ export async function renderWrappedCardPng(data, slide = 'summary') {
   return renderPng(await buildWrappedStoryTree(data, slide), STORY)
 }
 
+// --- Campfire card: today's fire for one skill, in the same story shape as a Wrapped slide ---------------------------------------------
+
+const FLAMES = [
+  ['#c9542a', 'M24 44C22 56 12 62 12 74C12 86 22 94 34 94L28 66C26 60 28 52 24 44Z'],
+  ['#c9542a', 'M78 38C80 52 90 58 90 72C90 86 80 94 66 94L72 62C74 54 72 46 78 38Z'],
+  ['#e8763a', 'M50 2C58 24 82 34 82 62C82 82 68 94 50 94C32 94 18 82 18 64C18 48 28 40 34 30C36 42 40 46 44 47C40 31 44 16 50 2Z'],
+  ['#f2a93b', 'M52 30C58 46 72 52 72 70C72 84 62 93 50 93C38 93 28 84 28 72C28 62 36 54 40 48C42 56 45 58 48 59C46 48 48 40 52 30Z'],
+  ['#ffe08a', 'M50 56C54 68 63 70 63 80C63 88 57 92 50 92C43 92 37 88 37 81C37 72 46 68 50 56Z'],
+]
+
+// The two logs, as turned rectangles drawn as paths.
+const LOGS = [
+  ['#7a4f2a', 'M9.9 83.4L92.9 96.5L91 108.4L8 95.2Z'],
+  ['#96623a', 'M7.1 96.5L90.1 83.4L92 95.2L9 108.4Z'],
+]
+
+const campfireArt = (height, lit) => ({
+  type: 'svg',
+  props: {
+    width: Math.round((height * 100) / 110),
+    height,
+    viewBox: '0 0 100 110',
+    children: [...(lit ? FLAMES : []), ...LOGS].map(([fill, d]) => ({ type: 'path', props: { d, fill } })),
+  },
+})
+
+export function campfireHeadline({ skill, xp, stage }) {
+  if (!(xp > 0)) return `The ${skill} fire is waiting for its first log`
+  if (stage.key === 'bonfire') return `The ${skill} fire became a bonfire`
+  return stage.key === 'campfire' ? `The ${skill} campfire is burning` : `The ${skill} embers are glowing`
+}
+
+export const campfireLine = ({ xp, stage }) => (xp > 0 && stage.key === 'bonfire' ? 'I helped light a bonfire.' : 'I put logs on this fire.')
+
+async function buildCampfireCardTree(data) {
+  const icon = await pixelIconDataUri(data.skill, 96)
+  const lit = data.xp > 0
+  return node(
+    'div',
+    { width: STORY.width, height: STORY.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '40px 36px', backgroundColor: '#0e0c09', backgroundImage: lit ? 'radial-gradient(circle at 50% 42%, #4a2c12 0%, #1d1710 48%, #0e0c09 100%)' : 'radial-gradient(circle at 50% 30%, #241f15 0%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream },
+    [
+      column({ gap: 12 }, [
+        text(`Campfires · ${dayShort(data.day)}`, { fontSize: 13, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.16em', textTransform: 'uppercase' }),
+        title(campfireHeadline(data), 32),
+      ]),
+      column({ gap: 10 }, [campfireArt(data.you ? 180 : 230, lit), icon ? image(icon, 48, 48) : null]),
+      column({ gap: 4 }, [
+        text(data.xp.toLocaleString('en-US'), { fontSize: 48, fontWeight: 800, lineHeight: 1.1 }),
+        text(`XP from ${data.count.toLocaleString('en-US')} ${data.count === 1 ? 'player' : 'players'} in one day`, { fontSize: 16, color: COLORS.muted }),
+      ]),
+      data.you
+        ? column({ alignSelf: 'stretch', gap: 6, padding: '18px 0', borderTop: `1px solid ${STORY_COLORS.borderStrong}`, borderBottom: `1px solid ${STORY_COLORS.borderStrong}` }, [
+            text(`${data.you.displayName}'s logs on the fire`, { fontSize: 13, color: COLORS.muted }),
+            text(`+${data.you.gain.toLocaleString('en-US')} XP`, { fontSize: 28, fontWeight: 800, color: COLORS.green }),
+            text(campfireLine(data), { fontSize: 15 }),
+          ])
+        : node('div', { display: 'flex' }, []),
+      text('tickgains.com', { fontSize: 15, fontWeight: 800, color: STORY_COLORS.goldBright }),
+    ],
+  )
+}
+
+/** getFireCard(...) (see services/campfires.service.js) -> PNG Buffer. */
+export async function renderCampfireCardPng(data) {
+  return renderPng(await buildCampfireCardTree(data), STORY)
+}
+
 // The landing page has no player in it, so its link preview is a wide card of its own.
 function wrappedBackdrop(width, height, children) {
   return node(

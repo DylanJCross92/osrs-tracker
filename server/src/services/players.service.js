@@ -126,8 +126,12 @@ export const BASELINE_CUTOFF_SQL = {
 // use snapshots TickGains tracked itself.
 const TRACKED_SQL = `captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = %ID%)`
 
-function baselineJoinSql(period) {
-  const cutoff = BASELINE_CUTOFF_SQL[period]
+export function baselineJoinSql(period) {
+  return baselineBeforeSql(period, BASELINE_CUTOFF_SQL[period])
+}
+
+/** The same join for a window that starts at `cutoff` (SQL): the campfires use it for a day that has finished. Joined as `b_<period>`. */
+export function baselineBeforeSql(period, cutoff) {
   const tracked = TRACKED_SQL.replace('%ID%', 'p.id')
   return `
     LEFT JOIN LATERAL (

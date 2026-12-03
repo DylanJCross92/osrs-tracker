@@ -24,6 +24,7 @@ const SHARE_EVENTS = {
   plan_share: 'plan',
   clan_share: 'clan',
   wrapped_share: 'wrapped',
+  campfire_share: 'campfire',
 }
 // Events that are always a copied link.
 const LINK_EVENTS = { calc_share: 'calculator', compare_share_copy: 'compare', shared_plan_link_copied: 'plan' }
@@ -57,6 +58,9 @@ export function sharedLinkItem(path) {
   if (m) return decode(m[1])
   m = /^\/player\/([^/?#]+)\/records\/([^/?#]+)/i.exec(p)
   if (m) return `${decode(m[1])} · ${decode(m[2])}`
+  // A shared fire names the player whose part it shows, then the skill.
+  m = /^\/campfires\/([^/?#]+)\?(?:[^#]*&)?player=([^&#]+)/i.exec(p)
+  if (m) return `${decode(m[2].replace(/\+/g, ' '))} · ${decode(m[1])}`
   m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped)(?:\/|$|\?)/i.exec(p)
   return m ? decode(m[1]) : ''
 }
@@ -76,6 +80,7 @@ export function sharedLinkKind(path, query = {}) {
   if (/^\/plan\/[^/]+/i.test(p)) return 'plan'
   if (/^\/join\/[^/]+/i.test(p)) return 'clan'
   if (query?.from === 'share') {
+    if (/^\/campfires(\/|\?|$)/i.test(p)) return 'campfire'
     if (/^\/planner/i.test(p)) return 'plan'
     if (/^\/compare/i.test(p)) return 'compare'
     if (/^\/calculators/i.test(p)) return 'calculator'

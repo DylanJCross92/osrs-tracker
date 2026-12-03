@@ -46,6 +46,7 @@
           <img :src="skillIconSrc(topSkill.skill)" alt="" width="26" height="26" />
           <span><b>{{ topSkill.skill }} led the week</b><small class="stat-gain">+{{ formatXp(topSkill.xp) }} XP</small></span>
         </div>
+        <slot name="facts" />
       </div>
     </div>
     <button v-if="!hideChallenge && !flat" type="button" class="ov-challenge" title="Send them your week and see who gained more" @click="$emit('challenge')">

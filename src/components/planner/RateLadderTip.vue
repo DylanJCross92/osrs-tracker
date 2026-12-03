@@ -1,5 +1,5 @@
 <template>
-  <span ref="root" class="rm-range rlt" :class="{ 'is-open': open }" tabindex="0" role="button" :aria-expanded="open" aria-label="When the xp an hour goes up in this step" @mouseenter="show" @mouseleave="open = false" @focus="show" @blur="open = false" @click.stop="toggle" @keydown.esc="open = false">
+  <span ref="root" data-own-tip class="rm-range rlt" :class="{ 'is-open': open }" tabindex="0" role="button" :aria-expanded="open" aria-label="When the xp an hour goes up in this step" @mouseenter="show" @mouseleave="open = false" @focus="show" @blur="open = false" @click.stop="toggle" @keydown.esc="open = false">
     <slot />
     <span ref="bubble" class="rqt-bubble rlt-bubble" :style="place" role="tooltip">
       <b>XP an hour goes up as you level</b>

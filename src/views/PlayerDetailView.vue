@@ -71,6 +71,7 @@
             <component :is="followCounts.following ? 'button' : 'span'" :type="followCounts.following ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.following }" :aria-haspopup="followCounts.following ? 'dialog' : undefined" @click="openFollows('following')"><b>{{ formatCount(followCounts.following) }}</b> following</component>
           </p>
           <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
+          <FirekeeperMark v-if="player && !isHardcore" :username="player.username" />
           <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
         </div>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
@@ -341,6 +342,7 @@ import { useFollowing } from '@/composables/useFollowing'
 import { useAuth } from '@/composables/useAuth'
 import ProfileCelebrations from '@/components/profile/ProfileCelebrations.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import FirekeeperMark from '@/components/campfires/FirekeeperMark.vue'
 import ProfileOverview from '@/components/profile/ProfileOverview.vue'
 import ProfileAchievements from '@/components/profile/ProfileAchievements.vue'
 import ProfileRecords from '@/components/profile/ProfileRecords.vue'

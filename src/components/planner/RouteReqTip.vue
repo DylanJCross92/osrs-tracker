@@ -1,5 +1,5 @@
 <template>
-  <span ref="root" class="route-req rqt" :class="[`is-${flag.state}`, { 'is-open': open }]" role="img" :aria-label="flag.text" @mouseenter="show" @mouseleave="open = false">
+  <span ref="root" data-own-tip class="route-req rqt" :class="[`is-${flag.state}`, { 'is-open': open }]" role="img" :aria-label="flag.text" @mouseenter="show" @mouseleave="open = false">
     {{ flag.state === 'blocked' ? '⚠' : '?' }}
     <span ref="bubble" class="rqt-bubble" :style="place" role="tooltip">
       <b>{{ flag.state === 'blocked' ? 'You are missing something' : 'Check before you start' }}</b>

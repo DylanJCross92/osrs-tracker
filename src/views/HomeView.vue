@@ -57,7 +57,10 @@
       <div class="home-live-head">
         <span class="disc-live-dot" />
         <b>Live from the community</b>
-        <RouterLink to="/discover" class="home-live-more" @click="track('home_view_discover')">See all activity →</RouterLink>
+        <span class="home-live-links">
+          <RouterLink :to="{ name: 'campfires' }" class="home-live-fires" @click="track('campfire_link', { source: 'home' })"><CampFire :size="16" />See the fires →</RouterLink>
+          <RouterLink to="/discover" class="home-live-more" @click="track('home_view_discover')">See all activity →</RouterLink>
+        </span>
       </div>
       <div class="home-live-viewport">
         <div class="home-live-track" :style="{ '--dur': `${liveEvents.length * 14}s` }">
@@ -231,6 +234,7 @@ import { formatRelative } from '@/utils/time'
 import { ApiError } from '@/api/client'
 import { setPageMeta } from '@/utils/pageMeta'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import CampFire from '@/components/campfires/CampFire.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'

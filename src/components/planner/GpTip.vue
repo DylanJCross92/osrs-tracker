@@ -1,5 +1,5 @@
 <template>
-  <span v-if="method" ref="root" class="gp-tip" :class="{ 'is-open': open, 'is-below': below }" tabindex="0" :aria-label="`${method.name}. ${text} ${rateText}`" :aria-expanded="open" :style="{ '--gt-shift': `${shift}px` }" @click.stop="toggle" @mouseenter="place" @focus="place" @keydown.esc="close">
+  <span v-if="method" ref="root" data-own-tip class="gp-tip" :class="{ 'is-open': open, 'is-below': below }" tabindex="0" :aria-label="`${method.name}. ${text} ${rateText}`" :aria-expanded="open" :style="{ '--gt-shift': `${shift}px` }" @click.stop="toggle" @mouseenter="place" @focus="place" @keydown.esc="close">
     <slot />
     <span class="gp-tip-bubble gpt" role="tooltip">
       <span class="gpt-head">

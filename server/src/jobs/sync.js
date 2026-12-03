@@ -5,6 +5,7 @@ import { recordSnapshot, ensureHardcoreRow } from '../services/players.service.j
 import { recordHardcoreMiss } from '../services/hardcore.service.js'
 import { invalidateDiscoverCache, getDiscover } from '../services/discover.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
+import { invalidateCampfires } from '../services/campfires.service.js'
 
 // Hourly, on the hour. Override in .env (e.g. a shorter interval while
 // testing) via SYNC_CRON.
@@ -113,17 +114,19 @@ function touchFeed() {
   lastFeedTouch = Date.now()
   invalidateDiscoverCache({ insights: false })
   invalidateHomeCache()
+  invalidateCampfires()
 }
 
 export async function syncAllPlayers() {
-  return runSweep(selectDuePlayers)
+  return afterCampfires(() => runSweep(selectDuePlayers))
 }
 
 /**
  * One sweep over the players `pick()` returns ({ due, total }). Both the hourly sweep and the closing sweep run through here, so they share the
- * lock (never two at once), the outage handling and the cache refresh. `concurrency` is how many are fetched at once.
+ * lock (never two at once), the outage handling and the cache refresh. `concurrency` is how many are fetched at once. `stop()` turning true ends
+ * the run after the fetches in hand. A `light` run (the campfires') is small and frequent: it only renews what new snapshots changed.
  */
-async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync' } = {}) {
+async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync', stop = () => false, light = false } = {}) {
   if (running) {
     console.log(`[${label}] previous run still in progress, skipping`)
     return { skipped: true }
@@ -143,7 +146,7 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync' } = {}
     const { due: players, total } = await pick()
     const count = (tier) => players.filter((p) => p.tier === tier).length
     const summary = { total, checked: players.length, skippedUntilDue: total - players.length, saved: 0, unchanged: 0, notFound: 0, failed: 0, aborted: false }
-    console.log(`[${label}] ${players.length} of ${total} players due (${count('hot')} hot, ${count('warm')} warm, ${count('idle')} idle daily re-checks); ${summary.skippedUntilDue} not due yet; ${concurrency} at a time`)
+    if (!light || players.length) console.log(`[${label}] ${players.length} of ${total} players due (${count('hot')} hot, ${count('warm')} warm, ${count('idle')} idle daily re-checks); ${summary.skippedUntilDue} not due yet; ${concurrency} at a time`)
     let outages = 0
 
     async function checkPlayer(player) {
@@ -182,12 +185,22 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync' } = {}
     // Workers take the next player from the shared list; each pauses between its own requests. A run of outages stops all of them.
     let next = 0
     const worker = async () => {
-      while (!summary.aborted && next < players.length) {
+      while (!summary.aborted && !stop() && next < players.length) {
         await checkPlayer(players[next++])
         await delay(BASE_DELAY_MS + Math.random() * JITTER_MS)
       }
     }
     await Promise.all(Array.from({ length: Math.min(concurrency, players.length) }, worker))
+
+    if (light) {
+      if (players.length) console.log(`[${label}] checked ${next} of ${players.length}: ${summary.saved} new snapshots, ${summary.failed} failed${summary.aborted ? ' (hiscores unavailable)' : ''}`)
+      if (summary.saved) {
+        invalidateDiscoverCache({ insights: false })
+        invalidateHomeCache()
+        invalidateCampfires()
+      }
+      return summary
+    }
 
     console.log(
       `[${label}] done in ${Math.round((Date.now() - startedAt) / 1000)}s, checked ${summary.checked}/${summary.total}: ` +
@@ -198,6 +211,7 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync' } = {}
     // Fresh data landed, rebuild Discover's cached sections now, not on the next visitor's request.
     invalidateDiscoverCache()
     invalidateHomeCache()
+    invalidateCampfires()
     getDiscover().catch((err) => console.error('[discover] warm failed:', err.message))
     return summary
   } finally {
@@ -254,7 +268,7 @@ export async function planBoundarySweep() {
     clearTimeout(boundaryTimer)
     // If the hourly sweep from 5:00 is somehow still running, the closing sweep waits for it a little rather than being dropped.
     const start = (attempt = 1) => {
-      runSweep(async () => ({ due: await selectBoundaryPlayers(), total: rows[0].n }), { concurrency: BOUNDARY_WORKERS, label: 'boundary' })
+      afterCampfires(() => runSweep(async () => ({ due: await selectBoundaryPlayers(), total: rows[0].n }), { concurrency: BOUNDARY_WORKERS, label: 'boundary' }))
         .then((result) => {
           if (result?.skipped && attempt < 6) boundaryTimer = setTimeout(() => start(attempt + 1), 30_000)
         })
@@ -266,6 +280,69 @@ export async function planBoundarySweep() {
     console.error('[boundary] could not plan the closing sweep:', err.message)
     return null
   }
+}
+
+// --- The campfires -----------------------------------------------------------
+// Opening the Campfires page brings the players around the fires up to date: everyone who gained XP in the last day (and the visitor's own
+// player) who has not been looked at for a few minutes. One run serves every visitor, runs are spaced out so that a busy page cannot flood
+// the hiscores, and a run gives way as soon as a scheduled sweep is due. Tunable in .env:
+//   CAMPFIRE_REFRESH=off          turns it off
+//   CAMPFIRE_RECHECK_MINUTES      how long a check stays good for (default 10)
+const CAMPFIRE_ENABLED = process.env.CAMPFIRE_REFRESH !== 'off'
+const CAMPFIRE_RECHECK_MINUTES = Number(process.env.CAMPFIRE_RECHECK_MINUTES) || 10
+const CAMPFIRE_MAX = 1000
+const CAMPFIRE_GAP_MS = 2 * 60_000
+const CAMPFIRE_OUTAGE_GAP_MS = 15 * 60_000
+
+let campfireRun = null
+let campfireStop = false
+let campfireNextAt = 0
+
+/** Who a campfire run checks, the visitor's own player (`me`) first and then whoever gained XP most recently. */
+export async function selectCampfirePlayers(me = '') {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.username, p.mode, 'hot' AS tier, true AS active,
+            EXISTS (SELECT 1 FROM profile_claims pc WHERE pc.player_id = p.id AND pc.status = 'verified') AS claimed
+     FROM players p
+     WHERE p.mode = 'main' AND (p.last_xp_gain_at >= now() - interval '24 hours' OR lower(p.username) = lower($1))
+       AND (p.last_checked_at IS NULL OR p.last_checked_at <= now() - ($2::numeric * interval '1 minute'))
+     ORDER BY (lower(p.username) = lower($1)) DESC, p.last_xp_gain_at DESC NULLS LAST
+     LIMIT $3`,
+    [me, CAMPFIRE_RECHECK_MINUTES, CAMPFIRE_MAX],
+  )
+  return rows
+}
+
+/** Starts a campfire run in the background unless a sweep is already going or one ran a moment ago. Returns whether it started. */
+export function refreshCampfirePlayers({ me = '' } = {}) {
+  if (!CAMPFIRE_ENABLED || running || Date.now() < campfireNextAt) return false
+  campfireStop = false
+  const pick = async () => {
+    const due = await selectCampfirePlayers(me)
+    return { due, total: due.length }
+  }
+  campfireRun = runSweep(pick, { label: 'campfires', stop: () => campfireStop, light: true })
+    .then((result) => {
+      campfireNextAt = Date.now() + (result?.aborted ? CAMPFIRE_OUTAGE_GAP_MS : CAMPFIRE_GAP_MS)
+    })
+    .catch((err) => {
+      campfireNextAt = Date.now() + CAMPFIRE_OUTAGE_GAP_MS
+      console.error('[campfires] refresh failed:', err.message)
+    })
+    .finally(() => {
+      campfireRun = null
+    })
+  return true
+}
+
+/** Whether players are being checked right now. */
+export const isSweeping = () => running
+
+// A scheduled sweep is never lost to a campfire run: that one is told to stop, and the sweep starts when it has.
+function afterCampfires(sweep) {
+  if (!campfireRun) return sweep()
+  campfireStop = true
+  return campfireRun.then(sweep)
 }
 
 export function startScheduler() {

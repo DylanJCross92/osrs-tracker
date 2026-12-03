@@ -20,6 +20,7 @@ import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, visitorHash } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
+import { invalidateCampfires } from '../services/campfires.service.js'
 import { getFollowCounts, getFollowList } from '../services/follows.service.js'
 import { getStreak } from '../services/records.service.js'
 import { getCompetitionRecord } from '../services/competitions.service.js'
@@ -258,6 +259,7 @@ playersRouter.post('/:id/refresh', rateLimit({ windowMs: 60_000, max: 20 }), asy
     if (result?.saved) {
       invalidateDiscoverCache({ insights: false })
       invalidateHomeCache()
+      invalidateCampfires()
     }
     await sendChanged(req, res, Number(req.params.id))
   } catch (err) {

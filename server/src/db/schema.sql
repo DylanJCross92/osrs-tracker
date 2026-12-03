@@ -735,3 +735,35 @@ FROM (
   HAVING sum(GREATEST((e.value->>'xp')::bigint, 0)) > 0
 ) t
 WHERE s.id = t.id;
+
+-- Campfires: who warmed their hands at a skill's fire on a game day, and what was said there (one of a few set phrases, one line per visitor
+-- per fire). A visitor is a salted hash of the address, like cheers. player_id is set when a signed-in account with a claimed profile speaks.
+CREATE TABLE IF NOT EXISTS campfire_warms (
+  day DATE NOT NULL,
+  skill TEXT NOT NULL,
+  visitor_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (day, skill, visitor_hash)
+);
+CREATE TABLE IF NOT EXISTS campfire_says (
+  day DATE NOT NULL,
+  skill TEXT NOT NULL,
+  visitor_hash TEXT NOT NULL,
+  phrase TEXT NOT NULL,
+  player_id INTEGER REFERENCES players(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (day, skill, visitor_hash)
+);
+
+-- How each finished day's campfires ended, one row per lit fire: its XP, how many were at it, and its Firekeeper (who put the most on it).
+-- Written once, after 6 AM, from the snapshots; kept for good.
+CREATE TABLE IF NOT EXISTS campfire_days (
+  day DATE NOT NULL,
+  skill TEXT NOT NULL,
+  xp BIGINT NOT NULL,
+  campers INTEGER NOT NULL,
+  keeper_id INTEGER REFERENCES players(id) ON DELETE SET NULL,
+  keeper_gain BIGINT NOT NULL,
+  PRIMARY KEY (day, skill)
+);
+CREATE INDEX IF NOT EXISTS campfire_days_keeper ON campfire_days (keeper_id, day);

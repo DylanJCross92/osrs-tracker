@@ -41,7 +41,9 @@
           <!-- Your week -->
           <template v-if="current">
             <p v-if="!player" class="card dash-note">{{ current.displayName }} is not being tracked yet. Open the profile to start tracking.</p>
-            <OverviewWeek v-else-if="weekDays.length" :days="weekDays" :streak-info="streak" :month-gain="monthGain" :usual="usual" hide-challenge @day="(d) => (recapDay = d)" />
+            <OverviewWeek v-else-if="weekDays.length" :days="weekDays" :streak-info="streak" :month-gain="monthGain" :usual="usual" hide-challenge @day="(d) => (recapDay = d)">
+              <template #facts><CampfireFact :username="current.username" :today-xp="weekDays[weekDays.length - 1].xp" /></template>
+            </OverviewWeek>
             <DashSkeleton v-else-if="firstLoad" kind="week" />
             <DashWeekEmpty v-else :refreshing="refreshing" @refresh="refresh" />
 
@@ -149,6 +151,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import CampfireFact from '@/components/campfires/CampfireFact.vue'
 import DashClans from '@/components/dashboard/DashClans.vue'
 import DashGetStarted from '@/components/dashboard/DashGetStarted.vue'
 import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'

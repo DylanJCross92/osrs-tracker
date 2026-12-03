@@ -12,6 +12,7 @@ export const KIND_LABELS = {
   compare: 'Compare',
   clan: 'Clan invite',
   wrapped: 'Wrapped',
+  campfire: 'Campfire',
 }
 export const KINDS = Object.keys(KIND_LABELS)
 
@@ -70,7 +71,7 @@ export function cleanVisit(body) {
 }
 
 // The kinds whose link names a player (the item starts with the player's name, a record also with its type after " · ").
-export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped']
+export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped', 'campfire']
 /** The player a line names, or '' when it is not a kind that names one. */
 export const playerOf = (kind, item) => (PLAYER_KINDS.includes(kind) ? String(item).split(' · ')[0].trim() : '')
 
