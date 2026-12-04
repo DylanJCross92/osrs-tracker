@@ -1720,7 +1720,10 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .lb-find { position: relative; flex: 0 1 290px; min-width: 220px; }
 .lb-find .add-player-form { margin: 0; }
 .lb-find .ppb-foot:not(:has(p)) { display: none; }
-.lb-find-error { margin: 8px 2px 0; color: #f0a49b; font-size: 0.82rem; }
+/* The line under the box (what Enter does, looking up, an error) floats over the board, so clicking the box moves nothing. The names dropdown sits above it. */
+.lb-find .ppb-foot { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; }
+.lb-find .ppb-foot > p { margin: 6px 0 0; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55); }
+.lb-find-error { color: #f0a49b; font-size: 0.82rem; }
 
 .lb-name { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--gold-bright); font-weight: 700; }
 .lb-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 0; min-width: 0; color: var(--muted); font-size: 0.78rem; }
