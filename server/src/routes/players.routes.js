@@ -19,6 +19,7 @@ import { getActivityStats } from '../services/activityStats.service.js'
 import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, visitorHash } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
+import { checkAccountTypeSoon } from '../services/accountType.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
 import { invalidateCampfires } from '../services/campfires.service.js'
 import { getFollowCounts, getFollowList } from '../services/follows.service.js'
@@ -211,6 +212,7 @@ playersRouter.post('/', importLimiter, async (req, res, next) => {
   try {
     const { playerId } = await addPlayer(req.body.username)
     await sendChanged(req, res, playerId, 201)
+    checkAccountTypeSoon(playerId)
   } catch (err) {
     handleKnownErrors(err, res, next)
   }

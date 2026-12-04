@@ -142,6 +142,8 @@ export function createAppRouter() {
       if (to.params.id && to.params.id === from.params.id) return false
       // The quest and diary tracker keeps its place when its Quests / Diaries tab changes (the tab is in the address).
       if (to.name === 'quests' && from.name === 'quests') return false
+      // Choosing another leaderboard (the choice is in the address) leaves the page where it is.
+      if (to.name === 'leaderboard' && from.name === 'leaderboard') return false
       // Picking another campfire leaves the page where it is.
       if (to.name === 'campfires' && from.name === 'campfires') return false
       return { top: 0 }

@@ -8,6 +8,13 @@ const HISCORES_URLS = {
   main: 'https://secure.runescape.com/m=hiscore_oldschool/index_lite.json',
   hardcore: 'https://secure.runescape.com/m=hiscore_oldschool_hardcore_mains/index_lite.json',
 }
+// The ironman tables, only read to tell which characters are ironmen (see accountType.service.js).
+const TYPE_URLS = {
+  main: HISCORES_URLS.main,
+  ironman: 'https://secure.runescape.com/m=hiscore_oldschool_ironman/index_lite.json',
+  hardcore: 'https://secure.runescape.com/m=hiscore_oldschool_hardcore_ironman/index_lite.json',
+  ultimate: 'https://secure.runescape.com/m=hiscore_oldschool_ultimate/index_lite.json',
+}
 const MODE_NAMES = { main: 'OSRS hiscores', hardcore: 'Hardcore Worlds hiscores' }
 export const cleanMode = (mode) => (mode === 'hardcore' ? 'hardcore' : 'main')
 
@@ -140,4 +147,15 @@ export async function fetchHiscores(username, mode = 'main') {
     skills,
     activities: normalizeActivities(data.activities),
   }
+}
+
+/** The overall XP a name has on one table ('main', 'ironman', 'hardcore' or 'ultimate' ironman), or null when it is not on it. */
+export async function fetchTableXp(username, table) {
+  const res = await fetchWithRetry(`${TYPE_URLS[table]}?player=${encodeURIComponent(username)}`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`The ${table} hiscores request failed with status ${res.status}.`)
+  const data = await res.json()
+  const byName = Object.fromEntries((data.skills || []).map((s) => [s.name, s]))
+  const skills = Object.fromEntries(SKILL_NAMES.map((name) => [name, normalizeEntry(byName[name])]))
+  return completeOverall(normalizeEntry(byName.Overall), skills).xp
 }

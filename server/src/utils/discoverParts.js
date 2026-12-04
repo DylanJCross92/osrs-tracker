@@ -28,6 +28,10 @@ export function slimDiscover(full) {
       mode: p.mode,
       badge: p.badge,
       claimed: p.claimed,
+      // Left out when it is the usual thing, which it is for most.
+      ...(p.accountType && p.accountType !== 'regular' ? { accountType: p.accountType } : {}),
+      ...(p.build && p.build !== 'main' ? { build: p.build } : {}),
+      ...(p.freeToPlay ? { freeToPlay: true } : {}),
       overallLevel: p.overallLevel,
       combatLevel: p.combatLevel,
       overallXp: p.overallXp,

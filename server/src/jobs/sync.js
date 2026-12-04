@@ -6,6 +6,14 @@ import { recordHardcoreMiss } from '../services/hardcore.service.js'
 import { invalidateDiscoverCache, getDiscover } from '../services/discover.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
 import { invalidateCampfires } from '../services/campfires.service.js'
+import { sweepAccountTypes } from '../services/accountType.service.js'
+
+// Which characters are ironmen is read between the hourly sweeps, a batch at a time (see services/accountType.service.js). Tunable in .env:
+//   ACCOUNT_TYPE_CHECK=off     turns it off
+//   ACCOUNT_TYPE_BATCH         players looked at each hour (default 150)
+const ACCOUNT_TYPE_CRON = '30 * * * *'
+const ACCOUNT_TYPE_ENABLED = process.env.ACCOUNT_TYPE_CHECK !== 'off'
+const ACCOUNT_TYPE_BATCH = Math.max(1, Number(process.env.ACCOUNT_TYPE_BATCH) || 150)
 
 // Hourly, on the hour. Override in .env (e.g. a shorter interval while
 // testing) via SYNC_CRON.
@@ -351,6 +359,13 @@ function afterCampfires(sweep) {
 }
 
 export function startScheduler() {
+  if (ACCOUNT_TYPE_ENABLED) {
+    cron.schedule(ACCOUNT_TYPE_CRON, () => {
+      // Not on top of a sweep that is still going: the two share the hiscores' patience.
+      if (!running) sweepAccountTypes({ limit: ACCOUNT_TYPE_BATCH }).catch((err) => console.error('[account-type] run failed:', err))
+    })
+    console.log(`[account-type] ironman check scheduled (${ACCOUNT_TYPE_BATCH} players an hour)`)
+  }
   if (BOUNDARY_ENABLED) {
     cron.schedule(BOUNDARY_PREP_CRON, () => planBoundarySweep(), { timezone: BOUNDARY_TZ })
     console.log(`[boundary] closing sweep for the 6:00 AM day boundary planned daily at 5:40 (${BOUNDARY_TZ})`)

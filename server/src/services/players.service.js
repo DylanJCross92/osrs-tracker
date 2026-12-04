@@ -8,6 +8,7 @@ import { listCache } from '../utils/listCache.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
 import { recordActivitiesSafe } from './activities.service.js'
+import { accountTypeOf, buildFromStats, isFreeToPlay } from '../utils/accountKind.js'
 
 // Local timezone used to decide where a calendar day starts for "today's" gains.
 const APP_TIMEZONE = process.env.APP_TIMEZONE || 'America/New_York'
@@ -73,6 +74,10 @@ function mapPlayerRow(row, { skillGains = false } = {}) {
     mode: row.mode || 'main',
     hardcoreStatus: row.hardcore_status || null,
     badge: row.badge || null,
+    // Which leaderboards the character belongs on (see utils/accountKind.js). Hardcore Worlds characters are all regular accounts.
+    accountType: row.mode === 'hardcore' ? 'regular' : accountTypeOf(row.account_type, row.iron_kind),
+    build: buildFromStats(row.skills, row.overall_level, row.declared_build),
+    freeToPlay: isFreeToPlay(row.skills, row.overall_level),
     // True when a verified owner has claimed this profile (see claims.service.js). Never says by whom.
     claimed: Boolean(row.claimed),
     // Version (a timestamp) of the owner's uploaded picture, or null when the generated one is used.
@@ -169,7 +174,9 @@ export async function listPlayers({ skillGains = false, ids = null, mode = 'main
 
   const result = await pool.query(
     `
-    SELECT p.id, p.username, p.display_name, p.badge, p.created_at, p.last_checked_at, p.mode, p.hardcore_status,
+    SELECT p.id, p.username, p.display_name, p.badge, p.created_at, p.last_checked_at, p.mode, p.hardcore_status, p.account_type,
+           (SELECT pp.iron_kind FROM profile_pages pp WHERE pp.player_id = p.id) AS iron_kind,
+           (SELECT pp.build FROM profile_pages pp WHERE pp.player_id = p.id) AS declared_build,
            EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
            (SELECT extract(epoch from pp.avatar_updated_at)::bigint FROM profile_pages pp WHERE pp.player_id = p.id AND pp.avatar IS NOT NULL) AS avatar_v,
            p.wom_import_status, p.wom_imported_count,

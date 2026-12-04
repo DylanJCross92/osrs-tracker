@@ -767,3 +767,8 @@ CREATE TABLE IF NOT EXISTS campfire_days (
   PRIMARY KEY (day, skill)
 );
 CREATE INDEX IF NOT EXISTS campfire_days_keeper ON campfire_days (keeper_id, day);
+
+-- What kind of account a character is, read from the ironman hiscores (see services/accountType.service.js): 'regular', 'ironman', 'hardcore' or
+-- 'ultimate'. NULL until it has been looked at. Group ironmen have no table of their own, so those come only from what a profile's owner says.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS account_type TEXT;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS account_type_checked_at TIMESTAMPTZ;

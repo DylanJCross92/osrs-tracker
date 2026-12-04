@@ -57,8 +57,8 @@
   </div>
 
   <!-- Leaderboard: the ranked list -->
-  <ol v-else-if="kind === 'leaderboard'" class="disc-board-list lb-list dash-sk" aria-busy="true" aria-label="Loading the leaderboard">
-    <li v-for="n in 14" :key="n" aria-hidden="true"><a><span class="disc-rank sk">{{ n }}</span><span class="disc-board-main"><span class="disc-board-name sk sk-w160">Player name</span><span class="disc-bar"><span class="sk" :style="{ width: `${100 - n * 6}%` }" /></span></span><span class="lb-meta sk sk-w60">2,376</span><span class="disc-board-xp sk sk-w60">+0.0M</span></a></li>
+  <ol v-else-if="kind === 'leaderboard'" class="lb-rows dash-sk" aria-busy="true" aria-label="Loading the leaderboard">
+    <li v-for="n in 12" :key="n" aria-hidden="true"><a class="lb-row"><span class="lb-rank sk sk-w40">{{ n }}</span><span class="lb-av sk" /><span class="lb-who"><span class="lb-name sk sk-w140">Player name</span><span class="lb-detail sk sk-w100">Mostly Mining</span></span><span class="lb-bar"><i class="sk" :style="{ width: `${100 - n * 7}%` }" /></span><span class="lb-figure"><span class="lb-value sk sk-w60">+0.0M</span></span></a></li>
   </ol>
 
   <!-- Items: the price table -->

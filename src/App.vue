@@ -1,36 +1,6 @@
 <template>
   <div id="appShell" :class="{ 'has-save-bar': saveBar }">
-    <header class="app-topbar">
-      <div class="app-topbar-inner">
-        <RouterLink :to="{ name: 'players' }" class="app-logo">
-          <img src="/logo.svg?v=2" alt="TickGains" class="app-logo-img" />
-        </RouterLink>
-        <NavSearch />
-        <nav class="app-nav" aria-label="Main">
-          <RouterLink :to="{ name: 'players' }" class="app-nav-link" :class="{ 'is-active': route.name === 'players' || route.name === 'playerDetail' || route.name === 'weeklyShareCard' }">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>
-            Home
-          </RouterLink>
-          <RouterLink :to="{ name: 'discover' }" class="app-nav-link" :class="{ 'is-active': route.name === 'discover' || route.name === 'campfires' }">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
-            Discover
-          </RouterLink>
-          <RouterLink :to="{ name: 'clans' }" class="app-nav-link" :class="{ 'is-active': ['clans', 'clan', 'clanNew', 'clanJoin', 'competition'].includes(route.name) }">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.6 3-5.4 6-5.4s5.4 1.8 6 5.4" /><circle cx="17.2" cy="9.2" r="2.4" /><path d="M16.4 14.6c2.6.2 4.2 1.8 4.6 4.8" /></svg>
-            Clans
-          </RouterLink>
-          <RouterLink :to="{ name: 'planner' }" class="app-nav-link" title="Account Planner" aria-label="Account Planner" :class="{ 'is-active': String(route.name || '').startsWith('planner') }">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></svg>
-            Planner
-          </RouterLink>
-          <RouterLink :to="{ name: 'items' }" class="app-nav-link" title="Grand Exchange prices" aria-label="Grand Exchange prices" :class="{ 'is-active': ['items', 'item'].includes(route.name) }">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2C14.3 8.4 13.3 8 12 8c-1.7 0-2.8.8-2.8 2s1 1.7 2.8 2c1.8.3 2.8.8 2.8 2s-1.1 2-2.8 2c-1.4 0-2.4-.5-2.9-1.4" /><path d="M12 6.5V8m0 8v1.5" /></svg>
-            GE Prices
-          </RouterLink>
-        </nav>
-        <AccountMenu />
-      </div>
-    </header>
+    <SiteHeader />
     <main class="app-main">
       <FeatureNotice />
       <RouterView />
@@ -74,9 +44,8 @@ import FeedbackWidget from '@/components/FeedbackWidget.vue'
 import { watchForNewVersion } from '@/composables/useNewVersion'
 import QuickTools from '@/components/tools/QuickTools.vue'
 import GuestSaveBar from '@/components/guest/GuestSaveBar.vue'
-import NavSearch from '@/components/NavSearch.vue'
+import SiteHeader from '@/components/nav/SiteHeader.vue'
 import EmailSignup from '@/components/EmailSignup.vue'
-import AccountMenu from '@/components/AccountMenu.vue'
 import { initAuth, useAuth } from '@/composables/useAuth'
 import { startVisitorPlans } from '@/utils/visitorPlans'
 import { initModalScrollLock } from '@/utils/modalScrollLock'

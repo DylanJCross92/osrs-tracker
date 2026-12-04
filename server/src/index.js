@@ -40,6 +40,7 @@ import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
 import { discoverFeed, discoverSkill, partBody, slimDiscover } from './utils/discoverParts.js'
+import { getActivityBoard, listActivityBoards } from './services/leaderboard.service.js'
 import { SKILL_NAMES } from './services/osrsHiscores.service.js'
 import { getPlayerRecords } from './services/records.service.js'
 import { getTopGainerStats } from './services/topGainers.service.js'
@@ -88,6 +89,15 @@ app.use('/api', geRouter)
 app.get('/api/home', async (req, res, next) => {
   try {
     res.json(await getHome())
+  } catch (err) {
+    next(err)
+  }
+})
+// The leaderboard's bosses and clues: which activities there are, or (?name=Zulrah) everyone's score in one.
+app.get('/api/leaderboard/activities', async (req, res, next) => {
+  try {
+    const name = typeof req.query.name === 'string' ? req.query.name.slice(0, 80) : ''
+    res.json(name ? await getActivityBoard(name) : await listActivityBoards())
   } catch (err) {
     next(err)
   }
@@ -649,11 +659,11 @@ if (distExists) {
   app.get('/leaderboard', (req, res) => {
     res.send(
       injectCardMeta(indexHtmlTemplate, {
-        title: 'OSRS Leaderboard | TickGains',
-        description: 'OSRS XP leaderboard: top XP gains today, this week and this month, plus all-time total XP and total level for every tracked player.',
+        title: 'OSRS Leaderboards | TickGains',
+        description: 'OSRS leaderboards for every kind of account: ironman, hardcore, ultimate, level 3 skillers, pures, zerkers and free-to-play. XP gains, total XP, total level, bosses and clues.',
         imageUrl: `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}/leaderboard`,
-        bodyHtml: pageBody('OSRS Leaderboard', ['OSRS XP leaderboard: top XP gains today, this week and this month, plus all-time total XP and total level for every tracked player.'], '/leaderboard'),
+        bodyHtml: pageBody('OSRS Leaderboards', ['OSRS leaderboards for every kind of account: ironman, hardcore, ultimate, level 3 skillers, pures, zerkers and free-to-play. XP gains, total XP, total level, bosses and clues.'], '/leaderboard'),
       }),
     )
   })

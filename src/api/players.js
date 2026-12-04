@@ -31,5 +31,8 @@ export const playersApi = {
   discoverFeed: () => api.get('/discover?part=feed'),
   // Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }.
   discoverSkill: (skill) => api.get(`/discover?skill=${encodeURIComponent(skill)}`),
+  // The leaderboard's bosses and clues: { activities: [{ name, players }] }, and one of them: { name, players: { id: score } }.
+  activityBoards: () => api.get('/leaderboard/activities'),
+  activityBoard: (name) => api.get(`/leaderboard/activities?name=${encodeURIComponent(name)}`),
   syncAll: () => api.post('/players/sync-all'),
 }
