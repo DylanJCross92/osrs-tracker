@@ -45,10 +45,8 @@ import CompareSuggest from '@/components/compare/CompareSuggest.vue'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import { playersApi } from '@/api/players'
-import { usePlayersStore } from '@/stores/players'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
-import { highestSkill } from '@/utils/profile'
 
 // Owner and moderator only: adds a player to the clan straight away, no request. Typing searches the players the site already
 // tracks (nothing is suggested while the box is empty). A valid name nobody tracks yet can be added too, and that adds it to the site.
@@ -59,7 +57,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['added'])
 
-const store = usePlayersStore()
 const { showToast } = useToast()
 
 const VALID_NAME = /^[A-Za-z0-9 _-]{1,12}$/
@@ -74,37 +71,28 @@ const failed = reactive({ name: '', message: '' })
 let timer = null
 
 const term = computed(() => text.value.trim())
-// Matches start from the first letter typed (from the players already loaded); the site search takes over from two letters.
+// Matches start from the first letter typed (names beginning with it); from two letters, names containing what is typed.
 const typing = computed(() => term.value.length >= 1)
 const searchable = computed(() => term.value.length >= 2)
 const inClan = computed(() => new Set(props.members.map((m) => String(m).toLowerCase())))
 const heading = 'Matching players'
 
-const asOption = (p) => {
-  const tracked = store.players.find((x) => x.username.toLowerCase() === p.username.toLowerCase())
-  return {
-    username: p.username,
-    displayName: p.displayName || p.username,
-    badge: p.badge ?? tracked?.badge ?? null,
-    overallLevel: p.overallLevel ?? tracked?.latest?.overallLevel ?? null,
-    overallXp: p.overallXp ?? tracked?.latest?.overallXp ?? null,
-    topSkill: p.topSkill ?? (tracked?.latest ? highestSkill(tracked.latest)?.skill : null) ?? null,
-    weekGain: p.weekGain ?? tracked?.gains?.week?.xp ?? 0,
-  }
-}
-const notIn = (o) => !inClan.value.has(o.username.toLowerCase())
-const localMatches = computed(() => {
-  const q = term.value.toLowerCase()
-  return store.players
-    .filter((p) => p.username.toLowerCase().includes(q) || (p.displayName || '').toLowerCase().includes(q))
-    .sort((x, y) => Number(y.username.toLowerCase().startsWith(q)) - Number(x.username.toLowerCase().startsWith(q)) || x.username.localeCompare(y.username))
-    .map(asOption)
+const asOption = (p) => ({
+  username: p.username,
+  displayName: p.displayName || p.username,
+  badge: p.badge ?? null,
+  overallLevel: p.overallLevel ?? null,
+  overallXp: p.overallXp ?? null,
+  topSkill: p.topSkill ?? null,
+  weekGain: p.weekGain ?? 0,
 })
-// Nothing is suggested until something is typed.
+const notIn = (o) => !inClan.value.has(o.username.toLowerCase())
+// Nothing is suggested until something is typed. The matches on screen stay while the ones for the next letter are on their way.
 const options = computed(() => {
   if (!open.value || !typing.value) return []
-  const rows = searchable.value && searched.value ? found.value.map(asOption) : localMatches.value
-  return rows.filter(notIn).slice(0, 6)
+  const q = term.value.toLowerCase()
+  const matches = (p) => p.username.toLowerCase().includes(q) || (p.displayName || '').toLowerCase().includes(q)
+  return found.value.filter(matches).map(asOption).filter(notIn).slice(0, 6)
 })
 
 // A typed name that is already a member (no point suggesting it).
@@ -121,14 +109,13 @@ const newName = computed(() => {
   if (!open.value || !searched.value || !searchable.value || alreadyIn.value) return ''
   if (!VALID_NAME.test(term.value)) return ''
   const q = term.value.toLowerCase()
-  const known = found.value.some((p) => p.username.toLowerCase() === q || (p.displayName || '').toLowerCase() === q) || store.players.some((p) => p.username.toLowerCase() === q)
+  const known = found.value.some((p) => p.username.toLowerCase() === q || (p.displayName || '').toLowerCase() === q)
   return known ? '' : term.value
 })
 
 function openList() {
   open.value = true
   hi.value = -1
-  if (!store.loaded) store.loadPlayers().catch(() => {})
 }
 function closeList() {
   setTimeout(() => (open.value = false), 150)
@@ -142,13 +129,13 @@ function onType() {
   clearTimeout(timer)
   searched.value = false
   const q = term.value
-  if (q.length < 2) {
+  if (!q) {
     found.value = []
     return
   }
   timer = setTimeout(async () => {
     try {
-      const rows = await playersApi.search(q)
+      const rows = await playersApi.search(q, { short: true })
       if (term.value === q) {
         found.value = rows
         searched.value = true
@@ -165,20 +152,19 @@ async function add(name) {
   busy.value = true
   failed.name = ''
   failed.message = ''
+  const wasListed = found.value.some((p) => p.username.toLowerCase() === rsn.toLowerCase())
   try {
     const res = await clansApi.addMember(props.slug, rsn)
     if (res.alreadyMember) {
       showToast(`${res.player.displayName} is already in the clan.`)
     } else {
       showToast(`${res.player.displayName} was added to the clan.`)
-      track('clan_member_add', { new_to_site: !store.players.some((p) => p.username.toLowerCase() === res.player.username.toLowerCase()) })
+      track('clan_member_add', { new_to_site: !wasListed })
     }
     text.value = ''
     found.value = []
     searched.value = false
     open.value = false
-    // A player new to the site is now in the list too.
-    store.loadPlayers().catch(() => {})
     emit('added', res)
   } catch (err) {
     failed.name = rsn

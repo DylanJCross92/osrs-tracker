@@ -237,6 +237,23 @@ export async function getNamedPlayers(name) {
   return { player: found.find((p) => p.mode !== 'hardcore') ?? null, hardcore: found.find((p) => p.mode === 'hardcore') ?? null }
 }
 
+/** Several names read at once, as rows of the list (both characters of each): what recent searches and saved plans need. */
+export async function getPlayersNamed(names) {
+  const wanted = names.map((n) => String(n).toLowerCase())
+  if (!wanted.length) return []
+  const { rows } = await pool.query('SELECT id FROM players WHERE lower(username) = ANY($1::text[]) OR lower(display_name) = ANY($1::text[])', [wanted])
+  return rows.length ? listPlayers({ ids: rows.map((r) => r.id) }) : []
+}
+
+/** The biggest gainers of the last 7 game days, as rows of the list: what an empty Compare box suggests. */
+export async function getTopWeekGainers(limit = 12) {
+  const list = await getPlayerList('main')
+  return list
+    .filter((p) => p.gains.week?.xp > 0)
+    .sort((a, b) => b.gains.week.xp - a.gains.week.xp)
+    .slice(0, limit)
+}
+
 /** After a change to a player: brings their row in the kept list up to date. A failure is only logged; the next rebuild picks the change up. */
 export async function updatePlayerInList(id) {
   if (!lists.main.inUse() && !lists.hardcore.inUse()) return

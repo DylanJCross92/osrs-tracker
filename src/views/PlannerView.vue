@@ -437,7 +437,6 @@ function pickSuggestion(sg) {
   loadTyped({ force: true })
 }
 
-let playersFreshened = false
 const OWN_PROFILE_KEY = 'tickgains-planner-own-profile'
 function rememberOwnProfile(name) {
   try {
@@ -495,11 +494,8 @@ async function loadPlayer({ typed = false } = {}) {
   lookupError.value = ''
   track('player_search', { player: name, source: 'planner', username_length: name.length })
   try {
-    // Re-read the player list once per planner visit so the plan shows the newest tracked XP.
-    if (!store.loaded || !playersFreshened) {
-      await store.loadPlayers()
-      playersFreshened = true
-    }
+    // Read this name afresh, so the plan starts from the newest tracked XP.
+    await store.loadPlayer(name)
     const find = () => store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
     // Existing TickGains players load straight from the database; unknown ones are added through the
     // normal tracking flow (Hiscores lookup + history import), so searching here also starts tracking them.
@@ -511,7 +507,6 @@ async function loadPlayer({ typed = false } = {}) {
     let found = find()
     // A name that only exists on Hardcore Worlds is tracked as that character (see the server's addPlayer): plan for it on Hardcore Worlds.
     if (!found) {
-      await store.loadHardcore().catch(() => {})
       found = store.hardcorePlayers.find((p) => p.username.toLowerCase() === name.toLowerCase())
       if (found) world.value = 'hardcore'
     }
@@ -613,7 +608,7 @@ async function useWorldStats() {
     try {
       const { character } = await playersApi.hardcore(p.id)
       if (!character) return
-      if (!store.hardcorePlayers.some((x) => x.id === character.id)) await store.loadHardcore()
+      if (!store.hardcorePlayers.some((x) => x.id === character.id)) await store.loadPlayer(p.username)
       const hc = store.hardcorePlayers.find((x) => x.id === character.id)
       if (hc?.latest && world.value === 'hardcore' && player.value?.id === p.id) {
         player.value = hc
@@ -1114,7 +1109,14 @@ function cancelSkillEditor() {
   if (mode.value === 'plan' && currentPlanId.value) router.replace(planLocation(currentPlanId.value, { skill }))
   else editSkillLocal.value = ''
 }
+// A saved plan keeps at least one skill: with none it cannot be saved, and its page would have nothing to show.
+function keepsLastSkill() {
+  if (mode.value !== 'plan' || goals.value.length > 1) return false
+  showToast('A plan needs at least one skill. To get rid of it, delete the plan from Your plans.')
+  return true
+}
 function removeSkill(i) {
+  if (keepsLastSkill()) return
   removeGoal(i)
   if (goals.value.length) {
     if (mode.value === 'plan' && currentPlanId.value) router.replace(planLocation(currentPlanId.value))
@@ -1125,7 +1127,7 @@ function removeSkill(i) {
 // "Delete from plan" in a skill card's menu: asks first, since the plan saves as soon as the skill goes.
 const skillToDelete = ref('')
 function removeSkillFromMenu(skill) {
-  if (goals.value.some((g) => g.skill === skill)) skillToDelete.value = skill
+  if (goals.value.some((g) => g.skill === skill) && !keepsLastSkill()) skillToDelete.value = skill
 }
 function confirmRemoveSkill() {
   const skill = skillToDelete.value
@@ -1535,23 +1537,29 @@ const { me } = useRivals()
 
 function personalizeTemplate() {
   if (!player.value?.latest) return
+  // Rebuilding can come out empty: the player has already finished everything the plan was for. The plan's own goals then
+  // stay, filled in with their stats below, because a plan with no goals has nothing to show.
   // A recommended plan made before any player was known is rebuilt from the player's real stats (its goals depend on them).
   if (template.value?.recommendedId) {
     const rec = recommendedPlans(player.value.latest.skills, accountRules()).find((r) => r.id === template.value.recommendedId)
-    if (rec) goals.value = applyAccountRules(smartOrderGoals(rec.goals.map(withSuggestedQuests), smartOpts()).goals)
-    else goals.value = []
-    statsAt.value = player.value.latest.capturedAt
-    templatePending.value = false
-    track('planner_recommended_personalized', { goals: goals.value.length })
-    return
+    if (rec) {
+      goals.value = applyAccountRules(smartOrderGoals(rec.goals.map(withSuggestedQuests), smartOpts()).goals)
+      statsAt.value = player.value.latest.capturedAt
+      templatePending.value = false
+      track('planner_recommended_personalized', { goals: goals.value.length })
+      return
+    }
   }
   // A Smart Planner plan made before any player was known is worked out again from the player's real levels, with the same answers.
   if (template.value?.smart) {
-    goals.value = planFromProfile(template.value.smart, player.value.latest.skills, { done: new Set(doneQuestIds.value) }).goals
-    statsAt.value = player.value.latest.capturedAt
-    templatePending.value = false
-    track('smart_planner_personalized', { goals: goals.value.length })
-    return
+    const rebuilt = planFromProfile(template.value.smart, player.value.latest.skills, { done: new Set(doneQuestIds.value) }).goals
+    if (rebuilt.length) {
+      goals.value = rebuilt
+      statsAt.value = player.value.latest.capturedAt
+      templatePending.value = false
+      track('smart_planner_personalized', { goals: goals.value.length })
+      return
+    }
   }
   const orderOpts = smartOpts()
   const wasSmart = goals.value.length > 1 && !smartOrderGoals(goals.value, orderOpts).changed
@@ -1563,6 +1571,7 @@ function personalizeTemplate() {
   if (wasSmart) goals.value = smartOrderGoals(goals.value, orderOpts).goals
   statsAt.value = player.value.latest.capturedAt
   templatePending.value = false
+  if (goals.value.length && goals.value.every((g) => g.currentXp >= g.targetXp)) showToast(`${player.value.displayName} has already done this plan.`)
   track('planner_template_personalized', { goals: goals.value.length })
 }
 
@@ -2034,8 +2043,7 @@ async function loadOverviewPlayers() {
   overviewLoaded = true
   progressLoading.value = true
   try {
-    await store.loadPlayers()
-    playersFreshened = true
+    await store.lookUp(savedPlans.value.map((p) => p.player?.rsn).filter(Boolean))
     const ids = new Set()
     for (const p of savedPlans.value) {
       const rsn = p.player?.rsn

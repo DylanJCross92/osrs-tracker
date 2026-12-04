@@ -3,6 +3,7 @@ import path from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
+import compression from 'compression'
 import cors from 'cors'
 import { playersRouter } from './routes/players.routes.js'
 import { cardsRouter } from './routes/cards.routes.js'
@@ -57,6 +58,8 @@ const app = express()
 // Behind Render's proxy, needed so req.ip is the visitor (rate limiting).
 app.set('trust proxy', 1)
 
+// Every text response leaves the server compressed (brotli or gzip), so outgoing bandwidth never depends on a proxy doing it for us.
+app.use(compression())
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',

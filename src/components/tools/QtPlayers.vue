@@ -26,7 +26,7 @@ import { formatXp } from '@/utils/osrsSkills'
 // Players: search one (or add a new name), or jump back to the ones searched for lately (the same list the search boxes remember).
 const store = usePlayersStore()
 onMounted(() => {
-  if (!store.loaded) store.loadPlayers().catch(() => {})
+  store.lookUp(recentSearches().slice(0, 8).map((r) => r.username)).catch(() => {})
 })
 
 const recent = computed(() =>

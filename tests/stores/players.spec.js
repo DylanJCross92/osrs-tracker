@@ -4,10 +4,10 @@ import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
 
 vi.mock('@/api/players', () => ({
-  playersApi: { list: vi.fn(), hardcoreList: vi.fn(), named: vi.fn(), add: vi.fn(), refresh: vi.fn(), checkWomHistory: vi.fn(), importStatus: vi.fn() },
+  playersApi: { named: vi.fn(), some: vi.fn(), add: vi.fn(), refresh: vi.fn(), checkWomHistory: vi.fn(), importStatus: vi.fn() },
 }))
 
-const player = (id, name, xp = null, extra = {}) => ({ id, username: name, displayName: name, mode: 'main', womImportStatus: 'done', gains: { day: xp == null ? null : { xp } }, ...extra })
+const player = (id, name, extra = {}) => ({ id, username: name, displayName: name, mode: 'main', womImportStatus: 'done', ...extra })
 
 describe('the players store', () => {
   beforeEach(() => {
@@ -17,50 +17,20 @@ describe('the players store', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('reads the list once however many parts of a page ask for it first', async () => {
-    playersApi.list.mockResolvedValue([player(1, 'a')])
+  it('swaps an added or refreshed player in on their own', async () => {
+    playersApi.add.mockResolvedValue({ player: player(1, 'a', { badge: 'old' }) })
+    playersApi.refresh.mockResolvedValue({ player: player(1, 'a', { badge: 'new' }) })
     const store = usePlayersStore()
-    await Promise.all([store.loadPlayers(), store.loadPlayers(), store.loadPlayers()])
-    expect(playersApi.list).toHaveBeenCalledTimes(1)
-  })
-
-  it('puts an added or refreshed player into the list without reading it again', async () => {
-    playersApi.list.mockResolvedValue([player(1, 'a', 10), player(2, 'b')])
-    playersApi.add.mockResolvedValue({ player: player(3, 'c', 50) })
-    playersApi.refresh.mockResolvedValue({ player: player(2, 'b', 99) })
-    const store = usePlayersStore()
-    await store.loadPlayers()
-    await store.addPlayer('c')
-    expect(store.players.map((p) => p.username)).toEqual(['c', 'a', 'b'])
-    await store.refreshPlayer(2)
-    expect(store.players.map((p) => p.username)).toEqual(['b', 'c', 'a'])
-    expect(playersApi.list).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps a player added while the list was still on its way', async () => {
-    let arrive
-    playersApi.list.mockReturnValue(new Promise((r) => (arrive = r)))
-    playersApi.add.mockResolvedValue({ player: player(3, 'c') })
-    const store = usePlayersStore()
-    const loading = store.loadPlayers()
-    await store.addPlayer('c')
-    arrive([player(1, 'a')])
-    await loading
-    expect(store.players.map((p) => p.username)).toEqual(['a', 'c'])
-  })
-
-  it('reads a list held for a while again after a refresh', async () => {
-    playersApi.list.mockResolvedValue([player(1, 'a')])
-    playersApi.refresh.mockResolvedValue({ player: player(1, 'a') })
-    const store = usePlayersStore()
-    await store.loadPlayers()
-    vi.advanceTimersByTime(6 * 60_000)
+    await store.addPlayer('a')
     await store.refreshPlayer(1)
-    expect(playersApi.list).toHaveBeenCalledTimes(2)
+    expect(store.players).toHaveLength(1)
+    expect(store.players[0].badge).toBe('new')
+    expect(playersApi.named).not.toHaveBeenCalled()
+    expect(playersApi.some).not.toHaveBeenCalled()
   })
 
   it('asks only about the importing player, until the import is done', async () => {
-    playersApi.add.mockResolvedValue({ player: player(3, 'c', null, { womImportStatus: 'pending' }) })
+    playersApi.add.mockResolvedValue({ player: player(3, 'c', { womImportStatus: 'pending' }) })
     playersApi.importStatus.mockResolvedValueOnce([{ id: 3, womImportStatus: 'running', womImportedCount: null }])
     playersApi.importStatus.mockResolvedValue([{ id: 3, womImportStatus: 'done', womImportedCount: 42 }])
     const store = usePlayersStore()
@@ -72,16 +42,14 @@ describe('the players store', () => {
     expect(store.players[0]).toMatchObject({ womImportStatus: 'done', womImportedCount: 42 })
     await vi.advanceTimersByTimeAsync(120_000)
     expect(playersApi.importStatus).toHaveBeenCalledTimes(2)
-    expect(playersApi.list).not.toHaveBeenCalled()
   })
 
-  it('does not start polling just because the list has someone else importing', async () => {
-    playersApi.list.mockResolvedValue([player(1, 'a', null, { womImportStatus: 'pending' })])
+  it('does not start polling just because a name that was read is still importing', async () => {
+    playersApi.named.mockResolvedValue({ player: player(1, 'a', { womImportStatus: 'pending' }), hardcore: null })
     const store = usePlayersStore()
-    await store.loadPlayers()
+    await store.loadPlayer('a')
     await vi.advanceTimersByTimeAsync(60_000)
     expect(playersApi.importStatus).not.toHaveBeenCalled()
-    expect(playersApi.list).toHaveBeenCalledTimes(1)
   })
 
   it('never has two checks in flight, and slows down the longer it waits', async () => {
@@ -106,15 +74,21 @@ describe('reading one name', () => {
     setActivePinia(createPinia())
   })
 
-  it('puts both of its characters in, once however many ask, without reading the list', async () => {
-    playersApi.named.mockResolvedValue({ player: player(1, 'a'), hardcore: player(2, 'a', null, { mode: 'hardcore' }) })
+  it('puts both of its characters in, once however many ask at the same time', async () => {
+    playersApi.named.mockResolvedValue({ player: player(1, 'a'), hardcore: player(2, 'a', { mode: 'hardcore' }) })
     const store = usePlayersStore()
     await Promise.all([store.loadPlayer('A'), store.loadPlayer('a')])
     expect(playersApi.named).toHaveBeenCalledTimes(1)
     expect(store.players.map((p) => p.id)).toEqual([1])
     expect(store.hardcorePlayers.map((p) => p.id)).toEqual([2])
-    expect(store.loaded).toBe(false)
-    expect(playersApi.list).not.toHaveBeenCalled()
+  })
+
+  it('reads it afresh the next time it is asked for', async () => {
+    playersApi.named.mockResolvedValue({ player: player(1, 'a'), hardcore: null })
+    const store = usePlayersStore()
+    await store.loadPlayer('a')
+    await store.loadPlayer('a')
+    expect(playersApi.named).toHaveBeenCalledTimes(2)
   })
 
   it('leaves the lists alone for a name that is not tracked', async () => {
@@ -122,5 +96,47 @@ describe('reading one name', () => {
     const store = usePlayersStore()
     await store.loadPlayer('nobody')
     expect(store.players).toEqual([])
+  })
+})
+
+describe('reading several names', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    playersApi.some.mockResolvedValue({ players: [] })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('asks for them together, and not again while they are fresh', async () => {
+    const store = usePlayersStore()
+    await Promise.all([store.lookUp(['Aa', 'bbb', 'aa']), store.lookUp(['bbb'])])
+    expect(playersApi.some.mock.calls).toEqual([[['aa', 'bbb']]])
+    await store.lookUp(['aa', 'cccc'])
+    expect(playersApi.some).toHaveBeenLastCalledWith(['cccc'])
+    vi.advanceTimersByTime(6 * 60_000)
+    await store.lookUp(['aa'])
+    expect(playersApi.some).toHaveBeenLastCalledWith(['aa'])
+  })
+
+  it('asks for nothing when there is no name worth asking about', async () => {
+    const store = usePlayersStore()
+    await store.lookUp([])
+    await store.lookUp(['', 'far too long a name'])
+    expect(playersApi.some).not.toHaveBeenCalled()
+  })
+
+  it('splits a long list into requests the server accepts', async () => {
+    const store = usePlayersStore()
+    await store.lookUp(Array.from({ length: 45 }, (_, i) => `p${i}`))
+    expect(playersApi.some.mock.calls.map(([names]) => names.length)).toEqual([20, 20, 5])
+  })
+
+  it('asks again after a request that failed', async () => {
+    playersApi.some.mockRejectedValueOnce(new Error('offline'))
+    const store = usePlayersStore()
+    await expect(store.lookUp(['aa'])).rejects.toThrow('offline')
+    await store.lookUp(['aa'])
+    expect(playersApi.some).toHaveBeenCalledTimes(2)
   })
 })

@@ -6,6 +6,8 @@ import {
   getPlayerRow,
   getImportStatuses,
   getNamedPlayers,
+  getPlayersNamed,
+  getTopWeekGainers,
   updatePlayerInList,
   addPlayer,
   getPlayer,
@@ -83,6 +85,32 @@ playersRouter.get('/named', async (req, res, next) => {
   }
 })
 
+// Up to 20 names at once (?names=a,b), { players }: their rows of the list, for recent searches and saved plans.
+const someLimiter = rateLimit({ windowMs: 60_000, max: 90 })
+playersRouter.get('/some', someLimiter, async (req, res, next) => {
+  try {
+    const names = String(req.query.names || '')
+      .split(',')
+      .map((n) => n.trim())
+      .filter((n) => /^[A-Za-z0-9 _-]{1,12}$/.test(n))
+      .slice(0, 20)
+    res.json({ players: await getPlayersNamed(names) })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// The week's biggest gainers, { players }: suggestions for an empty Compare box.
+playersRouter.get('/top-week', async (req, res, next) => {
+  try {
+    const players = await getTopWeekGainers()
+    res.set('Cache-Control', 'public, max-age=300')
+    res.json({ players })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // Where the history import of up to 50 players stands (?ids=1,2): what a page waiting on an import asks every few seconds.
 const importStatusLimiter = rateLimit({ windowMs: 60_000, max: 120 })
 playersRouter.get('/import-status', importStatusLimiter, async (req, res, next) => {
@@ -124,7 +152,7 @@ playersRouter.get('/:id/hardcore', async (req, res, next) => {
 // client can show "still importing" without this request blocking on it.
 playersRouter.get('/search', searchLimiter, async (req, res, next) => {
   try {
-    res.json(await searchPlayers(req.query.q, { both: req.query.both === '1' }))
+    res.json(await searchPlayers(req.query.q, { both: req.query.both === '1', short: req.query.short === '1' }))
   } catch (err) {
     next(err)
   }

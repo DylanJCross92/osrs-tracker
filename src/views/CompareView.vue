@@ -145,7 +145,7 @@ import CompareTape from '@/components/compare/CompareTape.vue'
 import CompareHighlights from '@/components/compare/CompareHighlights.vue'
 import CompareSkills from '@/components/compare/CompareSkills.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
-import { ensureHardcoreLoaded, findCharacter, sameCharacter } from '@/utils/characters'
+import { findCharacter, sameCharacter } from '@/utils/characters'
 
 const route = useRoute()
 const router = useRouter()
@@ -232,7 +232,8 @@ const termOf = (k) => inputOf(k).value.trim()
 const otherName = (k) => (k === 'a' ? inputB : inputA).value.trim().toLowerCase()
 const otherMode = (k) => (k === 'a' ? modeB : modeA).value
 const asOption = (p) => {
-  const tracked = findCharacter(store, p.username, p.mode === 'hardcore' ? 'hardcore' : 'main') || store.players.find((x) => x.username.toLowerCase() === p.username.toLowerCase())
+  // A row of the list (a recommended player) carries its own stats; a search or recent row may need them from what has been read.
+  const tracked = p.latest ? p : findCharacter(store, p.username, p.mode === 'hardcore' ? 'hardcore' : 'main') || store.players.find((x) => x.username.toLowerCase() === p.username.toLowerCase())
   return {
     username: p.username,
     mode: p.mode === 'hardcore' ? 'hardcore' : 'main',
@@ -245,14 +246,20 @@ const asOption = (p) => {
     weekGain: p.weekGain ?? tracked?.gains?.week?.xp ?? 0,
   }
 }
-const recommended = computed(() =>
-  [...store.players]
-    .filter((p) => p.gains?.week?.xp > 0)
-    .sort((x, y) => y.gains.week.xp - x.gains.week.xp)
-    .map(asOption),
-)
+// The week's biggest gainers, asked for once: they fill an empty box and make up the example matchups.
+const topGainers = ref([])
+let askedTop = false
+function loadTopGainers() {
+  if (askedTop) return
+  askedTop = true
+  playersApi
+    .topWeek()
+    .then((res) => (topGainers.value = res.players))
+    .catch(() => (askedTop = false))
+}
+const recommended = computed(() => topGainers.value.map(asOption))
 const typing = computed(() => !!focused.value && termOf(focused.value).length >= 2)
-const { options: recentOptions, remove: removeRecentPlayer } = useRecentPlayers()
+const { options: recentOptions, ensureLoaded: loadRecents, remove: removeRecentPlayer } = useRecentPlayers()
 const options = computed(() => {
   if (!focused.value) return []
   const skip = otherName(focused.value)
@@ -276,7 +283,8 @@ function openList(k) {
   // matches already found for exactly that text, so the list does not blink empty while they are fetched again).
   if (foundFor !== `${k}:${termOf(k)}`) found.value = []
   onType(k)
-  if (!store.loaded) store.loadPlayers().catch(() => {})
+  loadTopGainers()
+  loadRecents()
 }
 function closeList(k) {
   setTimeout(() => {
@@ -329,7 +337,7 @@ async function ensureTracked(name) {
   if (findPlayer(name)) return ''
   if (!VALID_NAME.test(name)) return 'Usernames are 1 to 12 characters: letters, numbers, spaces, hyphens or underscores.'
   try {
-    if (!store.loaded) await store.loadPlayers()
+    await store.loadPlayer(name)
     if (findPlayer(name)) return ''
     await store.addPlayer(name)
     track('player_added', { source: 'compare', is_new_player: true, player: name, player_name: name })
@@ -429,24 +437,27 @@ async function submit() {
   }
   // Close any open suggestion list, the results are what you want to see.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-  for (const k of ['a', 'b']) {
-    if (!typed[k]) continue
-    const hit = store.players.find((x) => x.username.toLowerCase() === termOf(k).toLowerCase())
-    if (hit) recordRecent(hit)
-    typed[k] = false
-  }
+  const byHand = ['a', 'b'].filter((k) => typed[k]).map(termOf)
+  typed.a = typed.b = false
+  rememberTyped(byHand)
   router.push({
     path: `/compare/${enc(inputA.value.trim())}/${enc(inputB.value.trim())}`,
     query: { ...(modeA.value === 'hardcore' ? { aw: 'hardcore' } : {}), ...(modeB.value === 'hardcore' ? { bw: 'hardcore' } : {}), ...(fromChallenge.value ? { from: 'challenge' } : {}) },
   })
 }
 
+// Names typed by hand are remembered, in the order of the boxes, once each is known to be a tracked player.
+async function rememberTyped(names) {
+  for (const name of names) {
+    await store.loadPlayer(name).catch(() => {})
+    const hit = store.players.find((x) => x.username.toLowerCase() === name.toLowerCase())
+    if (hit) recordRecent(hit)
+  }
+}
+
 // A few real matchups for first-time visitors: the biggest recent gainers, paired off.
 const suggestedPairs = computed(() => {
-  const top = [...store.players]
-    .filter((p) => p.gains?.week?.xp > 0)
-    .sort((x, y) => y.gains.week.xp - x.gains.week.xp)
-    .slice(0, 6)
+  const top = topGainers.value.slice(0, 6)
   const pairs = []
   for (let i = 0; i + 1 < top.length; i += 2) pairs.push({ a: top[i].displayName, b: top[i + 1].displayName })
   return pairs
@@ -515,11 +526,11 @@ async function loadBoth() {
   if (!hasNames.value) {
     Object.assign(sideA, emptySide('a'))
     Object.assign(sideB, emptySide('b'))
-    if (!store.loaded) store.loadPlayers().catch(() => {})
+    loadTopGainers()
     return
   }
-  if (!store.loaded) await store.loadPlayers().catch(() => {})
-  await ensureHardcoreLoaded(store)
+  // Only the two names being compared are read.
+  await Promise.all([nameA.value, nameB.value].filter(Boolean).map((n) => store.loadPlayer(n).catch(() => {})))
   await Promise.all([loadSide('a', nameA.value, id), loadSide('b', nameB.value, id)])
   if (id === runId) {
     track('compare_view', { both_tracked: sideA.status === 'ready' && sideB.status === 'ready' })

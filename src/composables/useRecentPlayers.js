@@ -53,11 +53,10 @@ export function removeRecent(username, mode = 'main') {
   recent.value = recent.value.filter((r) => !sameCharacter(r, { username, mode }))
 }
 
-/** The list as suggestion rows, filled in from the live player list so only players that still exist are shown. */
+/** The list as suggestion rows, filled in with each player's stats so only players that still exist are shown. */
 export function useRecentPlayers() {
   const store = usePlayersStore()
   const options = computed(() => {
-    if (!store.loaded) return []
     const rows = []
     for (const r of recent.value) {
       const mode = r.mode === 'hardcore' ? 'hardcore' : 'main'
@@ -81,9 +80,7 @@ export function useRecentPlayers() {
     }
     return rows
   })
-  const ensureLoaded = () => {
-    if (!store.loaded) store.loadPlayers().catch(() => {})
-    if (!store.hardcoreLoaded) store.loadHardcore().catch(() => {})
-  }
+  // Only these few names are read, however many players the site tracks.
+  const ensureLoaded = () => store.lookUp(recent.value.map((r) => r.username)).catch(() => {})
   return { options, ensureLoaded, remove: removeRecent }
 }

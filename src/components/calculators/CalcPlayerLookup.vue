@@ -33,7 +33,7 @@ import { playersApi } from '@/api/players'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
-import { characterKey, ensureHardcoreLoaded, findCharacter } from '@/utils/characters'
+import { characterKey, findCharacter } from '@/utils/characters'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
 import { formatRelative } from '@/utils/time'
@@ -93,15 +93,13 @@ async function find(mode = 'main') {
   error.value = ''
   track('calc_lookup', { skill: props.skill })
   try {
-    if (!store.loaded) await store.loadPlayers()
-    await ensureHardcoreLoaded(store)
+    await store.loadPlayer(rsn)
     let side = mode === 'hardcore' ? 'hardcore' : 'main'
     const lookup = () => findCharacter(store, rsn, side)
     // Unknown names go through the normal tracking flow (Hiscores lookup and history import).
     if (!lookup() && !(side === 'main' && findCharacter(store, rsn, 'hardcore'))) {
       await store.addPlayer(rsn)
       track('player_added', { source: 'calculator', is_new_player: true, player: rsn, player_name: rsn })
-      await store.loadHardcore().catch(() => {})
     }
     // A name that only exists on Hardcore Worlds is used as that character.
     if (!lookup() && side === 'main') side = 'hardcore'

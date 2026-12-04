@@ -104,7 +104,7 @@ async function goTo(raw) {
   loading.value = true
   error.value = ''
   try {
-    if (!store.loaded) await store.loadPlayers()
+    await store.loadPlayer(wanted)
     const find = () => store.players.find((p) => p.username.toLowerCase() === wanted.toLowerCase())
     if (!find()) await store.addPlayer(wanted)
     const found = find()

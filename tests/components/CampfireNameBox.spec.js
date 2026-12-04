@@ -5,7 +5,7 @@ import CampfireNameBox from '@/components/campfires/CampfireNameBox.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 
 const setMe = vi.fn()
-const store = { loaded: true, players: [], loadPlayers: vi.fn(), addPlayer: vi.fn() }
+const store = { players: [], loadPlayer: vi.fn(), addPlayer: vi.fn() }
 vi.mock('@/stores/players', () => ({ usePlayersStore: () => store }))
 vi.mock('@/composables/useRivals', () => ({ useRivals: () => ({ setMe }) }))
 vi.mock('@/composables/useRecentPlayers', () => ({ recordRecent: vi.fn(), useRecentPlayers: () => ({ recents: { value: [] } }) }))

@@ -77,13 +77,11 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { notificationsApi } from '@/api/notifications'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import { usePlayersStore } from '@/stores/players'
 import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow, waitingRows } from '@/utils/noticeView'
 import { claimNoticeOpened, refreshNotifications, useAuth } from '@/composables/useAuth'
 
 const { notifications, user } = useAuth()
 const router = useRouter()
-const store = usePlayersStore()
 const rootEl = ref(null)
 const open = ref(false)
 const loading = ref(false)
@@ -116,8 +114,6 @@ async function toggle() {
     seen.value = seenNow(notifications.value.items)
     saveSeen(user.value?.id, seen.value)
   })
-  // Pictures come from the player list, so make sure it is loaded.
-  if (!store.loaded) store.loadPlayers().catch(() => {})
   try {
     inbox.value = (await notificationsApi.inbox()).items
   } catch {

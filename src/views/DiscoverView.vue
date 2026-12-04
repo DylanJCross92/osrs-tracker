@@ -606,7 +606,6 @@ async function trackNew() {
   addError.value = ''
   track('player_search', { player: name, source: 'discover', username_length: name.length })
   try {
-    if (!store.loaded) await store.loadPlayers()
     await store.addPlayer(name)
     const found = store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
     addedPlayer.value = { username: found?.username || name, displayName: found?.displayName || name }
@@ -616,6 +615,7 @@ async function trackNew() {
     load()
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
+      await store.loadPlayer(name).catch(() => {})
       const found = store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
       addedPlayer.value = { username: found?.username || name, displayName: found?.displayName || name }
       recordRecent(addedPlayer.value)

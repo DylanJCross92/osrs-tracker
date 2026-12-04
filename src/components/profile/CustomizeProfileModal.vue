@@ -117,7 +117,7 @@ async function pickPicture(e) {
   try {
     const blob = await squareJpeg(file)
     Object.assign(current, await profilePageApi.uploadAvatar(props.username, blob))
-    await Promise.all([store.loadPlayers().catch(() => {}), avatarsStore.refresh()])
+    await Promise.all([store.loadPlayer(props.username).catch(() => {}), avatarsStore.refresh()])
     pictureKey.value++
     refreshProfiles()
     track('profile_picture', { action: 'upload' })
@@ -133,7 +133,7 @@ async function removePicture() {
   busyPic.value = true
   try {
     Object.assign(current, await profilePageApi.removeAvatar(props.username))
-    await Promise.all([store.loadPlayers().catch(() => {}), avatarsStore.refresh()])
+    await Promise.all([store.loadPlayer(props.username).catch(() => {}), avatarsStore.refresh()])
     pictureKey.value++
     refreshProfiles()
     track('profile_picture', { action: 'remove' })

@@ -259,9 +259,9 @@ async function buildDiscover() {
  * With `both`, a name that has a normal and a Hardcore Worlds character gives two rows (normal first, `hasBoth` set on each) so the search can let
  * the person pick one; otherwise one row per name, as before.
  */
-export async function searchPlayers(rawQuery, { both = false } = {}) {
+export async function searchPlayers(rawQuery, { both = false, short = false } = {}) {
   const q = String(rawQuery || '').trim().slice(0, 12)
-  if (q.length < 2) return []
+  if (q.length < (short ? 1 : 2)) return []
   const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`)
   const { rows } = await pool.query(
     `SELECT p.id, p.username, p.display_name, p.badge
@@ -271,7 +271,8 @@ export async function searchPlayers(rawQuery, { both = false } = {}) {
        ${both ? '' : "AND (p.mode = 'main' OR NOT EXISTS (SELECT 1 FROM players m WHERE m.username = p.username AND m.mode = 'main'))"}
      ORDER BY (lower(p.username) = lower($2)) DESC, (p.username ILIKE $3 ESCAPE '\\') DESC, p.username ASC, (p.mode = 'hardcore') ASC
      LIMIT ${both ? 10 : 8}`,
-    [`%${escaped}%`, q, `${escaped}%`],
+    // A single letter (asked for with `short`) only matches the start of a name: anywhere in it would be nearly everyone.
+    [q.length < 2 ? `${escaped}%` : `%${escaped}%`, q, `${escaped}%`],
   )
   if (!rows.length) return []
   // Level, XP, rank and this week's gain come from the same query the rest of the site uses, so a suggestion can

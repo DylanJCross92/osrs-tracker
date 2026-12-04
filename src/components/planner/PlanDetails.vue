@@ -70,7 +70,7 @@ const props = defineProps({
 useLivePrices()
 const store = usePlayersStore()
 onMounted(() => {
-  if (props.mode === 'live' && !store.loaded) store.loadPlayers().catch(() => {})
+  if (props.mode === 'live' && props.rsn) store.loadPlayer(props.rsn).catch(() => {})
 })
 
 const resolve = (g) => resolveGoal(g, props.plan.globalStrategy, props.plan.gpValue)

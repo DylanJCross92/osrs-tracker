@@ -2,82 +2,64 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { playersApi } from '@/api/players'
 
-// The whole list is large, so it is read again only now and then; a player who is added or refreshed is swapped into it on their own.
-const LIST_STALE_MS = 5 * 60_000
 const MAX_WATCHED = 50
+// A name read within this long is not asked for again by lookUp.
+const FRESH_MS = 5 * 60_000
+const NAME = /^[a-z0-9 _-]{1,12}$/
+const PER_REQUEST = 20
 
 const isImporting = (status) => status === 'pending' || status === 'running'
 
-// The same order the server sends: most xp gained today first, then by name.
-function byDayGain(a, b) {
-  const gain = (p) => p.gains?.day?.xp ?? -Infinity
-  if (gain(b) !== gain(a)) return gain(b) - gain(a)
-  return String(a.displayName ?? '').localeCompare(String(b.displayName ?? ''))
-}
-
 export const usePlayersStore = defineStore('players', () => {
+  // The characters this visit has had a reason to read, never everyone: the whole list is megabytes. Normal ones and Hardcore Worlds ones apart.
   const players = ref([])
-  // Hardcore Worlds characters, loaded only when a page asks for them.
   const hardcorePlayers = ref([])
-  const hardcoreLoaded = ref(false)
-  const loaded = ref(false)
-  let loadedAt = 0
-  let firstLoad = null
-  // Players changed while a list was on its way: that list was made before the change, so they are put back over it.
-  let changes = 0
-  const changed = new Map()
-
-  async function readList() {
-    const since = changes
-    const rows = await playersApi.list()
-    const newer = [...changed.values()].filter((c) => c.at > since && c.player.mode !== 'hardcore').map((c) => c.player)
-    players.value = newer.reduce(withPlayer, rows)
-    loaded.value = true
-    loadedAt = Date.now()
-  }
-
-  /** Reads the whole list. Several parts of a page asking at once, before there is one, share the one request. */
-  function loadPlayers() {
-    if (loaded.value) return readList()
-    firstLoad ||= readList().finally(() => (firstLoad = null))
-    return firstLoad
-  }
-
-  async function loadHardcore() {
-    hardcorePlayers.value = await playersApi.hardcoreList()
-    hardcoreLoaded.value = true
-  }
-
+  const readAt = new Map() // name -> when its characters were last read
   const looking = new Map() // name -> the request for it that is on its way
-
-  /**
-   * Reads just this name (its normal and Hardcore Worlds characters) and puts them in the lists: all a profile or the dashboard needs, so
-   * neither waits for every tracked player. `loaded` stays false: the lists are still only complete once loadPlayers / loadHardcore ran.
-   */
-  function loadPlayer(username) {
-    const key = String(username).toLowerCase()
-    if (!looking.has(key)) {
-      const request = playersApi
-        .named(username)
-        .then(({ player, hardcore }) => {
-          put(player)
-          put(hardcore)
-        })
-        .finally(() => looking.delete(key))
-      looking.set(key, request)
-    }
-    return looking.get(key)
-  }
-
-  function withPlayer(list, player) {
-    return [...list.filter((p) => p.id !== player.id), player].sort(byDayGain)
-  }
 
   function put(player) {
     if (!player) return
-    changed.set(player.id, { at: ++changes, player })
     const target = player.mode === 'hardcore' ? hardcorePlayers : players
-    target.value = withPlayer(target.value, player)
+    target.value = [...target.value.filter((p) => p.id !== player.id), player]
+  }
+
+  const keyOf = (name) => String(name ?? '').trim().toLowerCase()
+
+  function share(names, request) {
+    const done = request.then(() => names.forEach((n) => readAt.set(n, Date.now()))).finally(() => names.forEach((n) => looking.delete(n)))
+    names.forEach((n) => looking.set(n, done))
+    return done
+  }
+
+  /** Reads this name afresh (its normal and Hardcore Worlds characters) and puts them in the lists: what a page about one player needs. */
+  function loadPlayer(username) {
+    const key = keyOf(username)
+    return (
+      looking.get(key) ||
+      share(
+        [key],
+        playersApi.named(username).then(({ player, hardcore }) => {
+          put(player)
+          put(hardcore)
+        }),
+      )
+    )
+  }
+
+  /** Makes sure several names are in the lists (recent searches, saved plans), asking only for those not read lately. */
+  function lookUp(names) {
+    const wanted = [...new Set(names.map(keyOf))].filter((n) => NAME.test(n))
+    const waits = []
+    const due = []
+    for (const name of wanted) {
+      if (looking.has(name)) waits.push(looking.get(name))
+      else if (!(Date.now() - readAt.get(name) < FRESH_MS)) due.push(name)
+    }
+    for (let i = 0; i < due.length; i += PER_REQUEST) {
+      const some = due.slice(i, i + PER_REQUEST)
+      waits.push(share(some, playersApi.some(some).then((res) => res.players.forEach(put))))
+    }
+    return Promise.all(waits)
   }
 
   async function addPlayer(username) {
@@ -89,18 +71,12 @@ export const usePlayersStore = defineStore('players', () => {
   async function refreshPlayer(id) {
     const { player } = await playersApi.refresh(id)
     put(player)
-    // Everyone else on the list moves on too: a list that has been held a while is read again, without anything waiting for it.
-    if (loaded.value && Date.now() - loadedAt > LIST_STALE_MS) loadPlayers().catch(() => {})
   }
 
   async function checkWomHistory(id) {
     const { player } = await playersApi.checkWomHistory(id)
     put(player)
     if (isImporting(player?.womImportStatus)) watchImport(player.id)
-  }
-
-  async function syncAll() {
-    players.value = await playersApi.syncAll()
   }
 
   function fetchSnapshots(id) {
@@ -148,5 +124,5 @@ export const usePlayersStore = defineStore('players', () => {
     schedule()
   }
 
-  return { players, loaded, hardcorePlayers, hardcoreLoaded, loadHardcore, loadPlayers, loadPlayer, addPlayer, refreshPlayer, checkWomHistory, syncAll, fetchSnapshots, watchImport }
+  return { players, hardcorePlayers, loadPlayer, lookUp, addPlayer, refreshPlayer, checkWomHistory, fetchSnapshots, watchImport }
 })

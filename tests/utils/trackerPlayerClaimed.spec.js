@@ -10,7 +10,7 @@ const players = [
 ]
 const profiles = ref([])
 const me = ref('')
-vi.mock('@/stores/players', () => ({ usePlayersStore: () => ({ loaded: true, players, loadPlayers: vi.fn(), addPlayer: vi.fn() }) }))
+vi.mock('@/stores/players', () => ({ usePlayersStore: () => ({ players, loadPlayer: vi.fn(), addPlayer: vi.fn() }) }))
 vi.mock('@/composables/useRivals', () => ({ useRivals: () => ({ me, adoptMe: vi.fn() }) }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ profiles }) }))
 vi.mock('@/composables/useRecentPlayers', () => ({ recordRecent: vi.fn() }))

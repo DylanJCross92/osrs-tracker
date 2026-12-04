@@ -63,7 +63,7 @@ export function useTrackerPlayer() {
     loading.value = true
     error.value = ''
     try {
-      if (!store.loaded) await store.loadPlayers()
+      await store.loadPlayer(wanted)
       const find = () => store.players.find((p) => p.username.toLowerCase() === wanted.toLowerCase())
       // Players we do not know yet are added through the normal tracking flow (a hiscores lookup), the same as searching for them anywhere else.
       if (!find()) await store.addPlayer(wanted)

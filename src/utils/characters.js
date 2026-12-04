@@ -14,12 +14,8 @@ export function profileLocation(o) {
   return { name: 'playerDetail', params: { username: o.username }, ...(o.mode === 'hardcore' && o.hasBoth ? { query: { world: 'hardcore' } } : {}) }
 }
 
-/** A tracked player from the store, normal or Hardcore Worlds. The Hardcore Worlds list has to be loaded (see ensureHardcoreLoaded). */
+/** A character the store has read (see loadPlayer in stores/players), normal or Hardcore Worlds. */
 export function findCharacter(store, username, mode = 'main') {
   const list = mode === 'hardcore' ? store.hardcorePlayers : store.players
   return list.find((p) => lower(p.username) === lower(username)) ?? null
-}
-
-export async function ensureHardcoreLoaded(store) {
-  if (!store.hardcoreLoaded) await store.loadHardcore().catch(() => {})
 }

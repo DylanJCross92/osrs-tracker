@@ -362,6 +362,7 @@ async function submitAdd() {
       // Already tracked, the useful thing is to open their profile.
       track('player_search_result', { source: 'home', result: 'already_tracked' })
       showToast(`${username} is already being tracked, opening their profile.`)
+      await store.loadPlayer(username).catch(() => {})
       const known = store.players.find((x) => x.username.toLowerCase() === username.toLowerCase())
       if (known) recordRecent(known)
       router.push({ name: 'playerDetail', params: { username } })
