@@ -24,7 +24,7 @@
               <span>{{ more.count }} more profile claim{{ more.count === 1 ? '' : 's' }} waiting</span>
               <span class="bell-claims-go">{{ more.open ? 'Show fewer' : 'Show all' }}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
             </button>
-            <RouterLink v-else class="bell-item is-live" :to="n.to" @click="open = false">
+            <RouterLink v-else class="bell-item is-live" :to="n.to" @click="openWaiting(n)">
               <span class="bell-av" :class="`tone-${kind(n.type).tone}`" aria-hidden="true">
                 <PlayerAvatar v-if="n.subject" :name="n.subject" />
                 <svg v-else class="bell-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in kind(n.type).paths" :key="d" :d="d" /></svg>
@@ -79,7 +79,7 @@ import { notificationsApi } from '@/api/notifications'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { usePlayersStore } from '@/stores/players'
 import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow, waitingRows } from '@/utils/noticeView'
-import { refreshNotifications, useAuth } from '@/composables/useAuth'
+import { claimNoticeOpened, refreshNotifications, useAuth } from '@/composables/useAuth'
 
 const { notifications, user } = useAuth()
 const router = useRouter()
@@ -137,8 +137,14 @@ function ago(iso) {
   return days === 1 ? 'Yesterday' : `${days} days ago`
 }
 
+function openWaiting(n) {
+  open.value = false
+  claimNoticeOpened(n.type)
+}
+
 async function go(n) {
   open.value = false
+  claimNoticeOpened(n.type)
   if (!n.read) {
     n.read = true
     try {

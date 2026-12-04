@@ -216,11 +216,13 @@ claimsRouter.post(
   '/admin/claims/:id/grant',
   ...admin,
   handle(async (req, res) => {
-    const claim = await grantProvisional(req.user, Number(req.params.id))
+    // The code goes to the claimant, in their notice, and never back to the owner's page: the owner types in the one they received in game.
+    const { code, ...claim } = await grantProvisional(req.user, Number(req.params.id))
     const until = deadlineLabel(claim.provisionalUntil)
     await addNotification(claim.userId, {
       type: 'claim_granted',
-      text: `You can use ${claim.player.displayName} for now, until ${until}. Send your code in game before then to keep it.`,
+      // The code comes first, so it is there to read even where the notice is the only thing on screen.
+      text: `Your code is ${code}. Send it in game to ${claimContact()} from ${claim.player.displayName} to keep the profile. Your access for now ends ${until}.`,
       link: `/player/${encodeURIComponent(claim.player.username)}`,
       dedupeKey: `claim-granted:${claim.id}:${new Date(claim.provisionalUntil).getTime()}`,
       subject: claim.player.username,

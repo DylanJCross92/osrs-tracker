@@ -234,7 +234,7 @@ export async function approveByCode(admin, rawCode) {
 /**
  * Lets a claimant in for now, before their code has been checked. A waiting claim becomes the profile's owner for PROVISIONAL_DAYS;
  * granting one that is already temporary adds PROVISIONAL_DAYS to its end date (an extension). The code stays on the claim so the check can still
- * finish it. Returns the claim, with the new deadline.
+ * finish it. Returns the claim, with the new deadline and its code.
  */
 export async function grantProvisional(admin, id) {
   const client = await pool.connect()
@@ -254,7 +254,8 @@ export async function grantProvisional(admin, id) {
     )
     await client.query('COMMIT')
     const { rows: full } = await pool.query(`${CLAIM_SELECT} WHERE c.id = $1`, [id])
-    return { ...shape(full[0]), email: full[0].email, userId: full[0].user_id, provisionalUntil: done[0].provisional_until, extended: Boolean(temporary) }
+    // `code` is for the claimant's notice only: the route keeps it out of what the owner's page gets back.
+    return { ...shape(full[0]), email: full[0].email, userId: full[0].user_id, code: full[0].code, provisionalUntil: done[0].provisional_until, extended: Boolean(temporary) }
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {})
     if (err.code === '23505') throw new ClaimError('This profile already has an owner.', 409)

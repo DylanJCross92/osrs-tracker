@@ -342,6 +342,7 @@ import { profilePageApi } from '@/api/profilePage'
 import { claimsApi } from '@/api/claims'
 import { useFollowing } from '@/composables/useFollowing'
 import { useAuth } from '@/composables/useAuth'
+import { standingInList, standingShown } from '@/utils/claimStanding'
 import ProfileCelebrations from '@/components/profile/ProfileCelebrations.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import FirekeeperMark from '@/components/campfires/FirekeeperMark.vue'
@@ -689,7 +690,7 @@ watch(
   { immediate: true },
 )
 const claimOpen = ref(false)
-const { loggedIn } = useAuth()
+const { loggedIn, profiles: myProfiles, pendingClaims, provisionalClaims } = useAuth()
 function openClaim() {
   claimOpen.value = true
   track('claim_open', { signed_in: loggedIn.value })
@@ -707,6 +708,21 @@ watch(
     }
   },
   { immediate: true },
+)
+// The account's claims are read again while one is open, and when its notice is pressed. If they now say something else about this name,
+// a page that was already open reads the claim again.
+watch(
+  () => standingInList(player.value?.username, { profiles: myProfiles.value, pending: pendingClaims.value, provisional: provisionalClaims.value }),
+  async (now) => {
+    const name = player.value?.username
+    if (!name || !claim.value || now === standingShown(claim.value)) return
+    try {
+      const fresh = await claimsApi.get(name)
+      if (player.value?.username === name) claim.value = fresh
+    } catch {
+      // Keep what the page already shows.
+    }
+  },
 )
 const challengeOpen = ref(false)
 const challengeSource = ref('header')

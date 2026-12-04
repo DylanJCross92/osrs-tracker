@@ -77,6 +77,21 @@ watch(
   { deep: true },
 )
 
+// The claim lists are read often while one is open, so a list that has not changed is left as it is and nothing watching it runs again.
+const keep = (target, next) => {
+  if (JSON.stringify(target.value) !== JSON.stringify(next)) target.value = next
+}
+
+/** While a claim is waiting or only temporary the site owner can change it at any moment, so it is worth reading again. */
+export function refreshOpenClaims() {
+  if (pendingClaims.value.length || provisionalClaims.value.length) refreshProfiles()
+}
+
+/** Someone pressed a notice. One about their claim may be news the page has not read yet. */
+export function claimNoticeOpened(type) {
+  if (/^claim_/.test(type)) refreshProfiles()
+}
+
 /** Reloads the list of profiles this account owns. Quiet on failure, the menu just falls back to the email. */
 export async function refreshProfiles() {
   if (!user.value) {
@@ -88,9 +103,9 @@ export async function refreshProfiles() {
   }
   try {
     const res = await claimsApi.mine()
-    profiles.value = res.claims.filter((c) => c.status === 'verified').map((c) => c.player)
-    pendingClaims.value = res.claims.filter((c) => c.status === 'pending' && !c.expired)
-    provisionalClaims.value = res.claims.filter((c) => c.status === 'verified' && c.provisionalUntil && c.code)
+    keep(profiles, res.claims.filter((c) => c.status === 'verified').map((c) => c.player))
+    keep(pendingClaims, res.claims.filter((c) => c.status === 'pending' && !c.expired))
+    keep(provisionalClaims, res.claims.filter((c) => c.status === 'verified' && c.provisionalUntil && c.code))
     claimContact.value = res.contact || claimContact.value
     // An account that owns a profile is that profile: a name saved earlier (or by the "I am" button) cannot stay as "you".
     const mine = meForProfiles(profiles.value, me.value)

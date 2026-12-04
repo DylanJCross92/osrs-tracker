@@ -48,7 +48,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import { notificationsApi } from '@/api/notifications'
-import { refreshNotifications, useAuth } from '@/composables/useAuth'
+import { claimNoticeOpened, refreshNotifications, useAuth } from '@/composables/useAuth'
 import { formatRelative } from '@/utils/time'
 
 const emit = defineEmits(['unread'])
@@ -77,6 +77,7 @@ onMounted(async () => {
 })
 
 async function go(n) {
+  claimNoticeOpened(n.type)
   if (!n.read) {
     n.read = true
     emit('unread', unread.value)

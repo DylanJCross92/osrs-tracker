@@ -39,7 +39,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { profilePageApi } from '@/api/profilePage'
-import { logOut, refreshNotifications, refreshProfiles, useAuth } from '@/composables/useAuth'
+import { logOut, refreshNotifications, refreshOpenClaims, refreshProfiles, useAuth } from '@/composables/useAuth'
 import { track } from '@/utils/analytics'
 
 const { user, ready, loggedIn, isAdmin, profiles, notifications } = useAuth()
@@ -88,10 +88,13 @@ async function doLogout() {
 const onDoc = (e) => {
   if (open.value && rootEl.value && !rootEl.value.contains(e.target)) open.value = false
 }
-// The badge stays fresh: check again every minute while the tab is visible, and whenever it comes back into view.
+// The badge stays fresh: check again every minute while the tab is visible, and whenever it comes back into view. An open claim is read
+// along with it, so temporary access given to someone with the site already open shows up without a reload.
 let timer = null
 const poll = () => {
-  if (loggedIn.value && document.visibilityState === 'visible') refreshNotifications()
+  if (!loggedIn.value || document.visibilityState !== 'visible') return
+  refreshNotifications()
+  refreshOpenClaims()
 }
 onMounted(() => {
   document.addEventListener('click', onDoc)
