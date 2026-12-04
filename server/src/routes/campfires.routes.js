@@ -1,7 +1,8 @@
 import { Router } from 'express'
-import { CampfireError, getCampfires, getFire, getFireCard, getKept, sayAtFire, warmHands } from '../services/campfires.service.js'
+import { CampfireError, getCampfires, getFire, getFireCard, getKept, getResult, sayAtFire, warmHands } from '../services/campfires.service.js'
 import { visitorHash } from '../services/milestones.service.js'
-import { renderCampfireCardPng } from '../services/cardImage.service.js'
+import { renderCampfireCardPng, renderCampfireResultPng } from '../services/cardImage.service.js'
+import { getAvatar } from '../services/profilePages.service.js'
 import { rateLimit } from '../utils/rateLimit.js'
 import { isSweeping, refreshCampfirePlayers } from '../jobs/sync.js'
 import { attachUser } from './auth.routes.js'
@@ -54,6 +55,23 @@ campfiresRouter.get(
     const png = await renderCampfireCardPng(await getFireCard(req.params.skill, nameOf(req.query.player)))
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=120')
+    res.send(png)
+  }),
+)
+
+// The picture of a finished day and its Firekeeper (?skill= for one fire's; without it, the biggest).
+campfiresRouter.get(
+  '/campfires/results/:day/card.png',
+  readLimiter,
+  handle(async (req, res) => {
+    const result = await getResult(String(req.params.day), String(req.query.skill || ''))
+    // The Firekeeper's own uploaded picture, when it is of a kind that can be drawn (a WebP upload falls back to the generated one).
+    const avatar = result.keeperId ? await getAvatar(result.keeperId) : null
+    const photo = avatar && (avatar.type === 'image/jpeg' || avatar.type === 'image/png') ? `data:${avatar.type};base64,${Buffer.from(avatar.data).toString('base64')}` : null
+    const png = await renderCampfireResultPng({ ...result, photo })
+    res.set('Content-Type', 'image/png')
+    // The day is over, so only a changed profile picture can change this.
+    res.set('Cache-Control', 'public, max-age=3600')
     res.send(png)
   }),
 )

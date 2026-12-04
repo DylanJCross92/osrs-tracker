@@ -1572,6 +1572,68 @@ export async function renderCampfireCardPng(data) {
   return renderPng(await buildCampfireCardTree(data), STORY)
 }
 
+// --- Campfire result card: how a finished day ended and who kept the fire -------------------------------------------------------------
+
+async function buildCampfireResultTree(data) {
+  const k = data.keeper
+  const fires = [data, ...data.others]
+  const icons = await Promise.all(fires.map((f) => pixelIconDataUri(f.skill, 64)))
+  const [icon, ...otherIcons] = icons
+  const share = k && data.xp > 0 ? Math.min((k.gain / data.xp) * 100, 100) : 0
+  const brags = [data.streak > 1 ? `${data.streak} days running` : null, data.kept > 1 ? `Kept ${data.kept} fires that day` : null].filter(Boolean)
+  const face = k
+    ? node('div', { display: 'flex', boxSizing: 'border-box', width: 100, height: 100, flexShrink: 0, borderRadius: 50, border: '4px solid #f2a93b', backgroundColor: '#16130e', overflow: 'hidden', boxShadow: '0 0 44px rgba(242,150,50,0.7)' }, [data.photo ? image(data.photo, 92, 92) : pixelAvatar(k.username, 92)])
+    : null
+  const players = data.count.toLocaleString('en-US')
+  const part = data.count === 1 ? `The only player on a ${formatXp(data.xp)} fire` : `${share < 1 ? 'Under 1%' : `${Math.round(share)}%`} of a ${formatXp(data.xp)} fire, the most of ${players} players`
+  return node(
+    'div',
+    { width: STORY.width, height: STORY.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', padding: '26px 30px 20px', backgroundColor: '#0e0c09', backgroundImage: 'radial-gradient(circle at 50% 24%, #6a3812 0%, #2a1a0e 34%, #130f0b 62%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream, position: 'relative' },
+    [
+      spark(88, 128, 5),
+      spark(386, 112, 4),
+      spark(62, 238, 3),
+      spark(408, 214, 6),
+      spark(132, 178, 3),
+      column({ gap: 6 }, [
+        text(`Campfires · ${dayLong(data.day)}`, { fontSize: 12, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.14em', textTransform: 'uppercase' }),
+        title(data.biggest ? 'The biggest fire of the day' : `The ${data.skill} fire`, 24, COLORS.cream),
+      ]),
+      // The Firekeeper sits under the fire, never over it.
+      column({ gap: 4 }, [campfireArt(face ? 136 : 200, true, data.stage.key), face]),
+      column({ gap: 6 }, [
+        pill([icon ? image(icon, 22, 22) : null, node('div', { display: 'flex' }, k ? `${data.skill} Firekeeper` : data.skill)], { border: '1px solid #b0702a', backgroundColor: 'rgba(242,150,50,0.14)', color: STORY_COLORS.goldBright }),
+        k ? title(k.displayName, 44) : title(`${formatXp(data.xp)} XP`, 44),
+        k ? xpBig(`+${formatXp(k.gain)}`, 46) : null,
+        sub(k ? part : `From ${players} ${data.count === 1 ? 'player' : 'players'}`),
+        brags.length ? row({ gap: 8, marginTop: 4 }, brags.map((b) => fun(b))) : null,
+      ]),
+      data.others.length
+        ? column({ alignItems: 'stretch', alignSelf: 'stretch' }, [
+            kicker(data.biggest ? 'Next biggest' : 'Biggest that day'),
+            column({ alignItems: 'stretch', marginTop: 6 }, data.others.map((f, i) =>
+              row({ gap: 10, padding: '7px 2px', borderTop: `1px solid ${STORY_COLORS.border}`, fontSize: 14 }, [
+                otherIcons[i] ? image(otherIcons[i], 20, 20) : null,
+                node('div', { display: 'flex', width: 112, fontWeight: 800 }, f.skill),
+                node('div', { display: 'flex', flex: 1, color: COLORS.muted }, f.keeper?.displayName || ''),
+                node('div', { display: 'flex', fontWeight: 800, color: COLORS.green }, `${formatXp(f.xp)} XP`),
+              ]),
+            )),
+          ])
+        : node('div', { display: 'flex' }, []),
+      row({ justifyContent: 'space-between', alignSelf: 'stretch', paddingTop: 12, borderTop: `1px solid ${STORY_COLORS.borderStrong}` }, [
+        text('Who keeps it tonight?', { fontSize: 15, fontWeight: 800, color: STORY_COLORS.goldBright }),
+        text('tickgains.com/campfires', { fontSize: 13, fontWeight: 700, color: '#d8ccae' }),
+      ]),
+    ],
+  )
+}
+
+/** getResult(...) (see services/campfires.service.js), plus `photo` (a data URI) for an uploaded picture -> PNG Buffer. */
+export async function renderCampfireResultPng(data) {
+  return renderPng(await buildCampfireResultTree(data), STORY)
+}
+
 // The landing page has no player in it, so its link preview is a wide card of its own.
 function wrappedBackdrop(width, height, children) {
   return node(

@@ -136,6 +136,49 @@ async function yesterdayFires() {
   }
 }
 
+const RUNNERS_UP = 3
+const STREAK_LOOKBACK = 60
+
+/**
+ * How a finished day ended, for its share picture: the winning fire (the biggest, or `rawSkill`'s) and its Firekeeper, the next biggest fires,
+ * how many fires that Firekeeper took that day and for how many days running they have kept this one. Throws when there is nothing to show.
+ */
+export async function getResult(day, rawSkill = '') {
+  const nothing = () => new CampfireError('No fires were recorded for that day.', 404)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T12:00:00Z`)) || day >= localDay(Date.now())) throw nothing()
+  const wanted = rawSkill ? cleanSkill(rawSkill) : ''
+  // The day just gone is only written once someone asks after 6 AM, and this may be the first to.
+  if (day === addDays(localDay(Date.now()), -1)) await yesterday()
+  const { rows } = await pool.query(
+    `SELECT d.skill, d.xp, d.campers, d.keeper_id, d.keeper_gain, p.username, p.display_name
+     FROM campfire_days d LEFT JOIN players p ON p.id = d.keeper_id
+     WHERE d.day = $1 ORDER BY d.xp DESC, d.skill`,
+    [day],
+  )
+  const at = wanted ? rows.findIndex((r) => r.skill === wanted) : 0
+  const won = rows[at]
+  if (!won) throw nothing()
+  const fireOf = (r) => ({ skill: r.skill, xp: Number(r.xp), count: r.campers, keeper: keeperOf(r) })
+  let streak = 0
+  if (won.keeper_id) {
+    const past = await pool.query(
+      `SELECT to_char(day, 'YYYY-MM-DD') AS day, keeper_id FROM campfire_days WHERE skill = $1 AND day <= $2 ORDER BY day DESC LIMIT $3`,
+      [won.skill, day, STREAK_LOOKBACK],
+    )
+    while (past.rows[streak]?.keeper_id === won.keeper_id && past.rows[streak].day === addDays(day, -streak)) streak++
+  }
+  return {
+    day,
+    ...fireOf(won),
+    stage: stageOf(Number(won.xp)),
+    keeperId: won.keeper_id ?? null,
+    biggest: at === 0,
+    streak,
+    kept: won.keeper_id ? rows.filter((r) => r.keeper_id === won.keeper_id).length : 0,
+    others: rows.filter((r) => r !== won).slice(0, RUNNERS_UP).map(fireOf),
+  }
+}
+
 /** The fires a player kept yesterday, for the mark on their profile (held until the day now going ends): { day, fires: [{ skill, gain }] }. */
 export async function getKept(username) {
   const day = await yesterday()

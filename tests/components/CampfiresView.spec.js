@@ -4,6 +4,7 @@ import { reactive } from 'vue'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import CampfirePicker from '@/components/campfires/CampfirePicker.vue'
+import CampfireWinnerModal from '@/components/campfires/CampfireWinnerModal.vue'
 import CampfiresView from '@/views/CampfiresView.vue'
 import { campfiresApi } from '@/api/campfires'
 import { useRivals } from '@/composables/useRivals'
@@ -25,7 +26,7 @@ const phrases = [{ key: 'gains', text: 'Nice gains' }]
 
 let wrapper
 const make = async () => {
-  wrapper = mount(CampfiresView, { global: { plugins: [createPinia()], stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
+  wrapper = mount(CampfiresView, { global: { plugins: [createPinia()], stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true, CampfireWinnerModal: true } } })
   await flushPromises()
   return wrapper
 }
@@ -120,9 +121,19 @@ describe('the campfires page', () => {
     campfiresApi.list.mockResolvedValue({ players: 31, fires, mine: {}, phrases, yesterday })
     campfiresApi.fire.mockResolvedValue({ ...fires[0], campers: [camper(1, 10), camper(2, 5)], you: null, keeper, warmed: false, says: [] })
     const w = await make()
-    expect(w.find('.cf-yday').text()).toContain('burned biggest, kept by')
+    expect(w.find('.cf-yday').text()).toContain('Strength burned biggest')
+    expect(w.find('.cf-win-name').text()).toBe('Player 1')
     expect(w.find('.cf-keeper').text()).toContain('Yesterday’s Firekeeper')
     expect(w.findAll('.cf-kept')).toHaveLength(1)
+    // Both the winner and the open fire's own Firekeeper can be shared.
+    for (const button of ['.cf-win-share', '.cf-keeper-share']) {
+      expect(w.findComponent(CampfireWinnerModal).exists()).toBe(false)
+      await w.find(button).trigger('click')
+      const shared = w.findComponent(CampfireWinnerModal)
+      expect(shared.props()).toMatchObject({ skill: 'Strength', keeper, mine: false })
+      shared.vm.$emit('close')
+      await flushPromises()
+    }
   })
 
   it('shows how far the fire is towards each size, and what share each camper put on it', async () => {

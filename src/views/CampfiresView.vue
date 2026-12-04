@@ -15,7 +15,7 @@
     <div v-else-if="!data.fires.length" class="cf-empty">
       <CampFire :size="120" :lit="false" />
       <p><b>No fires yet today.</b> The day started at 6 AM Eastern, and the first XP seen lights one.</p>
-      <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" @choose="choose" />
+      <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" :me="me" @choose="choose" @share="winner = $event" />
     </div>
 
     <template v-else>
@@ -69,6 +69,7 @@
                 <RouterLink :to="{ name: 'playerDetail', params: { username: open.keeper.username } }">{{ open.keeper.displayName }}</RouterLink>
               </p>
               <em>+{{ formatXp(open.keeper.gain) }}</em>
+              <button v-if="data.yesterday" type="button" class="cf-keeper-share" :aria-label="`Share ${open.keeper.displayName}’s win`" title="Share this Firekeeper" @click="winner = skill"><ShareIcon name="share" /></button>
             </div>
 
             <div class="cf-around">
@@ -100,7 +101,7 @@
         </section>
 
         <div class="cf-side">
-          <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" @choose="choose" />
+          <CampfireYesterday v-if="data.yesterday" :yesterday="data.yesterday" :me="me" @choose="choose" @share="winner = $event" />
           <aside class="cf-say" aria-labelledby="cf-say-h">
             <h2 id="cf-say-h">Say something</h2>
             <div class="cf-phrases">
@@ -123,6 +124,7 @@
     </template>
 
     <CampfireShareModal v-if="sharing && open && myGain" :fire="open" :player="open.you.displayName" :gain="myGain" @close="sharing = false" />
+    <CampfireWinnerModal v-if="winner && data?.yesterday && winning !== undefined" :yesterday="data.yesterday" :skill="winner" :keeper="winning" :mine="!!winning && isViewer(winning)" @close="winner = ''" />
   </div>
 </template>
 
@@ -133,6 +135,7 @@ import CampFire from '@/components/campfires/CampFire.vue'
 import CampfirePicker from '@/components/campfires/CampfirePicker.vue'
 import CampfireShareModal from '@/components/campfires/CampfireShareModal.vue'
 import CampfireStages from '@/components/campfires/CampfireStages.vue'
+import CampfireWinnerModal from '@/components/campfires/CampfireWinnerModal.vue'
 import CampfireYesterday from '@/components/campfires/CampfireYesterday.vue'
 import FlameIcon from '@/components/campfires/FlameIcon.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
@@ -175,6 +178,8 @@ const fire = ref(null)
 const fireFailed = ref(false)
 const all = ref(false)
 const sharing = ref(false)
+// The skill whose Firekeeper is being shared, if any.
+const winner = ref('')
 const warming = ref(false)
 const saying = ref(false)
 
@@ -298,6 +303,12 @@ const isViewer = (c) => same(c.username, me.value)
 const partOf = (c) => (open.value?.xp ? Math.min((c.gain / open.value.xp) * 100, 100) : 0)
 const whoLanded = computed(() => (!landing.value ? '' : isViewer(landing.value) ? 'You' : landing.value.displayName))
 const isKeeper = (c) => same(c.username, open.value?.keeper?.username)
+// The Firekeeper being shared: from yesterday's top fires, or the open fire's own. Undefined when neither has that skill.
+const winning = computed(() => {
+  const listed = data.value?.yesterday?.fires.find((f) => f.skill === winner.value)
+  if (listed) return listed.keeper
+  return open.value?.skill === winner.value ? open.value.keeper : undefined
+})
 const isSharer = (c) => !isViewer(c) && same(c.username, route.query.player)
 const myGain = computed(() => open.value?.you?.gain || 0)
 

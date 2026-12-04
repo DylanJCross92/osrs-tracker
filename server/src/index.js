@@ -1030,13 +1030,17 @@ if (distExists) {
       ? `See who has trained ${skill} today in Old School RuneScape and how big their fire has grown on TickGains.`
       : 'Every skill trained today has a campfire, and the more XP it gets, the bigger it burns. See who is around each fire, follow them and warm your hands.'
     const pagePath = skill ? `/campfires/${skill.toLowerCase()}` : '/campfires'
+    // A shared Firekeeper (?winner=day) unfurls into the picture of how that day's fire ended.
+    const won = skill && /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.winner || '')) ? String(req.query.winner) : ''
+    const wonOn = won && !Number.isNaN(Date.parse(`${won}T12:00:00Z`)) ? new Date(`${won}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }) : ''
+    const fireImage = player ? `?player=${encodeURIComponent(player)}` : ''
     res.send(
       injectCardMeta(indexHtmlTemplate, {
-        title,
-        description,
-        imageUrl: skill ? `${SITE_URL}/api/campfires/${skill.toLowerCase()}/card.png${player ? `?player=${encodeURIComponent(player)}` : ''}` : `${SITE_URL}/og-default.png`,
+        title: wonOn ? `The ${skill} Firekeeper, ${wonOn} | TickGains` : title,
+        description: wonOn ? `See who kept the ${skill} fire on ${wonOn}, and who is on top of it today.` : description,
+        imageUrl: wonOn ? `${SITE_URL}/api/campfires/results/${won}/card.png?skill=${skill.toLowerCase()}` : skill ? `${SITE_URL}/api/campfires/${skill.toLowerCase()}/card.png${fireImage}` : `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}${pagePath}`,
-        noindex: Boolean(player),
+        noindex: Boolean(player || wonOn),
         bodyHtml: pageBody(skill ? `The ${skill} fire` : 'Campfires', [description], '/campfires'),
       }),
     )

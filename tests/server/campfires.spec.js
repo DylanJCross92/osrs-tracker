@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { pool } from '../../server/src/db.js'
 import { PHRASES, buildFires, campersFor, fireGains, gainsBetween, phraseText, stageOf } from '../../server/src/utils/campfires.js'
-import { CampfireError, getCampfires, getFire, getFireCard, getKept, invalidateCampfires, sayAtFire, warmHands } from '../../server/src/services/campfires.service.js'
-import { campfireHeadline, renderCampfireCardPng } from '../../server/src/services/cardImage.service.js'
+import { CampfireError, getCampfires, getFire, getFireCard, getKept, getResult, invalidateCampfires, sayAtFire, warmHands } from '../../server/src/services/campfires.service.js'
+import { campfireHeadline, renderCampfireCardPng, renderCampfireResultPng } from '../../server/src/services/cardImage.service.js'
 import { BASELINE_CUTOFF_SQL, baselineJoinSql, listPlayers } from '../../server/src/services/players.service.js'
 
 vi.mock('../../server/src/db.js', () => ({ pool: { query: vi.fn() } }))
@@ -153,5 +153,43 @@ describe('the fires service', () => {
     expect((await getFireCard('Mining', 'nobody')).you).toBeNull()
     const png = await renderCampfireCardPng(data)
     expect(png.subarray(1, 4).toString()).toBe('PNG')
+  })
+})
+
+describe('how a finished day ended', () => {
+  const fire = (name, xp, keeperId, who) => ({ skill: name, xp: String(xp), campers: 40, keeper_id: keeperId, keeper_gain: '1000000', username: who?.toLowerCase() ?? null, display_name: who ?? null })
+  beforeEach(() => {
+    pool.query.mockReset()
+    pool.query.mockImplementation(async (sql, params) => {
+      if (sql.includes('to_char(day')) {
+        // The same keeper on the 3rd and 2nd, somebody else on the 1st.
+        return { rows: [{ day: '2026-03-03', keeper_id: 1 }, { day: '2026-03-02', keeper_id: 1 }, { day: '2026-03-01', keeper_id: 2 }] }
+      }
+      if (sql.includes('FROM campfire_days d')) return { rows: params[0] === '2026-03-03' ? [fire('Mining', 9_000_000, 1, 'Alpha'), fire('Magic', 5_000_000, 1, 'Alpha'), fire('Cooking', 4_000_000, 2, 'Beta'), fire('Fishing', 3_000_000, null)] : [] }
+      return { rows: [] }
+    })
+  })
+
+  it('names the biggest fire’s keeper, their run, how many fires they took and what came next', async () => {
+    const out = await getResult('2026-03-03')
+    expect(out).toMatchObject({ skill: 'Mining', biggest: true, streak: 2, kept: 2, keeperId: 1, keeper: { displayName: 'Alpha', gain: 1_000_000 }, stage: { key: 'campfire' } })
+    expect(out.others.map((f) => f.skill)).toEqual(['Magic', 'Cooking', 'Fishing'])
+  })
+
+  it('tells one fire’s own story when asked, whatever the case', async () => {
+    const out = await getResult('2026-03-03', 'cooking')
+    expect(out).toMatchObject({ skill: 'Cooking', biggest: false, streak: 0, kept: 1, keeper: { displayName: 'Beta' } })
+    expect(out.others.map((f) => f.skill)).toEqual(['Mining', 'Magic', 'Fishing'])
+  })
+
+  it('has nothing for a day still burning, one never recorded, an unlit fire or a made-up date', async () => {
+    for (const [day, name] of [['2999-01-01'], ['2026-02-01'], ['2026-03-03', 'Sailing'], ['yesterday'], ['2026-99-99']]) await expect(getResult(day, name)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('draws it, with or without a keeper', async () => {
+    for (const name of ['', 'fishing']) {
+      const png = await renderCampfireResultPng(await getResult('2026-03-03', name))
+      expect(png.subarray(1, 4).toString()).toBe('PNG')
+    }
   })
 })

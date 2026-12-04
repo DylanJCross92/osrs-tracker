@@ -10502,15 +10502,33 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .cf-burst i { position: absolute; left: calc(50% - 4px); bottom: 24%; width: 8px; height: 8px; border-radius: 50%; background: #ffd978; box-shadow: 0 0 12px 2px #ff9628; opacity: 0; animation: cf-spark 1.15s ease-out var(--d) 2; }
 @keyframes cf-spark { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.25); } }
 /* How yesterday ended, a short section over the chat: its name and the recap on one line, who won under it */
-.cf-yday { display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; }
+.cf-yday { display: flex; flex-direction: column; gap: 14px; font-size: 0.86rem; }
 .cf-side .cf-yday { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
 .cf-empty .cf-yday { width: min(100%, 340px); margin-top: 6px; }
-.cf-yday-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cf-yday-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .cf-yday h2 { margin: 0; color: var(--text); font-size: 1rem; }
-.cf-yday p { margin: 0; color: var(--muted); line-height: 1.7; text-align: left; }
-.cf-yday .cf-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; vertical-align: bottom; }
-.cf-yday img { object-fit: contain; image-rendering: pixelated; }
-.cf-recap { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 14px; font-size: 0.8rem; }
+.cf-yday-head small { color: var(--muted); font-size: 0.78rem; }
+.cf-yday .cf-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; }
+.cf-yday img:not(.pavatar) { object-fit: contain; image-rendering: pixelated; }
+/* The winner: their picture ringed in firelight, with a small fire burning at its corner */
+.cf-win { display: flex; align-items: center; gap: 16px; text-align: left; }
+.cf-win-face { position: relative; flex: none; display: block; }
+.cf-win-face .cf-ava { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 2px solid #f2a93b; border-radius: 50%; box-shadow: 0 0 22px rgba(242, 150, 50, 0.55); }
+.cf-win-fire { position: absolute; right: -9px; bottom: -6px; filter: drop-shadow(0 0 6px rgba(255, 135, 35, 0.85)); }
+.cf-win-who { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cf-win-skill { color: var(--muted); font-size: 0.8rem; }
+.cf-win-name { max-width: 100%; overflow: hidden; color: var(--gold-bright); font-size: 1.35rem; font-weight: 800; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.cf-win-who p { margin: 0; color: var(--muted); }
+.cf-win-who em { color: var(--xp-green); font-style: normal; font-weight: 800; }
+.cf-win-share { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 20px; border: 1px solid #b0702a; border-radius: 999px; background: linear-gradient(180deg, rgba(242, 150, 50, 0.28), rgba(242, 150, 50, 0.1)); color: var(--gold-bright); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: filter 0.15s, border-color 0.15s; }
+.cf-win-share:hover { border-color: #f2a93b; filter: brightness(1.15); }
+.cf-next { margin: 0; padding: 0; list-style: none; }
+.cf-next li { display: flex; align-items: center; gap: 8px; padding: 8px 0 0; }
+.cf-next li + li { margin-top: 8px; border-top: 1px solid var(--border); }
+.cf-next-place { flex: none; width: 28px; color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+.cf-next li > a { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.cf-next-xp { flex: none; margin-left: auto; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-recap { display: inline-flex; align-items: center; gap: 7px; }
 .cf-flame-icon { flex: none; color: #f2a93b; }
 .cf-kept { display: inline-flex; }
 .cf-keeper-mark img { object-fit: contain; image-rendering: pixelated; }
@@ -10613,6 +10631,8 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .cf-keeper small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.76rem; }
 .cf-keeper p a { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .cf-keeper em { flex: none; color: var(--xp-green); font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cf-keeper-share { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.cf-keeper-share:hover, .cf-keeper-share:focus-visible { border-color: #f2a93b; color: var(--gold-bright); }
 .cf-around { display: flex; flex-direction: column; }
 .cf-around h3 { margin: 0 0 8px; font-size: 1rem; }
 .cf-around > .empty-hint { margin: 0 0 12px; }

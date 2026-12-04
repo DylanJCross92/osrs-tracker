@@ -18,6 +18,9 @@ export const campfiresApi = {
   // The fires a player kept yesterday: { day, fires: [{ skill, gain }] }.
   kept: (name) => api.get(`/campfire-keepers/${encodeURIComponent(name)}`),
   cardUrl: (skill, player) => `${BASE_URL}${path(skill)}/card.png${query({ player })}`,
+  // A finished day's picture, with the Firekeeper of `skill`'s fire, and the link to share with it (it unfurls into that picture).
+  resultUrl: (day, skill) => `${BASE_URL}/campfires/results/${day}/card.png${query({ skill: String(skill || '').toLowerCase() })}`,
+  winnerUrl: (day, skill) => `${window.location.origin}${path(skill)}${query({ winner: day, from: 'share' })}`,
   // The link people share: the server gives it the fire's picture as its preview, then the page opens on that fire.
   shareUrl: (skill, player) => `${window.location.origin}${path(skill)}${query({ player, from: 'share' })}`,
 }
