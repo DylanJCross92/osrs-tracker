@@ -9938,10 +9938,11 @@ body.wr-open { overflow: hidden; }
 .wr-pick-chip { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer; }
 .wr-pick-chip:hover { color: var(--text); border-color: var(--gold); }
 .wr-pick-chip.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(217, 175, 82, 0.1); }
-/* The Wrapped entry on the profile and the dashboard */
-.wr-promo { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 18px; background: radial-gradient(circle at 90% 0%, rgba(217, 175, 82, 0.18), transparent 60%), var(--panel); }
-.wr-promo b { display: block; color: var(--gold-bright); font-size: 1.05rem; }
-.wr-promo span { color: var(--muted); font-size: 0.88rem; }
+/* The dashboard's pointer to Wrapped: a small gold link beside the overall numbers, on its own line when there is no room */
+.dh-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.dh-line .dh-stats { margin: 0; }
+.wr-promo { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border: 1px solid rgba(217, 175, 82, 0.55); border-radius: 999px; background: rgba(217, 175, 82, 0.12); color: var(--gold-bright); font-size: 0.84rem; font-weight: 700; white-space: nowrap; text-decoration: none; transition: background 0.15s, border-color 0.15s; }
+.wr-promo:hover, .wr-promo:focus-visible { background: rgba(217, 175, 82, 0.24); border-color: var(--gold-bright); color: var(--gold-bright); text-decoration: none; }
 
 /* Tab strips. A strip that scrolls sideways must not scroll up and down as well (the underline sits 1px below its tab), so every one holds its height. */
 .profile-tabs, .hub-nav, .cx-tabs, .st-tabs, .pd-tabs { overflow-y: hidden; overscroll-behavior-x: contain; }

@@ -21,11 +21,14 @@
           <RouterLink v-if="current" class="dh-name" :to="profileRoute">{{ current.displayName }}</RouterLink>
           <template v-else>Your dashboard</template>
         </h1>
-        <ul v-if="player?.latest" class="dh-stats" aria-label="Overall stats">
-          <li><OverallLevel :level="player.latest.overallLevel" /></li>
-          <li><b>{{ formatXp(player.latest.overallXp) }}</b> XP</li>
-        </ul>
-        <p v-else-if="!current" class="dh-stats-note">Your week, goals and plans in one place.</p>
+        <div v-if="current" class="dh-line">
+          <ul v-if="player?.latest" class="dh-stats" aria-label="Overall stats">
+            <li><OverallLevel :level="player.latest.overallLevel" /></li>
+            <li><b>{{ formatXp(player.latest.overallXp) }}</b> XP</li>
+          </ul>
+          <slot name="after-stats" />
+        </div>
+        <p v-else class="dh-stats-note">Your week, goals and plans in one place.</p>
       </div>
     </div>
 

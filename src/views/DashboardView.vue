@@ -22,13 +22,15 @@
     <DashWelcome v-else-if="!current" />
 
     <template v-else>
-      <DashHead :current="current" :player="player" :choices="choices" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @pick="pick" @refresh="refresh" @not-me="notMe" />
+      <DashHead :current="current" :player="player" :choices="choices" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @pick="pick" @refresh="refresh" @not-me="notMe">
+        <!-- December and January: the year in review, beside the overall numbers -->
+        <template #after-stats>
+          <DashWrapped v-if="profiles.length && current" :username="current.username" :display-name="current.displayName" />
+        </template>
+      </DashHead>
 
       <!-- Claims still waiting for their code, with the code and a ping -->
       <DashOpenClaims />
-
-      <!-- December and January: the year in review -->
-      <DashWrapped v-if="profiles.length && current" :username="current.username" :display-name="current.displayName" />
 
       <!-- Just claimed: the first recap and three things that make the site work for you (goal, alerts, Discord) -->
       <DashGetStarted v-if="profiles.length && current && player" :username="current.username" :display-name="current.displayName" :recap="recap" :has-goal="!!(shownGoals.length || goalPlan || plans.length)" />
