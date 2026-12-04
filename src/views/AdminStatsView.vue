@@ -19,7 +19,7 @@
       <StatsFunnel v-else-if="tab === 'conversion'" @go="goTo" />
       <StatsUsage v-else-if="tab === 'usage'" :days="days" />
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
-      <StatsVisitors v-else-if="tab === 'visitors'" :days="days" :select="pick" />
+      <StatsAudience v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
       <StatsSharing v-else :days="days" />
     </div>
@@ -35,7 +35,7 @@ import StatsFollowers from '@/components/admin/stats/StatsFollowers.vue'
 import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
-import StatsVisitors from '@/components/admin/stats/StatsVisitors.vue'
+import StatsAudience from '@/components/admin/stats/StatsAudience.vue'
 import { setPageMeta } from '@/utils/pageMeta'
 
 setPageMeta({ title: 'Statistics', description: 'Site statistics.', path: '/admin/stats', noindex: true })

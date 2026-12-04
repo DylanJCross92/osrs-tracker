@@ -57,6 +57,7 @@
       To see how one visit unfolds, your browser keeps a random number (32 letters and digits) in its local storage and sends it with these events. It is not tied to your name, your
       device or your IP address, and it is replaced by a new one after 90 days. The site owner can follow the steps recorded under one number in order. If you sign in, the
       number is linked to your account, so what was done in that browser before and after you signed in is shown together under your account (the owner sees your email and any player name you have claimed).
+      With the first page of a visit we also note where it came from (for example Google, Discord or another site’s name) and, if you opened a shared link, which player it was about. When you share a card or link, we note what you shared. The owner uses this to see which sites and shared links bring people, and who shared them.
       If your browser sends Do Not Track or Global Privacy Control, no number is created or sent, and an existing one is removed. You can also clear it at any time by clearing this site's data in your browser.
     </p>
     <p>

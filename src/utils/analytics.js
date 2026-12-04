@@ -49,7 +49,8 @@ export function track(event, params = {}) {
     // The site's own share count (anonymous, just a tally): a link or image being shared.
     const share = shareFromEvent(event, params)
     if (share) statsApi.share(share.kind, share.method, share.item).catch(() => {})
-    // What was shared (a name) is only for that count; it is not sent on to analytics or the event log.
+    // What was shared (a name) is not sent on to analytics. The site's own record keeps it, so a visit through the link can be traced
+    // back to who shared it.
     const { item: _item, ...rest } = params
     // The player a search was for is kept in the site's own record only (so the owner can read a visit in order), not sent to analytics.
     // The same goes for the code of a shared plan (only the site's owner reads it, to see whose plan a link was).
@@ -57,7 +58,7 @@ export function track(event, params = {}) {
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({ event, ...forAnalytics })
     // The site's own record of the same event (no IP address, no cookie; see eventLog.js).
-    logEvent(event, rest)
+    logEvent(event, share?.item ? { ...rest, shared_kind: share.kind, shared_item: share.item } : rest)
   } catch {
     /* analytics must never break the app */
   }

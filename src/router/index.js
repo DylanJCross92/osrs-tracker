@@ -178,14 +178,17 @@ export function createAppRouter() {
     try {
       // The page a visit starts on, for the site's own record only (the analytics container reports its own first page view). Without
       // it the first page of every visit would be missing from the paths people take.
-      logEvent('spa_page_view', { page_path: to.fullPath, page_title: document.title, route_name: String(to.name || ''), landing: true })
       const here = { search: window.location.search, userAgent: navigator.userAgent }
       const source = referrerSource(document.referrer, window.location.hostname, here)
+      const site = referrerHost(document.referrer, window.location.hostname)
       const asked = to.redirectedFrom || to
       const kind = sharedLinkKind(asked.path, asked.query)
+      const item = kind ? sharedLinkItem(asked.fullPath || asked.path) : ''
+      // It also carries where the visit came from, so the owner can see which sites and shared links bring people who stay.
+      logEvent('spa_page_view', { page_path: to.fullPath, page_title: document.title, route_name: String(to.name || ''), landing: true, source, ...(site ? { referrer: site } : {}), ...(kind ? { link_kind: kind } : {}), ...(item ? { link_item: item } : {}) })
       if (kind && claimVisit(`${kind}:${asked.path}`)) statsApi.visit(kind, source, sharedLinkItem(asked.path)).catch(() => {})
       // Every first visit of the day, so the admin page can say how many people arrive through shared links.
-      if (claimVisit('site')) statsApi.visit('site', source, referrerHost(document.referrer, window.location.hostname)).catch(() => {})
+      if (claimVisit('site')) statsApi.visit('site', source, site).catch(() => {})
     } catch {
       /* counting must never break navigation */
     }

@@ -1,7 +1,7 @@
 // How one recorded event reads in a visitor's journey: "Viewed a page /player/zezima", "Shared a weekly card (link)".
 // Detail keys that only repeat the page or add noise are left out.
 
-const SKIP = new Set(['page_title', 'route_name', 'page_path'])
+const SKIP = new Set(['page_title', 'route_name', 'page_path', 'shared_kind'])
 
 // A shared planner link: where the click came from, and (added by the server) whose saved plan it matches. The plan code is not for reading.
 function describeShareLinkOpened(props) {

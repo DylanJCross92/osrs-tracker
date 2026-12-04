@@ -30,6 +30,8 @@ export const statsApi = {
   // Site owner only: { totals, players: [{ key, name, accounts, plans }] }.
   plans: () => api.get('/admin/plans'),
   activeAccounts: (day) => api.get(`/admin/stats/daily-active/${day}`),
+  // Site owner only: { days, since, totals, daily, frequency, depth, cohorts, areas, actions, landings }: how many people came, came back and what they did.
+  audience: (days = 30) => api.get(`/admin/stats/audience?days=${days}`),
   // Site owner only: the people (accounts and browsers) active lately, and one person's journey in order.
   visitors: (days = 30) => api.get(`/admin/stats/visitors?days=${days}`),
   // Site owner only: the funnels, the paths people take and the insights. days is 7, 30, 90 or 0 for all time.

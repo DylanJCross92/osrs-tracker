@@ -1,7 +1,8 @@
 <template>
   <section class="st-card stt" aria-labelledby="stt-h">
     <div class="st-card-head">
-      <h2 id="stt-h" class="sec-title">Where visitors come from</h2>
+      <h3 v-if="embedded" id="stt-h">All visits, new and returning</h3>
+      <h2 v-else id="stt-h" class="sec-title">Where visitors come from</h2>
       <span class="st-hint">Last {{ days }} days · one visit per browser per day</span>
     </div>
 
@@ -57,7 +58,8 @@ import { fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 // How many people opened the site, and from where: directly, or from Facebook, Google, Reddit and the like. Follows the range chosen on the page.
-const props = defineProps({ days: { type: Number, required: true } })
+// `embedded` sits it inside another section, under that section's heading.
+const props = defineProps({ days: { type: Number, required: true }, embedded: { type: Boolean, default: false } })
 const { data, error, load } = useStatsLoad((days) => statsApi.traffic(days), 'Could not load where visitors come from.')
 watch(() => props.days, (d) => load(d), { immediate: true })
 

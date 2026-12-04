@@ -3,6 +3,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
+import { audience } from '../services/audience.service.js'
 import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { activePeople } from '../services/activePeople.service.js'
@@ -132,6 +133,15 @@ statsRouter.get('/admin/stats/features', ...adminOnly, async (req, res, next) =>
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await featureUsage(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: how many people came, how many came back and what they did (the Visitors tab's summary).
+statsRouter.get('/admin/stats/audience', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await audience(askedDays(req)))
   } catch (err) {
     next(err)
   }

@@ -41,6 +41,7 @@
                 <div>
                   <h2 id="vz-head" class="sec-title">{{ journey.label }}</h2>
                   <p v-if="journey.sub" class="vz-sub">{{ journey.sub }}</p>
+                  <p v-if="cameFrom" class="vz-sub">{{ cameFrom }}</p>
                 </div>
                 <div class="vz-head-side">
                   <span class="vz-kind">{{ journey.kind === 'account' ? 'Signed-in account' : journey.kind === 'anon' ? 'Several people, not told apart' : 'Not signed in' }}</span>
@@ -58,7 +59,7 @@
               </div>
             </section>
 
-            <section class="st-card" aria-labelledby="vz-chart">
+            <section v-if="journey.daily.filter((d) => d.n).length > 1" class="st-card" aria-labelledby="vz-chart">
               <div class="st-card-head"><h2 id="vz-chart" class="sec-title">Activity per day</h2></div>
               <StatChart :labels="journey.daily.map((d) => d.day)" :series="series" empty-text="Nothing recorded for this visitor in this time." />
               <p class="st-note">Every step is one thing they did: a page opened, a button used, a share. Visits are split where they went quiet for 30 minutes.</p>
@@ -72,14 +73,14 @@
                 <li v-for="(s, i) in journey.sessions" :key="s.start" class="vz-session">
                   <button type="button" class="vz-session-head" :aria-expanded="isOpen(i)" @click="toggle(i)">
                     <b>{{ dayWhen(s.start) }}</b>
-                    <span>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}</span>
+                    <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}</span>
                     <i class="vz-chev" :class="{ open: isOpen(i) }" aria-hidden="true" />
                   </button>
                   <ol v-if="isOpen(i)" class="vz-steps">
                     <li v-for="(e, n) in s.events" :key="n" :class="describe(e).kind">
                       <time :datetime="e.at">{{ timeSec(e.at) }}</time>
                       <span class="vz-dot" aria-hidden="true" />
-                      <span class="vz-what"><b>{{ describe(e).text }}</b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
+                      <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'"> {{ areaLabel(areaOf(describe(e).detail)) }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
                     </li>
                   </ol>
                 </li>
@@ -100,7 +101,7 @@ import { statsApi } from '@/api/stats'
 import { ApiError } from '@/api/client'
 import StatChart from './StatChart.vue'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
-import { ago, count, fmt } from './statsFormat'
+import { ago, areaLabel, count, fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
 
@@ -172,6 +173,25 @@ async function pick(key, scroll = true) {
 const isOpen = (i) => openSessions.has(i)
 const toggle = (i) => (openSessions.has(i) ? openSessions.delete(i) : openSessions.add(i))
 const describe = (e) => describeEvent(e.name, e.props)
+// The part of the site a page address is in: '/player/zezima' -> 'player'.
+const areaOf = (path) => String(path || '').split(/[?#]/)[0].split('/')[1] || 'home'
+// What a visit was about, before opening it: the parts of the site it went to.
+function gist(session) {
+  const parts = [...new Set([...session.events].reverse().filter((e) => e.name === 'spa_page_view').map((e) => areaLabel(areaOf(e.props?.page_path))))]
+  return parts.length > 3 ? `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more` : parts.join(', ')
+}
+
+// Where their earliest visit in view came from, when it was kept.
+const cameFrom = computed(() => {
+  const first = (journey.value?.sessions || [])
+    .flatMap((s) => s.events)
+    .filter((e) => e.props?.landing && e.props.source)
+    .sort((a, b) => new Date(a.at) - new Date(b.at))[0]
+  if (!first) return ''
+  const { source, referrer, link_item: item } = first.props
+  const from = source === 'direct' ? 'directly (typed, bookmarked or an app that does not say)' : `from ${referrer || source}`
+  return `First came ${from}${item ? `, through a link about ${item}` : ''}`
+})
 
 const series = computed(() => [{ key: 'steps', label: 'Steps', color: 'var(--st-a)', values: journey.value.daily.map((d) => d.n) }])
 
