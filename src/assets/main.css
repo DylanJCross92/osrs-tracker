@@ -8452,6 +8452,9 @@ html.iron-mode .gp-figure { display: none !important; }
 .hw-tag { position: relative; cursor: help; }
 .hw-tag[data-tip]::after, .ws-tabs button[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 0; width: max-content; max-width: min(300px, 80vw); padding: 8px 12px; border: 1px solid rgba(214, 88, 76, 0.6); border-radius: 10px; background: #1f1b14; color: var(--text); font-size: 0.78rem; font-weight: 500; letter-spacing: 0; line-height: 1.45; white-space: normal; text-align: left; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity 0.12s, transform 0.12s; z-index: 30; }
 .hw-tag[data-tip]:hover::after, .hw-tag[data-tip]:focus-visible::after, .ws-tabs button[data-tip]:hover::after, .ws-tabs button[data-tip]:focus-visible::after { opacity: 1; transform: translateY(0); }
+/* A hidden note still takes room, which let a phone's page slide sideways: it is only laid out while it shows, and kept narrow enough to fit. */
+.hw-tag[data-tip]:not(:hover, :focus-visible)::after, .ws-tabs button[data-tip]:not(:hover, :focus-visible)::after { display: none; }
+@media (max-width: 640px) { .hw-tag[data-tip]::after, .ws-tabs button[data-tip]::after { max-width: 66vw; } }
 .hw-tag:focus-visible { outline: 2px solid rgba(240, 164, 155, 0.6); outline-offset: 2px; }
 /* The profile header no longer clips what hangs out of it (the Hardcore Worlds tooltip); the banner rounds its own top corners instead. */
 /* A name with both characters keeps the header the same height on either side (the Hardcore Worlds one has a rank chip that makes the chips wrap). */
@@ -9935,10 +9938,12 @@ button.po-main { width: 100%; border: 0; background: none; font: inherit; text-a
   .ph-main:has(.pp-account) .ph-avatar-col { grid-row: 1 / span 4; }
   .ph-info { display: contents; }
   .ph-info > * { grid-column: 1 / -1; }
-  .ph-info > .ph-name, .ph-info > .pp-account, .ph-info > .pp-meta { grid-column: 2; }
+  /* Placed first, so a full-width line written between them (the Main / Hardcore Worlds switch) drops under the picture instead of pushing the
+     followers down below it. */
+  .ph-info > .ph-name, .ph-info > .pp-account, .ph-info > .pp-meta { grid-column: 2; order: -1; }
   .ph-info > .ph-name { padding-top: 6px; }
   .ph-info > .pp-meta { margin-top: 8px; align-self: start; }
-  .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .pp-links, .ph-info > .ph-honours { margin-top: 14px; }
+  .ph-info > .ws, .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .pp-links, .ph-info > .ph-honours { margin-top: 14px; }
   .ph-info > .ph-stats { margin-top: 14px; }
   .ph-side { grid-column: 1 / -1; width: 100%; margin: 12px 0 0; }
   .ph-name { font-size: 1.75rem; }
@@ -10859,8 +10864,12 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 @media (prefers-reduced-motion: reduce) { .nv-panel { animation: none; } .nv-caret svg { transition: none; } }
 
 /* ---------- profile themes: the scene of an earned theme, and the owner's picker ---------- */
-/* On a profile the scene is fixed along the bottom of the window, behind everything and faint, so it never competes with what is written. */
-.pp-scene { position: fixed; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; opacity: 0.1; pointer-events: none; will-change: transform; contain: paint; }
+/* On a profile the scene is fixed along the bottom of the window, behind everything and faint, so it never competes with what is written.
+   At the bottom of the page it has room of its own under the footer, and --reveal (see PageScene.vue) brings it up to full. */
+:root { --scene-w: max(1600px, 116vw); }
+.pp-scene { position: fixed; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; opacity: calc(0.1 + 0.9 * var(--reveal, 0)); pointer-events: none; will-change: transform; contain: paint; }
+.pp-room { height: calc(var(--scene-w) * 0.095 + 20px); }
+body:has(.gsb) .pp-scene { bottom: calc(46px + env(safe-area-inset-bottom)); }
 .tb { --at: 52%; position: relative; height: 168px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 /* The scene's focus (225 of its pixels, each 4 wide) sits at --at. */
 .tb-scene { position: absolute; bottom: 0; left: calc(var(--at) - 900px); max-width: none; }
@@ -10868,6 +10877,16 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .tb-firekeeper .tb-glow, .tb-eternal .tb-glow, .tb-firemaking .tb-glow { background: radial-gradient(360px 210px at calc(var(--at) + 20px) 100%, rgba(255, 128, 32, 0.4), transparent 70%); animation: tb-flicker 1.3s steps(6) infinite; }
 .tb-eternal .tb-glow { background: radial-gradient(520px 280px at calc(var(--at) + 20px) 100%, rgba(255, 110, 20, 0.48), transparent 72%); }
 .tb-cape { position: absolute; left: 9%; bottom: 24px; height: 122px; width: auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); transform-origin: 50% 0; animation: tb-hang 5s ease-in-out infinite alternate; }
+/* A theme's mark on the picture: its frame and what moves in the margin around it. None of it takes any room. */
+.ph-aura { position: absolute; inset: 0; pointer-events: none; }
+.ph-aura-frame { position: absolute; inset: 0; border: 3px solid var(--frame); border-radius: 28px; box-shadow: 0 0 0 3px var(--frame-edge); }
+.ph-aura.is-rare .ph-aura-frame { animation: aura-shine 2.6s ease-in-out infinite; }
+.ph-aura.is-fire .ph-aura-frame { animation: aura-burn 1.2s steps(5) infinite; }
+/* The art's square reaches 10 of its 76 pixels past the picture on every side. */
+.ph-aura-art { position: absolute; top: -17.86%; left: -17.86%; width: 135.72%; height: 135.72%; overflow: visible; }
+@keyframes aura-shine { 0%, 100% { box-shadow: 0 0 0 3px var(--frame-edge), 0 0 6px 2px rgba(var(--gold-bright-rgb), 0.25); } 50% { box-shadow: 0 0 0 3px var(--frame-edge), 0 0 18px 6px rgba(var(--gold-bright-rgb), 0.6); } }
+@keyframes aura-burn { 0%, 100% { box-shadow: 0 0 0 3px var(--frame-edge), 0 0 14px 4px rgba(255, 128, 32, 0.55); } 40% { box-shadow: 0 0 0 3px var(--frame-edge), 0 0 8px 2px rgba(255, 128, 32, 0.35); } 70% { box-shadow: 0 0 0 3px var(--frame-edge), 0 0 20px 6px rgba(255, 110, 20, 0.6); } }
+@media (max-width: 640px) { .ph-aura-frame { border-radius: 22px; } }
 /* In the header the cape (or campfire) sits beside the week's chart, between it and the writing, covering neither. */
 /* The Theme button, and the one-time tip that hangs under it (over the page: it takes no room). */
 .ph-theme-slot { position: relative; display: flex; }
@@ -10882,6 +10901,8 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 @keyframes theme-tip-in { from { opacity: 0; transform: translate(-50%, -6px); } }
 @keyframes theme-tip-bob { 50% { transform: translate(-50%, 4px); } }
 @media (max-width: 640px) { .ph-actions .ph-theme-slot { flex: 1 1 0; min-width: min-content; } }
+/* On a phone the one-off look for older history has a quiet line of its own under the row of buttons, instead of breaking the row in two. */
+@media (max-width: 640px) { .ph-actions .btn.ph-history { flex: 0 0 100%; order: 2; min-height: 34px; } }
 @media (prefers-reduced-motion: reduce) { .theme-tip { animation: none; } }
 .ph-side.has-emblem { display: flex; align-items: center; gap: 22px; width: 470px; }
 .ph-side.has-emblem > :not(.ph-emblem) { flex: 1; min-width: 0; }
@@ -10889,8 +10910,8 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .ph-emblem img { height: 120px; width: auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); transform-origin: 50% 0; animation: tb-hang 5s ease-in-out infinite alternate; }
 .ph-emblem img.is-icon { height: 62px; image-rendering: pixelated; }
 .ph-emblem svg { width: 88px; height: auto; overflow: visible; }
-/* Wide enough to reach both edges of any window; its top fades away. */
-.tb.tb-page { --at: 50%; --w: max(1600px, 116vw); height: calc(var(--w) * 0.095 + 20px); -webkit-mask-image: linear-gradient(180deg, transparent, #000 42%); mask-image: linear-gradient(180deg, transparent, #000 42%); }
+/* Wide enough to reach both edges of any window; its top fades away, less so as the whole of it comes into view. */
+.tb.tb-page { --at: 50%; --w: var(--scene-w); height: calc(var(--w) * 0.095 + 20px); -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(42% - var(--reveal, 0) * 32%)); mask-image: linear-gradient(180deg, transparent, #000 calc(42% - var(--reveal, 0) * 32%)); }
 .tb-page .tb-scene { width: var(--w); height: calc(var(--w) * 0.095); left: calc(var(--at) - var(--w) * 0.5625); }
 /* Inside the picker: the same scene with 3 wide pixels. */
 .tp-scene { flex: none; border-bottom: 1px solid var(--border); }
@@ -10958,8 +10979,8 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 @keyframes sc-blink { 0%, 100% { opacity: 1; } 88% { opacity: 0; } 94% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   /* Held still on the first drawing of each. */
-  .tb-scene g, .tb-glow, .tb-cape, .ph-emblem img, .ph-emblem g { animation: none !important; }
-  .tb-scene .sc-b, .tb-scene .sc-f2, .tb-scene .sc-f3, .tb-scene .sc-burst, .ph-emblem .sc-b, .ph-emblem .sc-f2, .ph-emblem .sc-f3 { opacity: 0; }
+  .tb-scene g, .tb-glow, .tb-cape, .ph-emblem img, .ph-emblem g, .ph-aura-art g, .ph-aura-frame { animation: none !important; }
+  .tb-scene .sc-b, .tb-scene .sc-f2, .tb-scene .sc-f3, .tb-scene .sc-burst, .ph-emblem .sc-b, .ph-emblem .sc-f2, .ph-emblem .sc-f3, .ph-aura-art .sc-b, .ph-aura-art .sc-burst { opacity: 0; }
 }
 .tp { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; display: flex; flex-direction: column; width: min(400px, 100vw); background: var(--bg); border-left: 1px solid var(--border-strong); box-shadow: -18px 0 40px rgba(0, 0, 0, 0.45); }
 .tp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid var(--border); }
@@ -10998,13 +11019,17 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 html.theme-picking .fb, html.theme-picking .qt { display: none; }
 @media (max-width: 720px) {
   /* A sheet along the bottom, so the top of the profile stays in view while trying themes on. */
-  .tp { top: auto; left: 0; width: 100%; height: 72vh; height: 72dvh; border-left: 0; border-top: 1px solid var(--border-strong); border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5); }
-  html.theme-picking .app-footer { padding-bottom: 72vh; }
+  .tp { top: auto; left: 0; width: 100%; height: 68vh; height: 68dvh; border-left: 0; border-top: 1px solid var(--border-strong); border-radius: 18px 18px 0 0; box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5); }
+  html.theme-picking .app-footer { padding-bottom: 68vh; }
+  html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 16px); }
   .tp-head { padding-top: 12px; }
+  /* No picture inside the sheet: it read as a window for viewing the theme. The sheet is just the list, and the profile above it is what changes. */
+  .tp-scene { display: none; }
 }
 @media (max-width: 720px) {
   .tb { --at: 56%; }
-  .tb.tb-page { --at: 52%; --w: 1200px; }
+  :root { --scene-w: 1200px; }
+  .tb.tb-page { --at: 52%; }
   .tb-cape { left: 8px; bottom: 18px; height: 82px; }
   .tb-compact { --at: 58%; }
   /* On a phone it hangs beside the week's total, over the chart's empty corner. */

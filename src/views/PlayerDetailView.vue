@@ -6,7 +6,7 @@
       <div class="ph-actions">
           <button
             v-if="player?.womImportStatus === 'none'"
-            class="btn btn-ghost"
+            class="btn btn-ghost ph-history"
             :disabled="checkingWomHistory"
             @click="checkWomHistory"
           >
@@ -56,6 +56,7 @@
           <div class="ph-avatar" aria-hidden="true">
             <PlayerAvatar :name="player?.username || usernameParam" />
           </div>
+          <ProfileThemeAura v-if="wornTheme" :theme="wornTheme" />
           <CombatBadge :skills="latest?.skills" />
         </div>
         <!-- One line that says when the figures last moved and fetches them again when pressed. -->
@@ -112,9 +113,7 @@
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
   <GoalShareModal v-if="shareGoal && player" :username="player.username" :display-name="player.displayName" :goal="shareGoal" @close="shareGoal = null" />
   <CustomizeProfileModal v-if="customizeOpen && player && isProfileOwner" :username="player.username" :page="page" :achievements="profile?.achievements || []" @saved="(p) => (page = p)" @close="customizeOpen = false" />
-  <Teleport v-if="sceneTheme" to="body">
-    <div class="pp-scene" aria-hidden="true"><ProfileThemeScene :theme="sceneTheme" page /></div>
-  </Teleport>
+  <PageScene v-if="sceneTheme" :theme="sceneTheme" />
   <ProfileThemePicker v-if="themeOpen && player && canDress" :key="player.username" :username="player.username" :display-name="player.displayName" :current="page.theme" :mode="themeMode" :pending="claim?.mine === 'pending'" :start="themeStart" @preview="previewTheme" @saved="(p) => (page = p)" @claim="claimFromTry" @close="themeOpen = false" />
   <ClaimProfileModal v-if="claimOpen && player && claim" :username="player.username" :display-name="player.displayName" :state="claim" :logged-in="loggedIn" @update="(c) => (claim = c)" @close="claimOpen = false" />
   <ChallengeModal v-if="challengeOpen && player" :mode="isHardcore ? 'hardcore' : 'main'" :username="player.username" :display-name="player.displayName" :week-xp="weekGainXp" :source="challengeSource" @close="challengeOpen = false" />
@@ -739,14 +738,17 @@ watch(
 )
 // The profile's colour theme: the saved one, or the one being tried on in the picker. It dresses the whole page while this profile is open.
 // The scenes are only fetched for a profile that wears one.
-const ProfileThemeScene = defineAsyncComponent(() => import('@/components/profile/ProfileThemeScene.vue'))
+const PageScene = defineAsyncComponent(() => import('@/components/profile/PageScene.vue'))
+const ProfileThemeAura = defineAsyncComponent(() => import('@/components/profile/ProfileThemeAura.vue'))
 const ProfileThemeEmblem = defineAsyncComponent(() => import('@/components/profile/ProfileThemeEmblem.vue'))
 const { themeOpen, themeStart, themePreview, themePreviewLocked, previewTheme, themeMode, canDress, openThemes, claimFromTry, themeTip, closeThemeTip } = useThemeDressing({
   player, claim, claimFor, page, pageFor, route, router, openClaim, claimOpen, showToast,
   hasOwnProfile: computed(() => !!myProfiles.value.length),
 })
 const themeKey = computed(() => themePreview.value ?? page.value.theme)
-// Earned themes have a scene, drawn faintly along the bottom of the window behind everything on the profile.
+// Every theme but the site's own marks the picture with something of its own.
+const wornTheme = computed(() => themeByKey(themeKey.value))
+// Earned themes have a scene along the bottom of the window: faint behind the profile, and in full view at the bottom of the page.
 const sceneTheme = computed(() => (themeByKey(themeKey.value)?.scene ? themeByKey(themeKey.value) : null))
 // Cape themes and campfire themes also hold something up in the header.
 const emblemTheme = computed(() => (sceneTheme.value?.cape || sceneTheme.value?.group === 'fire' ? sceneTheme.value : null))

@@ -46,9 +46,9 @@ describe('the theme picker', () => {
   it('tries a locked theme on, says what it needs, and will not save it', async () => {
     const w = await open()
     await choose(w, 'skill99:Magic')
-    expect(w.find('.tp-hint').text()).toBe('Previewing Magic cape. Reach 99 Magic to unlock it. Level 87 now.')
+    expect(w.find('.tp-hint').text()).toBe('Previewing Magic cape: orbiting spell orbs. Reach 99 Magic to unlock it. Level 87 now.')
     await choose(w, 'firekeeper')
-    expect(w.find('.tp-hint').text()).toBe('Previewing Firekeeper. Be the Firekeeper of any campfire to unlock it. No campfire wins yet.')
+    expect(w.find('.tp-hint').text()).toBe('Previewing Firekeeper: flames and embers. Be the Firekeeper of any campfire to unlock it. No campfire wins yet.')
     expect(w.emitted('preview')).toEqual([['skill99:Magic', true], ['firekeeper', true]])
     expect(saveButton(w).text()).toBe('Locked')
     expect(saveButton(w).attributes('disabled')).toBeDefined()

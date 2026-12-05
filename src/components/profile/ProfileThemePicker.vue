@@ -64,6 +64,7 @@ import { ApiError } from '@/api/client'
 import { profilePageApi } from '@/api/profilePage'
 import { useToast } from '@/composables/useToast'
 import { THEMES, themeByKey, themeVars } from '@/data/profileThemes'
+import { signatureOf } from '@/data/themeSignatures'
 import { SKILL_GRID_ORDER, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
 
@@ -103,12 +104,14 @@ const swatch = (t) => {
   const v = themeVars(t)
   return { background: `linear-gradient(135deg, ${v['--gold-bright']} 50%, ${v['--bg-glow']} 50%)` }
 }
+const capital = (words) => words.charAt(0).toUpperCase() + words.slice(1)
 const unlocked = computed(() => new Set(choices.value?.unlocked || []))
 const unlockedCount = computed(() => unlocked.value.size + 1)
 const option = (t) => {
   const locked = !unlocked.value.has(t.key)
   const facts = choices.value.facts
-  return { key: t.key, name: t.name, locked, swatch: swatch(t), icon: t.cape?.icon || '', sub: locked ? `${t.how} · ${t.progress(facts)}` : t.earned || '' }
+  const earn = locked ? `${t.how} · ${t.progress(facts)}` : t.earned || ''
+  return { key: t.key, name: t.name, locked, swatch: swatch(t), icon: t.cape?.icon || '', sub: earn || capital(signatureOf(t)) }
 }
 const groups = computed(() => {
   const of = (group) => THEMES.filter((t) => t.group === group).map(option)
@@ -139,7 +142,9 @@ const sceneTheme = computed(() => (themeByKey(selected.value)?.scene ? themeByKe
 const hint = computed(() => {
   if (!choices.value) return ''
   const theme = themeByKey(selected.value)
-  const name = theme?.name || 'Classic gold'
+  // The name, and what it adds around the picture.
+  const words = signatureOf(theme)
+  const name = words ? `${theme.name}: ${words}` : theme?.name || 'Classic gold'
   if (selectedLocked.value) return `Previewing ${name}. ${theme.how} to unlock it. ${theme.progress(choices.value.facts)}.`
   if (trying.value) return selected.value ? `Trying on ${name}. It is unlocked on these stats.` : 'Pick a theme to try it on this profile.'
   return selected.value === saved ? `Wearing ${name}.` : `Trying on ${name}. Save to keep it.`
@@ -198,6 +203,8 @@ onMounted(async () => {
   document.addEventListener('keydown', onKey)
   // The floating buttons would sit on top of the panel's own.
   document.documentElement.classList.add('theme-picking')
+  // On a phone the panel covers the lower part of the screen, so the picture and name are brought up above it to be dressed.
+  if (window.matchMedia?.('(max-width: 720px)').matches) document.querySelector('.ph-main')?.scrollIntoView({ block: 'start' })
   try {
     choices.value = await profilePageApi.themes(props.username)
     startOn(props.start)
