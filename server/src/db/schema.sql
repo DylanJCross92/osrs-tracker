@@ -684,12 +684,19 @@ CREATE TABLE IF NOT EXISTS ge_status (
   latest_at TIMESTAMPTZ
 );
 
--- Who was sent which one-off announcement email (the Graveyard quest announcement of 25 Nov 2026 was the first), kept as a record. email is lower case.
+-- Who was sent which one-off announcement email (see services/announcements.service.js), so pressing send again, or after a restart part way
+-- through, never emails anyone twice. email is lower case.
 CREATE TABLE IF NOT EXISTS announcement_sends (
   key TEXT NOT NULL,
   email TEXT NOT NULL,
   sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (key, email)
+);
+
+-- Announcements that have gone out: they cannot be sent again, and the owner's panel for them is put away.
+CREATE TABLE IF NOT EXISTS announcement_done (
+  key TEXT PRIMARY KEY,
+  done_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Hardcore Worlds (released 4 Nov 2026). Every RSN can have a normal character and a Hardcore Worlds one, each with its own hiscores table, so a

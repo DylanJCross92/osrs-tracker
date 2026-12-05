@@ -11024,4 +11024,10 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
 .ann-facts { margin: 0; color: var(--muted); font-size: 0.9rem; max-width: none; line-height: 1.55; overflow-wrap: anywhere; }
 .ann-warn { margin: 8px 0 0; color: #e0a870; font-size: 0.9rem; max-width: none; }
 .ann-ok { margin: 8px 0 0; color: var(--xp-green); font-size: 0.9rem; max-width: none; }
+.ann-facts b { color: var(--text); }
+.ann-confirm { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ann-confirm p { margin: 0 0 10px; max-width: none; }
+.ann-progress { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--text); font-size: 0.9rem; flex-wrap: wrap; }
+.ann-bar { flex: 0 0 180px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ann-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.4s; }
 .ann-frame { display: block; width: 100%; height: min(720px, 75vh); margin: 14px 0 0; border: 1px solid var(--border-strong); border-radius: 12px; background: #0e0c09; }

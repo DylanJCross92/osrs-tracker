@@ -15,9 +15,11 @@ export const statsApi = {
   // Site owner only: { days, totals: { follows, players, accounts }, players: [{ username, displayName, badge, mode, hasBoth, claimed, followers, added }] }, the 50 most followed first.
   followers: (days = 30) => api.get(`/admin/stats/followers?days=${days}`),
   // Site owner only: every product event with its counts, and one event in detail.
-  // Site owner only: the announcement email ({ key, subject, html, configured }) and a test copy to your own address ({ sentTo }).
+  // Site owner only: the announcement email ({ subject, html, audience, alreadySent, remaining, done, configured, ownSender, run }), a test
+  // copy to your own address ({ sentTo }), and the send to the list ({ started, remaining }).
   announcement: (key) => api.get(`/admin/announcements/${key}`),
   announcementTest: (key) => api.post(`/admin/announcements/${key}/test`),
+  announcementSend: (key) => api.post(`/admin/announcements/${key}/send`),
   themes: (days = 30) => api.get(`/admin/stats/themes?days=${days}`),
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
