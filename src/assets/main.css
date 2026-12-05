@@ -1044,6 +1044,8 @@ button:focus-visible {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+/* Out of the way until asked for: a hidden label near the edge of a phone still widened the page */
+.player-badge:not(:hover, :focus-visible)::after { display: none; }
 .player-card-top { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
 
 /* ---------- player profile (phase 1) ---------- */
@@ -1893,8 +1895,8 @@ a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none;
   .planner .btn, .planner select, .planner input[type='text'], .planner input[type='search'] { min-height: 44px; }
   .planner-goals-head .btn, .budget-actions .btn, .saved-save .btn { width: 100%; }
   .goal-method-row label { min-width: 100%; }
-  .strategy-tabs { width: 100%; display: flex; }
-  .strategy-tabs button { flex: 1; }
+  .strategy-tabs { width: 100%; display: flex; flex-wrap: wrap; }
+  .strategy-tabs button { flex: 1 0 auto; }
 }
 
 /* planner v2 polish */
@@ -9506,6 +9508,11 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 [class*="head"]:has(> :is(h1, h2).sec-title:not(#sec)) { flex-wrap: wrap; row-gap: 4px; }
 [class*="head"] > :is(h1, h2).sec-title:not(#sec) { min-width: max-content; }
 .dash-card-head .dash-more { margin-left: auto; }
+/* On a phone a long heading takes a second line: kept to one it ran off the side of the screen and the whole page could be dragged sideways */
+@media (max-width: 640px) {
+  :is(h1, h2).sec-title:not(#sec) { white-space: normal; }
+  [class*="head"] > :is(h1, h2).sec-title:not(#sec) { min-width: 0; }
+}
 
 /* Where to train a method: a short line on the route step and the picker rows, and the full list in the step and the method sheet */
 .planner-step-name em.rm-where { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--muted); font-size: 0.74rem; font-weight: 500; line-height: 1.35; }
@@ -9556,7 +9563,7 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .cmt-join-text { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; max-width: 60ch; }
 .cmt-join-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .cmt-join-actions .btn { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
-.cmt-past { list-style: none; margin: 0; padding: 0; display: grid; }
+.cmt-past { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .cmt-past li + li { border-top: 1px solid var(--border); }
 .cmt-past-link { display: flex; align-items: center; gap: 12px; padding: 10px 2px; color: inherit; text-decoration: none; }
 .cmt-past-link:hover { text-decoration: none; }

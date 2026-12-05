@@ -78,10 +78,26 @@ const AURAS = {
 
 const RARE_GLINTS = [[22, 1], [71, 20], [2, 18], [72, 58], [3, 70]]
 
+// The name starts just past the square on the right, so nothing may sit or travel further than this.
+const REACH = AURA.size + 1
+// How far right of its place something gets as it moves (the sc-* motions in main.css); w is its width.
+const SWING = { orbit: () => 2, rise: () => 2, fall: () => 1, sway: () => 1, drift: () => 8, beat: (w) => w * 0.09, bloom: (w) => w * 0.15 }
+const travels = (anim) => ['fly', 'burst', 'jump'].includes(anim)
+
+/** Brings an item in from the right: a trip that way is cut short first, then the whole thing is moved over. */
+function keepClear(it) {
+  const w = it.sprite[0].length * (it.scale || 1)
+  let over = it.x + w + (travels(it.anim) ? Math.max(0, it.dx) : SWING[it.anim]?.(w) || 0) - REACH
+  if (over <= 0) return it
+  const cut = travels(it.anim) && it.dx > 0 ? Math.min(over, it.dx) : 0
+  over -= cut
+  return { ...it, ...(cut ? { dx: it.dx - cut } : {}), x: it.x - over }
+}
+
 /** The sprites around the picture for a theme (none for the site's own colours). The 200M themes glitter as well. */
 export function auraItems(theme) {
   const make = AURAS[theme?.scene || theme?.key]
   if (!make) return []
   const items = make()
-  return theme.group === '200m' ? [...items, ...many(S.STAR, 'twinkle', RARE_GLINTS)] : items
+  return (theme.group === '200m' ? [...items, ...many(S.STAR, 'twinkle', RARE_GLINTS)] : items).map(keepClear)
 }

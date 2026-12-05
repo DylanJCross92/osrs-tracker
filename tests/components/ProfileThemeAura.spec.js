@@ -37,6 +37,15 @@ describe('the mark a theme leaves on the picture', () => {
     }
   })
 
+  it('never reaches past the right of its square, where the name begins', () => {
+    for (const theme of THEMES) {
+      for (const it of auraItems(theme)) {
+        const right = it.x + it.sprite[0].length * (it.scale || 1) + Math.max(0, it.dx || 0)
+        expect(right, `${theme.key} at ${it.x},${it.y}`).toBeLessThanOrEqual(AURA.size + 1.001)
+      }
+    }
+  })
+
   it('puts a frame and moving art on the picture, with no level or label over it', () => {
     for (const key of ['skill99:Mining', 'skill200:Mining', 'firekeeper', 'billion', 'maxed', 'plum']) {
       const w = aura(key)
