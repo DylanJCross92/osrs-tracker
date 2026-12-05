@@ -39,6 +39,7 @@ vi.mock('@/api/stats', () => ({
 }))
 
 import StatsVisitors from '@/components/admin/stats/StatsVisitors.vue'
+import { statsApi } from '@/api/stats'
 
 describe('Visitors tab', () => {
   it('lists people, and shows one person\'s steps in order when picked', async () => {
@@ -92,5 +93,29 @@ describe('Visitors tab', () => {
     await flushPromises()
     expect(deleteVisitor).toHaveBeenCalledWith(`v:${'ab'.repeat(16)}`)
     w.unmount()
+  })
+
+  it('opens the person a link asks for, even when they are not among the recent visitors', async () => {
+    const older = `v:${'cd'.repeat(16)}`
+    statsApi.journey.mockClear()
+    const w = mount(StatsVisitors, { props: { days: 30, select: older }, global: { stubs: { StatChart: true } } })
+    await flushPromises()
+    expect(statsApi.journey.mock.calls).toEqual([[older, 30]])
+    expect(w.find('.vz-person.on').exists()).toBe(false)
+    // Still them after the range changes, until someone else is tapped.
+    await w.setProps({ days: 7 })
+    await flushPromises()
+    expect(statsApi.journey.mock.calls.at(-1)).toEqual([older, 7])
+    await w.findAll('.vz-person')[1].trigger('click')
+    await flushPromises()
+    expect(statsApi.journey.mock.calls.at(-1)).toEqual([`v:${'ab'.repeat(16)}`, 7])
+  })
+
+  it('says so when the person asked for did nothing in the time shown', async () => {
+    statsApi.journey.mockResolvedValueOnce({ key: 'a:77', kind: 'account', label: 'Quiet One', sub: '', days: 7, count: 0, pages: 0, first: null, last: null, daily: [], sessions: [] })
+    const w = mount(StatsVisitors, { props: { days: 7, select: 'a:77' }, global: { stubs: { StatChart: true } } })
+    await flushPromises()
+    expect(w.text()).toContain('Quiet One')
+    expect(w.text()).toContain('Nothing recorded for them in the last 7 days. A longer time range may show their visits.')
   })
 })

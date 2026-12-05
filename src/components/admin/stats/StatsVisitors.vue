@@ -69,6 +69,7 @@
               <div class="st-card-head"><h2 id="vz-steps" class="sec-title">What they did, newest first</h2></div>
               <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Neighbouring steps may be different people.</p>
               <p v-if="journey.count >= 1500" class="st-note">Showing the most recent part of a long history.</p>
+              <p v-if="!journey.sessions.length" class="st-empty">Nothing recorded for them in the last {{ days }} days.<template v-if="days < 90"> A longer time range may show their visits.</template></p>
               <ol class="vz-sessions">
                 <li v-for="(s, i) in journey.sessions" :key="s.start" class="vz-session">
                   <button type="button" class="vz-session-head" :aria-expanded="isOpen(i)" @click="toggle(i)">
@@ -148,26 +149,39 @@ const shown = computed(() => {
 
 watch(() => props.days, (d) => people.load(d), { immediate: true })
 
-// The most recently active visitor is open by default; a visitor already open stays open when the range changes.
+// The person a link asked for, until they have been opened, and the one asked for or tapped (as against one the page opened by itself).
+let wanted = asked
+let chosen = ''
+
+// The most recently active visitor is open by default; a visitor already open stays open when the range changes. The list only holds the
+// most recent visitors, so one who was asked for is opened (and stays open) whether or not they are in it.
 watch(list, (l) => {
-  if (!l?.visitors.length) {
-    // Not in the recent list (quiet for the whole range), but a link can still ask for them.
-    if (asked && selected.value !== asked) pick(asked, false)
-    else if (!asked) selected.value = ''
-    return
+  if (!l) return
+  if (wanted) {
+    const key = wanted
+    wanted = ''
+    chosen = key
+    // The link may have been far down another page of numbers, so the visitor is brought into view on any screen.
+    return show(key, 'always')
   }
-  if (l.visitors.some((v) => v.key === selected.value)) one.load(selected.value, props.days)
-  else pick(l.visitors.some((v) => v.key === asked) ? asked : l.visitors[0].key, false)
+  if (selected.value && (selected.value === chosen || l.visitors.some((v) => v.key === selected.value))) return one.load(selected.value, props.days)
+  if (l.visitors.length) show(l.visitors[0].key)
+  else selected.value = ''
 })
 
-async function pick(key, scroll = true) {
+function pick(key) {
+  chosen = key
+  return show(key, 'narrow')
+}
+async function show(key, scroll = '') {
   selected.value = key
   openSessions.clear()
   openSessions.add(0)
   await one.load(key, props.days)
   await nextTick()
   // On a narrow screen the detail sits below the list.
-  if (scroll && window.matchMedia?.('(max-width: 900px)')?.matches) detail.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  if (scroll === 'always') detail.value?.scrollIntoView?.({ block: 'start' })
+  else if (scroll && window.matchMedia?.('(max-width: 900px)')?.matches) detail.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }
 
 const isOpen = (i) => openSessions.has(i)

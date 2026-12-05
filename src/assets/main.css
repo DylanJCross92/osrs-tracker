@@ -5949,7 +5949,7 @@ b.path-name { font-size: 1.12rem; }
 .vz-who b { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vz-who small { color: var(--muted); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vz-grid > *, .vz-detail > * { min-width: 0; max-width: 100%; }
-.vz-detail { min-width: 0; }
+.vz-detail { min-width: 0; scroll-margin-top: 76px; }
 .vz-detail .st-card, .vz-sub, .vz-who { overflow-wrap: anywhere; }
 .vz-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
 .vz-kind { padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
