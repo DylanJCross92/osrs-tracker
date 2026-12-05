@@ -7,6 +7,7 @@ import { audience } from '../services/audience.service.js'
 import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
+import { announcementPreview, sendAnnouncementTest } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
 import { funnelsOverview } from '../services/funnels.service.js'
@@ -200,6 +201,27 @@ const sendLimiter = rateLimit({ windowMs: 60_000, max: 20, message: 'Too many em
 statsRouter.post('/admin/users/:id/claim-email', ...adminOnly, sendLimiter, async (req, res, next) => {
   try {
     res.json(await sendClaimNudgeToUser(req.params.id))
+  } catch (err) {
+    if (err instanceof AuthError) return res.status(err.status).json({ error: err.message })
+    next(err)
+  }
+})
+
+// For the site owner only: the announcement email, to preview and to send to your own address as a test.
+const ownerOnly = [attachUser, requireRole('owner'), rateLimit({ windowMs: 60_000, max: 30 })]
+const testSendLimiter = rateLimit({ windowMs: 60_000, max: 6, message: 'Too many tries. Wait a minute.' })
+statsRouter.get('/admin/announcements/:key', ...ownerOnly, (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(announcementPreview(req.params.key))
+  } catch (err) {
+    if (err instanceof AuthError) return res.status(err.status).json({ error: err.message })
+    next(err)
+  }
+})
+statsRouter.post('/admin/announcements/:key/test', ...ownerOnly, testSendLimiter, async (req, res, next) => {
+  try {
+    res.json(await sendAnnouncementTest(req.params.key, req.user.email))
   } catch (err) {
     if (err instanceof AuthError) return res.status(err.status).json({ error: err.message })
     next(err)

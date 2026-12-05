@@ -11014,3 +11014,14 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
   .ph-emblem img.is-icon { height: 44px; }
   .ph-emblem svg { width: 52px; }
 }
+
+/* Owner's announcement email panel (User Management) */
+.ann { margin: 0 0 22px; padding: 0 0 18px; border-bottom: 1px solid var(--border); }
+.ann-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.ann-head h2 { margin: 0; font-size: 1.05rem; }
+.ann-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; max-width: none; }
+.ann-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ann-facts { margin: 0; color: var(--muted); font-size: 0.9rem; max-width: none; line-height: 1.55; overflow-wrap: anywhere; }
+.ann-warn { margin: 8px 0 0; color: #e0a870; font-size: 0.9rem; max-width: none; }
+.ann-ok { margin: 8px 0 0; color: var(--xp-green); font-size: 0.9rem; max-width: none; }
+.ann-frame { display: block; width: 100%; height: min(720px, 75vh); margin: 14px 0 0; border: 1px solid var(--border-strong); border-radius: 12px; background: #0e0c09; }
