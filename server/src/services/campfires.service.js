@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { BASELINE_CUTOFF_SQL, baselineBeforeSql } from './players.service.js'
 import { SKILL_NAMES } from './osrsHiscores.service.js'
 import { keptCopy } from '../utils/keptCopy.js'
+import { tellNewKeepers } from './themeNotices.service.js'
 import { APP_TIMEZONE, addDays, localDay } from '../utils/dates.js'
 import { STAGES, PHRASES, buildFires, campersFor, fireGains, gainsBetween, phraseText, stageOf } from '../utils/campfires.js'
 
@@ -100,6 +101,8 @@ async function closeDay(day) {
      ON CONFLICT (day, skill) DO NOTHING`,
     [day, fires.map((f) => f.skill), fires.map((f) => f.xp), fires.map((f) => f.campers.length), fires.map((f) => f.campers[0].id), fires.map((f) => f.campers[0].gain)],
   )
+  // Not waited for: whoever asked for the day should not wait while winners are told.
+  tellNewKeepers(fires.map((f) => f.campers[0].id))
 }
 
 // The first to ask after 6 AM closes yesterday; everyone else waits on the same work. A failure is tried again by the next request.

@@ -5,7 +5,7 @@ const GROUPS = [
   { key: 'planner', label: 'Planner', test: /^(planner_|quick_planner_|smart_planner_|plan_|profile_skill_planner|quest_tracker|diary_tracker|tracker_)/ },
   { key: 'search', label: 'Search', test: /^(search_|player_search|player_added|player_link_click)/ },
   { key: 'account', label: 'Accounts', test: /^(sign_up|login|logout|session_resumed|password_|verification_|newsletter)/ },
-  { key: 'profile', label: 'Profiles and Discover', test: /^(profile_|leaderboard_|home_view|congratulate|challenge_)/ },
+  { key: 'profile', label: 'Profiles and Discover', test: /^(profile_|theme_|leaderboard_|home_view|congratulate|challenge_)/ },
 ]
 export const OTHER_GROUP = { key: 'other', label: 'Everything else' }
 

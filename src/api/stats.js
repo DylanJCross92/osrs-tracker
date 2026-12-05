@@ -15,6 +15,7 @@ export const statsApi = {
   // Site owner only: { days, totals: { follows, players, accounts }, players: [{ username, displayName, badge, mode, hasBoth, claimed, followers, added }] }, the 50 most followed first.
   followers: (days = 30) => api.get(`/admin/stats/followers?days=${days}`),
   // Site owner only: every product event with its counts, and one event in detail.
+  themes: (days = 30) => api.get(`/admin/stats/themes?days=${days}`),
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
   features: (days = 90) => api.get(`/admin/stats/features?days=${days}`),

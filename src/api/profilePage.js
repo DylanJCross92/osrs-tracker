@@ -6,6 +6,8 @@ export const profilePageApi = {
   // { bio, links: [{ kind, url }], hasAvatar, avatarV }
   get: (username) => api.get(`/players/${enc(username)}/page`),
   save: (username, page) => api.put(`/players/${enc(username)}/page`, page),
+  // { name, claimed, theme, unlocked: [keys], facts: { skills, overallLevel, overallXp, combat, fireWins } }.
+  themes: (username) => api.get(`/players/${enc(username)}/themes`),
   removeAvatar: (username) => api.post(`/players/${enc(username)}/avatar/remove`),
   // Every uploaded picture: { avatars: { '<lowercase username>': version } }.
   // `fresh` skips the short browser cache, for right after an upload or removal.

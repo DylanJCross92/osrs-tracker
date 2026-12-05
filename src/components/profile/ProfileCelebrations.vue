@@ -13,6 +13,7 @@
       </span>
       <span class="congrats-actions">
         <button class="congrats-btn" type="button" :class="{ done: groupCheered }" :disabled="groupCheered || group.some((c) => c.busy)" @click="cheerAll">{{ groupCheered ? 'Congratulated' : 'Congratulate' }}</button>
+        <button v-if="canTheme" class="btn-text congrats-share congrats-theme" type="button" @click="$emit('theme', themeOf(group[0]))">Try a cape</button>
         <button class="btn-text congrats-share" type="button" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? 'Hide details' : 'Details' }}</button>
         <button class="btn-text congrats-dismiss" type="button" aria-label="Hide these" @click="group.forEach(dismiss)">✕</button>
       </span>
@@ -30,6 +31,7 @@
         <button class="congrats-btn" type="button" :class="{ done: c.cheered }" :disabled="c.cheered || c.busy" @click="cheer(c)">
           {{ c.cheered ? 'Congratulated' : 'Congratulate' }}<span v-if="c.cheers" class="congrats-count">{{ c.cheers.toLocaleString('en-US') }}</span>
         </button>
+        <button v-if="canTheme && themeOf(c)" class="btn-text congrats-share congrats-theme" type="button" @click="$emit('theme', themeOf(c))">Try the theme</button>
         <button v-if="c.skill" class="btn-text congrats-share" type="button" @click="is99(c) ? $emit('share99', c.skill) : $emit('share', c.skill)">Share</button>
         <button class="btn-text congrats-dismiss" type="button" aria-label="Hide this" @click="dismiss(c)">✕</button>
       </span>
@@ -51,8 +53,10 @@ const props = defineProps({
   playerId: { type: Number, required: true },
   name: { type: String, required: true },
   celebrations: { type: Array, default: () => [] },
+  // The viewer can put a theme on this profile (it is theirs, or nobody has claimed it).
+  canTheme: { type: Boolean, default: false },
 })
-defineEmits(['share', 'share99'])
+defineEmits(['share', 'share99', 'theme'])
 
 // A fresh 99 shows for 72 hours (the stats-table badge lasts the full week). Hiding one is remembered in this browser.
 const SHOW_MS = 72 * 3_600_000
@@ -104,6 +108,8 @@ async function cheerAll() {
 }
 
 const is99 = (c) => c.type === 'skill_level' && c.value === 99 && !!c.skill
+// The cape theme this moment has just unlocked ('' for none).
+const themeOf = (c) => (is99(c) ? `skill99:${c.skill}` : c.skill && c.type === 'skill_xp' && c.value === 200_000_000 ? `skill200:${c.skill}` : '')
 const playing = ref(null)
 // Anyone who opens the profile of a player with a recent 99 sees it play once. A signed-in account is remembered on the server (so it
 // never plays for them again, on any device); a signed-out visitor is remembered only for this tab's session.

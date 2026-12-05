@@ -9,6 +9,9 @@ export const STAGES = [
   { key: 'bonfire', label: 'Bonfire', from: 10_000_000 },
 ]
 
+// The campfire wins it takes to unlock the Eternal flame profile theme.
+export const ETERNAL_WINS = 10
+
 // The only things that can be said at a fire. No free text, so there is nothing to moderate.
 export const PHRASES = [
   { key: 'gains', text: 'Nice gains' },

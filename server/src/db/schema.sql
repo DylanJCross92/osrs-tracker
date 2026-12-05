@@ -311,6 +311,9 @@ ALTER TABLE profile_pages ADD COLUMN IF NOT EXISTS pinned_achievement TEXT;
 ALTER TABLE profile_pages ADD COLUMN IF NOT EXISTS build TEXT;
 ALTER TABLE profile_pages ADD COLUMN IF NOT EXISTS iron_kind TEXT;
 
+-- The colour theme the owner chose for their profile (a key from utils/profileThemes.js; null for the site's own colours).
+ALTER TABLE profile_pages ADD COLUMN IF NOT EXISTS theme TEXT;
+
 -- Public goals an owner sets on their profile ("99 Mining"), with a progress bar that moves as the profile's real XP
 -- does. target_type is 'level' or 'xp'. start_xp is the skill's XP when the goal was set, reached_at is stamped the
 -- first time the XP passes the target.

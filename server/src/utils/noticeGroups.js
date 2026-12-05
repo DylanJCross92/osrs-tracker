@@ -2,7 +2,7 @@
 // notices added later) always arrives.
 export const NOTICE_GROUPS = {
   records: ['record'],
-  mine: ['goal_reached', 'milestone', 'hardcore_reset'],
+  mine: ['goal_reached', 'milestone', 'hardcore_reset', 'theme_unlocked'],
   following: ['follow_goal', 'follow_milestone', 'follow_hardcore_reset'],
   social: ['new_follower', 'challenge_accepted', 'cheer'],
 }

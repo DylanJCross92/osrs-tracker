@@ -20,6 +20,13 @@
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
             Customize
           </button>
+          <span v-if="player && canDress" class="ph-theme-slot">
+            <button class="btn btn-ghost ph-theme" type="button" :aria-expanded="themeOpen" :title="themeMode === 'try' ? 'Try themes on this profile' : ''" @click="openThemes()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.2 0 1.8-.8 1.8-1.7 0-1.4-1.3-1.5-1.3-2.7 0-.9.8-1.6 1.8-1.6H17a4 4 0 004-4c0-4.4-4-8-9-8z" /><path d="M7.5 12h.01M9.5 8h.01M14.5 8h.01" /></svg>
+              Theme
+            </button>
+            <ThemeNewTip v-if="themeTip" @open="openThemes('', 'tip')" @close="closeThemeTip" />
+          </span>
           <button v-if="player && !isProfileOwner" class="btn btn-ghost ph-keep" :class="{ 'is-following': isFollowing(player.displayName) }" type="button" :aria-pressed="isFollowing(player.displayName)" :title="loggedIn || isFollowing(player.displayName) ? '' : 'Following needs a free account'" @click="toggleFollow">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9.1C1.1 8.7 3 5 6.4 5c2 0 3.4 1.1 4.2 2.4h2.8C14.2 6.1 15.6 5 17.6 5 21 5 22.9 8.7 21.3 11.9 19 16.4 12 21 12 21z" /></svg>
             {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
@@ -93,7 +100,8 @@
           <li v-if="topSkill"><img :src="skillIconSrc(topSkill.skill)" :alt="topSkill.skill" width="16" height="16" />Highest <b>{{ topSkill.skill }} {{ topSkill.level }}</b></li>
         </ul>
       </div>
-      <div class="ph-side">
+      <div class="ph-side" :class="{ 'has-emblem': emblemTheme }">
+        <ProfileThemeEmblem v-if="emblemTheme" :theme="emblemTheme" :locked="themePreviewLocked" />
         <XpSparkline v-if="weekDays.length" :days="weekDays" @select="(d) => (recapDay = d)" />
       </div>
     </div>
@@ -104,12 +112,16 @@
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
   <GoalShareModal v-if="shareGoal && player" :username="player.username" :display-name="player.displayName" :goal="shareGoal" @close="shareGoal = null" />
   <CustomizeProfileModal v-if="customizeOpen && player && isProfileOwner" :username="player.username" :page="page" :achievements="profile?.achievements || []" @saved="(p) => (page = p)" @close="customizeOpen = false" />
+  <Teleport v-if="sceneTheme" to="body">
+    <div class="pp-scene" aria-hidden="true"><ProfileThemeScene :theme="sceneTheme" page /></div>
+  </Teleport>
+  <ProfileThemePicker v-if="themeOpen && player && canDress" :key="player.username" :username="player.username" :display-name="player.displayName" :current="page.theme" :mode="themeMode" :pending="claim?.mine === 'pending'" :start="themeStart" @preview="previewTheme" @saved="(p) => (page = p)" @claim="claimFromTry" @close="themeOpen = false" />
   <ClaimProfileModal v-if="claimOpen && player && claim" :username="player.username" :display-name="player.displayName" :state="claim" :logged-in="loggedIn" @update="(c) => (claim = c)" @close="claimOpen = false" />
   <ChallengeModal v-if="challengeOpen && player" :mode="isHardcore ? 'hardcore' : 'main'" :username="player.username" :display-name="player.displayName" :week-xp="weekGainXp" :source="challengeSource" @close="challengeOpen = false" />
   <Level99ShareModal v-if="share99Skill && player" :username="player.username" :display-name="player.displayName" :skill="share99Skill" :preview="fakeNinetyNine.length > 0" @close="share99Skill = ''" />
   <ShareCardModal v-if="shareModalOpen && player" :mode="isHardcore ? 'hardcore' : 'main'" :username="player.username" :initial-skill="shareSkill" @close="shareModalOpen = false" />
 
-  <ProfileCelebrations v-if="player && shownCelebrations.length" :player-id="player.id" :name="player.displayName" :celebrations="shownCelebrations" @share="openShare" @share99="(skill) => (share99Skill = skill)" />
+  <ProfileCelebrations v-if="player && shownCelebrations.length" :player-id="player.id" :name="player.displayName" :celebrations="shownCelebrations" :can-theme="canDress && !isHardcore" @share="openShare" @share99="(skill) => (share99Skill = skill)" @theme="(key) => openThemes(key, 'celebration')" />
 
   <div v-if="isImportingWomHistory" class="card wom-import-banner">
     <span class="spinner" />
@@ -317,10 +329,11 @@
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import CombatBadge from '@/components/CombatBadge.vue'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePlayersStore } from '@/stores/players'
 import { useToast } from '@/composables/useToast'
+import { useThemeDressing } from '@/composables/useThemeDressing'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
 import { formatRelative, siteActivity, withYearIfNotCurrent } from '@/utils/time'
@@ -330,6 +343,10 @@ import Level99ShareModal from '@/components/profile/Level99ShareModal.vue'
 import ChallengeModal from '@/components/profile/ChallengeModal.vue'
 import ClaimProfileModal from '@/components/profile/ClaimProfileModal.vue'
 import ClaimTempBanner from '@/components/profile/ClaimTempBanner.vue'
+import ProfileThemePicker from '@/components/profile/ProfileThemePicker.vue'
+import ThemeNewTip from '@/components/profile/ThemeNewTip.vue'
+import { useProfileTheme } from '@/composables/useProfileTheme'
+import { themeByKey } from '@/data/profileThemes'
 import CustomizeProfileModal from '@/components/profile/CustomizeProfileModal.vue'
 import ProfileFlair from '@/components/profile/ProfileFlair.vue'
 import AccountBadge from '@/components/profile/AccountBadge.vue'
@@ -616,9 +633,12 @@ async function toggleFollow() {
 // How this profile relates to the signed-in visitor (claimed? owned by them?). Loaded below.
 const claim = ref(null)
 // What the owner added to this profile (bio, status, links, hidden tabs). Visitors get it too.
-const blankPage = () => ({ bio: '', links: [], pinnedAchievement: null, hasAvatar: false, avatarV: null, build: 'main', ironKind: null })
+const blankPage = () => ({ bio: '', links: [], pinnedAchievement: null, hasAvatar: false, avatarV: null, build: 'main', ironKind: null, theme: null })
 const page = ref(blankPage())
 const customizeOpen = ref(false)
+// Which player `page` and `claim` were last read for ('' while neither has answered).
+const pageFor = ref('')
+const claimFor = ref('')
 // Public goals the owner set, with live progress; the pinned one shows in the header.
 const goals = ref([])
 const shareGoal = ref(null)
@@ -680,9 +700,13 @@ watch(
   () => player.value?.username,
   async (name) => {
     page.value = blankPage()
+    pageFor.value = ''
     if (!name) return
     try {
-      page.value = await profilePageApi.get(name)
+      const read = await profilePageApi.get(name)
+      if (player.value?.username !== name) return
+      page.value = read
+      pageFor.value = name
     } catch {
       page.value = blankPage()
     }
@@ -700,15 +724,33 @@ watch(
   [() => player.value?.username, loggedIn],
   async ([name]) => {
     claim.value = null
+    claimFor.value = ''
     if (!name) return
     try {
-      claim.value = await claimsApi.get(name)
+      const read = await claimsApi.get(name)
+      if (player.value?.username !== name) return
+      claim.value = read
+      claimFor.value = name
     } catch {
       claim.value = null
     }
   },
   { immediate: true },
 )
+// The profile's colour theme: the saved one, or the one being tried on in the picker. It dresses the whole page while this profile is open.
+// The scenes are only fetched for a profile that wears one.
+const ProfileThemeScene = defineAsyncComponent(() => import('@/components/profile/ProfileThemeScene.vue'))
+const ProfileThemeEmblem = defineAsyncComponent(() => import('@/components/profile/ProfileThemeEmblem.vue'))
+const { themeOpen, themeStart, themePreview, themePreviewLocked, previewTheme, themeMode, canDress, openThemes, claimFromTry, themeTip, closeThemeTip } = useThemeDressing({
+  player, claim, claimFor, page, pageFor, route, router, openClaim, claimOpen, showToast,
+  hasOwnProfile: computed(() => !!myProfiles.value.length),
+})
+const themeKey = computed(() => themePreview.value ?? page.value.theme)
+// Earned themes have a scene, drawn faintly along the bottom of the window behind everything on the profile.
+const sceneTheme = computed(() => (themeByKey(themeKey.value)?.scene ? themeByKey(themeKey.value) : null))
+// Cape themes and campfire themes also hold something up in the header.
+const emblemTheme = computed(() => (sceneTheme.value?.cape || sceneTheme.value?.group === 'fire' ? sceneTheme.value : null))
+useProfileTheme(() => themeKey.value)
 // The account's claims are read again while one is open, and when its notice is pressed. If they now say something else about this name,
 // a page that was already open reads the claim again.
 watch(
@@ -816,7 +858,7 @@ async function load() {
 }
 onMounted(load)
 
-watch(() => [route.params.username, route.query.world], load)
+watch(() => `${route.params.username}|${route.query.world || ''}`, load)
 
 const latest = computed(() => snapshots.value[snapshots.value.length - 1] ?? null)
 

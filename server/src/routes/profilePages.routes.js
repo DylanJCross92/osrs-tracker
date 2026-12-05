@@ -4,7 +4,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireRole, requireUser } from './auth.routes.js'
 import { pool } from '../db.js'
 import { MAX_AVATAR_BYTES } from '../utils/profilePage.js'
-import { PageError, getAvatar, getProfilePage, isOwner, removeAvatar, resetProfilePage, saveAvatar, saveProfilePage } from '../services/profilePages.service.js'
+import { PageError, getAvatar, getProfilePage, getThemeChoices, isOwner, removeAvatar, resetProfilePage, saveAvatar, saveProfilePage } from '../services/profilePages.service.js'
 import { updatePlayerInList } from '../services/players.service.js'
 
 export const profilePagesRouter = Router()
@@ -46,8 +46,21 @@ profilePagesRouter.get(
   handle(async (req, res) => {
     const player = await playerOr404(req, res)
     if (!player) return
-    res.set('Cache-Control', 'public, max-age=60')
+    // Checked with the server each time (unchanged answers cost almost nothing), so a change such as a new theme shows on the next visit.
+    res.set('Cache-Control', 'no-cache')
     res.json(await getProfilePage(player.id))
+  }),
+)
+
+// The themes this player's stats have unlocked, and how far off the rest are. Public, like the stats it is worked out from: anyone can try
+// themes on an unclaimed profile. Saving one is the owner's alone (see the PUT).
+profilePagesRouter.get(
+  '/players/:username/themes',
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.set('Cache-Control', 'no-store')
+    res.json(await getThemeChoices(player))
   }),
 )
 

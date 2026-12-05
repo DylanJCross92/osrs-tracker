@@ -57,7 +57,7 @@ const { user } = useAuth()
 
 const GROUPS = [
   { id: 'records', label: 'My personal records', hint: 'One notice a day when you beat a record.' },
-  { id: 'mine', label: 'My goals and milestones', hint: 'When you reach a goal you set, or a milestone like a new 99.' },
+  { id: 'mine', label: 'My goals and milestones', hint: 'When you reach a goal you set, a milestone like a new 99, or unlock a profile theme.' },
   { id: 'following', label: 'Players I follow', hint: 'When someone you follow reaches a goal or milestone.' },
   { id: 'social', label: 'Followers, challenges and congratulations', hint: 'When someone follows you, accepts your challenge or congratulates you.' },
 ]

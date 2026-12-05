@@ -1,3 +1,5 @@
+import { isThemeKey } from './profileThemes.js'
+
 // Rules for what an owner may put on their profile. Everything is plain text; links can only point to a few well-known
 // sites over https; pictures must really be JPEG, PNG or WebP and small. Pure functions so they can be tested.
 export const MAX_BIO = 300
@@ -46,6 +48,8 @@ export function sanitizeProfilePage(input) {
   // '' clears the pin; anything that is not shaped like an achievement key is treated as clearing too.
   if ('pinnedAchievement' in input) out.pinnedAchievement = typeof input.pinnedAchievement === 'string' && ACHIEVEMENT_KEY.test(input.pinnedAchievement.trim()) ? input.pinnedAchievement.trim() : ''
   if ('build' in input) out.build = PAGE_BUILDS.includes(input.build) ? input.build : 'main'
+  // Anything that is not a theme ('' or 'classic') goes back to the site's own colours. Whether it is unlocked is checked when saving.
+  if ('theme' in input) out.theme = isThemeKey(input.theme) ? input.theme : ''
   // null (or anything else) says it is not an ironman.
   if ('ironKind' in input) out.ironKind = PAGE_IRON_KINDS.includes(input.ironKind) ? input.ironKind : null
   if (Array.isArray(input.links)) {

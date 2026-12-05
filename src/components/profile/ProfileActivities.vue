@@ -51,7 +51,6 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { playersApi } from '@/api/players'
 import { useGainPeriod } from '@/composables/useGainPeriod'
-import { useFeatureNotice } from '@/composables/useFeatureNotice'
 import { activityIcon, activityLabel, groupActivities } from '@/utils/hiscoreActivities'
 import { startOfGameDay } from '@/utils/gameDay'
 import { withYearIfNotCurrent } from '@/utils/time'
@@ -64,8 +63,6 @@ const props = defineProps({
 })
 
 const { period } = useGainPeriod()
-// Someone looking at this has found the feature, so the note about it has nothing left to say.
-useFeatureNotice().dismiss()
 const sort = ref('score')
 const data = ref(null)
 const error = ref('')

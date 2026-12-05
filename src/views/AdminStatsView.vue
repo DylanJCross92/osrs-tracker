@@ -21,6 +21,7 @@
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
       <StatsAudience v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
+      <StatsThemes v-else-if="tab === 'themes'" :days="days" />
       <StatsSharing v-else :days="days" />
     </div>
   </div>
@@ -35,6 +36,7 @@ import StatsFollowers from '@/components/admin/stats/StatsFollowers.vue'
 import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
+import StatsThemes from '@/components/admin/stats/StatsThemes.vue'
 import StatsAudience from '@/components/admin/stats/StatsAudience.vue'
 import { setPageMeta } from '@/utils/pageMeta'
 
@@ -48,6 +50,7 @@ const TABS = [
   { key: 'features', label: 'What people do' },
   { key: 'visitors', label: 'Visitors' },
   { key: 'followers', label: 'Most followed' },
+  { key: 'themes', label: 'Themes' },
   { key: 'sharing', label: 'Sharing' },
 ]
 const route = useRoute()

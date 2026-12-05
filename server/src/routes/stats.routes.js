@@ -6,6 +6,7 @@ import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../util
 import { audience } from '../services/audience.service.js'
 import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
+import { themeStats } from '../services/themeStats.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
 import { funnelsOverview } from '../services/funnels.service.js'
@@ -124,6 +125,15 @@ statsRouter.get('/admin/stats/events', ...adminOnly, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await eventsOverview(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: who is wearing a profile theme and how many people have tried them.
+statsRouter.get('/admin/stats/themes', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await themeStats(askedDays(req)))
   } catch (err) {
     next(err)
   }

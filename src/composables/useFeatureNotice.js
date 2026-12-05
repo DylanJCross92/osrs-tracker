@@ -3,15 +3,12 @@ import { computed, ref } from 'vue'
 // A one-time note about a new feature, shown across the top of the site (components/FeatureNotice.vue) until the visitor closes it, follows it or
 // finds the feature on their own. Remembered in this browser. For the next announcement, change the id, the words and the end date.
 export const NOTICE = {
-  id: 'bosses-2026-12',
+  id: 'themes-2026-12',
   // After this nobody needs telling, however long they have been away (midnight Eastern as 5 AM UTC).
-  until: Date.parse('2026-12-18T05:00:00Z'),
+  until: Date.parse('2027-01-08T05:00:00Z'),
   kicker: 'New on profiles',
-  title: 'Bosses, clues and minigames',
-  // One short line under the title: the note has to stay small on a phone.
-  text: 'Kill counts, ranks and what you have gained.',
-  // Hiscores activities whose pictures head the note.
-  pictures: ['Zulrah', 'Vorkath', 'Clue Scrolls (all)'],
+  // Skill capes that head the note when the player's own are not known (the middle one is the only one on a phone).
+  capes: ['Farming', 'Agility', 'Mining'],
 }
 const KEY = 'tickgains:notice-seen'
 

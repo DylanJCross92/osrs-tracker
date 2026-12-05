@@ -103,6 +103,7 @@ import { claimsApi } from '@/api/claims'
 import { refreshNotifications } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
+import { tryClaim } from '@/utils/themeTryOn'
 
 const props = defineProps({
   username: { type: String, required: true },
@@ -134,7 +135,7 @@ async function start(pingNow = false) {
   try {
     emit('update', await claimsApi.start(props.username, draft.value, { ping: pingNow }))
     refreshNotifications()
-    track('claim_started', { ping: pingNow })
+    track('claim_started', { ping: pingNow, ...(tryClaim(props.username) ? { from: 'theme_try' } : {}) })
     if (pingNow) showToast(`${props.state.contact} has been pinged. Stay logged in.`)
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : 'Something went wrong, please try again.'
