@@ -73,6 +73,7 @@ const SYNC_LOCK_KEY = 872_431_001
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 let running = false
+let runningLabel = ''
 
 /**
  * Which players this run should check, and which tier each is in. Never-checked players always qualify; hot players unless they
@@ -140,6 +141,7 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync', stop 
     return { skipped: true }
   }
   running = true
+  runningLabel = label
 
   // Advisory locks belong to a session, so hold one dedicated connection for the whole run.
   const lockClient = await pool.connect()
@@ -350,6 +352,8 @@ export function refreshCampfirePlayers({ me = '' } = {}) {
 
 /** Whether players are being checked right now. */
 export const isSweeping = () => running
+/** Which sweep of the hiscores is going ('sync', 'campfires', 'boundary'), or '' when none is. */
+export const currentSweep = () => (running ? runningLabel : '')
 
 // A scheduled sweep is never lost to a campfire run: that one is told to stop, and the sweep starts when it has.
 function afterCampfires(sweep) {

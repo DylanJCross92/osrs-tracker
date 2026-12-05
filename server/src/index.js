@@ -30,7 +30,7 @@ import { geRouter } from './routes/ge.routes.js'
 import { getItemBySlug, getItemIndex, listItemsForSitemap } from './services/ge.service.js'
 import { pickMovers } from './utils/ge.js'
 import { getPublicShare } from './services/sharedPlans.service.js'
-import { startScheduler } from './jobs/sync.js'
+import { currentSweep, startScheduler } from './jobs/sync.js'
 import { startCompetitionJob } from './jobs/competitions.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
@@ -53,10 +53,15 @@ import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
 import { formatXp } from './services/cardImage.service.js'
 import { injectCardMeta, escapeHtml } from './utils/cardMeta.js'
+import { createLoadWatch } from './utils/loadWatch.js'
 
 const app = express()
 // Behind Render's proxy, needed so req.ip is the visitor (rate limiting).
 app.set('trust proxy', 1)
+
+// First in line, so a request's whole time is counted: slow requests, freezes and busy spells are written to the log (see utils/loadWatch.js).
+const loadWatch = createLoadWatch({ alsoRunning: () => (currentSweep() ? `${currentSweep()} sweep` : '') })
+app.use(loadWatch.middleware)
 
 // Every text response leaves the server compressed (brotli or gzip), so outgoing bandwidth never depends on a proxy doing it for us.
 app.use(compression())
@@ -1185,6 +1190,7 @@ app.listen(port, () => {
   if (!distExists) console.log('(no dist/ build found, run `npm run build` at the repo root to serve the frontend too)')
 })
 
+loadWatch.start()
 startScheduler()
 startCompetitionJob()
 startEventsPurgeJob()
