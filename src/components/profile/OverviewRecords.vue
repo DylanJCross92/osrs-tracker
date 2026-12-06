@@ -9,7 +9,29 @@
     </header>
 
     <PageSkeleton v-if="loading" kind="records-grid" />
-    <p v-else-if="!picked.length" class="empty-hint">The record book is empty for now. Records are built from the XP {{ name }} gains while tracked, so play a session and check back.</p>
+    <!-- Nothing to beat yet: show the three records as open slots, so a new profile has something to chase. -->
+    <div v-else-if="!picked.length" class="ov-rec-open">
+      <ul class="ov-rec-grid" aria-label="Records waiting to be set">
+        <li v-for="s in OPEN_SLOTS" :key="s.key" class="ov-rec is-empty">
+          <span class="ov-rec-head">
+            <span class="ov-rec-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in s.icon" :key="d" :d="d" /></svg></span>
+            <span class="ov-rec-title">{{ s.title }}</span>
+            <span class="ov-rec-tag is-open">Open</span>
+          </span>
+          <span class="ov-rec-value">0<small>{{ s.unit }}</small></span>
+          <span class="ov-rec-note">{{ s.note }}</span>
+          <span class="ov-rec-meter"><span class="ov-meter is-ghost"><i /></span><small>{{ s.chase }}</small></span>
+        </li>
+      </ul>
+      <p class="ov-rec-start">
+        <template v-if="startXp">The starting line is <b>{{ formatXp(startXp) }}</b> XP. Every point {{ name }} gains from here counts toward a record.</template>
+        <template v-else>The starting line is drawn. Every point of XP {{ name }} gains from here counts toward a record.</template>
+      </p>
+      <p class="ov-rec-acts">
+        <button type="button" class="ov-rec-act is-main" @click="$emit('refresh')">Check for new XP</button>
+        <button type="button" class="ov-rec-act" @click="$emit('challenge')">Challenge a friend</button>
+      </p>
+    </div>
 
     <div v-else class="ov-rec-grid">
       <button v-for="r in picked" :key="r.key" type="button" class="ov-rec" :class="{ 'is-locked': r.locked, 'is-fire': r.onFire, 'is-close': r.close }" @click="$emit('records')">
@@ -38,17 +60,26 @@
 <script setup>
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed } from 'vue'
+import { formatXp } from '@/utils/osrsSkills'
 import { RECORD_ICONS, iconForRecord, recordValueText, recordUnitText, recordWhenText, recordChaseText, recordNowNoun, recordNowTag } from '@/utils/recordText'
 
-defineEmits(['records'])
+defineEmits(['records', 'refresh', 'challenge'])
 const props = defineProps({
   records: { type: Array, default: () => [] },
   today: { type: String, default: '' },
   loading: { type: Boolean, default: false },
   name: { type: String, default: 'this player' },
+  // Total XP when tracking began, for the empty state.
+  startXp: { type: Number, default: 0 },
   // No box around the section, and the records sit on hairlines instead of in boxes of their own.
   bare: { type: Boolean, default: false },
 })
+
+const OPEN_SLOTS = [
+  { key: 'best-day', title: 'Best day', icon: RECORD_ICONS.trophy, unit: 'XP', note: 'Any XP in a day takes it.', chase: 'The first day on the board wins' },
+  { key: 'longest-streak', title: 'Longest streak', icon: RECORD_ICONS.flame, unit: 'days', note: 'Gain XP on back-to-back days.', chase: 'Day one starts it' },
+  { key: 'best-week', title: 'Best week', icon: RECORD_ICONS.calendar, unit: 'XP', note: 'Seven days, added up.', chase: 'Nothing to beat yet' },
+]
 
 const FEATURED = ['best-day', 'longest-streak', 'best-week']
 

@@ -3,7 +3,7 @@
     <OverviewWeek v-if="weekDays.length" flat :days="weekDays" :streak-info="streakInfo" :month-gain="monthGain" :usual="usual" @day="(d) => $emit('day', d)" @challenge="$emit('challenge')" />
     <TopGainerCard :username="player.username" :display-name="player.displayName" />
     <div class="pov-sec">
-      <OverviewRecords bare :records="records" :today="recordsToday" :loading="recordsLoading" :name="player.displayName" @records="$emit('records')" />
+      <OverviewRecords bare :records="records" :today="recordsToday" :loading="recordsLoading" :name="player.displayName" :start-xp="latest?.overallXp || 0" @records="$emit('records')" @refresh="$emit('refresh')" @challenge="$emit('challenge')" />
     </div>
     <OverviewStory :player="player" :snapshot="latest" :streak="streakInfo" :first-at="snapshots[0]?.capturedAt || null" />
     <OverviewStrengths :snapshot="latest" :days="weekDays" @skill="(s) => $emit('skill', s)" />
@@ -50,7 +50,7 @@ import { trackedSnapshots } from '@/utils/compare'
 import { usualByNow } from '@/utils/usualPace'
 import { useHourNow } from '@/composables/useHourNow'
 
-defineEmits(['view-history', 'day', 'skill', 'records', 'challenge'])
+defineEmits(['view-history', 'day', 'skill', 'records', 'challenge', 'refresh'])
 const props = defineProps({
   player: { type: Object, required: true },
   snapshots: { type: Array, required: true },
