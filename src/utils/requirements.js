@@ -101,13 +101,84 @@ export const unmetText = (availability) => availability.unmet.map((i) => i.req.l
 
 export const CONFIRM_KEY = 'tickgains-planner-requirements-v1'
 export const RESPECT_KEY = 'tickgains-planner-respect-requirements'
+// Which character the answers are for, remembered in this browser (the answers themselves are saved and synced as one flat map, see below).
+export const CHAR_KEY = 'tickgains-requirements-character'
+/** The most answers kept in all: one set per character, so far more than a single player's. Matches the server. */
+export const MAX_CONFIRMATIONS = 4000
+
+// Every character keeps its own list of finished quests, diaries and gear. They live in the same flat map as before, so the account sync (and older
+// versions of the site) keep working: the answers from before characters existed keep their plain ids ("quest:rune-mysteries"), and a character's are
+// prefixed with the name ("pc:khint:quest:rune-mysteries"). 'inh:done' marks that the older answers were already handed to a character.
+const CHAR_PREFIX = 'pc:'
+export const INHERITED_ID = 'inh:done'
+
+/** A player name as the key for their answers: RuneScape treats spaces, underscores and hyphens alike, and case does not matter. '' when it is not a name. */
+export function characterKey(name) {
+  const key = String(name || '').trim().toLowerCase().replace(/[ _-]+/g, '-').replace(/^-|-$/g, '')
+  return /^[a-z0-9-]{1,12}$/.test(key) ? key : ''
+}
+const scopeOf = (id) => {
+  if (id.startsWith(CHAR_PREFIX)) {
+    const rest = id.slice(CHAR_PREFIX.length)
+    const at = rest.indexOf(':')
+    return at > 0 ? { char: rest.slice(0, at), id: rest.slice(at + 1) } : null
+  }
+  return id === INHERITED_ID ? null : { char: '', id }
+}
+
+/** One character's answers as plain ids; '' is the older, shared list (what someone with no character picked sees). */
+export function viewFor(store = {}, char = '') {
+  const out = {}
+  for (const [id, v] of Object.entries(store)) {
+    const s = scopeOf(id)
+    if (s && s.char === char) out[s.id] = v
+  }
+  return out
+}
+
+/** The store with one character's answers replaced by `view`. An answer that is gone from the view is kept as 'unknown', so clearing it also clears it on other devices. */
+export function withView(store = {}, char = '', view = {}) {
+  const next = {}
+  const prefix = char ? `${CHAR_PREFIX}${char}:` : ''
+  for (const [id, v] of Object.entries(store)) {
+    const s = scopeOf(id)
+    if (!s || s.char !== char) next[id] = v
+    else if (!(s.id in view)) next[id] = 'unknown'
+  }
+  for (const [id, v] of Object.entries(view)) next[`${prefix}${id}`] = v
+  return next
+}
+
+/** The characters that have any answer of their own, in the order they were first saved. */
+export function charactersIn(store = {}) {
+  const seen = new Set()
+  for (const [id, v] of Object.entries(store)) {
+    const s = scopeOf(id)
+    if (s?.char && v !== 'unknown') seen.add(s.char)
+  }
+  return [...seen]
+}
+
+/** A stored name for showing, when the player's own spelling is not at hand: "arena-test" -> "Arena Test". */
+export const prettyCharacter = (key) => String(key || '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
+
+/**
+ * What a character starts with the first time they are used: the answers from before characters existed go to the first one (most people have one
+ * account, and it is theirs), once. Returns the store unchanged when there is nothing to hand over or it was already handed over.
+ */
+export function inheritOlderAnswers(store = {}, char = '') {
+  if (!char || INHERITED_ID in store || charactersIn(store).includes(char)) return store
+  const older = viewFor(store, '')
+  if (!Object.values(older).some((v) => v !== 'unknown')) return store
+  return { ...withView(store, char, older), [INHERITED_ID]: 'have' }
+}
 
 /** Keeps only valid answers for plausible requirement ids. 'unknown' is kept so that clearing an answer also clears it on other devices. */
 export function cleanConfirmations(raw) {
   const out = {}
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
   for (const [id, v] of Object.entries(raw)) {
-    if ((v === 'have' || v === 'missing' || v === 'unknown') && /^[a-z]+:[a-z0-9:'-]{1,80}$/.test(id) && Object.keys(out).length < 600) out[id] = v
+    if ((v === 'have' || v === 'missing' || v === 'unknown') && /^[a-z]+:[a-z0-9:'-]{1,80}$/.test(id) && Object.keys(out).length < MAX_CONFIRMATIONS) out[id] = v
   }
   return out
 }

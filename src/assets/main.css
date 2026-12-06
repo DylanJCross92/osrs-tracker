@@ -7488,9 +7488,9 @@ button.start-card:hover { border-color: var(--border-strong); transform: transla
   .trk-group-head .btn-text { margin-left: auto; font-size: 0.82rem; }
 
   .trk-ctl { gap: 8px; }
-  .trk-pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; width: calc(100% + 32px); }
-  .trk-pills::-webkit-scrollbar { display: none; }
-  .trk-pills button { flex: none; padding: 5px 12px; font-size: 0.82rem; }
+  /* The filters wrap on a phone: a strip that scrolled sideways dragged the whole page with it. */
+  .trk-pills { flex-wrap: wrap; }
+  .trk-pills button { padding: 5px 12px; font-size: 0.82rem; }
   .trk-sort { font-size: 0.8rem; }
   .trk-sort select { padding: 5px 8px; font-size: 0.84rem; }
 
@@ -11167,3 +11167,13 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
 .agm-quest { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .agm-quest > summary { cursor: pointer; color: var(--gold-bright); font-weight: 700; font-size: 0.92rem; }
 .agm-quest[open] > summary { margin-bottom: 10px; }
+
+/* Whose quest list the tracker is showing, as a quiet line above it. */
+.trc { margin: 10px 0 4px; }
+.trc-line { margin: 0; max-width: none; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+.trc-line b { color: var(--gold-bright); }
+.trc-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; max-width: none; font-size: 0.88rem; }
+.trc-copy label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted); }
+.trc-copy select { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 0.88rem; color-scheme: dark; }
+.trc-copy .btn-text { color: var(--gold-bright); font-weight: 700; }
+.trc-copy .btn-text:disabled { color: var(--muted); opacity: 0.6; cursor: default; }

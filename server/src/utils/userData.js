@@ -42,7 +42,7 @@ function cleanRecents(list) {
 }
 
 // Answers to "do you have this quest, item or unlock?", keyed by requirement id ("quest:monkey-madness-ii").
-export const MAX_REQUIREMENTS = 600
+export const MAX_REQUIREMENTS = 4000
 function cleanRequirements(map) {
   if (!isObj(map)) return null
   const out = {}

@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { CONFIRM_KEY, RESPECT_KEY, cleanConfirmations } from '@/utils/requirements'
+import { CHAR_KEY, CONFIRM_KEY, RESPECT_KEY, characterKey, charactersIn, cleanConfirmations, inheritOlderAnswers, prettyCharacter, viewFor, withView } from '@/utils/requirements'
 import { SYNCED_EVENT } from '@/utils/accountData'
 import { doneShortcutIds, questStats } from '@/utils/questProgress'
 import { questId } from '@/utils/questSlug'
@@ -25,16 +25,41 @@ function write(key, value) {
   }
 }
 
-const confirmations = ref(cleanConfirmations(read(CONFIRM_KEY, {})))
+// Every character keeps their own answers (see utils/requirements.js): `store` is the whole saved map, `confirmations` is the active character's part of it.
+// Nobody picked yet, it is the shared list from before characters existed.
+const store = ref(cleanConfirmations(read(CONFIRM_KEY, {})))
+const character = ref(characterKey(read(CHAR_KEY, '')))
+// The player's own spelling of the name, for showing (only known once they have been loaded in this visit).
+const characterLabel = ref('')
 const respect = ref(read(RESPECT_KEY, true) !== false)
 
-watch(confirmations, (v) => write(CONFIRM_KEY, v), { deep: true })
+const confirmations = computed({
+  get: () => viewFor(store.value, character.value),
+  set: (view) => (store.value = withView(store.value, character.value, cleanConfirmations(view))),
+})
+const characters = computed(() => charactersIn(store.value))
+
+watch(store, (v) => write(CONFIRM_KEY, v), { deep: true })
+watch(character, (v) => write(CHAR_KEY, v))
 watch(respect, (v) => write(RESPECT_KEY, v))
 // Another device changed them (account sync): pick that up.
 if (typeof window !== 'undefined') {
   window.addEventListener(SYNCED_EVENT, () => {
-    confirmations.value = cleanConfirmations(read(CONFIRM_KEY, {}))
+    store.value = cleanConfirmations(read(CONFIRM_KEY, {}))
   })
+}
+
+/**
+ * Whose answers the planner and tracker are using: the player loaded on the page. The first character to be used takes over the answers from before
+ * characters existed. Pass '' (or nothing) to leave it as it is.
+ */
+function setCharacter(name) {
+  const key = characterKey(name)
+  if (!key) return
+  character.value = key
+  characterLabel.value = String(name).trim()
+  const next = inheritOlderAnswers(store.value, key)
+  if (next !== store.value) store.value = next
 }
 
 // The XP boosts among the answers (gear worn, diary perks) are handed to the planner, which scales the rates they apply to.
@@ -45,6 +70,18 @@ const stats = computed(() => questStats(confirmations.value))
 const diaries = computed(() => diaryStats(confirmations.value))
 
 export function useRequirements() {
+  /** Copy another character's answers over the active one's (for a second account that has done the same quests). */
+  function copyAnswersFrom(other) {
+    const from = characterKey(other)
+    if (!from || from === character.value) return
+    confirmations.value = viewFor(store.value, from)
+  }
+  /** Forget every answer of the active character. */
+  function clearAnswers() {
+    confirmations.value = {}
+  }
+  const label = computed(() => (characterLabel.value && characterKey(characterLabel.value) === character.value ? characterLabel.value : prettyCharacter(character.value)))
+
   /** answer: 'have', 'missing', or null to go back to "not sure". */
   function setAnswer(id, answer) {
     const next = { ...confirmations.value }
@@ -66,5 +103,5 @@ export function useRequirements() {
   const questState = (name) => confirmations.value[questId(name)] || null
   /** Mark a quest finished (or not). Saved with the rest of the answers, so it follows a signed-in player everywhere. */
   const setQuestDone = (name, done) => setAnswer(questId(name), done ? 'have' : null)
-  return { confirmations, respect, setAnswer, setMany, doneQuestIds, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
+  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, doneQuestIds, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
 }

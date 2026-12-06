@@ -3,6 +3,8 @@
     <!-- The progress summary and the switch between the two sections, in one -->
     <TrackerSwitch :tab="tab" :members="members" :quest-stats="questStats" :diary-stats="diaryStats" :qp="qp" @update:tab="(k) => $emit('update:tab', k)" />
 
+    <TrackerCharacter />
+
     <div id="trk-panel" class="trk-panel" role="tabpanel" :aria-labelledby="`trk-tab-${tab}`">
       <!-- Open for someone who has not ticked anything yet, tucked away once the tracker is in use -->
       <TrackerPresets v-if="!setupHidden" :members="members" :start-open="questStats.done + diaryStats.done === 0" @dismiss="dismissSetup" />
@@ -30,6 +32,7 @@ import { questPoints } from '@/utils/questProgress'
 import { track } from '@/utils/analytics'
 import { useTrackerSetupHidden } from '@/composables/useTrackerSetupHidden'
 import TrackerSwitch from '@/components/tracker/TrackerSwitch.vue'
+import TrackerCharacter from '@/components/tracker/TrackerCharacter.vue'
 import TrackerPresets from '@/components/tracker/TrackerPresets.vue'
 import TrackerSuggest from '@/components/tracker/TrackerSuggest.vue'
 import { useAccountType } from '@/composables/useAccountType'

@@ -771,7 +771,9 @@ const tracking = computed(() => !!player.value?.latest && !!statsAt.value)
 const liveGoals = computed(() => goals.value.map((g) => (tracking.value ? liveGoalFor(g, playerXp(g.skill)) : g)))
 // Quest, gear and level requirements. Methods with a confirmed missing requirement are left out of the planner's own
 // recommendations (a method the player picks by hand is always used), unless the player turns that off.
-const { respect, confirmations, doneQuestIds } = useRequirements()
+const { respect, confirmations, doneQuestIds, setCharacter } = useRequirements()
+// The quests and gear counted are the loaded player's own: each character keeps a list of their own.
+watch(() => player.value?.displayName, (n) => n && setCharacter(n), { immediate: true })
 const reqCtx = computed(() => {
   const skills = player.value?.latest?.skills
   const levels = {}

@@ -32,10 +32,11 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { setPageMeta } from '@/utils/pageMeta'
 import { useRequirements } from '@/composables/useRequirements'
+import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import TrackerPanel from '@/components/tracker/TrackerPanel.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { useAccountType } from '@/composables/useAccountType'
@@ -46,7 +47,10 @@ setPageMeta({
   path: '/quests',
 })
 
-const { questStats, diaryStats } = useRequirements()
+const { questStats, diaryStats, setCharacter } = useRequirements()
+// The tracker is for the player loaded under "What to do next": their quests and diaries are the ones shown and saved.
+const { player: trackerPlayer } = useTrackerPlayer()
+watch(() => trackerPlayer.value?.displayName, (n) => n && setCharacter(n), { immediate: true })
 const { members, setMembersPref } = useAccountType()
 const inUse = computed(() => questStats.value.done > 0 || diaryStats.value.done > 0)
 

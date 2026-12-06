@@ -204,7 +204,7 @@ const store = usePlayersStore()
 const { profiles, profilesReady, loggedIn } = useAuth()
 const { me, clearMe } = useRivals()
 const { following } = useFollowing()
-const { confirmations, respect } = useRequirements()
+const { confirmations, respect, setCharacter } = useRequirements()
 const { members, build } = useAccountType()
 
 // "Not you?": forget the saved player in this browser (the home page goes back to the welcome page).
@@ -250,6 +250,8 @@ function pick(username) {
   }
 }
 const player = computed(() => (current.value ? store.players.find((p) => sameName(p.username, current.value.username)) || null : null))
+// The quests and gear counted are the dashboard player's own: each character keeps a list of their own.
+watch(() => player.value?.displayName, (n) => n && setCharacter(n), { immediate: true })
 
 // This profile's history, streak and goals.
 const snaps = ref([])
