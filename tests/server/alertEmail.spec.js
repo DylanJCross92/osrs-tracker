@@ -87,3 +87,12 @@ describe('emailNoticeIfWanted', () => {
     expect(await emailNoticeIfWanted(7, { type: 'milestone', text: 'a' })).toBe(false)
   })
 })
+
+describe('a milestone email that opens the share window', () => {
+  it('says so on its button, and leaves other notices alone', () => {
+    const shared = alertMessage('milestone', 'You reached 99 Mining!', '/player/zezima?share=99-mining')
+    expect(shared.html).toContain('Share your milestone')
+    expect(shared.html).toContain('/player/zezima?share=99-mining')
+    expect(alertMessage('milestone', 'You reached 90 Mining!', '/player/zezima').html).toContain('See your profile')
+  })
+})

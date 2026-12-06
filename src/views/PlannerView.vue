@@ -1752,6 +1752,7 @@ function linkSummary() {
 const paceShareLink = computed(() => {
   const params = encodePlan({ summary: linkSummary(), username: '', hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: null, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value })
   params.set('from', 'share')
+  params.set('of', 'pace')
   return `${window.location.origin}/planner/new?${params.toString()}`
 })
 

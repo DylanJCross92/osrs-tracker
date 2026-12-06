@@ -12,7 +12,9 @@
         <b>{{ name }}</b> reached <b class="congrats-gold">99 in {{ group.length }} skills</b> <span class="congrats-time">{{ formatRelative(group[0].occurredAt) }} ago</span>
       </span>
       <span class="congrats-actions">
-        <button class="congrats-btn" type="button" :class="{ done: groupCheered }" :disabled="groupCheered || group.some((c) => c.busy)" @click="cheerAll">{{ groupCheered ? 'Congratulated' : 'Congratulate' }}</button>
+        <button v-if="mine" class="congrats-btn congrats-main" type="button" @click="$emit('share', group, 'banner')"><ShareIcon name="share" :size="16" />Share your 99s</button>
+        <button class="congrats-btn" type="button" :class="{ done: groupCheered, 'is-quiet': mine && !groupCheered }" :disabled="groupCheered || group.some((c) => c.busy)" @click="cheerAll">{{ groupCheered ? 'Congratulated' : 'Congratulate' }}</button>
+        <button v-if="!mine" class="btn-text congrats-share" type="button" @click="$emit('share', group, 'banner')">Share</button>
         <button v-if="canTheme" class="btn-text congrats-share congrats-theme" type="button" @click="$emit('theme', themeOf(group[0]))">Try a cape</button>
         <button class="btn-text congrats-share" type="button" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? 'Hide details' : 'Details' }}</button>
         <button class="btn-text congrats-dismiss" type="button" aria-label="Hide these" @click="group.forEach(dismiss)">✕</button>
@@ -23,20 +25,21 @@
         <img :src="skillIconSrc(c.skill)" alt="" width="16" height="16" />
         <span aria-hidden="true" />
       </button>
-      <img v-else-if="c.skill" :src="skillIconSrc(c.skill)" :alt="c.skill" width="22" height="22" />
+      <img v-else :src="skillIconSrc(c.skill || 'Overall')" :alt="c.skill || 'Overall'" width="22" height="22" />
       <span class="congrats-text">
-        <b>{{ name }}</b> reached <b class="congrats-gold">{{ c.title }}</b> <span class="congrats-time">{{ formatRelative(c.occurredAt) }} ago</span>
+        <b>{{ name }}</b> reached <b class="congrats-gold">{{ reachedText(c) }}</b> <span class="congrats-time">{{ formatRelative(c.occurredAt) }} ago</span>
       </span>
       <span class="congrats-actions">
-        <button class="congrats-btn" type="button" :class="{ done: c.cheered }" :disabled="c.cheered || c.busy" @click="cheer(c)">
+        <button v-if="mine && shareable(c)" class="congrats-btn congrats-main" type="button" @click="$emit('share', [c], 'banner')"><ShareIcon name="share" :size="16" />{{ is99(c) ? 'Share your 99' : 'Share' }}</button>
+        <button class="congrats-btn" type="button" :class="{ done: c.cheered, 'is-quiet': mine && shareable(c) && !c.cheered }" :disabled="c.cheered || c.busy" @click="cheer(c)">
           {{ c.cheered ? 'Congratulated' : 'Congratulate' }}<span v-if="c.cheers" class="congrats-count">{{ c.cheers.toLocaleString('en-US') }}</span>
         </button>
         <button v-if="canTheme && themeOf(c)" class="btn-text congrats-share congrats-theme" type="button" @click="$emit('theme', themeOf(c))">Try the theme</button>
-        <button v-if="c.skill" class="btn-text congrats-share" type="button" @click="is99(c) ? $emit('share99', c.skill) : $emit('share', c.skill)">Share</button>
+        <button v-if="!mine && shareable(c)" class="btn-text congrats-share" type="button" @click="$emit('share', [c], 'banner')">Share</button>
         <button class="btn-text congrats-dismiss" type="button" aria-label="Hide this" @click="dismiss(c)">✕</button>
       </span>
     </div>
-    <Level99Modal v-if="playing" :key="playing.map((c) => c.key).join()" :skills="playing.map((c) => c.skill)" :show-ms="playing.length > 1 ? 4600 : 4000" @close="playing = null" />
+    <Level99Modal v-if="playing" :key="playing.map((c) => c.key).join()" :skills="playing.map((c) => c.skill)" :show-ms="playing.length > 1 ? 4600 : 4000" :ask="asking" @share="$emit('share', playing, 'celebration')" @close="closeCelebration" />
   </div>
 </template>
 
@@ -48,6 +51,8 @@ import { formatRelative } from '@/utils/time'
 import { track } from '@/utils/analytics'
 import { authReady, useAuth } from '@/composables/useAuth'
 import Level99Modal from '@/components/profile/Level99Modal.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
+import { is99, milestoneReached, milestoneSlug } from '@/utils/milestoneShare'
 
 const props = defineProps({
   playerId: { type: Number, required: true },
@@ -55,8 +60,12 @@ const props = defineProps({
   celebrations: { type: Array, default: () => [] },
   // The viewer can put a theme on this profile (it is theirs, or nobody has claimed it).
   canTheme: { type: Boolean, default: false },
+  // The viewer is this player (they claimed it, or saved it as theirs). Their 99 stays on screen until they share or close it, and the banner leads with Share.
+  mine: { type: Boolean, default: false },
+  // Whether that is known yet, so a celebration never starts as a visitor's and turns into the owner's.
+  mineKnown: { type: Boolean, default: true },
 })
-defineEmits(['share', 'share99', 'theme'])
+const emit = defineEmits(['share', 'theme'])
 
 // A fresh 99 shows for 72 hours (the stats-table badge lasts the full week). Hiding one is remembered in this browser.
 const SHOW_MS = 72 * 3_600_000
@@ -107,10 +116,17 @@ async function cheerAll() {
   for (const c of group.value) if (!c.cheered && !c.busy) await cheer(c)
 }
 
-const is99 = (c) => c.type === 'skill_level' && c.value === 99 && !!c.skill
+const shareable = (c) => !!milestoneSlug(c)
+const reachedText = (c) => (shareable(c) ? milestoneReached(c) : c.title)
 // The cape theme this moment has just unlocked ('' for none).
 const themeOf = (c) => (is99(c) ? `skill99:${c.skill}` : c.skill && c.type === 'skill_xp' && c.value === 200_000_000 ? `skill200:${c.skill}` : '')
 const playing = ref(null)
+// The owner's own 99 waits for them to share it or close it.
+const asking = ref(false)
+function closeCelebration() {
+  playing.value = null
+  asking.value = false
+}
 // Anyone who opens the profile of a player with a recent 99 sees it play once. A signed-in account is remembered on the server (so it
 // never plays for them again, on any device); a signed-out visitor is remembered only for this tab's session.
 const SESSION_KEY = 'tickgains-congrats-played'
@@ -137,13 +153,26 @@ const forced = import.meta.env.DEV && typeof location !== 'undefined' && new URL
 let forcedDone = false
 // Every new 99 plays together, side by side (the newest first, six at most), and each badge flies into its own row's medal.
 const unseen = (c) => is99(c) && (forced ? !forcedDone : loggedIn.value ? !c.seen : !sessionSeen.has(c.key))
+// A new 200M or big total is not played; the owner is offered the share window once, the same way.
+const unseenOther = (c) => !is99(c) && shareable(c) && (loggedIn.value ? !c.seen : !sessionSeen.has(c.key))
 watch(
-  [visible, authKnown],
-  ([list, known]) => {
-    // Wait until it is known whether someone is signed in, so the right kind of "seen" is used.
-    if (!known || playing.value) return
+  [visible, authKnown, () => props.mineKnown],
+  ([list, known, mineKnown]) => {
+    // Wait until it is known whether someone is signed in (so the right kind of "seen" is used) and whether this is their own profile.
+    if (!known || !mineKnown || playing.value) return
     const fresh = list.filter(unseen).slice(0, MAX_SHOWN)
-    if (!fresh.length) return
+    if (!fresh.length) {
+      const other = props.mine && !forced ? list.filter(unseenOther) : []
+      if (!other.length) return
+      for (const c of other) {
+        if (loggedIn.value) {
+          c.seen = true
+          playersApi.celebrationSeen(props.playerId, { type: c.type, skill: c.skill, value: c.value }).catch(() => {})
+        } else rememberInSession(c.key)
+      }
+      emit('share', other, 'celebration')
+      return
+    }
     forcedDone = true
     if (!forced) {
       for (const c of fresh) {
@@ -153,8 +182,9 @@ watch(
         } else rememberInSession(c.key)
       }
     }
+    asking.value = props.mine
     playing.value = fresh
-    track('level_99_celebration', { skill: fresh[0].skill, count: fresh.length })
+    track('level_99_celebration', { skill: fresh[0].skill, count: fresh.length, mine: props.mine })
   },
   { immediate: true },
 )

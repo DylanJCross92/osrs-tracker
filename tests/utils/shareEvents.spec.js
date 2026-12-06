@@ -168,3 +168,28 @@ describe('Wrapped links', () => {
     expect(sharedLinkKind('/player/Zezima', {})).toBeNull()
   })
 })
+
+describe('the other share buttons', () => {
+  it('counts 99s, other milestones, top gainer, competitions, pace charts and routes', () => {
+    expect(shareFromEvent('level_99_share', { method: 'native', item: 'zezima' })).toEqual({ kind: 'level99', method: 'social', item: 'zezima' })
+    expect(shareFromEvent('milestone_share', { method: 'download', item: 'zezima' })).toEqual({ kind: 'milestone', method: 'image', item: 'zezima' })
+    expect(shareFromEvent('top_gainer_share', { method: 'copy_link', item: 'zezima', days: 4 })).toEqual({ kind: 'top_gainer', method: 'link', item: 'zezima' })
+    expect(shareFromEvent('competition_share', { method: 'reddit', item: 'Skill of the week' })).toEqual({ kind: 'competition', method: 'social', item: 'Skill of the week' })
+    expect(shareFromEvent('pace_share', { method: 'copy_image' })).toEqual({ kind: 'pace', method: 'image' })
+    expect(shareFromEvent('route_share', { method: 'x', item: 'Mining' })).toEqual({ kind: 'route', method: 'social', item: 'Mining' })
+  })
+  it('counts the visits those links bring, on the same line as the shares', () => {
+    expect(sharedLinkKind('/player/Zezima/level-99/Mining')).toBe('level99')
+    expect(sharedLinkItem('/player/Zezima/level-99/Mining?world=hardcore')).toBe('zezima')
+    expect(sharedLinkKind('/player/Zezima/milestone/200m-mining')).toBe('milestone')
+    expect(sharedLinkItem('/player/Zezima/milestone/total-level-2000')).toBe('zezima')
+    expect(sharedLinkKind('/player/Zezima/top-gainer')).toBe('top_gainer')
+    expect(sharedLinkItem('/player/Zezima/top-gainer')).toBe('zezima')
+    expect(sharedLinkKind('/competitions/12', { from: 'share' })).toBe('competition')
+    expect(sharedLinkKind('/competitions/12', {})).toBeNull()
+    expect(sharedLinkKind('/planner/new', { from: 'share', of: 'pace' })).toBe('pace')
+    expect(sharedLinkKind('/planner/new', { from: 'share' })).toBe('plan')
+    expect(sharedLinkKind('/calculators/mining', { from: 'share', of: 'route' })).toBe('route')
+    expect(sharedLinkKind('/calculators/mining', { from: 'share' })).toBe('calculator')
+  })
+})

@@ -165,3 +165,14 @@ describe('where site visitors came from', () => {
     expect(summarizeTraffic([], [], 7, '2026-11-25')).toMatchObject({ total: 0, direct: 0, referred: 0, sources: [], sites: [] })
   })
 })
+
+describe('the newer kinds of share', () => {
+  it('are accepted, and name a player where the link does', () => {
+    for (const kind of ['level99', 'milestone', 'top_gainer', 'competition', 'pace', 'route']) expect(cleanShare({ kind, method: 'link' })).toEqual({ kind, method: 'link' })
+    expect(cleanVisit({ kind: 'level99', source: 'discord', item: 'zezima' })).toEqual({ kind: 'level99', source: 'discord', item: 'zezima' })
+    expect(playerOf('level99', 'zezima')).toBe('zezima')
+    expect(playerOf('milestone', 'zezima')).toBe('zezima')
+    expect(playerOf('top_gainer', 'zezima')).toBe('zezima')
+    expect(playerOf('competition', 'Skill of the week')).toBe('')
+  })
+})

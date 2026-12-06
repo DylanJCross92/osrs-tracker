@@ -48,6 +48,8 @@ import { getTopGainerStats } from './services/topGainers.service.js'
 import { topGainerHeadline } from './utils/topGainers.js'
 import { getGoal } from './services/goals.service.js'
 import { getLevel99Card } from './services/level99.service.js'
+import { getMilestoneCard } from './services/milestoneCard.service.js'
+import { milestoneText } from './utils/milestoneShare.js'
 import { getWrapped, wantedYear } from './services/wrapped.service.js'
 import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
@@ -424,16 +426,40 @@ if (distExists) {
   // A shared level 99. The SPA sends the visitor on to the profile; this gives the link its congratulations card.
   app.get('/player/:username/level-99/:skill', async (req, res, next) => {
     try {
-      const player = await getPlayerByUsername(req.params.username)
+      const player = await getPlayerByUsername(req.params.username, wantedMode(req))
       if (!player) return res.sendFile(path.join(distPath, 'index.html'))
       const card = await getLevel99Card(player, req.params.skill)
       const base = `${SITE_URL}/player/${encodeURIComponent(player.username)}`
+      const world = wantedMode(req) === 'hardcore' ? 'world=hardcore' : ''
       res.send(
         injectCardMeta(indexHtmlTemplate, {
           title: card ? `${player.displayName} reached level 99 ${card.skill} | TickGains` : `${player.displayName} | TickGains`,
           description: card ? `${player.displayName} just reached level 99 ${card.skill} in Old School RuneScape. Follow their progress on TickGains.` : `${player.displayName}'s Old School RuneScape profile on TickGains.`,
-          imageUrl: card ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/card/level99/image.png?skill=${encodeURIComponent(card.skill)}` : `${SITE_URL}/og-default.png`,
-          pageUrl: card ? `${base}/level-99/${encodeURIComponent(card.skill)}` : base,
+          imageUrl: card ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/card/level99/image.png?skill=${encodeURIComponent(card.skill)}${world ? `&${world}` : ''}` : `${SITE_URL}/og-default.png`,
+          pageUrl: card ? `${base}/level-99/${encodeURIComponent(card.skill)}${world ? `?${world}` : ''}` : base,
+          noindex: true,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Any other shared milestone (200M XP, a big total level, 1B total XP). The same idea as the level 99 link.
+  app.get('/player/:username/milestone/:key', async (req, res, next) => {
+    try {
+      const player = await getPlayerByUsername(req.params.username, wantedMode(req))
+      if (!player) return res.sendFile(path.join(distPath, 'index.html'))
+      const card = await getMilestoneCard(player, req.params.key)
+      const base = `${SITE_URL}/player/${encodeURIComponent(player.username)}`
+      const sentence = card ? milestoneText(card).sentence : ''
+      const world = wantedMode(req) === 'hardcore' ? 'world=hardcore' : ''
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: card ? `${player.displayName} ${sentence} | TickGains` : `${player.displayName} | TickGains`,
+          description: card ? `${player.displayName} ${sentence} in Old School RuneScape. Follow their progress on TickGains.` : `${player.displayName}'s Old School RuneScape profile on TickGains.`,
+          imageUrl: card ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/card/milestone/image.png?key=${card.slug}${world ? `&${world}` : ''}` : `${SITE_URL}/og-default.png`,
+          pageUrl: card ? `${base}/milestone/${card.slug}${world ? `?${world}` : ''}` : base,
           noindex: true,
         }),
       )

@@ -180,6 +180,8 @@ describe('recentMilestones', () => {
     })
     expect(out.map((e) => e.title)).toEqual(['99 Mining', '90 Fishing'])
     expect(out[0].cheers).toBe(4)
+    // What a share button needs to know which card to draw.
+    expect(out[0]).toMatchObject({ type: 'skill_level', value: 99, skill: 'Mining' })
   })
   it('adds this week\'s level-ups but not ones that are already an achievement', () => {
     const out = recentMilestones({

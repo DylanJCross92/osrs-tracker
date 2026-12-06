@@ -2,9 +2,10 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderWrappedCardPng, renderWrappedPromoCardPng } from '../services/cardImage.service.js'
+import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedPromoCardPng } from '../services/cardImage.service.js'
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
+import { getMilestoneCard } from '../services/milestoneCard.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
 import { getAvatar } from '../services/profilePages.service.js'
 
@@ -64,6 +65,22 @@ cardsRouter.get('/players/:username/card/level99/image.png', imageLimiter, async
     const data = await getLevel99Card(player, req.query.skill, { preview: req.query.preview === '1' })
     if (!data) return res.status(404).end()
     const png = await renderLevel99CardPng(data)
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=300')
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// The card for another big milestone (?key=200m-mining, total-level-2000, total-xp-1b). 404 for one they have not reached.
+cardsRouter.get('/players/:username/card/milestone/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const player = await resolvePlayer(req, res)
+    if (!player) return
+    const data = await getMilestoneCard(player, req.query.key, { preview: req.query.preview === '1' })
+    if (!data) return res.status(404).end()
+    const png = await renderMilestoneCardPng(data)
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)

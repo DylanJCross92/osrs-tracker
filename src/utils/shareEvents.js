@@ -25,6 +25,12 @@ const SHARE_EVENTS = {
   clan_share: 'clan',
   wrapped_share: 'wrapped',
   campfire_share: 'campfire',
+  level_99_share: 'level99',
+  milestone_share: 'milestone',
+  top_gainer_share: 'top_gainer',
+  competition_share: 'competition',
+  pace_share: 'pace',
+  route_share: 'route',
 }
 // Events that are always a copied link.
 const LINK_EVENTS = { calc_share: 'calculator', compare_share_copy: 'compare', shared_plan_link_copied: 'plan' }
@@ -61,13 +67,13 @@ export function sharedLinkItem(path) {
   // A shared fire names the player whose part it shows, then the skill.
   m = /^\/campfires\/([^/?#]+)\?(?:[^#]*&)?player=([^&#]+)/i.exec(p)
   if (m) return `${decode(m[2].replace(/\+/g, ' '))} · ${decode(m[1])}`
-  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped)(?:\/|$|\?)/i.exec(p)
+  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped|level-99|milestone|top-gainer)(?:\/|$|\?)/i.exec(p)
   return m ? decode(m[1]) : ''
 }
 
 /**
- * What a page load was, if it came through a shared link: a challenge, a record, a goal, a weekly card, a Wrapped, a plan, or (for
- * links that carry ?from=share) a planner, compare or calculator link. `path` is where the person first asked to go,
+ * What a page load was, if it came through a shared link: a challenge, a record, a goal, a weekly card, a Wrapped, a plan, a 99 or
+ * other milestone, a top gainer count, or (for links that carry ?from=share) a planner, compare, calculator or competition link. `path` is where the person first asked to go,
  * before the app redirected them. Returns null for everything else.
  */
 export function sharedLinkKind(path, query = {}) {
@@ -77,9 +83,16 @@ export function sharedLinkKind(path, query = {}) {
   if (/^\/player\/[^/]+\/goals\/[^/]+/i.test(p)) return 'goal'
   if (/^\/player\/[^/]+\/card\/weekly/i.test(p)) return 'weekly_card'
   if (/^\/player\/[^/]+\/wrapped(?:\/|$)/i.test(p)) return 'wrapped'
+  if (/^\/player\/[^/]+\/level-99\/[^/]+/i.test(p)) return 'level99'
+  if (/^\/player\/[^/]+\/milestone\/[^/]+/i.test(p)) return 'milestone'
+  if (/^\/player\/[^/]+\/top-gainer(?:\/|$)/i.test(p)) return 'top_gainer'
   if (/^\/plan\/[^/]+/i.test(p)) return 'plan'
   if (/^\/join\/[^/]+/i.test(p)) return 'clan'
   if (query?.from === 'share') {
+    // A pace chart and a route are shared as planner or calculator links; `of` says which button made the link.
+    if (query.of === 'pace' && /^\/planner/i.test(p)) return 'pace'
+    if (query.of === 'route' && /^\/(planner|calculators)/i.test(p)) return 'route'
+    if (/^\/competitions\/\d+/i.test(p)) return 'competition'
     if (/^\/campfires(\/|\?|$)/i.test(p)) return 'campfire'
     if (/^\/planner/i.test(p)) return 'plan'
     if (/^\/compare/i.test(p)) return 'compare'

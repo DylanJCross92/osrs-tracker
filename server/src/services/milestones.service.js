@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import crypto from 'node:crypto'
 import { SKILL_NAMES } from './osrsHiscores.service.js'
 import { addNotification, followersOfPlayer, ownerOfPlayer } from './inbox.service.js'
+import { milestoneSlug } from '../utils/milestoneShare.js'
 
 // Achievements are defined here in code (version-controlled, no registration
 // or manual awarding) and evaluated against recorded snapshots. What is
@@ -58,15 +59,21 @@ export const isNotable = (d) =>
 
 /** Tells the profile's owner ("You reached...") and everyone following it ("<Name> reached...") about new milestones. */
 export async function fanOutMilestones(playerId, defs) {
-  const { rows } = await pool.query('SELECT username, display_name FROM players WHERE id = $1', [playerId])
+  const { rows } = await pool.query('SELECT username, display_name, mode FROM players WHERE id = $1', [playerId])
   if (!rows[0]) return
-  const { username, display_name: name } = rows[0]
-  const link = `/player/${encodeURIComponent(username)}`
+  const { username, display_name: name, mode } = rows[0]
+  const world = mode === 'hardcore' ? 'world=hardcore' : ''
+  const link = `/player/${encodeURIComponent(username)}${world ? `?${world}` : ''}`
+  // The owner's notice opens the share window for what they reached (see PlayerDetailView); followers just see the profile.
+  const ownerLink = (d) => {
+    const slug = milestoneSlug(d)
+    return slug ? `/player/${encodeURIComponent(username)}?${world ? `${world}&` : ''}share=${slug}` : link
+  }
   const ownerId = await ownerOfPlayer(playerId)
   const followers = (await followersOfPlayer(playerId)).filter((id) => id !== ownerId)
   for (const d of defs) {
     const key = `milestone:${playerId}:${d.key}`
-    if (ownerId) await addNotification(ownerId, { type: 'milestone', text: `You reached ${d.title}!`, link, dedupeKey: key, subject: username })
+    if (ownerId) await addNotification(ownerId, { type: 'milestone', text: `You reached ${d.title}!`, link: ownerLink(d), dedupeKey: key, subject: username })
     for (const id of followers) await addNotification(id, { type: 'follow_milestone', text: `${name} reached ${d.title}`, link, dedupeKey: key, subject: username })
   }
 }
@@ -200,9 +207,10 @@ export async function getProfileAchievements(playerId) {
 
 // --- Congratulations -----------------------------------------------------------------------------------------
 
-// Only big, fresh moments are celebrated: a new 99 or 200M XP in a skill seen in the last 7 days.
+// Only big, fresh moments are celebrated: a new 99, 200M XP in a skill, a total level of 2,000 or more, or 1B total XP and up, seen in the last 7 days.
 const CELEBRATION_DAYS = 7
-const celebrationWhere = `((m.milestone_type = 'skill_level' AND m.value = 99) OR (m.milestone_type = 'skill_xp' AND m.value = 200000000))
+const celebrationWhere = `((m.milestone_type = 'skill_level' AND m.value = 99) OR (m.milestone_type = 'skill_xp' AND m.value = 200000000)
+    OR (m.milestone_type = 'total_level' AND m.value >= 2000) OR (m.milestone_type = 'total_xp' AND m.value >= 1000000000))
   AND m.occurred_at IS NOT NULL AND m.occurred_at >= now() - interval '${CELEBRATION_DAYS} days'`
 
 /** Anonymous visitor id: a salted hash of the IP, so repeat clicks can be blocked without storing the address. */
@@ -210,7 +218,7 @@ export function visitorHash(ip) {
   return crypto.createHash('sha256').update(`${process.env.CHEER_SALT || 'tickgains-cheer'}|${ip || ''}`).digest('hex').slice(0, 32)
 }
 
-/** Recent 99s / 200M milestones for a player, with congratulation counts and whether this visitor already clicked. */
+/** Recent big milestones for a player, with congratulation counts and whether this visitor already clicked. */
 export async function getCelebrations(playerId, visitor, userId = null) {
   const { rows } = await pool.query(
     `SELECT m.milestone_type, m.skill, m.value, m.occurred_at,

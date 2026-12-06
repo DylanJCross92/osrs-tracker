@@ -24,8 +24,8 @@
           <CopyButton class="btn btn-primary" :disabled="!blob" :action="download" done-label="Saved!"><ShareIcon name="download" />Download image</CopyButton>
           <CopyButton v-if="canCopyImage" class="btn btn-ghost" :disabled="!blob" :action="copyImage"><ShareIcon name="image" />Copy image</CopyButton>
           <CopyButton class="btn btn-ghost" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
-          <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'x', skill })"><ShareIcon name="x" />Post on X</a>
-          <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'reddit', skill })"><ShareIcon name="reddit" />Reddit</a>
+          <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'x', skill, item: skill })"><ShareIcon name="x" />Post on X</a>
+          <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="track('route_share', { method: 'reddit', skill, item: skill })"><ShareIcon name="reddit" />Reddit</a>
           <button v-if="canNativeShare" class="btn btn-ghost" type="button" :disabled="!blob" @click="nativeShare"><ShareIcon name="share" />More</button>
         </div>
         <p class="empty-hint share-modal-hint">Posts cannot carry the picture for you: download or copy it, then attach it. The link opens the {{ skill }} calculator.</p>
@@ -70,6 +70,7 @@ const link = computed(() => {
   try {
     const u = new URL(base, window.location.origin)
     u.searchParams.set('from', 'share')
+    u.searchParams.set('of', 'route')
     return u.toString()
   } catch {
     return base
@@ -84,7 +85,7 @@ const fileName = computed(() => imageFileName(props.skill, levels.value.from, le
 
 async function download() {
   if (!blob.value) return
-  track('route_share', { method: 'download', skill: props.skill })
+  track('route_share', { method: 'download', skill: props.skill, item: props.skill })
   const result = await saveRouteImage(blob.value, fileName.value, { share: false })
   if (result === 'saved') showToast('Picture saved')
   return result === 'saved'
@@ -110,7 +111,7 @@ function copyBySelection() {
   }
 }
 async function copyImage() {
-  track('route_share', { method: 'copy_image', skill: props.skill })
+  track('route_share', { method: 'copy_image', skill: props.skill, item: props.skill })
   try {
     // The picture goes in as a promise, which is what Safari needs to allow the copy.
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(blob.value) })])
@@ -127,7 +128,7 @@ async function copyImage() {
   }
 }
 async function copyLink() {
-  track('route_share', { method: 'copy_link', skill: props.skill })
+  track('route_share', { method: 'copy_link', skill: props.skill, item: props.skill })
   try {
     await navigator.clipboard.writeText(link.value)
     showToast('Link copied!')
@@ -138,7 +139,7 @@ async function copyLink() {
   }
 }
 async function nativeShare() {
-  track('route_share', { method: 'native', skill: props.skill })
+  track('route_share', { method: 'native', skill: props.skill, item: props.skill })
   const file = new File([blob.value], fileName.value, { type: 'image/png' })
   try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: text.value, text: text.value, url: link.value })

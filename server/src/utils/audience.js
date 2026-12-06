@@ -59,7 +59,7 @@ export function landingPlayer({ path = '', linkKind = '', linkItem = '' } = {}) 
   const m = /^\/(player|challenge)\/([^/?#]+)(\/[^?#]*)?/i.exec(p)
   if (m) {
     const rest = String(m[3] || '').toLowerCase()
-    const via = m[1].toLowerCase() === 'challenge' ? 'Challenge' : rest.startsWith('/wrapped') ? 'Wrapped' : rest.startsWith('/card') ? 'Weekly card' : rest.startsWith('/records') ? 'Record' : rest.startsWith('/goals') ? 'Goal' : 'Profile page'
+    const via = m[1].toLowerCase() === 'challenge' ? 'Challenge' : rest.startsWith('/wrapped') ? 'Wrapped' : rest.startsWith('/card') ? 'Weekly card' : rest.startsWith('/records') ? 'Record' : rest.startsWith('/goals') ? 'Goal' : rest.startsWith('/level-99') ? KIND_LABELS.level99 : rest.startsWith('/milestone') ? KIND_LABELS.milestone : rest.startsWith('/top-gainer') ? KIND_LABELS.top_gainer : 'Profile page'
     return { player: decoded(m[2]).toLowerCase(), via }
   }
   const fire = /^\/campfires\/[^?#]*\?(?:[^#]*&)?player=([^&#]+)/i.exec(p)

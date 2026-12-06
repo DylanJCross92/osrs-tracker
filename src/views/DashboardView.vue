@@ -112,7 +112,7 @@
           </section>
           <DashWatchlist />
           <DashSkeleton v-if="current && firstLoad" kind="milestones" />
-          <DashMilestones v-else-if="current" :events="milestones" :to="{ name: 'playerDetail', params: { username: current.username }, query: { tab: 'achievements' } }" />
+          <DashMilestones v-else-if="current" :events="milestones" @share="(e) => (shareMoment = e)" :to="{ name: 'playerDetail', params: { username: current.username }, query: { tab: 'achievements' } }" />
           <!-- Goals -->
           <DashSkeleton v-if="current && firstLoad" kind="goals" />
           <!-- Goals come from a plan shown on a claimed profile: for anyone else the card is there, locked, saying what unlocks it -->
@@ -145,6 +145,8 @@
       </div>
     </template>
 
+    <MilestoneShareModal v-if="shareMoment && current" :username="current.username" :display-name="current.displayName" :items="[{ type: shareMoment.type, skill: shareMoment.skill, value: shareMoment.value, occurredAt: shareMoment.at }]" mine @close="shareMoment = null" />
+
     <!-- The same day recap as on the profile. -->
     <DayRecapModal v-if="recapDay && current" :day="recapDay" :days="weekDays" :username="current.username" :display-name="current.displayName" @close="recapDay = null" @records="goRecords" />
   </div>
@@ -165,6 +167,7 @@ import DashWatchlist from '@/components/dashboard/DashWatchlist.vue'
 import DashWelcome from '@/components/dashboard/DashWelcome.vue'
 import DashWeekEmpty from '@/components/dashboard/DashWeekEmpty.vue'
 import DashMilestones from '@/components/dashboard/DashMilestones.vue'
+import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 import DashNext from '@/components/dashboard/DashNext.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
@@ -294,6 +297,7 @@ const monthGain = computed(() => dailyXp(tracked.value, 30).reduce((sum, d) => s
 const shownGoals = computed(() => dashboardGoals(goals.value, 4))
 const recap = computed(() => firstRecap({ latest: player.value?.latest, days: weekDays.value }))
 const nextItems = computed(() => whatsNext({ latest: player.value?.latest, achievements: profileData.value?.achievements || [], days: weekDays.value, spanDays: paceSpanDays(tracked.value) ?? undefined, pace: paceRates(tracked.value) }))
+const shareMoment = ref(null)
 const milestones = computed(() => recentMilestones({ timeline: profileData.value?.timeline || [], celebrations: profileData.value?.celebrations || [], days: weekDays.value, records: records.value }))
 
 // Pulls this profile's latest hiscores, then reloads the week and goals built from them.

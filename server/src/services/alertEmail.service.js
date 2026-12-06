@@ -36,7 +36,7 @@ export function alertMessage(type, text, link = '') {
     preheader: text,
     title,
     paragraphs: [text],
-    button: { label: type === 'goal_reached' ? 'See your goals' : 'See your profile', url: `${site}${path}` },
+    button: { label: type === 'goal_reached' ? 'See your goals' : /[?&]share=/.test(path) ? 'Share your milestone' : 'See your profile', url: `${site}${path}` },
     note: 'You get this because you turned on email alerts. You can turn them off any time in your account settings.',
   })
   return { subject: `TickGains: ${text}`.slice(0, 120), ...message }

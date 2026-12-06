@@ -117,10 +117,10 @@
   <ProfileThemePicker v-if="themeOpen && player && canDress" :key="player.username" :username="player.username" :display-name="player.displayName" :current="page.theme" :mode="themeMode" :pending="claim?.mine === 'pending'" :start="themeStart" @preview="previewTheme" @saved="(p) => (page = p)" @claim="claimFromTry" @close="themeOpen = false" />
   <ClaimProfileModal v-if="claimOpen && player && claim" :username="player.username" :display-name="player.displayName" :state="claim" :logged-in="loggedIn" @update="(c) => (claim = c)" @close="claimOpen = false" />
   <ChallengeModal v-if="challengeOpen && player" :mode="isHardcore ? 'hardcore' : 'main'" :username="player.username" :display-name="player.displayName" :week-xp="weekGainXp" :source="challengeSource" @close="challengeOpen = false" />
-  <Level99ShareModal v-if="share99Skill && player" :username="player.username" :display-name="player.displayName" :skill="share99Skill" :preview="fakeNinetyNine.length > 0" @close="share99Skill = ''" />
+  <MilestoneShareModal v-if="momentShare && player" :key="momentShare.key" :username="player.username" :display-name="player.displayName" :items="momentShare.items" :start="momentShare.start" :mine="isMine" :hardcore="isHardcore" :preview="fakeNinetyNine.length > 0" @close="momentShare = null" />
   <ShareCardModal v-if="shareModalOpen && player" :mode="isHardcore ? 'hardcore' : 'main'" :username="player.username" :initial-skill="shareSkill" @close="shareModalOpen = false" />
 
-  <ProfileCelebrations v-if="player && shownCelebrations.length" :player-id="player.id" :name="player.displayName" :celebrations="shownCelebrations" :can-theme="canDress && !isHardcore" @share="openShare" @share99="(skill) => (share99Skill = skill)" @theme="(key) => openThemes(key, 'celebration')" />
+  <ProfileCelebrations v-if="player && shownCelebrations.length" :player-id="player.id" :name="player.displayName" :celebrations="shownCelebrations" :can-theme="canDress && !isHardcore" :mine="isMine" :mine-known="claimDone" @share="(items, from) => openMoment(items, from)" @theme="(key) => openThemes(key, 'celebration')" />
 
   <div v-if="isImportingWomHistory" class="card wom-import-banner">
     <span class="spinner" />
@@ -141,7 +141,7 @@
     <template v-else-if="tab === 'goals'">
       <ProfileGoalsPublic :username="player.username" :display-name="player.displayName" :goals="goals" :plans="shownPlans" :is-owner="isProfileOwner" :latest="latest" :history="snapshots" :target-id="Number(route.query.goal) || null" @update="applyGoals" @share="(g) => (shareGoal = g)" />
     </template>
-    <ProfileHistory v-else-if="tab === 'history'" :profile="profile" :snapshots="snapshots" @share99="(skill) => (share99Skill = skill)" />
+    <ProfileHistory v-else-if="tab === 'history'" :profile="profile" :snapshots="snapshots" @share99="(skill) => openMoment([{ type: 'skill_level', skill, value: 99 }], 'history', skill)" />
     <template v-else>
     <div class="stats-toolbar">
       <label class="period-select">
@@ -338,7 +338,8 @@ import { useRivals } from '@/composables/useRivals'
 import { formatRelative, siteActivity, withYearIfNotCurrent } from '@/utils/time'
 import XpLineChart from '@/components/XpLineChart.vue'
 import ShareCardModal from '@/components/ShareCardModal.vue'
-import Level99ShareModal from '@/components/profile/Level99ShareModal.vue'
+import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
+import { milestoneSlug, parseMilestoneSlug } from '@/utils/milestoneShare'
 import ChallengeModal from '@/components/profile/ChallengeModal.vue'
 import ClaimProfileModal from '@/components/profile/ClaimProfileModal.vue'
 import ClaimTempBanner from '@/components/profile/ClaimTempBanner.vue'
@@ -466,7 +467,7 @@ watch(
 )
 
 // Compare opens against your saved name when you have one (and this is not you), otherwise with this player first.
-const { me: myName } = useRivals()
+const { me: myName, isMe } = useRivals()
 const compareLink = computed(() => {
   const name = player.value?.username || usernameParam.value
   const mine = myName.value
@@ -631,6 +632,8 @@ async function toggleFollow() {
 }
 // How this profile relates to the signed-in visitor (claimed? owned by them?). Loaded below.
 const claim = ref(null)
+// Whether the claim has been read for this profile (or could not be), so the page knows whether the viewer is its owner.
+const claimDone = ref(false)
 // What the owner added to this profile (bio, status, links, hidden tabs). Visitors get it too.
 const blankPage = () => ({ bio: '', links: [], pinnedAchievement: null, hasAvatar: false, avatarV: null, build: 'main', ironKind: null, theme: null })
 const page = ref(blankPage())
@@ -724,6 +727,7 @@ watch(
   async ([name]) => {
     claim.value = null
     claimFor.value = ''
+    claimDone.value = false
     if (!name) return
     try {
       const read = await claimsApi.get(name)
@@ -733,6 +737,7 @@ watch(
     } catch {
       claim.value = null
     }
+    if (player.value?.username === name) claimDone.value = true
   },
   { immediate: true },
 )
@@ -776,12 +781,34 @@ function openChallenge(source) {
 }
 // The last 7 game days of XP, the same numbers the week strip shows.
 const weekGainXp = computed(() => weekDays.value.reduce((sum, d) => sum + d.xp, 0))
-const share99Skill = ref('')
-function openShare(skill) {
-  shareSkill.value = skill || 'Overall'
-  shareModalOpen.value = true
-  track('share_card_open', { source: 'celebration' })
+// The share window for big milestones (a 99, 200M XP, a big total). `items` are { type, skill, value, occurredAt? }; one with a date already
+// on the profile (a recent 99) borrows it, so the words can say "just".
+const momentShare = ref(null)
+function openMoment(items, from, start = '') {
+  const known = profile.value?.celebrations || []
+  const list = (items || [])
+    .filter((m) => milestoneSlug(m))
+    .map((m) => ({ type: m.type, skill: m.skill || '', value: Number(m.value), occurredAt: m.occurredAt || known.find((c) => c.type === m.type && c.skill === (m.skill || '') && c.value === Number(m.value))?.occurredAt || null }))
+  if (!list.length) return
+  momentShare.value = { items: list, start: start ? milestoneSlug(list.find((m) => m.skill === start) || list[0]) : milestoneSlug(list[0]), key: list.map(milestoneSlug).join() }
+  track('milestone_share_open', { source: from })
 }
+// This profile is the viewer's own: they claimed it, or saved its name as theirs on this device.
+const isMine = computed(() => ['owner', 'pending'].includes(claim.value?.mine) || isMe(player.value?.username))
+// A link can ask for the window: ?share=200m-mining. It opens once the profile is read, for something this player really has, and is used once.
+watch(
+  [() => route.query.share, () => player.value?.id, profile],
+  ([wanted]) => {
+    if (!wanted || !player.value || !profile.value) return
+    const m = parseMilestoneSlug(String(wanted))
+    const query = { ...route.query }
+    delete query.share
+    router.replace({ query })
+    const have = m && (profile.value.achievements || []).some((a) => a.type === m.type && a.skill === m.skill && a.value === m.value && a.completed)
+    if (have) openMoment([m], 'link')
+  },
+  { immediate: true },
+)
 // Skills with a 99 (or 200M XP) reached in the last 2 days get a small badge in the stats table.
 const newMilestones = computed(() => {
   const out = {}

@@ -29,9 +29,13 @@ export const cardsApi = {
   getFrozen: (slug) => api.get(`/cards/${encodeURIComponent(slug)}`),
   weeklyImageUrl: (username, skill, period, mode) =>
     `${BASE_URL}/players/${encodeURIComponent(username)}/card/weekly/image.png${cardQuery(skill, period, mode)}`,
-  level99ImageUrl: (username, skill, preview = false) => `${BASE_URL}/players/${encodeURIComponent(username)}/card/level99/image.png?skill=${encodeURIComponent(skill)}${preview ? '&preview=1' : ''}`,
+  // `hardcore` asks for the name's Hardcore Worlds character instead of the normal one.
+  level99ImageUrl: (username, skill, preview = false, hardcore = false) => `${BASE_URL}/players/${encodeURIComponent(username)}/card/level99/image.png?skill=${encodeURIComponent(skill)}${preview ? '&preview=1' : ''}${hardcore ? '&world=hardcore' : ''}`,
   // The link people share: the server gives it the congratulations card, then the app opens the profile.
-  level99ShareUrl: (username, skill) => `${window.location.origin}/player/${encodeURIComponent(username)}/level-99/${encodeURIComponent(skill)}`,
+  level99ShareUrl: (username, skill, hardcore = false) => `${window.location.origin}/player/${encodeURIComponent(username)}/level-99/${encodeURIComponent(skill)}${hardcore ? '?world=hardcore' : ''}`,
+  // The same for the other big milestones, named by their short name ("200m-mining", "total-level-2000"; see utils/milestoneShare.js).
+  milestoneImageUrl: (username, key, preview = false, hardcore = false) => `${BASE_URL}/players/${encodeURIComponent(username)}/card/milestone/image.png?key=${encodeURIComponent(key)}${preview ? '&preview=1' : ''}${hardcore ? '&world=hardcore' : ''}`,
+  milestoneShareUrl: (username, key, hardcore = false) => `${window.location.origin}/player/${encodeURIComponent(username)}/milestone/${encodeURIComponent(key)}${hardcore ? '?world=hardcore' : ''}`,
   // The year in review (Wrapped): { year, from, to, fullYear, complete, totalXp, activeDays, skills, bestDay, streak, months, ninetyNines, persona, slides, ... }.
   // A 404 when there is not enough of the year to look back on yet. `slide` is summary (link preview size) or xp, skill, day, streak, levels, persona (portrait).
   getWrapped: (username, year, mode) => api.get(`/players/${encodeURIComponent(username)}/wrapped${wrappedQuery(year, mode)}`),

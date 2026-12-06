@@ -61,6 +61,7 @@ export const competitionsApi = {
   get: (id) => api.get(`/competitions/${id}`),
   // The picture for a shared competition: its title and the top five. Public.
   imageUrl: (id) => `${BASE_URL}/competitions/${id}/image.png`,
-  pageUrl: (id) => `${window.location.origin}/competitions/${id}`,
+  // The shared link is marked, so visits it brings are counted.
+  pageUrl: (id) => `${window.location.origin}/competitions/${id}?from=share`,
   cancel: (id) => api.post(`/competitions/${id}/cancel`),
 }

@@ -13,6 +13,12 @@ export const KIND_LABELS = {
   clan: 'Clan invite',
   wrapped: 'Wrapped',
   campfire: 'Campfire',
+  level99: 'Level 99',
+  milestone: 'Milestone',
+  top_gainer: 'Top gainer',
+  competition: 'Competition',
+  pace: 'Pace chart',
+  route: 'Route',
 }
 export const KINDS = Object.keys(KIND_LABELS)
 
@@ -71,7 +77,7 @@ export function cleanVisit(body) {
 }
 
 // The kinds whose link names a player (the item starts with the player's name, a record also with its type after " · ").
-export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped', 'campfire']
+export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped', 'campfire', 'level99', 'milestone', 'top_gainer']
 /** The player a line names, or '' when it is not a kind that names one. */
 export const playerOf = (kind, item) => (PLAYER_KINDS.includes(kind) ? String(item).split(' · ')[0].trim() : '')
 
@@ -112,7 +118,7 @@ export function summarizeItems(rows, limit = 40, detailRows = []) {
 }
 
 /**
- * The same, rolled up by player: everything that names a player (their weekly cards, records, goals, challenges and Wrapped) added together,
+ * The same, rolled up by player: everything that names a player (their weekly cards, records, goals, challenges, milestones and Wrapped) added together,
  * so it is clear whose links are shared and opened most. [{ player, shares, visits, kinds: [{ kind, label, shares, visits }], methods, sources }].
  */
 export function summarizePlayers(rows, detailRows = [], limit = 30) {

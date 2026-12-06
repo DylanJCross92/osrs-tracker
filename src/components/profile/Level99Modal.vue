@@ -2,9 +2,9 @@
   <Teleport to="body">
     <!-- Rises from the bottom of the screen into its lowest third, over the profile (which stays usable). Every new 99 is there at once, side
          by side. After a few seconds each badge shrinks into the medal on its own row in the banner. -->
-    <div ref="root" class="l99o" role="img" :aria-label="`${names.join(', ')} level 99`" :style="{ height: `${panel}px` }">
+    <div ref="root" class="l99o" :class="{ 'is-asking': ask }" :aria-label="`${names.join(', ')} level 99`" role="img" :style="{ height: `${panel + (ask ? ASK_H : 0)}px` }">
       <div ref="veil" class="l99o-veil" />
-      <div class="l99o-row">
+      <div class="l99o-row" :style="ask ? { height: `${panel}px`, flex: 'none' } : null">
         <div v-for="(n, i) in names" :key="n" class="l99o-slot" :style="{ width: `${slotW}px` }">
           <div :ref="(el) => (flyEls[i] = el)" class="l99o-fly">
             <div class="l99o-scale" :style="{ transform: `scale(${k})` }">
@@ -13,6 +13,11 @@
           </div>
         </div>
       </div>
+      <!-- Their own 99 stays until they share it or close it -->
+      <div v-if="ask" class="l99o-ask">
+        <button class="congrats-btn l99o-share" type="button" @click="share"><ShareIcon name="share" :size="16" />{{ names.length > 1 ? 'Share your 99s' : 'Share your 99' }}</button>
+        <button class="btn-text l99o-close" type="button" @click="startFly">Close</button>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -20,6 +25,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Level99Celebration from '@/components/Level99Celebration.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 
 // The level 99 celebration over the profile: opened by new 99s, and by clicking a medal beside one to watch it again.
@@ -28,8 +34,11 @@ const props = defineProps({
   // How long it plays before the badges start to leave, and how long the trip into the banner takes.
   showMs: { type: Number, default: 4200 },
   flyMs: { type: Number, default: 900 },
+  // The player's own 99: no timer, and a button to share it (or close it) instead.
+  ask: { type: Boolean, default: false },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'share'])
+const ASK_H = 64
 const root = ref(null)
 const veil = ref(null)
 const flyEls = []
@@ -96,11 +105,17 @@ function startFly() {
   timers.push(setTimeout(() => emit('close'), props.flyMs + names.value.length * 90 + 40))
 }
 
+// Sharing opens the share window and sends the badges to their medals.
+function share() {
+  emit('share')
+  startFly()
+}
+
 const onKey = (e) => e.key === 'Escape' && startFly()
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   names.value.forEach((_, i) => i > 0 && timers.push(setTimeout(() => (ready.value[i] = true), i * STAGGER_MS)))
-  timers.push(setTimeout(startFly, reduced ? Math.min(2500, props.showMs) : props.showMs))
+  if (!props.ask) timers.push(setTimeout(startFly, reduced ? Math.min(2500, props.showMs) : props.showMs))
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)

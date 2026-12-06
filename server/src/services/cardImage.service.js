@@ -7,6 +7,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { pixelIconDataUri, skillIconDataUri } from './skillIcons.service.js'
 import { activityIcon } from './activityIcons.service.js'
 import { COLD_LOGS, FIRE_ART } from '../utils/campfireArt.js'
+import { milestoneText } from '../utils/milestoneShare.js'
 import { dayCount, formatRange } from '../utils/dates.js'
 import { formatDays, formatGp, formatHours, formatXp } from '../utils/format.js'
 
@@ -801,10 +802,17 @@ export async function renderGoalCardPng(data) {
 // --- Level 99 card ------------------------------------------------------------------------------------------------
 
 async function buildLevel99CardTree({ displayName, skill, xp, rank, reachedAt }) {
-  const iconUri = await pixelIconDataUri(skill, 200)
+  const facts = [`${Number(xp).toLocaleString('en-US')} XP`, rank ? `Rank ${Number(rank).toLocaleString('en-US')}` : null, reachedOn(reachedAt)]
+  return buildBigMomentTree({ displayName, kicker: 'Level 99', lead: 'reached level 99', headline: skill, pill: '99', iconName: skill, facts })
+}
+
+const reachedOn = (at) => (at ? `Reached ${new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}` : null)
+
+// The congratulations card shared by the level 99 and the other big milestones: who, what, and the skill's picture on a gold tile.
+async function buildBigMomentTree({ displayName, kicker, lead, headline, pill: pillText, iconName, facts: list }) {
+  const iconUri = await pixelIconDataUri(iconName, 200)
   const icon = iconUri ? image(iconUri, 200, 200) : null
-  const when = reachedAt ? new Date(reachedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : null
-  const facts = [`${Number(xp).toLocaleString('en-US')} XP`, rank ? `Rank ${Number(rank).toLocaleString('en-US')}` : null, when ? `Reached ${when}` : null].filter(Boolean).join('   ·   ')
+  const facts = list.filter(Boolean).join('   ·   ')
 
   const tile = node(
     'div',
@@ -824,8 +832,8 @@ async function buildLevel99CardTree({ displayName, skill, xp, rank, reachedAt })
   )
   const pill = node(
     'div',
-    { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 40px 6px', marginTop: -34, borderRadius: 999, backgroundImage: 'linear-gradient(180deg, #2c210d, #17110a)', border: '5px solid #e4b84f', fontSize: 66, fontWeight: 800, color: '#fff0b8', lineHeight: 1.1 },
-    '99',
+    { display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px 40px 6px', marginTop: -34, borderRadius: 999, backgroundImage: 'linear-gradient(180deg, #2c210d, #17110a)', border: '5px solid #e4b84f', fontSize: 66, fontWeight: 800, color: '#fff0b8', lineHeight: 1.1, whiteSpace: 'nowrap' },
+    pillText,
   )
 
   return node(
@@ -847,7 +855,7 @@ async function buildLevel99CardTree({ displayName, skill, xp, rank, reachedAt })
       node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
         node('div', { display: 'flex', alignItems: 'center', gap: 12 }, [
           svgIcon(34, COLORS.gold, [ICON.star]),
-          node('div', { fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, 'Level 99'),
+          node('div', { fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, kicker),
         ]),
         brandBadge(),
       ]),
@@ -855,8 +863,9 @@ async function buildLevel99CardTree({ displayName, skill, xp, rank, reachedAt })
       node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
         node('div', { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', maxWidth: 700 }, [
           node('div', { fontSize: 38, fontWeight: 800, color: COLORS.gold }, displayName),
-          node('div', { fontSize: 36, fontWeight: 700, color: COLORS.cream, marginTop: 4 }, 'reached level 99'),
-          node('div', { fontSize: 116, fontWeight: 800, color: '#fff0b8', lineHeight: 1.05, marginTop: 2 }, skill),
+          node('div', { fontSize: 36, fontWeight: 700, color: COLORS.cream, marginTop: 4 }, lead),
+          // The longest names are set a little smaller so they stop short of the tile.
+          node('div', { fontSize: headline.length > 10 ? 98 : 116, fontWeight: 800, color: '#fff0b8', lineHeight: 1.05, marginTop: 2 }, headline),
           node('div', { fontSize: 24, color: COLORS.muted, marginTop: 18 }, facts),
         ]),
         node('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 520, height: 520, marginRight: -50, marginTop: -40, marginBottom: -40, backgroundImage: 'radial-gradient(circle, rgba(240, 201, 118, 0.5) 0%, rgba(240, 201, 118, 0.18) 38%, rgba(240, 201, 118, 0) 68%)' }, [
@@ -875,6 +884,18 @@ async function buildLevel99CardTree({ displayName, skill, xp, rank, reachedAt })
 /** { displayName, skill, xp, rank, reachedAt } (see level99.service.js) -> PNG Buffer. */
 export async function renderLevel99CardPng(data) {
   return renderPng(await buildLevel99CardTree(data))
+}
+
+/** A milestone from milestoneCard.service.js (200M XP, a big total level, 1B or 2B total XP) -> PNG Buffer. */
+export async function renderMilestoneCardPng(data) {
+  const words = milestoneText(data)
+  const num = (v) => Number(v).toLocaleString('en-US')
+  const facts = [
+    `${num(data.xp)} XP`,
+    data.rank ? `Rank ${num(data.rank)}` : null,
+    reachedOn(data.reachedAt),
+  ]
+  return renderPng(await buildBigMomentTree({ displayName: data.displayName, ...words, iconName: data.skill || 'Overall', facts }))
 }
 
 // --- Profile preview card (what a pasted profile link unfurls into) -------------------------------------------------

@@ -340,7 +340,7 @@ export function whenText(at, now = Date.now()) {
 
 /**
  * The latest things worth a mention, newest first: achievements earned in the last 30 days (with the congratulations they
- * got), level-ups from this week's gains, and records set in the last day or two. Each: { id, kind, title, detail, at, cheers }.
+ * got), level-ups from this week's gains, and records set in the last day or two. Each: { id, kind, title, detail, at, cheers } (an achievement also has its type and value).
  */
 export function recentMilestones({ timeline = [], celebrations = [], days = [], records = [], now = Date.now(), limit = 6 }) {
   const cheers = new Map((celebrations || []).map((c) => [`${c.type}|${c.skill || ''}|${c.value}`, c.cheers || 0]))
@@ -351,7 +351,7 @@ export function recentMilestones({ timeline = [], celebrations = [], days = [], 
     const at = new Date(t.occurredAt)
     if (now - at.getTime() > 30 * 86_400_000) continue
     earned.add(`${t.skill || ''}:${t.value}`)
-    out.push({ id: `a:${t.key}`, kind: 'achievement', skill: t.skill || '', title: t.title, detail: String(t.description || '').replace(/\.$/, ''), at, cheers: cheers.get(`${t.type}|${t.skill || ''}|${t.value}`) || 0 })
+    out.push({ id: `a:${t.key}`, kind: 'achievement', type: t.type, value: Number(t.value), skill: t.skill || '', title: t.title, detail: String(t.description || '').replace(/\.$/, ''), at, cheers: cheers.get(`${t.type}|${t.skill || ''}|${t.value}`) || 0 })
   }
   for (const d of days || []) {
     for (const s of d.skills || []) {
