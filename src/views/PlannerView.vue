@@ -55,6 +55,7 @@
         @open="(r) => startFromPlan(r, { save: false })"
         @custom="startCustom"
         @smart="startSmart"
+        @quest="startFromQuest"
         @smart-open="(open) => (smartOpen = open)"
         @account="applyAccountPatch"
       >
@@ -237,7 +238,7 @@
       </template>
     </PlannerPlanSettings>
     <SharePlanModal v-if="sharing" :plan="sharing" :auto-publish="sharingAuto" @close="sharing = null" />
-    <PlannerAddGoal v-if="showAdd" :initial-skill="addSkill" :player="player" :existing-skills="goals.map((g) => g.skill)" :global-strategy="globalStrategy" :gp-value="gpValue" :blocked-method-ids="blockedIds" :done-quest-ids="doneQuestIds" :members="members" :iron="iron" :build="build" :iron-kind="ironKind" :world="world" @add="addGoalFrom" @close="showAdd = false" />
+    <PlannerAddGoal v-if="showAdd" :initial-skill="addSkill" :player="player" :existing-skills="goals.map((g) => g.skill)" :global-strategy="globalStrategy" :gp-value="gpValue" :blocked-method-ids="blockedIds" :done-quest-ids="doneQuestIds" :members="members" :iron="iron" :build="build" :iron-kind="ironKind" :world="world" @add="addGoalFrom" @quest="addQuestLevels" @close="showAdd = false" />
   </div>
 </template>
 
@@ -325,7 +326,8 @@ import { buildOf, cleanBuild, cleanIronKind, cleanWorld } from '@/data/builds'
 import { buildPref, ironKindPref, ironPref, membersPref, setIronMode, useAccountType, worldPref } from '@/composables/useAccountType'
 import { ironStrategy } from '@/utils/ironman'
 import { referrerSource } from '@/utils/shareEvents'
-import { plannedQuestReqIds } from '@/data/quests'
+import { getQuest, plannedQuestReqIds } from '@/data/quests'
+import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import {
   STRATEGY_LABELS,
   resolveGoal,
@@ -1986,6 +1988,70 @@ async function startCustom(skill) {
   editSkillLocal.value = skill
   // The page opens on the skill being set up (the plan above it is one scroll up).
   setTimeout(() => document.getElementById(`path-${skill.toLowerCase()}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250)
+}
+// "Plan around a quest": the levels a quest needs (and what the quests before it need, minus the ones already finished) become goals,
+// counted from the player's own XP when one is loaded.
+function questGoalsFor(slug) {
+  const req = questRequirements(slug, confirmations.value)
+  const xp = player.value?.latest ? Object.fromEntries(Object.entries(player.value.latest.skills).map(([k, v]) => [k, v.xp])) : null
+  return goalsForLevels(req.skills, xp)
+}
+async function startFromQuest(slug) {
+  markSetupSeen()
+  await loadTyped()
+  const quest = getQuest(slug)
+  const found = applyAccountRules(questGoalsFor(slug).map(withSuggestedQuests))
+  if (!quest || !found.length) return showToast(`You already have every level ${quest?.name || 'that quest'} needs.`)
+  const name = `${quest.name} levels`
+  keepCurrentPlanBefore(name)
+  unsavedShareId.value = ''
+  tab.value = 'overview'
+  goalFilter.value = 'all'
+  goals.value = smartOrderGoals(found, smartOpts()).goals
+  statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
+  currentPlanId.value = ''
+  currentPlanName.value = name.slice(0, 60)
+  template.value = null
+  smartProfile.value = null
+  origin.value = null
+  keepSmart.value = false
+  templatePending.value = !player.value?.latest
+  expanded.value = new Set()
+  track('planner_quest_started', { quest: slug, goals: goals.value.length, hasPlayer: !!player.value?.latest })
+  afterCreate(name)
+  window.scrollTo({ top: 0 })
+}
+// The same from inside a plan: skills it already trains are only raised to the level the quest asks for (never lowered), new ones are added.
+function addQuestLevels(slug) {
+  const quest = getQuest(slug)
+  const wanted = questGoalsFor(slug)
+  if (!quest || !wanted.length) {
+    showAdd.value = false
+    return showToast(`You already have every level ${quest?.name || 'that quest'} needs.`)
+  }
+  let raised = 0
+  const fresh = []
+  for (const g of wanted) {
+    const have = goals.value.find((x) => x.skill === g.skill)
+    if (!have) fresh.push(withSuggestedQuests(g))
+    else if (have.targetXp < g.targetXp) {
+      have.targetXp = g.targetXp
+      raised++
+    }
+  }
+  const first = !goals.value.length
+  if (fresh.length) {
+    const orderOpts = smartOpts()
+    const wasSmart = !first && !smartOrderGoals(goals.value, orderOpts).changed
+    goals.value.push(...applyAccountRules(fresh))
+    if (wasSmart) goals.value = smartOrderGoals(goals.value, orderOpts).goals
+    for (const g of fresh) addPrerequisites(g.skill)
+  }
+  showAdd.value = false
+  if (player.value && !statsAt.value) statsAt.value = player.value.latest.capturedAt
+  track('planner_quest_levels_added', { quest: slug, added: fresh.length, raised })
+  showToast(`Added the levels ${quest.name} needs: ${fresh.length} new skill${fresh.length === 1 ? '' : 's'}${raised ? `, ${raised} raised` : ''}.`)
+  if (first && !currentPlanId.value) afterCreate(`${quest.name} levels`)
 }
 const startRef = ref(null)
 function scrollToStart() {

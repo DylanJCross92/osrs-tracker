@@ -11138,3 +11138,32 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
 @keyframes ovrec-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(270%); } }
 @keyframes ovrec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .ov-rec-tag.is-open { animation: none; } .ov-meter.is-ghost i { animation: none; width: 18%; } }
+
+/* Plan around a quest: a search, the levels the quest needs as a flat list, then the button. */
+.ps-quest { margin: 26px 0 8px; padding-top: 20px; border-top: 1px solid var(--border); }
+.pqp { display: grid; gap: 10px; max-width: 560px; }
+.pqp-search input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; }
+.pqp-search input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.pqp-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; max-width: none; color: var(--muted); font-size: 0.86rem; }
+.pqp-quick button { padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pqp-quick button:hover { text-decoration-color: currentColor; }
+.pqp-list { list-style: none; margin: 0; padding: 0; }
+.pqp-list li + li { border-top: 1px solid var(--border); }
+.pqp-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pqp-list button:hover, .pqp-list button:focus-visible { color: var(--gold-bright); outline: none; }
+.pqp-list small { color: var(--muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.pqp-none { margin: 0; max-width: none; color: var(--muted); font-size: 0.9rem; }
+.pqp-need { display: grid; gap: 8px; padding-top: 6px; }
+.pqp-need h3 { margin: 0; font-size: 1.1rem; color: var(--gold-bright); overflow-wrap: anywhere; }
+.pqp-lead { margin: 0; max-width: none; color: var(--text); font-size: 0.92rem; line-height: 1.5; }
+.pqp-clear span { color: var(--xp-green); font-weight: 800; margin-right: 4px; }
+.pqp-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 22px; }
+.pqp-rows li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pqp-rows li small { grid-column: 2 / -1; margin-top: -4px; color: var(--muted); font-size: 0.74rem; }
+.pqp-rows b { color: var(--gold-bright); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pqp-first, .pqp-hint { margin: 0; max-width: none; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+.pqp-first b { color: var(--text); }
+.pqp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 6px; }
+.agm-quest { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.agm-quest > summary { cursor: pointer; color: var(--gold-bright); font-weight: 700; font-size: 0.92rem; }
+.agm-quest[open] > summary { margin-bottom: 10px; }

@@ -6,6 +6,12 @@
         <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
       </div>
 
+      <!-- Or add what a quest asks for, instead of one skill -->
+      <details class="agm-quest">
+        <summary>Or add the levels a quest needs</summary>
+        <PlannerQuestPick :skills="player?.latest?.skills || null" :members="members" action-label="Add these levels to the plan" @plan="(slug) => $emit('quest', slug)" />
+      </details>
+
       <!-- 1. What to train, and between which levels -->
       <div class="agm-top">
         <label class="agm-skill">
@@ -76,6 +82,7 @@
         <p v-else class="agm-route-help">Pick a target above your current level to see the route.</p>
       </section>
 
+
       <p v-if="error" class="planner-error">{{ error }}</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" type="button" @click="$emit('close')">Cancel</button>
@@ -87,6 +94,7 @@
 
 <script setup>
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
+import PlannerQuestPick from '@/components/planner/PlannerQuestPick.vue'
 import { freeMethodIds } from '@/utils/membership'
 import { applyRules, isLocked, lockReason, lockedSkills, questFitsBuild, skillCap } from '@/utils/builds'
 import { buildOf } from '@/data/builds'
@@ -116,7 +124,7 @@ const props = defineProps({
   ironKind: { type: String, default: 'standard' },
   world: { type: String, default: 'normal' },
 })
-const emit = defineEmits(['add', 'close'])
+const emit = defineEmits(['add', 'close', 'quest'])
 
 const STRATEGIES = GLOBAL_STRATEGIES
 const STRATEGY_HINTS = {

@@ -51,6 +51,13 @@
       </section>
     </div>
 
+    <!-- Or start from a quest: its levels become the goals -->
+    <section class="ps-quest" aria-labelledby="ps-quest-h">
+      <h2 id="ps-quest-h" class="ps-split-h">Or plan around a quest</h2>
+      <p class="ps-split-sub">Pick the quest you are working toward and the planner sets a goal for every level it needs, including the quests that come first.</p>
+      <PlannerQuestPick :skills="hasPlayer ? skills : null" :members="account.members !== false" @plan="(slug) => $emit('quest', slug)" />
+    </section>
+
     <TrackerLink class="ps-tracker" place="start" />
 
     <PlannerPlansModal
@@ -102,6 +109,7 @@ import { lockReason, lockedSkills } from '@/utils/builds'
 import SmartPlanner from '@/components/planner/SmartPlanner.vue'
 import PlannerPlansModal from '@/components/planner/PlannerPlansModal.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
+import PlannerQuestPick from '@/components/planner/PlannerQuestPick.vue'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 import { formatGp, formatHours, levelAtXp, planGoal } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
@@ -118,7 +126,7 @@ const props = defineProps({
   // What kind of account the plans are for (the loaded player's own settings): { members, iron, ironKind, build }.
   account: { type: Object, default: () => ({ members: true, iron: false, ironKind: 'standard', world: 'normal', build: 'main' }) },
 })
-const emit = defineEmits(['use', 'open', 'custom', 'smart', 'smart-open', 'account'])
+const emit = defineEmits(['use', 'open', 'custom', 'smart', 'smart-open', 'account', 'quest'])
 // The ready-made plans are at the top of the page; the links that point at them scroll there.
 async function showPlans(scroll = false) {
   if (!scroll) return

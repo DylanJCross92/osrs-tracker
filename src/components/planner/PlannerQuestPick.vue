@@ -1,0 +1,103 @@
+<template>
+  <div class="pqp">
+    <label class="pqp-search">
+      <span class="sr-only">Search quests</span>
+      <input v-model="query" type="search" autocomplete="off" placeholder="Search a quest, like Dragon Slayer II" :aria-expanded="matches.length > 0" @keydown.esc="query = ''" />
+    </label>
+
+    <!-- Nothing typed or picked: a few of the big ones to try -->
+    <p v-if="!picked && !query.trim() && quick.length" class="pqp-quick">
+      <span>Popular:</span>
+      <button v-for="q in quick" :key="q.slug" type="button" @click="choose(q)">{{ q.name }}</button>
+    </p>
+
+    <ul v-if="matches.length" class="pqp-list" role="listbox" aria-label="Quests">
+      <li v-for="q in matches" :key="q.slug" role="option" :aria-selected="picked?.slug === q.slug">
+        <button type="button" @click="choose(q)">{{ q.name }}<small>{{ QUEST_TYPES[q.type] }}</small></button>
+      </li>
+    </ul>
+    <p v-else-if="query.trim() && !picked" class="pqp-none">No quest matches "{{ query.trim() }}"{{ members ? '' : ' on a free-to-play account' }}.</p>
+
+    <!-- What the chosen quest asks for -->
+    <section v-if="picked" class="pqp-need" aria-live="polite">
+      <h3>{{ picked.name }}</h3>
+      <template v-if="rows.length">
+        <p class="pqp-lead">
+          To start it you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}<template v-if="req.quests.length">, with what {{ req.quests.length === 1 ? 'one quest' : `${req.quests.length} quests` }} first {{ req.quests.length === 1 ? 'asks' : 'ask' }} included</template>:
+        </p>
+        <ul class="pqp-rows">
+          <li v-for="r in rows" :key="r.skill">
+            <img :src="skillIconSrc(r.skill)" alt="" width="20" height="20" />
+            <span class="pqp-skill">{{ r.skill }}</span>
+            <b>{{ r.level }}</b>
+            <small v-if="r.have != null">you are {{ r.have }}</small>
+          </li>
+        </ul>
+      </template>
+      <p v-else class="pqp-lead pqp-clear"><span aria-hidden="true">✓</span> You already have every level this needs<template v-if="!hasPlayer"> (or it needs none).</template><template v-else>.</template></p>
+      <p v-if="req.quests.length" class="pqp-first"><b>Quests first:</b> {{ req.quests.join(', ') }}.</p>
+      <p v-if="req.qp" class="pqp-first">Needs {{ req.qp }} quest points to start.</p>
+      <p v-if="!hasPlayer && rows.length" class="pqp-hint">No player loaded, so every level is counted from level 1. Add your name for your own numbers.</p>
+      <div class="pqp-actions">
+        <button class="btn btn-primary" type="button" :disabled="!rows.length" @click="$emit('plan', picked.slug)">{{ actionLabel }}</button>
+        <button class="btn-text" type="button" @click="clear">Pick another</button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
+import { getQuest } from '@/data/quests'
+import { useRequirements } from '@/composables/useRequirements'
+import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
+import { levelAtXp } from '@/utils/planner'
+import { skillIconSrc } from '@/utils/osrsSkills'
+
+// Pick a quest and see the levels it needs (with the quests it needs first, minus the ones already finished). `plan` hands the quest on to the
+// planner, which turns those levels into goals. `skills` is the player's hiscores ({ Mining: { xp, level } }) or null.
+defineEmits(['plan'])
+const props = defineProps({
+  skills: { type: Object, default: null },
+  members: { type: Boolean, default: true },
+  actionLabel: { type: String, default: 'Make a plan from these levels' },
+})
+const { confirmations } = useRequirements()
+
+const query = ref('')
+const picked = ref(null)
+const hasPlayer = computed(() => !!props.skills)
+
+// Only quests the Wiki data covers, and only the free ones on a free-to-play account.
+const pool = computed(() => QUEST_LIST.filter((q) => getQuest(q.slug) && (props.members || q.type === 'F')))
+const POPULAR = ['Dragon Slayer II', 'Song of the Elves', 'Monkey Madness II', 'Recipe for Disaster', 'Desert Treasure II - The Fallen Empire', 'Dragon Slayer I']
+const quick = computed(() => POPULAR.map((n) => pool.value.find((q) => q.name === n)).filter(Boolean).slice(0, 4))
+const matches = computed(() => {
+  const t = query.value.trim().toLowerCase()
+  if (!t || (picked.value && picked.value.name.toLowerCase() === t)) return []
+  const starts = pool.value.filter((q) => q.name.toLowerCase().startsWith(t))
+  const inside = pool.value.filter((q) => !q.name.toLowerCase().startsWith(t) && q.name.toLowerCase().includes(t))
+  return [...starts, ...inside].slice(0, 6)
+})
+
+function choose(q) {
+  picked.value = q
+  query.value = q.name
+}
+function clear() {
+  picked.value = null
+  query.value = ''
+}
+
+const req = computed(() => (picked.value ? questRequirements(picked.value.slug, confirmations.value) : { skills: {}, quests: [], qp: 0 }))
+const xp = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.xp])) : null))
+// The levels still to train, biggest jump first, each with the player's own level when known.
+const rows = computed(() =>
+  goalsForLevels(req.value.skills, xp.value).map((g) => ({
+    skill: g.skill,
+    level: levelAtXp(g.targetXp, true),
+    have: props.skills?.[g.skill] ? levelAtXp(props.skills[g.skill].xp, true) : null,
+  })),
+)
+</script>
