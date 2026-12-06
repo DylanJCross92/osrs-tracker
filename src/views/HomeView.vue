@@ -37,12 +37,6 @@
         </ul>
       </div>
 
-      <div v-if="trackedPlayer" class="home-tracked">
-        <span><span class="check-icon">✓</span> Now tracking <b>{{ trackedPlayer.displayName }}</b></span>
-        <span v-if="importing" class="home-import"><span class="spinner" /> Importing history from Wise Old Man…</span>
-        <span v-else class="home-import done">History check complete</span>
-        <RouterLink :to="{ name: 'playerDetail', params: { username: trackedPlayer.username } }" class="btn btn-ghost">View profile →</RouterLink>
-      </div>
 
       <p class="hm-hero-links">
         <RouterLink :to="{ name: 'planner' }" @click="track('home_hero_link', { target: 'planner' })">Explore Account Planner <span aria-hidden="true">→</span></RouterLink>
@@ -260,7 +254,6 @@ setPageMeta({
 const searchInput = ref(null)
 const newUsername = ref('')
 const adding = ref(false)
-const trackedName = ref('')
 
 // --- community + example data (one cached request; never waits on player updates) ---
 const home = ref(null)
@@ -340,10 +333,7 @@ const steps = [
   { title: 'Explore and plan', text: 'Charts, milestones, and a plan for your next goal.' },
 ]
 
-// --- tracking (unchanged behaviour) ---
-const trackedPlayer = computed(() => (trackedName.value ? store.players.find((p) => p.username.toLowerCase() === trackedName.value.toLowerCase()) : null))
-const importing = computed(() => ['pending', 'running'].includes(trackedPlayer.value?.womImportStatus))
-
+// --- tracking: a new name goes straight to its profile, where the history fills in as it arrives ---
 async function submitAdd() {
   const username = newUsername.value.trim()
   if (!username) return
@@ -354,9 +344,10 @@ async function submitAdd() {
     // A 201 from the API means this name was not tracked on the site before.
     track('player_added', { source: 'home', is_new_player: true, player: username, player_name: username })
     showToast(`Now tracking ${username}, checking Wise Old Man for history in the background.`)
-    trackedName.value = username
     newUsername.value = ''
-    recordRecent({ username: store.players.find((x) => x.username.toLowerCase() === username.toLowerCase())?.username || username, displayName: username })
+    const added = store.players.find((x) => x.username.toLowerCase() === username.toLowerCase())
+    recordRecent({ username: added?.username || username, displayName: added?.displayName || username })
+    router.push({ name: 'playerDetail', params: { username: added?.username || username } })
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
       // Already tracked, the useful thing is to open their profile.

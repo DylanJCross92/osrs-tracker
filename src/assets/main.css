@@ -1336,8 +1336,6 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .home-search .btn { position: absolute; top: 8px; right: 8px; bottom: 8px; padding: 0 24px; font-size: 1.02rem; border-radius: 10px; white-space: nowrap; animation: home-search-btn-in 0.16s ease-out; }
 @keyframes home-search-btn-in { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
 .home-suggest { max-width: 680px; margin: 10px auto 0; text-align: left; }
-.home-tracked { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; max-width: 680px; margin: 16px auto 0; padding: 12px 16px; border-radius: 12px; background: rgba(124, 184, 105, 0.1); border: 1px solid rgba(124, 184, 105, 0.45); }
-.home-import { color: var(--muted); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 8px; }
 
 .home-nosignup { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
 .home-nosignup a { color: var(--gold-bright); text-decoration: none; font-weight: 600; }
@@ -7942,7 +7940,8 @@ html.iron-mode .gp-figure { display: none !important; }
 /* ---------- one hero for the welcome page and the Grand Exchange page ----------
    Same pieces in the same order: a tracked eyebrow with gold lines, the gold headline, a muted line, a lit search box, and a row of
    gold text links. The glow fades out softly (no visible box), and the live strip under it is the same hairline strip on both. */
-.home-hero, .gxh-hero { position: relative; isolation: isolate; text-align: center; padding: 44px 12px 12px; background: none; border-radius: 0; }
+/* z-index: the search suggestions drop below the hero, so the hero must sit above the sections after it (the live strip), or they are drawn over the list. */
+.home-hero, .gxh-hero { position: relative; isolation: isolate; z-index: 2; text-align: center; padding: 44px 12px 12px; background: none; border-radius: 0; }
 .home-hero::before, .gxh-hero::before { content: ''; position: absolute; inset: -20px 0 0; z-index: -1; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 25%, transparent 100%); mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 25%, transparent 100%); background: radial-gradient(ellipse 62% 78% at 50% 42%, rgba(var(--gold-rgb), 0.22), transparent 100%), radial-gradient(ellipse 30% 55% at 82% 30%, rgba(124, 184, 105, 0.1), transparent 100%), radial-gradient(ellipse 30% 55% at 18% 34%, rgba(224, 122, 99, 0.09), transparent 100%); }
 .hero-eyebrow, .gxh-eyebrow { display: inline-flex; align-items: center; gap: 12px; margin: 0; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
 .hero-eyebrow::before, .hero-eyebrow::after { content: ''; width: 36px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }

@@ -598,7 +598,7 @@ function onEnter() {
   if (validName.value && !addingPlayer.value) trackNew()
   else if (suggestions.value[0]) goFirst()
 }
-// Adds a name that isn't tracked yet right here (same call the homepage uses), no page change.
+// Adds a name that isn't tracked yet (same call the homepage uses), then opens the new profile.
 async function trackNew() {
   const name = query.value.trim()
   if (!validName.value || addingPlayer.value) return
@@ -612,13 +612,14 @@ async function trackNew() {
     recordRecent(addedPlayer.value)
     track('player_added', { source: 'discover', is_new_player: true, player: name, player_name: name })
     showToast(`Now tracking ${addedPlayer.value.displayName}, checking Wise Old Man for history in the background.`)
-    load()
+    router.push(profileTo(addedPlayer.value.username))
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
       await store.loadPlayer(name).catch(() => {})
       const found = store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
       addedPlayer.value = { username: found?.username || name, displayName: found?.displayName || name }
       recordRecent(addedPlayer.value)
+      router.push(profileTo(addedPlayer.value.username))
     } else {
       addError.value = err instanceof ApiError ? err.message : 'Could not add that player.'
       track('player_search_result', { source: 'discover', result: 'error', status: err instanceof ApiError ? err.status : 0 })
