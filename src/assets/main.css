@@ -11139,31 +11139,49 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
 @keyframes ovrec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .ov-rec-tag.is-open { animation: none; } .ov-meter.is-ghost i { animation: none; width: 18%; } }
 
-/* Plan around a quest: a search, the levels the quest needs as a flat list, then the button. */
-.ps-quest { margin: 26px 0 8px; padding-top: 20px; border-top: 1px solid var(--border); }
-.pqp { display: grid; gap: 10px; max-width: 560px; }
-.pqp-search input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; }
-.pqp-search input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-.pqp-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; max-width: none; color: var(--muted); font-size: 0.86rem; }
-.pqp-quick button { padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
-.pqp-quick button:hover { text-decoration-color: currentColor; }
-.pqp-list { list-style: none; margin: 0; padding: 0; }
+/* Plan around a quest: a panel like "build your own", a search, popular quests as tiles, then the levels a quest needs as the same skill tiles. */
+.ps-quest { margin: 26px 0 8px; padding: 20px 22px 22px; border-radius: 16px; border: 1px solid var(--border-strong); background: radial-gradient(120% 140% at 0% 0%, rgba(var(--gold-rgb), 0.16), transparent 60%), linear-gradient(180deg, var(--panel-alt), var(--panel)); }
+.ps-quest-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+.ps-quest-head > div { min-width: 0; }
+.ps-quest-title { margin: 2px 0 4px; font-size: 1.25rem; color: var(--gold-bright); overflow-wrap: anywhere; }
+.ps-quest-sub { margin: 0; max-width: 62ch; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.pqp { display: grid; gap: 14px; }
+.pqp-search { position: relative; display: block; max-width: 620px; }
+.pqp-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--gold); pointer-events: none; }
+.pqp-search input[type="search"] { width: 100%; height: 48px; padding: 0 14px 0 44px; border: 1px solid var(--border-strong); border-radius: 12px; background: rgba(0, 0, 0, 0.28); color: var(--text); font: inherit; font-size: 0.95rem; }
+.pqp-search input[type="search"]::placeholder { color: var(--muted); }
+.pqp-search input[type="search"]:focus-visible { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.22); }
+.pqp-quick { display: grid; gap: 8px; }
+.pqp-quick-h { margin: 0; max-width: none; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.pqp-pop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.pqp-pop button { position: relative; display: grid; gap: 2px; width: 100%; padding: 12px 34px 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.12s, background 0.12s, transform 0.12s; }
+.pqp-pop button b { font-size: 0.95rem; overflow-wrap: anywhere; }
+.pqp-pop button small { color: var(--muted); font-size: 0.78rem; }
+.pqp-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 1.1rem; transition: transform 0.12s; }
+.pqp-pop button:hover, .pqp-pop button:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); transform: translateY(-1px); outline: none; }
+.pqp-pop button:hover .pqp-go { transform: translate(3px, -50%); }
+.pqp-list { list-style: none; margin: 0; padding: 0; max-width: 620px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.22); overflow: hidden; }
 .pqp-list li + li { border-top: 1px solid var(--border); }
-.pqp-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 2px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
-.pqp-list button:hover, .pqp-list button:focus-visible { color: var(--gold-bright); outline: none; }
-.pqp-list small { color: var(--muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.pqp-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 11px 14px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pqp-list button:hover, .pqp-list button:focus-visible { background: rgba(var(--gold-rgb), 0.1); color: var(--gold-bright); outline: none; }
+.pqp-list small { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .pqp-none { margin: 0; max-width: none; color: var(--muted); font-size: 0.9rem; }
-.pqp-need { display: grid; gap: 8px; padding-top: 6px; }
-.pqp-need h3 { margin: 0; font-size: 1.1rem; color: var(--gold-bright); overflow-wrap: anywhere; }
+.pqp-need { display: grid; gap: 10px; }
+.pqp-need h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 1.2rem; color: var(--gold-bright); overflow-wrap: anywhere; }
+.pqp-need h3 small { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .pqp-lead { margin: 0; max-width: none; color: var(--text); font-size: 0.92rem; line-height: 1.5; }
 .pqp-clear span { color: var(--xp-green); font-weight: 800; margin-right: 4px; }
-.pqp-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 22px; }
-.pqp-rows li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-.pqp-rows li small { grid-column: 2 / -1; margin-top: -4px; color: var(--muted); font-size: 0.74rem; }
-.pqp-rows b { color: var(--gold-bright); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pqp-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.pqp-rows li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--border); color: var(--muted); font-size: 0.72rem; text-align: center; }
+.pqp-rows img { image-rendering: pixelated; }
+.pqp-skill { color: var(--text); }
+.pqp-rows li small { color: var(--muted); font-size: 0.68rem; opacity: 0.85; }
+.pqp-lvl { position: absolute; top: 5px; right: 6px; min-width: 22px; padding: 1px 6px; border-radius: 999px; background: rgba(var(--gold-rgb), 0.2); color: var(--gold-bright); font-style: normal; font-size: 0.72rem; font-weight: 800; line-height: 1.35; text-align: center; font-variant-numeric: tabular-nums; }
 .pqp-first, .pqp-hint { margin: 0; max-width: none; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
 .pqp-first b { color: var(--text); }
-.pqp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 6px; }
+.pqp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
+.pqp-actions .btn-primary { box-shadow: 0 6px 18px rgba(var(--gold-rgb), 0.18); }
+@media (max-width: 520px) { .ps-quest { padding: 16px 14px 18px; } .pqp-pop { grid-template-columns: minmax(0, 1fr); } .pqp-rows { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
 .agm-quest { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .agm-quest > summary { cursor: pointer; color: var(--gold-bright); font-weight: 700; font-size: 0.92rem; }
 .agm-quest[open] > summary { margin-bottom: 10px; }

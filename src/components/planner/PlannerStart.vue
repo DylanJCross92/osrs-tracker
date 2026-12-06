@@ -53,8 +53,16 @@
 
     <!-- Or start from a quest: its levels become the goals -->
     <section class="ps-quest" aria-labelledby="ps-quest-h">
-      <h2 id="ps-quest-h" class="ps-split-h">Or plan around a quest</h2>
-      <p class="ps-split-sub">Pick the quest you are working toward and the planner sets a goal for every level it needs, including the quests that come first.</p>
+      <header class="ps-quest-head">
+        <span class="start-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
+        </span>
+        <div>
+          <span class="start-eyebrow">Working toward a quest?</span>
+          <h2 id="ps-quest-h" class="ps-quest-title">Plan around a quest</h2>
+          <p class="ps-quest-sub">Pick it and the planner sets a goal for every level it needs, including the quests that come first.</p>
+        </div>
+      </header>
       <PlannerQuestPick :skills="hasPlayer ? skills : null" :members="account.members !== false" @plan="(slug) => $emit('quest', slug)" />
     </section>
 

@@ -12,7 +12,7 @@ describe('PlannerQuestPick', () => {
     const first = w.find('.pqp-list button')
     expect(first.text()).toContain('Dragon Slayer II')
     await first.trigger('click')
-    expect(w.find('.pqp-need h3').text()).toBe('Dragon Slayer II')
+    expect(w.find('.pqp-need h3').text()).toContain('Dragon Slayer II')
     expect(w.findAll('.pqp-rows li').length).toBeGreaterThan(2)
     expect(w.text()).toContain('counted from level 1')
   })

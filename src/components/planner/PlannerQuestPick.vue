@@ -2,14 +2,23 @@
   <div class="pqp">
     <label class="pqp-search">
       <span class="sr-only">Search quests</span>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
       <input v-model="query" type="search" autocomplete="off" placeholder="Search a quest, like Dragon Slayer II" :aria-expanded="matches.length > 0" @keydown.esc="query = ''" />
     </label>
 
-    <!-- Nothing typed or picked: a few of the big ones to try -->
-    <p v-if="!picked && !query.trim() && quick.length" class="pqp-quick">
-      <span>Popular:</span>
-      <button v-for="q in quick" :key="q.slug" type="button" @click="choose(q)">{{ q.name }}</button>
-    </p>
+    <!-- Nothing typed or picked: a few of the big ones to try, with what each asks for -->
+    <div v-if="!picked && !query.trim() && quick.length" class="pqp-quick">
+      <p class="pqp-quick-h">Popular quests</p>
+      <ul class="pqp-pop">
+        <li v-for="q in quick" :key="q.slug">
+          <button type="button" @click="choose(q)">
+            <b>{{ q.name }}</b>
+            <small>{{ QUEST_TYPES[q.type] }} · {{ levelCount(q) }}</small>
+            <span class="pqp-go" aria-hidden="true">→</span>
+          </button>
+        </li>
+      </ul>
+    </div>
 
     <ul v-if="matches.length" class="pqp-list" role="listbox" aria-label="Quests">
       <li v-for="q in matches" :key="q.slug" role="option" :aria-selected="picked?.slug === q.slug">
@@ -20,17 +29,17 @@
 
     <!-- What the chosen quest asks for -->
     <section v-if="picked" class="pqp-need" aria-live="polite">
-      <h3>{{ picked.name }}</h3>
+      <h3>{{ picked.name }}<small>{{ QUEST_TYPES[picked.type] }}</small></h3>
       <template v-if="rows.length">
         <p class="pqp-lead">
           To start it you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}<template v-if="req.quests.length">, with what {{ req.quests.length === 1 ? 'one quest' : `${req.quests.length} quests` }} first {{ req.quests.length === 1 ? 'asks' : 'ask' }} included</template>:
         </p>
         <ul class="pqp-rows">
-          <li v-for="r in rows" :key="r.skill">
-            <img :src="skillIconSrc(r.skill)" alt="" width="20" height="20" />
+          <li v-for="r in rows" :key="r.skill" :title="r.have != null ? `You are level ${r.have}` : ''">
+            <i class="pqp-lvl">{{ r.level }}</i>
+            <img :src="skillIconSrc(r.skill)" alt="" width="26" height="26" />
             <span class="pqp-skill">{{ r.skill }}</span>
-            <b>{{ r.level }}</b>
-            <small v-if="r.have != null">you are {{ r.have }}</small>
+            <small v-if="r.have != null">you: {{ r.have }}</small>
           </li>
         </ul>
       </template>
@@ -73,6 +82,11 @@ const hasPlayer = computed(() => !!props.skills)
 const pool = computed(() => QUEST_LIST.filter((q) => getQuest(q.slug) && (props.members || q.type === 'F')))
 const POPULAR = ['Dragon Slayer II', 'Song of the Elves', 'Monkey Madness II', 'Recipe for Disaster', 'Desert Treasure II - The Fallen Empire', 'Dragon Slayer I']
 const quick = computed(() => POPULAR.map((n) => pool.value.find((q) => q.name === n)).filter(Boolean).slice(0, 4))
+// "18 levels" to train for a quest, from level 1 or from the player's own levels.
+function levelCount(q) {
+  const n = goalsForLevels(questRequirements(q.slug, confirmations.value).skills, xp.value).length
+  return n ? `${n} level${n === 1 ? '' : 's'} to train` : 'no levels needed'
+}
 const matches = computed(() => {
   const t = query.value.trim().toLowerCase()
   if (!t || (picked.value && picked.value.name.toLowerCase() === t)) return []
