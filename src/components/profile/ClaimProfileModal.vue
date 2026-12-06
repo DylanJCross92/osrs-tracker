@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-card share-modal-card claim-modal" role="dialog" aria-modal="true" :aria-label="`Claim ${displayName}`">
+    <div class="modal-card share-modal-card claim-modal" :class="{ 'is-pitch': pitching }" role="dialog" aria-modal="true" :aria-label="`Claim ${displayName}`">
       <div class="share-modal-header">
         <h2>{{ title }}</h2>
         <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
@@ -8,8 +8,7 @@
 
       <!-- Not signed in -->
       <template v-if="!loggedIn">
-        <p class="claim-lead">Claiming proves that <b>{{ displayName }}</b> is your RuneScape account and makes you its owner on TickGains. You need a TickGains account first, and it is free.</p>
-        <ul class="claim-benefits"><li v-for="b in CLAIM_BENEFITS" :key="b.key"><span aria-hidden="true">✓</span><span><b>{{ b.title }}</b> {{ b.text }}</span></li></ul>
+        <ClaimPitch :display-name="displayName" signed-out />
         <div class="claim-actions">
           <RouterLink class="btn btn-primary" :to="{ name: 'login', query: { next } }" @click="$emit('close')">Log in</RouterLink>
           <RouterLink class="btn btn-ghost" :to="{ name: 'signup', query: { next } }" @click="$emit('close')">Create an account</RouterLink>
@@ -65,8 +64,7 @@
 
       <!-- Not started yet -->
       <template v-else>
-        <p class="claim-lead">Claim <b>{{ displayName }}</b> to become its owner on TickGains.</p>
-        <ul class="claim-benefits"><li v-for="b in CLAIM_BENEFITS" :key="b.key"><span aria-hidden="true">✓</span><span><b>{{ b.title }}</b> {{ b.text }}</span></li></ul>
+        <ClaimPitch :display-name="displayName" />
         <ol class="claim-steps">
           <li>Start the claim to get a short code.</li>
           <li>Send that code in game to <b class="claim-contact">{{ state.contact }}</b> from {{ displayName }}.</li>
@@ -96,7 +94,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ClaimAvailability from '@/components/profile/ClaimAvailability.vue'
 import ClaimHours from '@/components/profile/ClaimHours.vue'
-import { CLAIM_BENEFITS } from '@/data/claimBenefits'
+import ClaimPitch from '@/components/profile/ClaimPitch.vue'
 import { DISCORD_URL } from '@/config'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
@@ -123,6 +121,7 @@ const draft = ref(null)
 const next = computed(() => `/player/${encodeURIComponent(props.username)}`)
 const expires = computed(() => (props.state.expiresAt ? new Date(props.state.expiresAt).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''))
 const tempUntil = computed(() => (props.state.provisionalUntil ? new Date(props.state.provisionalUntil).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''))
+const pitching = computed(() => !props.loggedIn || (props.state.mine !== 'owner' && !props.state.claimed && props.state.mine !== 'pending'))
 const title = computed(() => {
   if (props.state.mine === 'owner') return 'Your profile'
   if (props.state.claimed) return 'Already claimed'

@@ -27,15 +27,6 @@
             </button>
             <ThemeNewTip v-if="themeTip" @open="openThemes('', 'tip')" @close="closeThemeTip" />
           </span>
-          <button v-if="player && !isProfileOwner" class="btn btn-ghost ph-keep" :class="{ 'is-following': isFollowing(player.displayName) }" type="button" :aria-pressed="isFollowing(player.displayName)" :title="loggedIn || isFollowing(player.displayName) ? '' : 'Following needs a free account'" @click="toggleFollow">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9.1C1.1 8.7 3 5 6.4 5c2 0 3.4 1.1 4.2 2.4h2.8C14.2 6.1 15.6 5 17.6 5 21 5 22.9 8.7 21.3 11.9 19 16.4 12 21 12 21z" /></svg>
-            {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
-            <svg v-if="!loggedIn && !isFollowing(player.displayName)" class="btn-lock" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a free account"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
-          </button>
-          <button v-if="player && claim && !claim.claimed" class="btn btn-ghost ph-keep" @click="openClaim">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" /><path d="M9 12l2 2 4-4" /></svg>
-            {{ claim.mine === 'pending' ? 'Finish claim' : 'Claim' }}
-          </button>
           <button class="btn btn-ghost" :disabled="!player" @click="openChallenge('header')">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>
             Challenge
@@ -68,14 +59,29 @@
         </p>
       </div>
       <div class="ph-info">
-        <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
+        <div class="ph-namerow">
+          <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
+          <!-- The one thing an unclaimed profile is waiting for, so it sits by the name and stands out -->
+          <button v-if="player && claim && !claim.claimed" class="ph-claim" type="button" @click="openClaim">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" /><path d="M9 12l2 2 4-4" /></svg>
+            {{ claim.mine === 'pending' ? 'Finish claim' : 'Claim' }}
+          </button>
+        </div>
         <AccountBadge :build="page.build" :iron-kind="page.ironKind" />
         <WorldSwitch v-if="hardcore" :switchable="!!mainPlayer" :world="world" :character="hardcore" :rank="Number(hardcorePlayer?.latest?.overallRank) || 0" @update:world="setWorld" />
-        <div v-if="followCounts || ownerActivity" class="pp-meta">
-          <p v-if="followCounts" class="pp-follows" aria-label="Followers and following">
+        <div v-if="followCounts || ownerActivity || (player && !isProfileOwner)" class="pp-meta">
+          <p v-if="followCounts || (player && !isProfileOwner)" class="pp-follows" aria-label="Followers and following">
             <!-- A count with somebody behind it opens the list of them. -->
+            <template v-if="followCounts">
             <component :is="followCounts.followers ? 'button' : 'span'" :type="followCounts.followers ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.followers }" :aria-haspopup="followCounts.followers ? 'dialog' : undefined" @click="openFollows('followers')"><b>{{ formatCount(followCounts.followers) }}</b> {{ followCounts.followers === 1 ? 'follower' : 'followers' }}</component>
             <component :is="followCounts.following ? 'button' : 'span'" :type="followCounts.following ? 'button' : undefined" :class="{ 'pp-follow-btn': followCounts.following }" :aria-haspopup="followCounts.following ? 'dialog' : undefined" @click="openFollows('following')"><b>{{ formatCount(followCounts.following) }}</b> following</component>
+            </template>
+            <!-- Following is a plain action beside the counts, not a button -->
+            <button v-if="player && !isProfileOwner" class="pp-follow-act" :class="{ 'is-following': isFollowing(player.displayName) }" type="button" :aria-pressed="isFollowing(player.displayName)" :title="loggedIn || isFollowing(player.displayName) ? '' : 'Following needs a free account'" @click="toggleFollow">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9.1C1.1 8.7 3 5 6.4 5c2 0 3.4 1.1 4.2 2.4h2.8C14.2 6.1 15.6 5 17.6 5 21 5 22.9 8.7 21.3 11.9 19 16.4 12 21 12 21z" /></svg>
+              {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
+              <svg v-if="!loggedIn && !isFollowing(player.displayName)" class="btn-lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a free account"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
+            </button>
           </p>
           <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
         </div>
