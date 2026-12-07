@@ -100,6 +100,8 @@ export function pathSuggestion(path) {
     onPath: true,
     status: todo.length ? 'almost' : 'ready',
     why: last ? `The quest your route leads to: ${path.name}.` : `Step ${at} of ${path.questsTotal} on your route to ${path.name}.`,
+    bold: last ? [path.name] : [`Step ${at} of ${path.questsTotal}`, path.name],
+    noteBold: todo.map((n) => `${n.level} ${n.skill}`),
     note: todo.length ? `Train first: ${todo.map((n) => `${n.level} ${n.skill}`).join(', ')}` : 'You meet every level it needs',
   }
 }

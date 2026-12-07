@@ -33,6 +33,21 @@ function methodsText(unlocks) {
   return `Opens ${names[0]} and ${plural(names.length - 1, 'other method')} in the planner`
 }
 
+/** The phrases in a methodsText line worth bolding: the first method's name and the count of others. */
+function methodBold(unlocks) {
+  const names = [...new Set(unlocks.map((u) => u.name))]
+  if (!names.length) return []
+  return names.length === 1 ? [names[0]] : [names[0], plural(names.length - 1, 'other method')]
+}
+
+/** Splits a sentence into [{ t, b }] pieces, b true for the phrases to stress, so a card can show the key facts bold. */
+export function highlightParts(text = '', phrases = []) {
+  const list = [...new Set(phrases.filter(Boolean))].sort((a, b) => b.length - a.length)
+  if (!list.length) return [{ t: text, b: false }]
+  const re = new RegExp(`(${list.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g')
+  return text.split(re).filter(Boolean).map((t) => ({ t, b: list.includes(t) }))
+}
+
 function questCandidates(confirmations, levels) {
   const done = completedQuestSlugs(confirmations)
   const qpHave = questPoints(confirmations).have
@@ -56,10 +71,18 @@ function questCandidates(confirmations, levels) {
     const score = unlocks.length * 3 + Math.min(xp / 10000, 10) + (info.lamps?.length ? 1 : 0) + (info.qp || 0) * 0.2 - minutes / 120 - gaps.length * 2
     if (score <= 0 && !unlocks.length) continue
     const reasons = []
+    const bold = methodBold(unlocks)
     const open = methodsText(unlocks)
     if (open) reasons.push(open)
-    if (xp) reasons.push(`gives ${formatXp(xp)} XP`)
-    if (!reasons.length && info.qp) reasons.push(`worth ${plural(info.qp, 'quest point')}`)
+    if (xp) {
+      reasons.push(`gives ${formatXp(xp)} XP`)
+      bold.push(`${formatXp(xp)} XP`)
+    }
+    if (!reasons.length && info.qp) {
+      reasons.push(`worth ${plural(info.qp, 'quest point')}`)
+      bold.push(plural(info.qp, 'quest point'))
+    }
+    if (info.length && minutes <= 40) bold.push(`about ${minutes} minutes`)
     out.push({
       kind: 'quest',
       key: q.id,
@@ -70,6 +93,8 @@ function questCandidates(confirmations, levels) {
       ready: levels ? gaps.length === 0 : null,
       status: !levels ? 'unknown' : gaps.length ? 'almost' : 'ready',
       note: !levels ? 'Add your name to check levels' : gaps.length ? `Needs ${gapText(gaps)}` : 'You meet every requirement',
+      bold,
+      noteBold: gaps.map((g) => `${g.need} ${g.skill}`),
       why: `${reasons.length ? `${reasons[0][0].toUpperCase()}${reasons[0].slice(1)}${reasons.length > 1 ? `, ${reasons.slice(1).join(', ')}` : ''}.` : 'A good quest to get out of the way.'}${info.length && minutes <= 40 ? ` A quick one, about ${minutes} minutes.` : ''}`,
       unlocks,
       xp,
@@ -98,8 +123,11 @@ function diaryCandidates(confirmations, levels) {
     if (score <= 0 && !unlocks.length) continue
     const lamp = tier.rewards.find((r) => /antique lamp/i.test(r.text))
     const reasons = []
+    const bold = methodBold(unlocks)
     const open = methodsText(unlocks)
     if (open) reasons.push(open)
+    const lampXp = lamp?.text.match(/worth ([\d,]+)/i)?.[1]
+    if (lampXp) bold.push(`${lampXp} XP`)
     if (lamp) reasons.push(`gives ${lamp.text.match(/worth ([\d,]+)/i)?.[1] || ''} XP lamp`.replace('gives  XP', 'gives an XP'))
     const ready = levels ? gaps.length === 0 && missingQuests.length === 0 : null
     out.push({
@@ -111,6 +139,8 @@ function diaryCandidates(confirmations, levels) {
       ready,
       status: !levels ? 'unknown' : ready ? 'ready' : 'almost',
       note: !levels ? 'Add your name to check levels' : ready ? 'You meet every requirement' : [gaps.length ? `Needs ${gapText(gaps)}` : '', missingQuests.length ? `Quests first: ${missingQuests.map((q) => q.name).join(', ')}` : ''].filter(Boolean).join('. '),
+      bold,
+      noteBold: [...gaps.map((g) => `${g.need} ${g.skill}`), ...missingQuests.map((q) => q.name)],
       why: reasons.length ? `${reasons[0][0].toUpperCase()}${reasons[0].slice(1)}${reasons.length > 1 ? `, ${reasons.slice(1).join(', ')}` : ''}.` : `${tier.rewards[0]?.text || 'Rewards for the region'}.`,
       unlocks,
       meta: `${tier.tasks.length} tasks`,

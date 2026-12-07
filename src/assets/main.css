@@ -7257,6 +7257,7 @@ button.start-card:hover { border-color: var(--border-strong); transform: transla
 .trk-pick-why { margin-top: 3px !important; color: var(--text); font-size: 0.94rem; line-height: 1.45; }
 .trk-pick-note { margin-top: 3px !important; font-size: 0.82rem; color: var(--muted); }
 .trk-pick-note em { font-style: normal; opacity: 0.8; }
+.trk-pick-why b, .trk-pick-note b { color: #fff; font-weight: 700; }
 .trk-pick.is-ready .trk-pick-note { color: #9fd48a; }
 .trk-pick.is-almost .trk-pick-note { color: #e6b872; }
 .trk-pick-actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: center; }

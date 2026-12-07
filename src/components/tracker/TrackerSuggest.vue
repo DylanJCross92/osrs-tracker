@@ -40,8 +40,8 @@
           <b>{{ s.name }}</b>
           <i class="trk-kind" :class="[`is-${s.kind}`, { 'is-path': s.onPath }]">{{ s.onPath ? 'On your route' : s.kind === 'diary' ? 'Diary' : 'Quest' }}</i>
         </p>
-        <p class="trk-pick-why">{{ s.why }}</p>
-        <p class="trk-pick-note"><span aria-hidden="true">{{ s.status === 'ready' ? '✓' : s.status === 'almost' ? '↗' : '•' }}</span> {{ s.note }}</p>
+        <p class="trk-pick-why"><template v-for="(part, n) in highlightParts(s.why, s.bold)" :key="n"><b v-if="part.b">{{ part.t }}</b><template v-else>{{ part.t }}</template></template></p>
+        <p class="trk-pick-note"><span aria-hidden="true">{{ s.status === 'ready' ? '✓' : s.status === 'almost' ? '↗' : '•' }}</span> <template v-for="(part, n) in highlightParts(s.note, s.noteBold)" :key="n"><b v-if="part.b">{{ part.t }}</b><template v-else>{{ part.t }}</template></template></p>
         <div class="trk-pick-actions">
           <button class="btn" :class="{ 'btn-primary': i === 0 }" type="button" :title="`Mark ${s.name} as done`" @click="done(s)">I have done this</button>
           <button class="btn-text" type="button" @click="$emit('focus', s)">Details</button>
@@ -60,7 +60,7 @@ import { playersApi } from '@/api/players'
 import { useRequirements } from '@/composables/useRequirements'
 import { useAccountType } from '@/composables/useAccountType'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
-import { suggestNext } from '@/utils/trackerSuggestions'
+import { highlightParts, suggestNext } from '@/utils/trackerSuggestions'
 import { pathSuggestion } from '@/utils/questPath'
 import { useQuestPathState } from '@/composables/useQuestPathState'
 import { track } from '@/utils/analytics'
