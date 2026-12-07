@@ -8100,6 +8100,9 @@ html.iron-mode .gp-figure { display: none !important; }
 .acp-wait { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 22px; border: 1px dashed var(--border-strong); border-radius: 16px; }
 .acp-wait .acp-name > a b { font-size: 1.1rem; }
 .acp-code { padding: 8px 14px; border: 1px solid var(--gold); border-radius: 10px; background: rgba(0, 0, 0, 0.3); color: var(--gold-bright); font-size: 1.15rem; font-weight: 800; letter-spacing: 0.18em; }
+.acr-edit { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: rgba(var(--gold-rgb), 0.08); color: var(--gold-bright); cursor: pointer; transition: color 0.15s, border-color 0.15s, background 0.15s; }
+.acr-edit:hover, .acr-edit:focus-visible { color: #fff; border-color: var(--gold); background: rgba(var(--gold-rgb), 0.22); }
+.acr-wait { color: #e6b872; }
 .acp-claim a { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border: 1px dashed var(--border-strong); border-radius: 16px; color: var(--text); text-decoration: none; transition: border-color 0.15s, background 0.15s; }
 .acp-claim a:hover { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.06); text-decoration: none; }
 .acp-plus { flex: none; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); font-size: 1.4rem; }

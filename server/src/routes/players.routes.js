@@ -94,7 +94,7 @@ playersRouter.get('/some', someLimiter, async (req, res, next) => {
       .map((n) => n.trim())
       .filter((n) => /^[A-Za-z0-9 _-]{1,12}$/.test(n))
       .slice(0, 20)
-    res.json({ players: await getPlayersNamed(names) })
+    res.json(await getPlayersNamed(names))
   } catch (err) {
     next(err)
   }

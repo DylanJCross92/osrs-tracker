@@ -855,6 +855,12 @@ async function load() {
     } catch {
       showToast('Could not load this player.')
     }
+    // An old name of a renamed profile: go to the profile under its new name (the address changes, the page does not reload).
+    const now = store.newNameOf(usernameParam.value)
+    if (now && lower(now) !== lower(usernameParam.value)) {
+      router.replace({ params: { username: now }, query: route.query })
+      return
+    }
   }
   if (!tab.value || !visibleTabs.value.some((t) => t.key === tab.value)) tab.value = 'overview'
   loadHardcore()

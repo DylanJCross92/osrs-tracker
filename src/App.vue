@@ -46,6 +46,7 @@ import ItemModal from '@/components/ItemModal.vue'
 import { closeItemModal, modalSlug } from '@/composables/useItemModal'
 import FeedbackWidget from '@/components/FeedbackWidget.vue'
 import { watchForNewVersion } from '@/composables/useNewVersion'
+import { watchRenames } from '@/composables/useRenamedNames'
 import QuickTools from '@/components/tools/QuickTools.vue'
 import GuestSaveBar from '@/components/guest/GuestSaveBar.vue'
 import SiteHeader from '@/components/nav/SiteHeader.vue'
@@ -90,6 +91,7 @@ onMounted(() => {
   stopScrollLock = initModalScrollLock()
   startVisitorPlans(() => loggedIn.value)
   watchForNewVersion()
+  watchRenames()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)

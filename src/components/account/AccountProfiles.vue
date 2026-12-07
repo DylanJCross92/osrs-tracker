@@ -19,6 +19,7 @@
             <div class="acp-id">
               <div class="acp-name">
                 <b>{{ c.player.displayName }}</b>
+                <AccountRename :profile="c.player" @renamed="reload" />
                 <span class="acp-chip is-ok"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Verified owner</span>
                 <span v-if="isMain(c.player)" class="acp-chip is-main">Selected</span>
                 <button v-else type="button" class="acp-makemain" @click="makeMain(c.player)">Select</button>
@@ -86,6 +87,7 @@
 import { computed, onMounted, ref } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
+import AccountRename from '@/components/account/AccountRename.vue'
 import { claimsApi } from '@/api/claims'
 import { chooseProfile, setDefaultProfile, useAuth } from '@/composables/useAuth'
 import { MAX_PLAY_HOURS, MIN_PLAY_HOURS } from '@/composables/usePlayHours'
@@ -127,7 +129,7 @@ function makeDefault(player) {
   track('profile_made_default')
 }
 
-onMounted(async () => {
+async function load() {
   try {
     const res = await claimsApi.mine()
     claims.value = res.claims
@@ -139,5 +141,8 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
+// After a rename the profiles are read again, so the new name shows.
+const reload = () => load()
+onMounted(load)
 </script>

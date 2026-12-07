@@ -62,6 +62,19 @@ export function profileEntry(name) {
   return entry && Object.keys(entry).length ? entry : null
 }
 
+/** A profile changed its name in game: its saved settings move to the new name (unless the new name already has some). */
+export function moveProfileEntry(from, to) {
+  const a = profileKey(from)
+  const b = profileKey(to)
+  if (!a || !b || a === b) return
+  const prefs = readPrefs()
+  const entry = cleanEntry(prefs.profiles?.[a])
+  if (!entry || !Object.keys(entry).length || cleanEntry(prefs.profiles?.[b])) return
+  const { [a]: _gone, ...rest } = prefs.profiles
+  prefs.profiles = { ...rest, [b]: entry }
+  writePrefs(prefs)
+}
+
 /** What the plain preferences say: members unless chosen otherwise, not an ironman, 2 hours until chosen. */
 export function plainSettings() {
   const prefs = readPrefs()

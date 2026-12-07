@@ -8,6 +8,14 @@ const FRESH_MS = 5 * 60_000
 const NAME = /^[a-z0-9 _-]{1,12}$/
 const PER_REQUEST = 20
 
+// Something saved under a player's old name was looked up and the server said who it is now: { from, to }. The app moves what it saved (see
+// composables/useRenamedNames.js).
+export const RENAMED_EVENT = 'tickgains:renamed'
+function announceRenames(pairs) {
+  if (typeof window === 'undefined') return
+  for (const [from, to] of Object.entries(pairs || {})) window.dispatchEvent(new CustomEvent(RENAMED_EVENT, { detail: { from, to } }))
+}
+
 const isImporting = (status) => status === 'pending' || status === 'running'
 
 export const usePlayersStore = defineStore('players', () => {
@@ -16,6 +24,7 @@ export const usePlayersStore = defineStore('players', () => {
   const hardcorePlayers = ref([])
   const readAt = new Map() // name -> when its characters were last read
   const looking = new Map() // name -> the request for it that is on its way
+  const renamedTo = new Map() // old name (lower case) -> what it is called now, for names that were looked up
 
   function put(player) {
     if (!player) return
@@ -38,9 +47,13 @@ export const usePlayersStore = defineStore('players', () => {
       looking.get(key) ||
       share(
         [key],
-        playersApi.named(username).then(({ player, hardcore }) => {
+        playersApi.named(username).then(({ player, hardcore, renamedTo: now }) => {
           put(player)
           put(hardcore)
+          if (now) {
+            renamedTo.set(key, now)
+            announceRenames({ [username]: now })
+          }
         }),
       )
     )
@@ -57,7 +70,10 @@ export const usePlayersStore = defineStore('players', () => {
     }
     for (let i = 0; i < due.length; i += PER_REQUEST) {
       const some = due.slice(i, i + PER_REQUEST)
-      waits.push(share(some, playersApi.some(some).then((res) => res.players.forEach(put))))
+      waits.push(share(some, playersApi.some(some).then((res) => {
+        res.players.forEach(put)
+        announceRenames(res.renamed)
+      })))
     }
     return Promise.all(waits)
   }
@@ -124,5 +140,8 @@ export const usePlayersStore = defineStore('players', () => {
     schedule()
   }
 
-  return { players, hardcorePlayers, loadPlayer, lookUp, addPlayer, refreshPlayer, checkWomHistory, fetchSnapshots, watchImport }
+  /** What this name is called now when it was looked up and turned out to be an old name, else null. */
+  const newNameOf = (name) => renamedTo.get(keyOf(name)) ?? null
+
+  return { players, hardcorePlayers, newNameOf, loadPlayer, lookUp, addPlayer, refreshPlayer, checkWomHistory, fetchSnapshots, watchImport }
 })

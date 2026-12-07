@@ -5,7 +5,7 @@ import { searchPlayers } from '../../server/src/services/discover.service.js'
 import { pool } from '../../server/src/db.js'
 
 vi.mock('../../server/src/db.js', () => ({ pool: { query: vi.fn(async () => ({ rows: [] })) } }))
-vi.mock('../../server/src/services/players.service.js', async (original) => ({ ...(await original()), getPlayersNamed: vi.fn(async () => []) }))
+vi.mock('../../server/src/services/players.service.js', async (original) => ({ ...(await original()), getPlayersNamed: vi.fn(async () => ({ players: [], renamed: {} })) }))
 
 /** Runs a route's own handler (after the rate limit) and returns what it answered with. */
 async function ask(path, query) {
@@ -20,7 +20,7 @@ describe('looking up a few players', () => {
 
   it('takes at most twenty names, and only ones that could be a player', async () => {
     const names = ['Zezima', ' Lynx Titan ', "'; drop table", 'far too long a name', ...Array.from({ length: 30 }, (_, i) => `p${i}`)]
-    expect(await ask('/some', { names: names.join(',') })).toEqual({ players: [] })
+    expect(await ask('/some', { names: names.join(',') })).toEqual({ players: [], renamed: {} })
     const [asked] = getPlayersNamed.mock.calls[0]
     expect(asked.slice(0, 3)).toEqual(['Zezima', 'Lynx Titan', 'p0'])
     expect(asked).toHaveLength(20)

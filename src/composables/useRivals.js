@@ -63,5 +63,12 @@ export function useRivals() {
     rivals.value = rivals.value.filter((r) => !same(r, name))
   }
 
-  return { me, rivals, isMe, isRival, setMe, adoptMe, clearMe, addRival, removeRival }
+  /** A player the visitor saved changed their name in game: the saved copy follows (as "you", and among the rivals). */
+  function renameName(from, to) {
+    if (!to || same(from, to)) return
+    if (me.value && same(me.value, from)) me.value = to
+    if (rivals.value.some((r) => same(r, from))) rivals.value = [...new Set(rivals.value.map((r) => (same(r, from) ? to : r)))]
+  }
+
+  return { me, rivals, isMe, isRival, setMe, adoptMe, clearMe, addRival, removeRival, renameName }
 }

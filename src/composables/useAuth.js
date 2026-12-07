@@ -197,6 +197,12 @@ export async function chooseProfile(username) {
   useProfileSettings().becameMain(p.displayName)
 }
 
+/** A profile of this account was renamed in game: the default profile and the list of profiles follow. */
+export async function profileRenamed(from, to) {
+  if (defaultProfile.value && String(defaultProfile.value).toLowerCase() === String(from).toLowerCase()) defaultProfile.value = to
+  await refreshProfiles()
+}
+
 /** Open on this profile after signing in. */
 export function setDefaultProfile(username) {
   const p = profiles.value.find((x) => sameProfile(x, username))

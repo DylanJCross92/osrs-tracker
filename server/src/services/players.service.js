@@ -8,6 +8,7 @@ import { listCache } from '../utils/listCache.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { checkRecordsSafe } from './recordsNotify.service.js'
 import { recordActivitiesSafe } from './activities.service.js'
+import { currentNameFor, currentNamesFor } from './playerAliases.service.js'
 import { accountTypeOf, buildFromStats, isFreeToPlay } from '../utils/accountKind.js'
 
 // Local timezone used to decide where a calendar day starts for "today's" gains.
@@ -232,17 +233,29 @@ export async function getPlayerRow(id) {
  * A page about one player asks for this instead of the whole list.
  */
 export async function getNamedPlayers(name) {
-  const { rows } = await pool.query('SELECT id FROM players WHERE lower(username) = lower($1)', [name])
+  let { rows } = await pool.query('SELECT id FROM players WHERE lower(username) = lower($1)', [name])
+  // A name the profile used to have: the profile is returned with `renamedTo`, so the page can move to the new name.
+  let renamedTo = null
+  if (!rows.length) {
+    renamedTo = await currentNameFor(name)
+    if (renamedTo) rows = (await pool.query('SELECT id FROM players WHERE lower(username) = lower($1)', [renamedTo])).rows
+  }
   const found = rows.length ? await listPlayers({ ids: rows.map((r) => r.id) }) : []
-  return { player: found.find((p) => p.mode !== 'hardcore') ?? null, hardcore: found.find((p) => p.mode === 'hardcore') ?? null }
+  const out = { player: found.find((p) => p.mode !== 'hardcore') ?? null, hardcore: found.find((p) => p.mode === 'hardcore') ?? null }
+  return renamedTo && found.length ? { ...out, renamedTo } : out
 }
 
 /** Several names read at once, as rows of the list (both characters of each): what recent searches and saved plans need. */
 export async function getPlayersNamed(names) {
   const wanted = names.map((n) => String(n).toLowerCase())
-  if (!wanted.length) return []
-  const { rows } = await pool.query('SELECT id FROM players WHERE lower(username) = ANY($1::text[]) OR lower(display_name) = ANY($1::text[])', [wanted])
-  return rows.length ? listPlayers({ ids: rows.map((r) => r.id) }) : []
+  if (!wanted.length) return { players: [], renamed: {} }
+  const { rows } = await pool.query('SELECT id, lower(username) AS u FROM players WHERE lower(username) = ANY($1::text[]) OR lower(display_name) = ANY($1::text[])', [wanted])
+  // Names that are now someone's old name are answered with the renamed profile; `renamed` says { oldName: newName } so saved names can follow.
+  const known = new Set(rows.map((r) => r.u))
+  const renamed = await currentNamesFor(wanted.filter((n) => !known.has(n)))
+  const extra = Object.values(renamed).length ? (await pool.query('SELECT id FROM players WHERE lower(username) = ANY($1::text[])', [Object.values(renamed).map((n) => n.toLowerCase())])).rows : []
+  const ids = [...new Set([...rows, ...extra].map((r) => r.id))]
+  return { players: ids.length ? await listPlayers({ ids }) : [], renamed }
 }
 
 /** The biggest gainers of the last 7 game days, as rows of the list: what an empty Compare box suggests. */
@@ -294,6 +307,14 @@ const mapPlayerBase = (row) => ({
  * for the Hardcore Worlds character specifically.
  */
 export async function getPlayerByUsername(username, mode = 'main') {
+  const found = await playerByExactUsername(username, mode)
+  if (found) return found
+  // Not a current name: the profile that used to be called this, under its new name (the page then redirects to it).
+  const now = await currentNameFor(username)
+  return now ? playerByExactUsername(now, mode) : null
+}
+
+async function playerByExactUsername(username, mode) {
   const result =
     cleanMode(mode) === 'hardcore'
       ? await pool.query(
@@ -392,6 +413,15 @@ export async function addPlayer(rawUsername) {
   let mode = 'main'
   let stats
   const existing = await pool.query('SELECT id, mode FROM players WHERE lower(username) = lower($1)', [username])
+  // The old name of a renamed profile is that profile, not a new player.
+  if (!existing.rows.length) {
+    const now = await currentNameFor(username)
+    if (now) {
+      const err = new Error(`"${username}" is now called "${now}", and is already being tracked.`)
+      err.status = 409
+      throw err
+    }
+  }
   if (existing.rows.some((r) => r.mode === 'main')) {
     const err = new Error(`"${username}" is already being tracked.`)
     err.status = 409

@@ -8,6 +8,10 @@ export const claimsApi = {
   // `window` is optional: { onlineFrom, onlineUntil } as ISO strings, when the claimant will be in game.
   // `ping: true` also tells the owner you are online now.
   start: (username, window, { ping = false } = {}) => api.post(`/players/${enc(username)}/claim`, { ...(window || {}), ...(ping ? { ping: true } : {}) }),
+  // Can the signed-in visitor rename this profile (they own it)? { canRename, waitDays }
+  renameState: (username) => api.get(`/players/${enc(username)}/rename`),
+  // Rename an owned profile after an in-game name change: { username, displayName }. The old name keeps leading to it.
+  rename: (username, name) => api.post(`/players/${enc(username)}/rename`, { name }),
   // Save (or, with null, clear) the window.
   online: (username, window) => api.post(`/players/${enc(username)}/claim/online`, window || {}),
   // "I'm online now": pings the owner in the app and on Discord.

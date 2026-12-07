@@ -8,12 +8,14 @@ import { notifyClaimStarted } from '../services/notify.service.js'
 import { attachUser, requireRole, requireUser } from './auth.routes.js'
 import { addNotification } from '../services/inbox.service.js'
 import { ClaimError, adminOverview, approveByCode, cancelClaim, claimContact, getClaimState, grantProvisional, listMyClaims, lookupByCode, readAvailability, notifyOwnersOfPing, rejectClaim, reservePing, revokeClaim, saveAvailability, startClaim } from '../services/claims.service.js'
+import { renameProfile, renameState } from '../services/playerRename.service.js'
 import { claimantThread, ownerThread, sendFromClaimant, sendFromOwner } from '../services/claimMessages.service.js'
 import { pingMessage, postToDiscord, startedMessage, windowMessage } from '../services/discord.service.js'
 
 export const claimsRouter = Router()
 
 const startLimiter = rateLimit({ windowMs: 3_600_000, max: 12, message: 'Too many claim requests, please try again later.' })
+const renameLimiter = rateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many rename attempts, please try again later.' })
 const pingLimiter = rateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many pings, please try again later.' })
 const windowLimiter = rateLimit({ windowMs: 3_600_000, max: 30, message: 'Too many changes, please try again later.' })
 const messageLimiter = rateLimit({ windowMs: 3_600_000, max: 20, message: 'Too many messages, please try again later.' })
@@ -48,6 +50,31 @@ claimsRouter.get(
     if (!player) return
     res.set('Cache-Control', 'no-store')
     res.json(await getClaimState(player, req.user))
+  }),
+)
+
+// Whether the signed-in visitor can rename this profile (they own it, fully verified) and how many days until they next can.
+claimsRouter.get(
+  '/players/:username/rename',
+  attachUser,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.set('Cache-Control', 'no-store')
+    res.json(await renameState(req.user, player))
+  }),
+)
+
+// Rename a claimed profile after an in-game name change: { name }. The old name keeps redirecting to the new one.
+claimsRouter.post(
+  '/players/:username/rename',
+  attachUser,
+  requireUser,
+  renameLimiter,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.json(await renameProfile(req.user, player, req.body?.name))
   }),
 )
 

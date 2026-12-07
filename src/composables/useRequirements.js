@@ -76,6 +76,22 @@ export function useRequirements() {
     if (!from || from === character.value) return
     confirmations.value = viewFor(store.value, from)
   }
+  /**
+   * A character changed their name in game: their answers move to the new name (when the new name has none yet), and the old ones are cleared. The
+   * character in use follows, so the quest tracker and planner carry on with the same list.
+   */
+  function renameCharacter(from, to) {
+    const a = characterKey(from)
+    const b = characterKey(to)
+    if (!a || !b || a === b) return
+    const answers = viewFor(store.value, a)
+    const has = (view) => Object.values(view).some((v) => v !== 'unknown')
+    if (has(answers) && !has(viewFor(store.value, b))) store.value = withView(withView(store.value, b, answers), a, {})
+    if (character.value === a) {
+      character.value = b
+      characterLabel.value = String(to).trim()
+    }
+  }
   /** Forget every answer of the active character. */
   function clearAnswers() {
     confirmations.value = {}
@@ -103,5 +119,5 @@ export function useRequirements() {
   const questState = (name) => confirmations.value[questId(name)] || null
   /** Mark a quest finished (or not). Saved with the rest of the answers, so it follows a signed-in player everywhere. */
   const setQuestDone = (name, done) => setAnswer(questId(name), done ? 'have' : null)
-  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, doneQuestIds, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
+  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, doneQuestIds, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
 }

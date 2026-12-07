@@ -782,3 +782,16 @@ CREATE INDEX IF NOT EXISTS campfire_days_keeper ON campfire_days (keeper_id, day
 -- 'ultimate'. NULL until it has been looked at. Group ironmen have no table of their own, so those come only from what a profile's owner says.
 ALTER TABLE players ADD COLUMN IF NOT EXISTS account_type TEXT;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS account_type_checked_at TIMESTAMPTZ;
+
+-- Names a player used to have. When the owner of a claimed profile renames it, the old name is kept here so links, searches and saved names
+-- that still use it find the profile under its new name (see services/playerAliases.service.js). One row per old name, kept for a year.
+CREATE TABLE IF NOT EXISTS player_names (
+  id SERIAL PRIMARY KEY,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  changed_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS player_names_username_idx ON player_names (lower(username));
+CREATE INDEX IF NOT EXISTS player_names_player_idx ON player_names (player_id, changed_at);

@@ -49,6 +49,14 @@ export function recordRecent(player) {
 /** Everything remembered, newest first ({ username, displayName, mode }), for the Quick tools panel. */
 export const recentSearches = () => recent.value
 
+/** A player in the list changed their name in game: the entry follows, keeping its place. */
+export function renameRecent(from, to) {
+  if (!to || recent.value.every((r) => r.username.toLowerCase() !== String(from).toLowerCase())) return
+  recent.value = recent.value
+    .map((r) => (r.username.toLowerCase() === String(from).toLowerCase() ? { ...r, username: to, displayName: to } : r))
+    .filter((r, i, all) => all.findIndex((x) => sameCharacter(x, r)) === i)
+}
+
 export function removeRecent(username, mode = 'main') {
   recent.value = recent.value.filter((r) => !sameCharacter(r, { username, mode }))
 }
