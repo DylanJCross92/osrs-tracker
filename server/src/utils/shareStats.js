@@ -159,20 +159,29 @@ export function playersByPeriod(rows = [], detailRows = [], limit = 15) {
 }
 
 /**
- * Which shared links brought new accounts. rows: one per account made in the window, { kind, item, claimStarted, claimed }, where kind and
- * item are the first shared link that account's browser opened before signing up (null when it came some other way). Links that name
- * a player are grouped by that player, the rest (a clan invite, a plan, a calculator) by what kind of link they were.
- * { accounts, fromShares, started, claimed, lines: [{ key, name, player, kind, label, signups, started, claimed, shared: [{ kind, label, detail, signups, claimed }] }] }, most sign-ups first.
+ * Which shared links brought new accounts. rows: one per account made in the window, { kind, item, source, claimStarted, claimed }, where
+ * kind, item and source are the first shared link that account's browser opened before signing up, and the site that sent it (null when it
+ * came some other way). shareRows ({ kind, item, detail, n }, how each link was shared: link, image or social) say how the links that
+ * brought people were shared; the stored items are compared in lower case, as a landing page's address is. Links that name a player
+ * are grouped by that player, the rest (a clan invite, a plan, a calculator) by what kind of link they were.
+ * { accounts, fromShares, started, claimed, lines: [{ key, name, player, kind, label, signups, started, claimed, sources: [{ source, label, signups }],
+ * shared: [{ kind, label, detail, signups, claimed, methods: { link, image, social } }] }] }, most sign-ups first.
  */
-export function summarizeSignups(rows = []) {
+export function summarizeSignups(rows = [], shareRows = []) {
   const lines = new Map()
   const out = { accounts: rows.length, fromShares: 0, started: 0, claimed: 0, lines: [] }
+  const methodsOf = (kind, item) => {
+    const m = { link: 0, image: 0, social: 0 }
+    const want = String(item || '').toLowerCase()
+    for (const r of shareRows) if (r.kind === kind && String(r.item || '').toLowerCase() === want && r.detail in m) m[r.detail] += Number(r.n) || 0
+    return m
+  }
   for (const r of rows) {
     const label = KIND_LABELS[r.kind]
     if (!label) continue
     const player = playerOf(r.kind, r.item || '')
     const key = player ? `p:${player.toLowerCase()}` : `k:${r.kind}`
-    const line = lines.get(key) || { key, name: player || label, player, kind: player ? '' : r.kind, label: player ? 'Player' : label, signups: 0, started: 0, claimed: 0, shared: new Map() }
+    const line = lines.get(key) || { key, name: player || label, player, kind: player ? '' : r.kind, label: player ? 'Player' : label, signups: 0, started: 0, claimed: 0, sources: new Map(), shared: new Map() }
     const started = !!(r.claimStarted || r.claimed)
     line.signups++
     out.fromShares++
@@ -184,17 +193,23 @@ export function summarizeSignups(rows = []) {
       line.claimed++
       out.claimed++
     }
+    if (SOURCE_LABELS[r.source]) line.sources.set(r.source, (line.sources.get(r.source) || 0) + 1)
     // What exactly was opened: the kind of link and, past the player's name, which record or skill (or, for a clan or plan, its name).
     const detail = player ? String(r.item || '').split(' · ').slice(1).join(' · ').trim() : String(r.item || '').trim()
-    const what = line.shared.get(`${r.kind}\u0000${detail}`) || { kind: r.kind, label, detail, signups: 0, claimed: 0 }
+    const id = `${r.kind}\u0000${detail}`
+    const what = line.shared.get(id) || { kind: r.kind, label, detail, signups: 0, claimed: 0, methods: methodsOf(r.kind, r.item) }
     what.signups++
     if (r.claimed) what.claimed++
-    line.shared.set(`${r.kind}\u0000${detail}`, what)
+    line.shared.set(id, what)
     lines.set(key, line)
   }
   out.lines = [...lines.values()]
     .sort((a, b) => b.claimed - a.claimed || b.signups - a.signups || a.name.localeCompare(b.name))
-    .map((l) => ({ ...l, shared: [...l.shared.values()].sort((a, b) => b.signups - a.signups || b.claimed - a.claimed || a.label.localeCompare(b.label)) }))
+    .map((l) => ({
+      ...l,
+      sources: [...l.sources].map(([source, signups]) => ({ source, label: SOURCE_LABELS[source], signups })).sort((a, b) => b.signups - a.signups),
+      shared: [...l.shared.values()].sort((a, b) => b.signups - a.signups || b.claimed - a.claimed || a.label.localeCompare(b.label)),
+    }))
   return out
 }
 

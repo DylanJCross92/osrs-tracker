@@ -49,7 +49,7 @@
         <div class="st-card-head"><h2 id="st-signups" class="sec-title">Shares that brought sign-ups</h2></div>
         <p class="st-note sh-lead">{{ signupLead }}</p>
         <ShareSignups :lines="data.signups?.lines || []" />
-        <p class="st-note">Each new account is credited to the first shared link its browser opened before it signed up. A claim started means a profile claim was opened; claimed means one was approved. People who browse without an id (Do Not Track) or sign up in another browser cannot be matched, so these are minimums.</p>
+        <p class="st-note">Each new account is credited to the first shared link its browser opened before it signed up. A claim started means a profile claim was opened; claimed means one was approved. How a link was shared is counted for the link as a whole, so it says how it was passed around, not what this person saw. People who browse without an id (Do Not Track) or sign up in another browser cannot be matched, so these are minimums.</p>
       </section>
 
       <div class="st-pair">

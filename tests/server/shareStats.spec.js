@@ -125,6 +125,15 @@ describe('summarizeSignups', () => {
     expect(lynx.shared.map((w) => [w.label, w.detail, w.signups, w.claimed])).toEqual([['Wrapped', '', 1, 1], ['Record', 'biggest-day', 1, 0]])
     expect(out.lines.find((l) => l.kind === 'clan').shared.map((w) => [w.label, w.detail])).toEqual([['Clan invite', 'The Skilling Clan']])
   })
+  it('says where each came from and how the opened links had been shared', () => {
+    const withSource = summarizeSignups(
+      [{ kind: 'wrapped', item: 'lynx', source: 'discord', claimed: true }, { kind: 'wrapped', item: 'lynx', source: 'discord' }, { kind: 'wrapped', item: 'lynx', source: 'x' }, { kind: 'wrapped', item: 'lynx' }],
+      [{ kind: 'wrapped', item: 'Lynx', detail: 'link', n: 3 }, { kind: 'wrapped', item: 'Lynx', detail: 'social', n: 1 }, { kind: 'wrapped', item: 'other', detail: 'image', n: 9 }],
+    )
+    const [lynx] = withSource.lines
+    expect(lynx.sources.map((s) => [s.label, s.signups])).toEqual([['Discord', 2], ['X / Twitter', 1]])
+    expect(lynx.shared[0].methods).toEqual({ link: 3, image: 0, social: 1 })
+  })
   it('is empty with nothing', () => {
     expect(summarizeSignups([])).toMatchObject({ accounts: 0, fromShares: 0, lines: [] })
   })

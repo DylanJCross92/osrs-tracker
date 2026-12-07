@@ -59,12 +59,12 @@ export async function recordVisit({ kind, source, item }) {
  */
 async function shareSignups(days) {
   const { rows } = await pool.query(
-    `SELECT f.kind, f.item,
+    `SELECT f.kind, f.item, f.source,
             EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = u.id) AS claim_started,
             EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = u.id AND c.status = 'verified') AS claimed
        FROM users u
        LEFT JOIN LATERAL (
-         SELECT e.props->>'link_kind' AS kind, e.props->>'link_item' AS item
+         SELECT e.props->>'link_kind' AS kind, e.props->>'link_item' AS item, e.props->>'source' AS source
            FROM visitor_links l JOIN events e ON e.visitor_id = l.visitor_id
           WHERE l.account_id = u.id AND e.name = 'spa_page_view' AND e.at IS NOT NULL AND e.at <= u.created_at AND e.props->>'link_kind' IS NOT NULL
           ORDER BY e.at ASC LIMIT 1
@@ -72,7 +72,15 @@ async function shareSignups(days) {
       WHERE ${sqlStatsDay('u.created_at')} > ${SQL_STATS_TODAY} - $1::int`,
     [days],
   )
-  return summarizeSignups(rows.map((r) => ({ kind: r.kind, item: r.item, claimStarted: r.claim_started, claimed: r.claimed })))
+  const linked = rows.filter((r) => r.kind && r.item)
+  // How the links that brought people had been shared, over everything that is kept (a link can be shared long before it is opened).
+  const { rows: shareRows } = linked.length
+    ? await pool.query(
+        `SELECT kind, item, detail, sum(n)::int AS n FROM share_item_detail WHERE type = 'share' AND kind = ANY($1::text[]) AND lower(item) = ANY($2::text[]) GROUP BY kind, item, detail`,
+        [[...new Set(linked.map((r) => r.kind))], [...new Set(linked.map((r) => String(r.item).toLowerCase()))]],
+      )
+    : { rows: [] }
+  return summarizeSignups(rows.map((r) => ({ kind: r.kind, item: r.item, source: r.source, claimStarted: r.claim_started, claimed: r.claimed })), shareRows)
 }
 
 /** Shares and shared-link visits for the last `days` days (including today). */
