@@ -5,6 +5,7 @@
         <h1 id="po-h">Account Planner</h1>
         <p class="pgh-sub">Open a plan to see your training path, or start a new one.</p>
       </div>
+      <PlansPlayerFilter :model-value="filter" :players="players" :viewer="viewer" @update:model-value="(v) => emit('update:filter', v)" />
     </header>
 
     <template v-for="sec in sections" :key="sec.id">
@@ -110,6 +111,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { formatDays, formatGp, formatHours } from '@/utils/planner'
 import { summarizePlan } from '@/utils/plannerTools'
+import PlansPlayerFilter from '@/components/planner/PlansPlayerFilter.vue'
 import { useProfilePlansFor } from '@/composables/useProfilePlan'
 
 // Every saved plan as a card, each linking to the plan's own address.
@@ -120,8 +122,12 @@ const props = defineProps({
   progressLoading: { type: Boolean, default: false },
   // { [planId]: totals } worked out the way the plan page does (methods the player cannot use are skipped); a card without one works out its own.
   summaries: { type: Object, default: () => ({}) },
+  // The players that have plans (for the dropdown), whose are listed ('' for the selected profile's), and the selected profile.
+  players: { type: Array, default: () => [] },
+  filter: { type: String, default: '' },
+  viewer: { type: String, default: '' },
 })
-const emit = defineEmits(['duplicate', 'delete', 'start'])
+const emit = defineEmits(['duplicate', 'delete', 'start', 'update:filter'])
 
 // Which plan is the goal on your profile, and showing or removing one from the card's menu.
 const onProfile = useProfilePlansFor(computed(() => props.plans))

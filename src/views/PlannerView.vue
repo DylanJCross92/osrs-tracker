@@ -1,7 +1,7 @@
 <template>
   <div class="planner">
     <!-- /planner with plans: your plans, each linking to its own address -->
-    <PlannerOverview v-if="showOverview" :plans="savedPlans" :progress="overviewProgress" :summaries="overviewSummaries" :progress-loading="progressLoading" @duplicate="duplicateSaved" @start="setPlanStart" @delete="deleteSaved" />
+    <PlannerOverview v-if="showOverview" :plans="overviewPlans" :players="planPlayerList" :viewer="ownName" v-model:filter="planFilter" :progress="overviewProgress" :summaries="overviewSummaries" :progress-loading="progressLoading" @duplicate="duplicateSaved" @start="setPlanStart" @delete="deleteSaved" />
 
     <!-- No plan yet: the player, then a recommended plan or a skill to start from -->
     <template v-else-if="showStart">
@@ -282,6 +282,7 @@ import { blockedMethodIds, methodAvailability } from '@/utils/requirements'
 import { TRAINING_METHODS } from '@/data/trainingMethods'
 import { usePlayHours } from '@/composables/usePlayHours'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
+import { planPlayers, plansFor } from '@/utils/planScope'
 import PlannerSavedPlans from '@/components/planner/PlannerSavedPlans.vue'
 import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
@@ -1494,6 +1495,11 @@ const dirty = computed(() => {
 // Plans can only be saved for your own profile: the one you have claimed. A plan for any other profile can still be shared,
 // it just is not kept in Saved plans. A plan for no profile at all (goals entered by hand) can always be saved.
 const { loggedIn, isAdmin, profiles, profilesReady, ownName } = useAuth()
+// The plans page lists the selected profile's plans (and plans made for no player), like the dashboard; with plans for several players a dropdown picks whose.
+const planFilter = ref('')
+watch(ownName, () => (planFilter.value = ''))
+const planPlayerList = computed(() => planPlayers(savedPlans.value, ownName.value))
+const overviewPlans = computed(() => plansFor(savedPlans.value, planFilter.value, ownName.value))
 const ownsLoadedProfile = computed(() => !!player.value && profiles.value.some((p) => sameName(p.username, player.value.username)))
 // While the account's profiles are still being read, a signed-in person is not turned away.
 const canSavePlan = computed(() => !player.value || ownsLoadedProfile.value || (loggedIn.value && !profilesReady.value))

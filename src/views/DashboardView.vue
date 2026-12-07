@@ -59,10 +59,13 @@
           <section class="card dash-card is-compact" aria-labelledby="dash-plans-h">
             <header class="dash-card-head">
               <h2 id="dash-plans-h" class="sec-title">Your plans</h2>
-              <RouterLink class="dash-more" :to="{ name: 'planner' }">{{ plans.length > planRows.length ? `All ${plans.length} plans →` : 'All plans →' }}</RouterLink>
+              <div class="dash-head-end">
+                <PlansPlayerFilter v-model="planFilter" :players="planPlayerList" :viewer="current?.displayName || ''" />
+                <RouterLink class="dash-more" :to="{ name: 'planner' }">{{ shownPlans.length > planRows.length ? `All ${shownPlans.length} plans →` : 'All plans →' }}</RouterLink>
+              </div>
             </header>
             <div v-if="!planRows.length" class="dash-empty dash-empty-row">
-              <span>No saved plans yet.</span>
+              <span>{{ plans.length && current ? `No saved plans for ${current.displayName} yet.` : 'No saved plans yet.' }}</span>
               <RouterLink class="dash-more" :to="{ name: 'planner' }">New plan →</RouterLink>
               <RouterLink class="dash-more" :to="{ name: 'planGuides' }">Plan guides →</RouterLink>
             </div>
@@ -168,6 +171,8 @@ import DashWelcome from '@/components/dashboard/DashWelcome.vue'
 import DashWeekEmpty from '@/components/dashboard/DashWeekEmpty.vue'
 import DashMilestones from '@/components/dashboard/DashMilestones.vue'
 import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
+import PlansPlayerFilter from '@/components/planner/PlansPlayerFilter.vue'
+import { planPlayers, plansFor } from '@/utils/planScope'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 import DashNext from '@/components/dashboard/DashNext.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
@@ -320,18 +325,25 @@ const refreshPlans = () => (plans.value = listSavedPlans())
 onMounted(() => window.addEventListener(SYNCED_EVENT, refreshPlans))
 onBeforeUnmount(() => window.removeEventListener(SYNCED_EVENT, refreshPlans))
 
+// Plans belong to the player they were made for: with a profile in view only its plans are listed (and counted), the same as in the planner, plus
+// plans made for no player at all. With plans for several players a dropdown picks whose are listed.
+const planFilter = ref('')
+watch(() => current.value?.username, () => (planFilter.value = ''))
+const planPlayerList = computed(() => planPlayers(plans.value, current.value?.displayName || ''))
+const shownPlans = computed(() => plansFor(plans.value, planFilter.value, current.value?.displayName || ''))
+
 const planNames = computed(() => [...new Set(plans.value.map((p) => p.player?.rsn).filter(Boolean))].slice(0, 20))
 watch(planNames, (names) => names.forEach(need), { immediate: true })
 
 const histories = reactive({})
 const owner = (plan) => store.players.find((p) => sameName(p.username, plan.player?.rsn)) || null
 watch(
-  [plans, () => store.players, snaps],
+  [shownPlans, () => store.players, snaps],
   () => {
     if (player.value && snaps.value.length) histories[player.value.id] = snaps.value
     // Pace needs each plan's player history; fetch it once per player (the first few) so plans can be ordered by finish.
     let fetched = 0
-    for (const plan of plans.value) {
+    for (const plan of shownPlans.value) {
       const p = owner(plan)
       if (!p || histories[p.id] || fetched >= 6) continue
       fetched++
@@ -348,7 +360,7 @@ const finishText = (projection) => {
 }
 // Every plan measured, then the three that finish soonest (finished plans last).
 const allPlanRows = computed(() =>
-  plans.value.map((plan) => {
+  shownPlans.value.map((plan) => {
     const p = owner(plan)
     const status = planStatus(plan, { latest: p?.latest || null, history: p ? histories[p.id] : null, confirmations: confirmations.value, respect: respect.value })
     return {
