@@ -35,9 +35,14 @@
       </section>
 
       <section class="st-card" aria-labelledby="st-players">
-        <div class="st-card-head"><h2 id="st-players" class="sec-title">Players whose links are shared</h2></div>
-        <p class="st-note sh-lead">Everything that names a player added together: their weekly cards, records, goals, challenges and Wrapped.</p>
-        <ShareRows :rows="playerRows" empty-text="No player's link has been shared or opened in this time yet." />
+        <div class="st-card-head">
+          <h2 id="st-players" class="sec-title">Players whose links are shared</h2>
+          <div class="st-range sh-period" role="group" aria-label="Period">
+            <button v-for="p in periods" :key="p.key" type="button" class="st-range-btn" :class="{ on: period === p.key }" :aria-pressed="period === p.key" @click="period = p.key">{{ p.label }}</button>
+          </div>
+        </div>
+        <p class="st-note sh-lead">{{ periodNote }} Everything that names a player added together: their weekly cards, records, goals, challenges and Wrapped.</p>
+        <ShareRows :key="period" :rows="playerRows" empty-text="No player's link has been shared or opened in this time yet." />
       </section>
 
       <div class="st-pair">
@@ -59,7 +64,7 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatBars from './StatBars.vue'
 import ShareRows from './ShareRows.vue'
@@ -88,8 +93,19 @@ const linkRows = computed(() =>
     sources: i.sources,
   })),
 )
+// Whose links bring the most people: today, yesterday, the last 7 days, or the whole range picked above (shown only when it is longer than a week).
+const period = ref('range')
+const periods = computed(() => [
+  { key: 'today', label: 'Today' },
+  { key: 'yesterday', label: 'Yesterday' },
+  { key: 'week', label: 'Last 7 days' },
+  ...(props.days > 7 ? [{ key: 'range', label: `Last ${props.days} days` }] : []),
+])
+watch(periods, (list) => { if (!list.some((p) => p.key === period.value)) period.value = 'week' }, { immediate: true })
+const periodNote = computed(() => ({ today: 'Visits so far today.', yesterday: 'Visits yesterday.', week: 'Visits in the last 7 days.', range: `Visits in the last ${props.days} days.` })[period.value])
+const periodPlayers = computed(() => (period.value === 'range' ? data.value.players : data.value.playersBy?.[period.value]) || [])
 const playerRows = computed(() =>
-  (data.value.players || []).map((p) => ({
+  periodPlayers.value.map((p) => ({
     key: p.player.toLowerCase(),
     name: p.player,
     to: playerTo(p.player),

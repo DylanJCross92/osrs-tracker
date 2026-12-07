@@ -10482,6 +10482,7 @@ body.wr-open { overflow: hidden; }
 
 /* Admin Sharing page: ranked lines instead of wide tables, so nothing scrolls sideways */
 .sh-lead { margin: -4px 0 10px; }
+@media (max-width: 560px) { .sh-period { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 14px; } .sh-period .st-range-btn { padding: 7px 4px; } }
 .sh-list { margin: 0; padding: 0; list-style: none; }
 .sh-row { padding: 12px 0; border-top: 1px solid var(--border); min-width: 0; }
 .sh-row:first-child { border-top: 0; padding-top: 4px; }

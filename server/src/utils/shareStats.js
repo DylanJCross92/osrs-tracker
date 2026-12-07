@@ -149,6 +149,16 @@ export function summarizePlayers(rows, detailRows = [], limit = 30) {
 }
 
 /**
+ * The players of today, yesterday and the last 7 days, each ranked as summarizePlayers does, from rows of the last 7 days that carry `ago`
+ * (0 is today, 1 yesterday). { today, yesterday, week }.
+ */
+export function playersByPeriod(rows = [], detailRows = [], limit = 15) {
+  const within = (max, min = 0) => (r) => Number(r.ago) >= min && Number(r.ago) <= max
+  const pick = (max, min) => summarizePlayers(rows.filter(within(max, min)), detailRows.filter(within(max, min)), limit)
+  return { today: pick(0, 0), yesterday: pick(1, 1), week: pick(6, 0) }
+}
+
+/**
  * Turns the stored rows ({ day, type, kind, detail, n }) into what the admin page shows: totals, a line per kind, where
  * visitors came from and one point per day. `days` is the window, ending at `today` (YYYY-MM-DD).
  */

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../../server/src/utils/shareStats.js'
+import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, playersByPeriod, summarizePlayers, summarizeTraffic } from '../../server/src/utils/shareStats.js'
 
 describe('request cleaning', () => {
   it('accepts only known shares', () => {
@@ -81,6 +81,27 @@ describe('how links were shared and where their visitors came from', () => {
     expect(first.kinds.map((k) => [k.kind, k.shares, k.visits])).toEqual([['wrapped', 3, 7], ['record', 1, 2]])
     expect(first.sources.map((s) => s.source)).toEqual(['discord', 'x', 'direct'])
     expect(second).toMatchObject({ player: 'lynx', visits: 1 })
+  })
+})
+
+describe('playersByPeriod', () => {
+  const rows = [
+    { ago: 0, type: 'visit', kind: 'wrapped', item: 'lynx', n: 3 },
+    { ago: 0, type: 'visit', kind: 'record', item: 'Zezima · biggest-day', n: 1 },
+    { ago: 1, type: 'visit', kind: 'wrapped', item: 'zezima', n: 6 },
+    { ago: 5, type: 'visit', kind: 'wrapped', item: 'lynx', n: 4 },
+    { ago: 5, type: 'share', kind: 'clan', item: 'The Skilling Clan', n: 9 },
+  ]
+  const detail = [{ ago: 0, type: 'visit', kind: 'wrapped', item: 'lynx', detail: 'discord', n: 3 }, { ago: 5, type: 'visit', kind: 'wrapped', item: 'lynx', detail: 'x', n: 4 }]
+  const out = playersByPeriod(rows, detail)
+  it('ranks each day and the week on their own, leaving out what names no player', () => {
+    expect(out.today.map((p) => [p.player, p.visits])).toEqual([['lynx', 3], ['Zezima', 1]])
+    expect(out.yesterday.map((p) => [p.player, p.visits])).toEqual([['zezima', 6]])
+    expect(out.week.map((p) => [p.player, p.visits])).toEqual([['lynx', 7], ['Zezima', 7]])
+  })
+  it("keeps each period's own sources", () => {
+    expect(out.today[0].sources.map((s) => s.source)).toEqual(['discord'])
+    expect(out.week.find((p) => p.player === 'lynx').sources.map((s) => s.source).sort()).toEqual(['discord', 'x'])
   })
 })
 

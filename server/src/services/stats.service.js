@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
+import { playersByPeriod, summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
 import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
@@ -54,12 +54,15 @@ export async function recordVisit({ kind, source, item }) {
 
 /** Shares and shared-link visits for the last `days` days (including today). */
 export async function shareOverview(days) {
-  const [{ rows }, { rows: itemRows }, { rows: detailRows }] = await Promise.all([
+  const [{ rows }, { rows: itemRows }, { rows: detailRows }, { rows: weekItems }, { rows: weekDetail }] = await Promise.all([
     pool.query(`SELECT day::text AS day, type, kind, detail, n FROM share_stats WHERE day > ${SQL_STATS_TODAY} - $1::int`, [days]),
     pool.query(`SELECT type, kind, item, sum(n)::int AS n FROM share_items WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item`, [days]),
     pool.query(`SELECT type, kind, item, detail, sum(n)::int AS n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item, detail`, [days]),
+    // The last 7 days a day at a time (`ago` 0 is today), for the players of today, yesterday and the week whatever range is picked.
+    pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, n FROM share_items WHERE day > ${SQL_STATS_TODAY} - 7`),
+    pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, detail, n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - 7`),
   ])
-  return { ...summarize(rows, days, today()), items: summarizeItems(itemRows, 60, detailRows), players: summarizePlayers(itemRows, detailRows) }
+  return { ...summarize(rows, days, today()), items: summarizeItems(itemRows, 60, detailRows), players: summarizePlayers(itemRows, detailRows), playersBy: playersByPeriod(weekItems, weekDetail) }
 }
 
 /**
