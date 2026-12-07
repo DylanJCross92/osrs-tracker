@@ -15,7 +15,7 @@ const data = {
   daily: [],
   items: [],
   players: [p('Month', 20)],
-  signups: { accounts: 9, fromShares: 3, started: 2, claimed: 1, lines: [{ key: 'p:lynx', name: 'lynx', player: 'lynx', label: 'Player', signups: 2, started: 2, claimed: 1 }, { key: 'k:clan', name: 'Clan invite', player: '', label: 'Clan invite', signups: 1, started: 0, claimed: 0 }] },
+  signups: { accounts: 9, fromShares: 3, started: 2, claimed: 1, lines: [{ key: 'p:lynx', name: 'lynx', player: 'lynx', label: 'Player', signups: 2, started: 2, claimed: 1, shared: [{ kind: 'wrapped', label: 'Wrapped', detail: '', signups: 1, claimed: 1 }, { kind: 'record', label: 'Record', detail: 'biggest-day', signups: 1, claimed: 0 }] }, { key: 'k:clan', name: 'Clan invite', player: '', label: 'Clan invite', signups: 1, started: 0, claimed: 0, shared: [{ kind: 'clan', label: 'Clan invite', detail: 'The Skilling Clan', signups: 1, claimed: 0 }] }] },
   playersBy: { today: [p('Todayer', 3)], yesterday: [p('Yester', 6)], week: [p('Weeker', 9), p('Todayer', 3)] },
 }
 const make = (days = 30) => mount(StatsSharing, { props: { days }, global: { stubs: { RouterLink: RouterLinkStub, StatChart: true, StatBars: true } } })
@@ -63,7 +63,9 @@ describe('shares that brought sign-ups', () => {
     expect(rows[0].text()).toContain('2sign-ups')
     expect(rows[0].text()).toContain('2 started a claim')
     expect(rows[0].text()).toContain('1 claimed a profile')
-    expect(rows[1].text()).toContain('Clan invite')
+    expect(rows[0].find('.sh-parts').text()).toContain('Wrapped: 1 sign-up, 1 claimed')
+    expect(rows[0].find('.sh-parts').text()).toContain('Record (biggest-day): 1 sign-up')
+    expect(rows[1].text()).toContain('Clan invite (The Skilling Clan): 1 sign-up')
   })
 
   it('says so when no account can be traced to a shared link', async () => {

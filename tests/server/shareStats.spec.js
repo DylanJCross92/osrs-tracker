@@ -120,6 +120,11 @@ describe('summarizeSignups', () => {
   it('groups links that name a player by the player, the rest by kind, claims first', () => {
     expect(out.lines.map((l) => [l.name, l.signups, l.started, l.claimed])).toEqual([['lynx', 2, 2, 1], ['Clan invite', 1, 0, 0], ['zezima', 1, 0, 0]])
   })
+  it('says what was opened for each: the kind of link, with the record or skill, or the clan or plan', () => {
+    const lynx = out.lines.find((l) => l.name === 'lynx')
+    expect(lynx.shared.map((w) => [w.label, w.detail, w.signups, w.claimed])).toEqual([['Wrapped', '', 1, 1], ['Record', 'biggest-day', 1, 0]])
+    expect(out.lines.find((l) => l.kind === 'clan').shared.map((w) => [w.label, w.detail])).toEqual([['Clan invite', 'The Skilling Clan']])
+  })
   it('is empty with nothing', () => {
     expect(summarizeSignups([])).toMatchObject({ accounts: 0, fromShares: 0, lines: [] })
   })

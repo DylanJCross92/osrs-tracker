@@ -162,7 +162,7 @@ export function playersByPeriod(rows = [], detailRows = [], limit = 15) {
  * Which shared links brought new accounts. rows: one per account made in the window, { kind, item, claimStarted, claimed }, where kind and
  * item are the first shared link that account's browser opened before signing up (null when it came some other way). Links that name
  * a player are grouped by that player, the rest (a clan invite, a plan, a calculator) by what kind of link they were.
- * { accounts, fromShares, started, claimed, lines: [{ key, name, player, kind, label, signups, started, claimed }] }, most sign-ups first.
+ * { accounts, fromShares, started, claimed, lines: [{ key, name, player, kind, label, signups, started, claimed, shared: [{ kind, label, detail, signups, claimed }] }] }, most sign-ups first.
  */
 export function summarizeSignups(rows = []) {
   const lines = new Map()
@@ -172,10 +172,11 @@ export function summarizeSignups(rows = []) {
     if (!label) continue
     const player = playerOf(r.kind, r.item || '')
     const key = player ? `p:${player.toLowerCase()}` : `k:${r.kind}`
-    const line = lines.get(key) || { key, name: player || label, player, kind: player ? '' : r.kind, label: player ? 'Player' : label, signups: 0, started: 0, claimed: 0 }
+    const line = lines.get(key) || { key, name: player || label, player, kind: player ? '' : r.kind, label: player ? 'Player' : label, signups: 0, started: 0, claimed: 0, shared: new Map() }
+    const started = !!(r.claimStarted || r.claimed)
     line.signups++
     out.fromShares++
-    if (r.claimStarted || r.claimed) {
+    if (started) {
       line.started++
       out.started++
     }
@@ -183,9 +184,17 @@ export function summarizeSignups(rows = []) {
       line.claimed++
       out.claimed++
     }
+    // What exactly was opened: the kind of link and, past the player's name, which record or skill (or, for a clan or plan, its name).
+    const detail = player ? String(r.item || '').split(' · ').slice(1).join(' · ').trim() : String(r.item || '').trim()
+    const what = line.shared.get(`${r.kind}\u0000${detail}`) || { kind: r.kind, label, detail, signups: 0, claimed: 0 }
+    what.signups++
+    if (r.claimed) what.claimed++
+    line.shared.set(`${r.kind}\u0000${detail}`, what)
     lines.set(key, line)
   }
-  out.lines = [...lines.values()].sort((a, b) => b.claimed - a.claimed || b.signups - a.signups || a.name.localeCompare(b.name))
+  out.lines = [...lines.values()]
+    .sort((a, b) => b.claimed - a.claimed || b.signups - a.signups || a.name.localeCompare(b.name))
+    .map((l) => ({ ...l, shared: [...l.shared.values()].sort((a, b) => b.signups - a.signups || b.claimed - a.claimed || a.label.localeCompare(b.label)) }))
   return out
 }
 
