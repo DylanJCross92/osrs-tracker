@@ -6,6 +6,7 @@
         <dt>{{ f.label }}</dt>
         <dd :class="{ 'is-gain': f.tone === 'gain' }">{{ f.value }}</dd>
         <dd v-if="f.sub" class="pov-fig-sub">{{ f.sub }}</dd>
+        <dd v-if="f.note" class="pov-fig-sub">{{ f.note }}</dd>
         <dd v-if="f.pct != null" class="pov-fig-bar" aria-hidden="true"><i :style="{ width: `${Math.max(f.pct, f.pct > 0 ? 3 : 0)}%` }" /></dd>
       </div>
     </dl>
@@ -25,5 +26,5 @@ const props = defineProps({
   firstAt: { type: String, default: null },
 })
 
-const figures = computed(() => overviewFigures({ latest: props.snapshot, month: props.player.gains?.month || null, streak: props.streak, firstAt: props.firstAt }))
+const figures = computed(() => overviewFigures({ latest: props.snapshot, month: props.player.gains?.month || null, streak: props.streak, firstAt: props.firstAt, trackedAt: props.player.createdAt || null }))
 </script>

@@ -11,7 +11,7 @@ const byKey = (list) => Object.fromEntries(list.map((f) => [f.key, f]))
 
 describe('overview figures', () => {
   it('shows what the account is and how it is going', () => {
-    const f = byKey(overviewFigures({ latest, month: { xp: 8_060_000, topSkill: 'Agility', topSkillXp: 7_460_000 }, streak: { current: 26, longest: 26 }, firstAt: '2026-10-20T12:00:00Z', now: new Date('2026-11-30T12:00:00Z').getTime() }))
+    const f = byKey(overviewFigures({ latest, month: { xp: 8_060_000, topSkill: 'Agility', topSkillXp: 7_460_000 }, streak: { current: 26, longest: 26 }, firstAt: '2026-10-20T12:00:00Z', trackedAt: '2026-11-02T12:00:00Z', now: new Date('2026-11-30T12:00:00Z').getTime() }))
     expect(f.total).toMatchObject({ value: '393', sub: 'of 2,376' })
     expect(f.total.pct).toBeCloseTo(16.5, 0)
     expect(f.n99.pct).toBeCloseTo(4.2, 0)
@@ -21,7 +21,7 @@ describe('overview figures', () => {
     expect(f.rank.value).toBe('#107,549')
     expect(f.month).toMatchObject({ value: '+8.06M', tone: 'gain', sub: '93% in Agility' })
     expect(f.streak).toMatchObject({ value: '26 days', sub: 'their longest yet' })
-    expect(f.tracked).toMatchObject({ value: 'Oct 20', sub: '41 days of history' })
+    expect(f.tracked).toMatchObject({ value: 'Oct 20, 2026', sub: '41 days of history', note: 'On TickGains since Nov 2, 2026' })
   })
 
   it('leaves out what it does not know', () => {

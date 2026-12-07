@@ -14,13 +14,13 @@ export function roadPercent(overallXp) {
   return share < 10 ? Number(share.toFixed(1)) : Math.round(share)
 }
 
-const monthDay = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const fullDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 /**
  * latest: the newest snapshot. month: { xp, topSkill, topSkillXp } from the player's gains. streak: { current, longest } or null. firstAt: when the
- * first snapshot was saved. now: the time to count days from.
+ * first snapshot was saved (it can be older than TickGains when history was imported). trackedAt: when TickGains itself started tracking the player. now: the time to count days from.
  */
-export function overviewFigures({ latest, month = null, streak = null, firstAt = null, now = Date.now() }) {
+export function overviewFigures({ latest, month = null, streak = null, firstAt = null, trackedAt = null, now = Date.now() }) {
   if (!latest) return []
   const out = []
   out.push({ key: 'total', label: 'Total level', value: Number(latest.overallLevel).toLocaleString('en-US'), sub: `of ${MAX_TOTAL_LEVEL.toLocaleString('en-US')}`, pct: Math.min((Number(latest.overallLevel) / MAX_TOTAL_LEVEL) * 100, 100) })
@@ -40,7 +40,7 @@ export function overviewFigures({ latest, month = null, streak = null, firstAt =
   if (streak && streak.current >= 1) out.push({ key: 'streak', label: 'Streak', value: `${streak.current} ${streak.current === 1 ? 'day' : 'days'}`, sub: streak.current >= streak.longest ? 'their longest yet' : `best is ${streak.longest}` })
   if (firstAt) {
     const days = Math.max(Math.round((now - new Date(firstAt).getTime()) / 86_400_000), 0)
-    out.push({ key: 'tracked', label: 'Tracked since', value: monthDay(firstAt), sub: `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} of history` })
+    out.push({ key: 'tracked', label: 'Tracked since', value: fullDate(firstAt), sub: `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'} of history`, note: trackedAt ? `On TickGains since ${fullDate(trackedAt)}` : '' })
   }
   return out
 }
