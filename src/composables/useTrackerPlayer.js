@@ -5,13 +5,16 @@ import { useAuth } from '@/composables/useAuth'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
-import { forgetManualPlayer, manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
+import { sameName } from '@/utils/sameName'
 
 // The player the quest and diary tracker, the quick tools, Wrapped and the clan boxes tailor themselves to: levels from their tracked stats, so it
-// can say "you can start this now" and "you are 3 Mining short". Optional (the tools work without), and it is always the profile selected in the
-// account menu (else the player the visitor said is theirs). A name someone types or picks themselves is kept until they switch profile.
+// can say "you can start this now" and "you are 3 Mining short". Optional (the tools work without), and it is always the visitor's own player (the
+// profile selected in the account menu, else the name saved as theirs). Someone else looked up here is shown only on the page it was looked up on:
+// opening another page, or choosing a different player as yours, goes back to the visitor's own.
 const KEY = 'tickgains-tracker-player'
-const BOX = 'tracker'
+// The page where someone other than the visitor was looked up (and who), so another tool on that same page does not undo it.
+let viewing = { path: '', name: '' }
+const here = () => (typeof window === 'undefined' ? '' : window.location.pathname)
 const read = () => {
   try {
     return localStorage.getItem(KEY) || ''
@@ -38,7 +41,7 @@ const scope = effectScope(true)
 export function useTrackerPlayer() {
   const store = usePlayersStore()
   const { adoptMe } = useRivals()
-  const { selectedProfile, ownName } = useAuth()
+  const { ownName } = useAuth()
 
   async function load(raw, { typed = false } = {}) {
     const wanted = String(raw || '').trim()
@@ -60,7 +63,7 @@ export function useTrackerPlayer() {
       name.value = found.displayName
       write(found.displayName)
       if (typed) {
-        rememberManualPlayer(BOX, found.displayName)
+        viewing = sameName(found.displayName, ownName.value) ? { path: '', name: '' } : { path: here(), name: found.displayName }
         // The box asked for "your OSRS name", so the first one typed becomes the visitor's player (the dashboard is about them).
         adoptMe(found.displayName)
         recordRecent(found)
@@ -77,25 +80,23 @@ export function useTrackerPlayer() {
     name.value = ''
     error.value = ''
     write('')
-    forgetManualPlayer(BOX)
+    viewing = { path: '', name: '' }
   }
-  // Every page that uses this starts from the right player: a name picked by hand since profiles were last switched, else the selected profile (the
-  // name saved as yours until the account's profiles have been read), else the name last used here. Opening a page again picks up a switch made elsewhere.
-  const expected = () => manualPlayer(BOX) || ownName.value || (started ? '' : read())
-  const want = expected()
-  if (want && !loading.value && player.value?.displayName?.toLowerCase() !== want.toLowerCase()) load(want)
-  // The profile arrives a moment after sign-in and can be switched from the account menu. This lives outside any page, so it keeps following
-  // after the page that first used it has closed.
+  // Every page that uses this starts from the visitor's own player (until the account's profiles have been read, the name saved as theirs, else the
+  // name last used here). Opening a page picks up a change of player made elsewhere. Someone looked up on this very page is left alone.
+  const onViewedPage = () => viewing.path && viewing.path === here() && player.value && sameName(player.value.displayName, viewing.name)
+  const want = ownName.value || (started ? '' : read())
+  if (want && !loading.value && !onViewedPage() && player.value?.displayName?.toLowerCase() !== want.toLowerCase()) load(want)
+  // The player can be chosen from any Change button or the account menu. This lives outside any page, so it keeps following after the page that first
+  // used it has closed.
   if (!started) {
     started = true
     scope.run(() =>
-      watch(
-        () => selectedProfile.value?.displayName || '',
-        (mine) => {
-          if (!mine || manualPlayer(BOX)) return
-          if (player.value?.displayName?.toLowerCase() !== mine.toLowerCase()) load(mine)
-        },
-      ),
+      watch(ownName, (mine, was) => {
+        if (!mine || sameName(mine, was)) return
+        viewing = { path: '', name: '' }
+        if (player.value?.displayName?.toLowerCase() !== mine.toLowerCase()) load(mine)
+      }),
     )
   }
 

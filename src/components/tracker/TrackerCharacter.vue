@@ -1,18 +1,18 @@
 <template>
   <div class="trc">
     <p class="trc-line">
-      <template v-if="character">Ticks below are saved for <b>{{ characterLabel }}</b>. Each character keeps a list of their own.</template>
-      <template v-else>These ticks are not tied to a player yet. Load a name under "What to do next" and they become that player's. Each character keeps a list of their own.</template>
+      <template v-if="character">Saved for <b>{{ characterLabel }}</b></template>
+      <template v-else>Not tied to a player yet. Set your player above to save these ticks to them.</template>
     </p>
     <p v-if="character && others.length" class="trc-copy">
       <label>
-        <span>Same quests as another character?</span>
+        <span>Another character?</span>
         <select v-model="source">
           <option value="">Copy from…</option>
           <option v-for="o in others" :key="o" :value="o">{{ prettyCharacter(o) }}</option>
         </select>
       </label>
-      <button class="btn-text" type="button" :disabled="!source" @click="copy">Copy their answers</button>
+      <button class="btn-text" type="button" :disabled="!source" @click="copy">Copy their list</button>
     </p>
   </div>
 </template>

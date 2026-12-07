@@ -18,7 +18,7 @@
       </ul>
       <div class="ct-foot">
         <button class="btn btn-primary" type="button" :disabled="busy" @click="open">{{ pending ? 'Finish claiming' : `Claim ${displayName}` }}</button>
-        <small>Free, and it takes a minute: {{ loggedIn ? 'send a short code from your account in game' : 'create an account, then send a short code from your account in game' }}.</small>
+        <small>Free. {{ loggedIn ? 'Confirm with a short code sent in game.' : 'Make an account, then confirm in game.' }}</small>
       </div>
     </template>
 

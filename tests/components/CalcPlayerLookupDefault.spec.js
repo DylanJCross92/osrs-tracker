@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { computed, ref } from 'vue'
 
-// A calculator's player box starts with the selected profile's stats, unless another name was picked there since profiles were last switched.
+// A calculator's player box starts with the visitor's own stats, follows a change of player, and offers a way back after looking someone else up.
 const selected = ref({ username: 'main one', displayName: 'Main One' })
 const players = [
   { username: 'main one', displayName: 'Main One', mode: 'main', latest: { capturedAt: new Date().toISOString(), overallXp: 1, skills: { Mining: { xp: 1_000_000 } } } },
@@ -15,13 +15,13 @@ vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@/composables/useRecentPlayers', () => ({ recordRecent: vi.fn() }))
 vi.mock('@/composables/useAuth', () => ({
   waitForAuth: () => Promise.resolve(),
-  useAuth: () => ({ selectedProfile: selected, ownName: computed(() => selected.value?.displayName || '') }),
+  chooseProfile: vi.fn(),
+  useAuth: () => ({ selectedProfile: selected, profiles: ref([]), defaultProfileChoice: ref(null), ownName: computed(() => selected.value?.displayName || '') }),
 }))
 
 import CalcPlayerLookup from '../../src/components/calculators/CalcPlayerLookup.vue'
-import { markProfileSwitch, rememberManualPlayer } from '../../src/utils/defaultPlayer'
 
-const stubs = { RecentPlayers: true, PlayerSuggestRow: true, HardcoreTag: true }
+const stubs = { RecentPlayers: true, PlayerSuggestRow: true, HardcoreTag: true, MyPlayerPicker: true }
 
 describe('CalcPlayerLookup default player', () => {
   beforeEach(() => {
@@ -36,22 +36,25 @@ describe('CalcPlayerLookup default player', () => {
     expect(w.emitted('loaded')?.[0][0].displayName).toBe('Main One')
   })
 
-  it('uses a name that was picked here instead, until profiles are switched', async () => {
-    rememberManualPlayer('calculator', 'Other Guy')
+  it('offers a way back after someone else was looked up', async () => {
     const w = mount(CalcPlayerLookup, { props: { skill: 'Mining' }, global: { stubs } })
     await flushPromises()
-    expect(w.text()).toContain('Other Guy')
-    await new Promise((r) => setTimeout(r, 5))
-    markProfileSwitch()
-    const again = mount(CalcPlayerLookup, { props: { skill: 'Mining' }, global: { stubs } })
+    expect(w.text()).not.toContain('Back to me')
+    await w.findAll('button').find((b) => b.text() === 'Change player').trigger('click')
+    w.findComponent({ name: 'MyPlayerPicker' }).vm.$emit('other')
     await flushPromises()
-    expect(again.text()).toContain('Main One')
+    await w.find('input').setValue('Other Guy')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.text()).toContain('Other Guy')
+    await w.findAll('button').find((b) => b.text() === 'Back to me').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Main One')
   })
 
   it('follows a profile switch made while the calculator is open', async () => {
     const w = mount(CalcPlayerLookup, { props: { skill: 'Mining' }, global: { stubs } })
     await flushPromises()
-    markProfileSwitch()
     selected.value = { username: 'other guy', displayName: 'Other Guy' }
     await flushPromises()
     expect(w.text()).toContain('Other Guy')

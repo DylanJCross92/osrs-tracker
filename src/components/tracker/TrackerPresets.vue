@@ -6,16 +6,16 @@
       </span>
       <span class="tpre-text">
         <span class="tpre-title">Quick set-up</span>
-        <span class="tpre-sub">Already done a lot? Mark a whole group of quests or diaries as done in one click.</span>
+        <span class="tpre-sub">Done a lot already? Mark a whole group at once.</span>
       </span>
       <span class="tpre-cta">
-        <span class="tpre-cta-t">{{ isOpen ? 'Hide' : 'Choose a group' }}</span>
+        <span class="tpre-cta-t">{{ isOpen ? 'Hide' : 'Choose' }}</span>
         <svg class="tpre-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </span>
     </summary>
 
     <div class="tpre-body">
-      <p class="tpre-note">These are shortcuts, not a check of your account. They only add ticks, never remove any, and a quest brings the quests it needs first. Fix anything that is not right below.</p>
+      <p class="tpre-note">Shortcuts only add ticks, and a quest brings the quests before it. Fix anything that is not right below.</p>
 
       <div v-for="g in groups" :key="g.id" class="tpre-group">
         <h3>{{ g.label }}</h3>
@@ -47,7 +47,7 @@
       </div>
 
       <!-- Not needed: hide it for good (kept with the account when signed in; there is a way back at the foot of the page) -->
-      <div class="tpre-dismiss">
+      <div v-if="canDismiss" class="tpre-dismiss">
         <span>Already set up, or not for you?</span>
         <button class="btn-text" type="button" @click="$emit('dismiss')">Don't show this again</button>
       </div>
@@ -70,7 +70,7 @@ import { track } from '@/utils/analytics'
 // A few one-click shortcuts for the quest and diary tracker (see utils/trackerPresets.js). Nothing is changed until "Mark them done", and the
 // last one can be undone. A free-to-play account only gets the free quests, since it has no diaries or members areas.
 defineEmits(['dismiss'])
-const props = defineProps({ members: { type: Boolean, default: true }, startOpen: { type: Boolean, default: false } })
+const props = defineProps({ members: { type: Boolean, default: true }, startOpen: { type: Boolean, default: false }, tab: { type: String, default: 'quests' }, canDismiss: { type: Boolean, default: true } })
 
 // Whether it starts open is decided once, on load: ticking quests must not close it under the person's hands.
 const openAtStart = props.startOpen
@@ -79,7 +79,9 @@ const isOpen = ref(openAtStart)
 const { confirmations, setMany } = useRequirements()
 
 const groups = computed(() =>
-  PRESET_GROUPS.map((g) => ({ ...g, presets: props.members ? g.presets : g.presets.filter((p) => p.id === 'quests-f2p') })).filter((g) => g.presets.length),
+  PRESET_GROUPS.filter((g) => !props.tab || (props.tab === 'diaries' ? g.id === 'diaries' : g.id !== 'diaries'))
+    .map((g) => ({ ...g, presets: props.members ? g.presets : g.presets.filter((p) => p.id === 'quests-f2p') }))
+    .filter((g) => g.presets.length),
 )
 // Every preset's plan against the current answers (so a group that is already all ticked says so).
 const plans = computed(() => Object.fromEntries(PRESET_GROUPS.flatMap((g) => g.presets).map((p) => [p.id, presetPlan(p.id, confirmations.value)])))

@@ -4,7 +4,11 @@
       <b>{{ player.displayName }}</b><HardcoreTag v-if="player.mode === 'hardcore'" />
       <span>{{ skill }} level {{ level }} · {{ formatNum(xp) }} XP</span>
       <span class="calc-muted">Stats updated {{ formatRelative(player.latest.capturedAt) }}</span>
-      <button class="btn-text" type="button" @click="editing = true">Change player</button>
+      <button v-if="viewingOther" class="btn-text" type="button" :title="`Back to ${ownName}`" @click="loadOwn">Back to me</button>
+      <span class="mpp-wrap">
+        <button class="btn-text" type="button" :aria-expanded="picking" aria-haspopup="dialog" @click="picking = !picking">Change player</button>
+        <MyPlayerPicker v-if="picking" @pick="useThem" @other="lookSomeoneElse" @close="picking = false" />
+      </span>
       <button class="btn-text" type="button" @click="clear">Clear</button>
     </div>
     <div v-else class="suggest-wrap">
@@ -30,14 +34,15 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
+import MyPlayerPicker from '@/components/MyPlayerPicker.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import { characterKey, findCharacter } from '@/utils/characters'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
-import { manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
+import { sameName } from '@/utils/sameName'
 import { formatRelative } from '@/utils/time'
 import { levelAtXp, formatNum } from '@/utils/planner'
 
@@ -48,6 +53,7 @@ const store = usePlayersStore()
 const name = ref('')
 const player = ref(null)
 const editing = ref(false)
+const picking = ref(false)
 const loading = ref(false)
 const error = ref('')
 const searchFocused = ref(false)
@@ -55,6 +61,16 @@ const searchFocused = ref(false)
 const xp = computed(() => (props.skill === 'Overall' ? player.value?.latest?.overallXp : player.value?.latest?.skills?.[props.skill]?.xp) ?? 0)
 const level = computed(() => levelAtXp(xp.value, true))
 
+// Someone chosen in the picker is the visitor's own player now (the picker already saved that): their stats are loaded here. "Look up someone else" is the
+// plain name box, for viewing another player without changing who you are.
+function useThem(p) {
+  name.value = p.displayName || p.username
+  find(p.mode, { auto: true })
+}
+function lookSomeoneElse() {
+  picking.value = false
+  editing.value = true
+}
 // Typeahead among already-tracked players.
 const suggestions = ref([])
 let timer = null
@@ -81,11 +97,13 @@ function pick(sg) {
   find(sg.mode)
 }
 
-// The box starts with the selected profile's stats, unless another name was typed here since profiles were last switched.
-const { selectedProfile, ownName } = useAuth()
+// The box starts with the visitor's own stats (the selected profile, or the name saved as theirs). Someone else looked up here stays until the page
+// is left or the visitor chooses a different player as theirs.
+const { ownName } = useAuth()
+const viewingOther = computed(() => !!player.value && !!ownName.value && !sameName(player.value.displayName, ownName.value))
 async function loadOwn() {
   await waitForAuth()
-  const want = manualPlayer('calculator') || ownName.value
+  const want = ownName.value
   if (!want || loading.value || player.value?.username?.toLowerCase() === want.toLowerCase()) return
   name.value = want
   await find('main', { auto: true })
@@ -95,13 +113,10 @@ const sharedNumbers = typeof window !== 'undefined' && new URLSearchParams(windo
 onMounted(() => {
   if (!player.value && !sharedNumbers) loadOwn()
 })
-// Switching profile in the account menu loads that profile here, unless a player was picked since.
-watch(
-  () => selectedProfile.value?.username,
-  (now, was) => {
-    if (now && was && now !== was) loadOwn()
-  },
-)
+// Choosing another player as yours (the account menu, any Change button) loads them here.
+watch(ownName, (now, was) => {
+  if (now && was && now.toLowerCase() !== was.toLowerCase()) loadOwn()
+})
 
 // `mode` is the character to use ('hardcore' for a Hardcore Worlds one); typing a name and pressing Enter uses the normal character, or the Hardcore Worlds one
 // when that is all the name has.
@@ -130,10 +145,7 @@ async function find(mode = 'main', { auto = false } = {}) {
     const found = lookup()
     if (!found?.latest) throw new Error('No stats found for that player yet.')
     player.value = found
-    if (!auto) {
-      rememberManualPlayer('calculator', found.displayName)
-      recordRecent(found)
-    }
+    if (!auto) recordRecent(found)
     name.value = found.displayName
     editing.value = false
     emit('loaded', found)

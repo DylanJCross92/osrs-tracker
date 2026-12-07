@@ -90,8 +90,8 @@ describe('SiteHeader', () => {
   it('keeps each tab a link straight to its page, with the dropdown on the arrow', async () => {
     await open()
     const tabs = w.findAllComponents(RouterLinkStub).filter((l) => l.classes().includes('app-nav-link'))
-    expect(tabs.map((l) => [l.text(), l.props('to').name])).toEqual([['Home', 'players'], ['Discover', 'discover'], ['Clans', 'clans'], ['Planner', 'planner'], ['GE Prices', 'items']])
-    expect(tabs[3].classes()).toContain('is-active')
+    expect(tabs.map((l) => [l.text(), l.props('to').name])).toEqual([['Home', 'players'], ['Discover', 'discover'], ['Planner', 'planner'], ['Clans', 'clans'], ['GE Prices', 'items']])
+    expect(tabs[2].classes()).toContain('is-active')
     expect(w.find('.nv-panel').exists()).toBe(false)
     await arrow('discover').trigger('click')
     await flushPromises()

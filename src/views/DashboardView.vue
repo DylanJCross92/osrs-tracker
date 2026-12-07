@@ -22,7 +22,7 @@
     <DashWelcome v-else-if="!current" />
 
     <template v-else>
-      <DashHead :current="current" :player="player" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @refresh="refresh" @not-me="notMe">
+      <DashHead :current="current" :player="player" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @refresh="refresh">
         <!-- December and January: the year in review, beside the overall numbers -->
         <template #after-stats>
           <DashWrapped v-if="profiles.length && current" :username="current.username" :display-name="current.displayName" />
@@ -207,11 +207,6 @@ const { following } = useFollowing()
 const { confirmations, respect, setCharacter } = useRequirements()
 const { members, build } = useAccountType()
 
-// "Not you?": forget the saved player in this browser (the home page goes back to the welcome page).
-function notMe() {
-  clearMe()
-  track('dashboard_not_me')
-}
 const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
 // Only the players this page shows are read, not the whole list: the account's profiles (or the name saved as "me") and the players of the plans.
 const tracks = (name) => store.players.some((p) => sameName(p.username, name))

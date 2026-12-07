@@ -10,6 +10,7 @@ vi.mock('@/stores/players', () => ({ usePlayersStore: () => store }))
 vi.mock('@/composables/useRivals', () => ({ useRivals: () => ({ setMe }) }))
 vi.mock('@/composables/useRecentPlayers', () => ({ recordRecent: vi.fn(), useRecentPlayers: () => ({ recents: { value: [] } }) }))
 vi.mock('@/api/players', () => ({ playersApi: { search: vi.fn().mockResolvedValue([]) } }))
+vi.mock('@/composables/useMyPlayer', () => ({ useMyPlayer: () => ({ ownName: { value: '' } }) }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
 let wrapper

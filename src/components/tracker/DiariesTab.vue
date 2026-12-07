@@ -3,14 +3,14 @@
     <div class="trk-cape">
       <div>
         <b>Achievement diary cape</b>
-        <span v-if="stats.cape">Every Elite diary is done, so the cape counts as yours in the planner.</span>
-        <span v-else>The cape needs all 12 Elite diaries. Methods that need it open up when you finish.</span>
+        <span v-if="stats.cape">All 12 Elite diaries are done.</span>
+        <span v-else>Needs all 12 Elite diaries.</span>
       </div>
       <ol class="trk-cape-dots" :aria-label="`${stats.elites} of 12 Elite diaries done`">
         <li v-for="d in DIARIES" :key="d.slug" :class="{ on: tierDone(d.tiers[3].id, confirmations) }" :title="`${d.name} Elite`" />
       </ol>
     </div>
-    <p class="trk-hint">Tick the tiers you have finished. A tier needs the ones before it, so ticking Hard also ticks Easy and Medium.</p>
+    <p class="trk-hint">Tick the tiers you have finished. Ticking Hard also ticks Easy and Medium.</p>
     <div class="trk-ctl">
       <TrackerSearch v-model="search" :items="searchItems" placeholder="Search diaries" aria-label="Search diaries" @pick="pickDiary" />
     </div>

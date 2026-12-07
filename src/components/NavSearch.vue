@@ -52,6 +52,7 @@ import { useRouter } from 'vue-router'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'
 import { recordRecent } from '@/composables/useRecentPlayers'
+import { useMyPlayer } from '@/composables/useMyPlayer'
 import { playersApi } from '@/api/players'
 import { ApiError } from '@/api/client'
 import { usePlayersStore } from '@/stores/players'
@@ -64,6 +65,7 @@ const emit = defineEmits(['claim'])
 const source = props.hero ? 'welcome' : 'nav'
 
 const router = useRouter()
+const { adoptFirst } = useMyPlayer()
 const store = usePlayersStore()
 const { showToast } = useToast()
 
@@ -123,6 +125,7 @@ function close() {
 // Open a player's profile. Only names picked or typed here are remembered, same as the other search boxes.
 function go(player) {
   recordRecent(player)
+  adoptFirst(player)
   track('search_suggestion_selected', { source })
   router.push({ name: 'playerDetail', params: { username: player.username }, ...(player.mode === 'hardcore' && player.hasBoth ? { query: { world: 'hardcore' } } : {}) })
   close()

@@ -55,12 +55,12 @@
     <section class="ps-quest" aria-labelledby="ps-quest-h">
       <header class="ps-quest-head">
         <span class="start-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
+          <QuestScrollIcon :size="24" />
         </span>
         <div>
-          <span class="start-eyebrow">Working toward a quest?</span>
+          <span class="start-eyebrow">Quest journal</span>
           <h2 id="ps-quest-h" class="ps-quest-title">Plan around a quest</h2>
-          <p class="ps-quest-sub">Pick it and the planner sets a goal for every level it needs, including the quests that come first.</p>
+          <p class="ps-quest-sub">Pick a quest. Its levels, and the quests before it, become your goals.</p>
         </div>
       </header>
       <PlannerQuestPick :skills="hasPlayer ? skills : null" :members="account.members !== false" @plan="(slug) => $emit('quest', slug)" />
@@ -108,6 +108,7 @@
 </template>
 
 <script setup>
+import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
 import { computed, nextTick, ref } from 'vue'
 import AccountSetup from '@/components/planner/AccountSetup.vue'
 import RecommendedPlans from '@/components/planner/RecommendedPlans.vue'

@@ -30,7 +30,7 @@
         <ul v-if="suggestions.length" class="search-suggest home-suggest">
           <li class="suggest-head">Already tracked</li>
           <li v-for="sg in suggestions" :key="characterKey(sg)">
-            <RouterLink class="suggest-row" :to="profileLocation(sg)" @click="track('search_suggestion_selected', { source: 'home' }); recordRecent(sg)">
+            <RouterLink class="suggest-row" :to="profileLocation(sg)" @click="track('search_suggestion_selected', { source: 'home' }); visited(sg)">
               <PlayerSuggestRow :player="sg" />
             </RouterLink>
           </li>
@@ -233,6 +233,7 @@ import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'
 import { recordRecent } from '@/composables/useRecentPlayers'
+import { useMyPlayer } from '@/composables/useMyPlayer'
 import { playersApi } from '@/api/players'
 import { api } from '@/api/client'
 import { track } from '@/utils/analytics'
@@ -241,6 +242,12 @@ import CheerPill from '@/components/CheerPill.vue'
 import HomePreview from '@/components/home/HomePreview.vue'
 
 const router = useRouter()
+const { adoptFirst } = useMyPlayer()
+// Looking someone up from here also records them in the recents and, the first time, makes them your player.
+const visited = (p) => {
+  recordRecent(p)
+  adoptFirst(p)
+}
 const store = usePlayersStore()
 const { showToast } = useToast()
 
@@ -346,7 +353,7 @@ async function submitAdd() {
     showToast(`Now tracking ${username}, checking Wise Old Man for history in the background.`)
     newUsername.value = ''
     const added = store.players.find((x) => x.username.toLowerCase() === username.toLowerCase())
-    recordRecent({ username: added?.username || username, displayName: added?.displayName || username })
+    visited({ username: added?.username || username, displayName: added?.displayName || username })
     router.push({ name: 'playerDetail', params: { username: added?.username || username } })
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
@@ -355,7 +362,7 @@ async function submitAdd() {
       showToast(`${username} is already being tracked, opening their profile.`)
       await store.loadPlayer(username).catch(() => {})
       const known = store.players.find((x) => x.username.toLowerCase() === username.toLowerCase())
-      if (known) recordRecent(known)
+      if (known) visited(known)
       router.push({ name: 'playerDetail', params: { username } })
     } else {
       track('player_search_result', { source: 'home', result: 'error', status: err instanceof ApiError ? err.status : 0 })
@@ -394,6 +401,7 @@ watch(
 const searchFocused = ref(false)
 function openRecent(o) {
   track('search_suggestion_selected', { source: 'home_recent' })
+  adoptFirst(o)
   router.push(profileLocation(o))
 }
 

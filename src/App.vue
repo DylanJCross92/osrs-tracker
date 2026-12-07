@@ -1,6 +1,7 @@
 <template>
   <div id="appShell" :class="{ 'has-save-bar': saveBar }">
     <SiteHeader />
+    <MyPlayerBar />
     <main class="app-main">
       <FeatureNotice />
       <RouterView />
@@ -25,6 +26,7 @@
     <ToastHost />
     <AppTooltip />
     <SignInPrompt />
+    <AuthModal />
     <ItemModal v-if="modalSlug" :slug="modalSlug" @close="closeItemModal" />
   </div>
 </template>
@@ -34,9 +36,11 @@ import { track } from '@/utils/analytics'
 import { DISCORD_URL } from '@/config'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import MyPlayerBar from '@/components/MyPlayerBar.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import FeatureNotice from '@/components/FeatureNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
+import AuthModal from '@/components/AuthModal.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'
 import ItemModal from '@/components/ItemModal.vue'
 import { closeItemModal, modalSlug } from '@/composables/useItemModal'

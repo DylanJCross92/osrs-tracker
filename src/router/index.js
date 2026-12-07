@@ -8,6 +8,7 @@ import { isStaleChunkError, reloadForNewVersion } from '@/utils/staleDeploy'
 import { updateOnNavigate } from '@/composables/useNewVersion'
 import { useRivals } from '@/composables/useRivals'
 import { authReady, useAuth } from '@/composables/useAuth'
+import { openAuthModal } from '@/composables/useAuthModal'
 
 const routes = [
   {
@@ -133,6 +134,8 @@ const routes = [
   },
 ]
 
+const AUTH_PAGES = ['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmail']
+
 export function createAppRouter() {
   const router = createRouter({
     history: createWebHistory(),
@@ -157,13 +160,25 @@ export function createAppRouter() {
 
   // Account pages wait for the "who is signed in?" answer so they never flash the wrong state. Only those pages wait;
   // the rest of the site does not depend on it.
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     if (!to.meta.requiresAuth && !to.meta.guestOnly) return true
     await authReady()
     const { loggedIn, isAdmin } = useAuth()
-    if (to.meta.requiresAuth && !loggedIn.value) return { name: 'login', query: { next: to.fullPath } }
+    // Inside the app, logging in and signing up open a window over the page the visitor is on; only a link opened fresh (or from an email) shows them as pages.
+    const inApp = from !== START_LOCATION && !!from.name && !AUTH_PAGES.includes(from.name)
+    if (to.meta.requiresAuth && !loggedIn.value) {
+      if (inApp) {
+        openAuthModal('login', to.fullPath)
+        return false
+      }
+      return { name: 'login', query: { next: to.fullPath } }
+    }
     if (to.meta.requiresAdmin && !isAdmin.value) return { name: 'players' }
     if (to.meta.guestOnly && loggedIn.value) return { name: 'account' }
+    if (inApp && (to.name === 'login' || to.name === 'signup')) {
+      openAuthModal(to.name)
+      return false
+    }
     return true
   })
 

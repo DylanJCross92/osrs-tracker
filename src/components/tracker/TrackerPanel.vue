@@ -1,26 +1,30 @@
 <template>
   <div class="trk">
-    <!-- The progress summary and the switch between the two sections, in one -->
-    <TrackerSwitch :tab="tab" :members="members" :quest-stats="questStats" :diary-stats="diaryStats" :qp="qp" @update:tab="(k) => $emit('update:tab', k)" />
+    <!-- Three views, one at a time: what to do next, every quest, the diaries -->
+    <TrackerSwitch :tab="shown" :members="members" :quest-stats="questStats" :diary-stats="diaryStats" :qp="qp" :ready="levels ? readyCount : null" @update:tab="(k) => $emit('update:tab', k)" @setup="setupOpen = true" />
 
-    <TrackerCharacter />
+    <div id="trk-panel" class="trk-panel" role="tabpanel" :aria-labelledby="`trk-tab-${shown}`">
+      <template v-if="shown === 'next'">
+        <TrackerSuggest tab="next" @focus="onFocus" />
+        <!-- The route to a chosen quest, under what to do next (which leads with its next step) -->
+        <QuestPath />
+        <div v-if="showNudge" class="trk-nudge">
+          <span class="trk-nudge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span>
+          <span class="trk-nudge-text"><b>Done a lot already?</b><small>Mark whole groups of quests at once.</small></span>
+          <button type="button" class="btn btn-ghost" @click="setupOpen = true">Set up</button>
+          <button type="button" class="btn-text" @click="dismissSetup">Not now</button>
+        </div>
+      </template>
 
-    <div id="trk-panel" class="trk-panel" role="tabpanel" :aria-labelledby="`trk-tab-${tab}`">
-      <!-- Open for someone who has not ticked anything yet, tucked away once the tracker is in use -->
-      <TrackerPresets v-if="!setupHidden" :members="members" :start-open="questStats.done + diaryStats.done === 0" @dismiss="dismissSetup" />
+      <QuestsTab v-else-if="shown === 'quests'" :focus="focusTarget" @focused="focusTarget = null" @route="goNext" />
 
-      <TrackerSuggest @focus="onFocus" />
-
-      <QuestsTab v-if="tab === 'quests'" :focus="focusTarget" @focused="focusTarget = null" />
-      <div v-else-if="!members" class="trk-members-only">
-        <p><b>Achievement diaries are for members.</b> Every diary task is in a members area, so a free-to-play account has none to track.</p>
-        <button type="button" class="btn btn-ghost" @click="setMembersPref(true)">Switch to Members</button>
-      </div>
-      <DiariesTab v-else :focus="focusTarget" @focused="focusTarget = null" />
-
-      <!-- The way back for someone who dismissed Quick set-up -->
-      <p v-if="setupHidden" class="trk-setup-back"><button class="btn-text" type="button" @click="showSetup">Bring back Quick set-up</button></p>
+      <template v-else>
+        <TrackerSuggest tab="diaries" @focus="onFocus" />
+        <DiariesTab :focus="focusTarget" @focused="focusTarget = null" />
+      </template>
     </div>
+
+    <TrackerSetup v-if="setupOpen" :members="members" @close="setupOpen = false" />
   </div>
 </template>
 
@@ -29,27 +33,41 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRequirements } from '@/composables/useRequirements'
 import { questPoints } from '@/utils/questProgress'
+import { useQuestRows } from '@/composables/useQuestRows'
+import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { track } from '@/utils/analytics'
 import { useTrackerSetupHidden } from '@/composables/useTrackerSetupHidden'
 import TrackerSwitch from '@/components/tracker/TrackerSwitch.vue'
-import TrackerCharacter from '@/components/tracker/TrackerCharacter.vue'
-import TrackerPresets from '@/components/tracker/TrackerPresets.vue'
+import TrackerSetup from '@/components/tracker/TrackerSetup.vue'
+import QuestPath from '@/components/tracker/QuestPath.vue'
 import TrackerSuggest from '@/components/tracker/TrackerSuggest.vue'
 import { useAccountType } from '@/composables/useAccountType'
 import QuestsTab from '@/components/tracker/QuestsTab.vue'
 import DiariesTab from '@/components/tracker/DiariesTab.vue'
 
-const props = defineProps({ tab: { type: String, default: 'quests' } })
+const props = defineProps({ tab: { type: String, default: 'next' } })
 const emit = defineEmits(['update:tab'])
 
 const { questStats, diaryStats, confirmations } = useRequirements()
-const { members, setMembersPref } = useAccountType()
-const { hidden: setupHidden, hide: hideSetup, show: showSetup } = useTrackerSetupHidden()
+const { members } = useAccountType()
+// Diaries are for members: a free-to-play account stays on Quests, even from a link to ?tab=diaries.
+const shown = computed(() => (props.tab === 'diaries' && !members.value ? 'next' : props.tab))
+const { hidden: setupHidden, hide: hideSetup } = useTrackerSetupHidden()
+const setupOpen = ref(false)
+// The set-up reminder is for a first visit: nothing ticked yet, and not dismissed.
+const showNudge = computed(() => !setupHidden.value && questStats.value.done + diaryStats.value.done === 0)
 function dismissSetup() {
   track('tracker_presets_dismissed')
   hideSetup()
 }
+const { readyCount } = useQuestRows()
+const { levels } = useTrackerPlayer()
 const qp = computed(() => questPoints(confirmations.value))
+
+const goNext = () => {
+  emit('update:tab', 'next')
+  window.scrollTo?.({ top: 0, behavior: 'smooth' })
+}
 
 // "Details" on a suggestion: go to that quest or diary below, open it and scroll to it.
 const focusTarget = ref(null)
@@ -57,7 +75,7 @@ async function onFocus(s) {
   track('tracker_suggestion_details', { kind: s.kind })
   const want = s.kind === 'diary' ? 'diaries' : 'quests'
   // The tab it belongs to picks this up as soon as it is on screen (straight away if it already is).
-  if (props.tab !== want) emit('update:tab', want)
+  if (shown.value !== want) emit('update:tab', want)
   focusTarget.value = { ...s, at: Date.now() }
 }
 

@@ -33,7 +33,6 @@
     </div>
 
     <div class="dh-actions">
-      <button v-if="!hasProfiles && me" class="btn-text dh-notme" type="button" title="Forget this player in this browser" @click="$emit('not-me')">Not you?</button>
     </div>
   </header>
 </template>
@@ -55,7 +54,7 @@ const props = defineProps({
   refreshing: { type: Boolean, default: false },
   synced: { type: Boolean, default: false },
 })
-defineEmits(['refresh', 'not-me'])
+defineEmits(['refresh'])
 
 const profileRoute = computed(() => ({ name: 'playerDetail', params: { username: props.current?.username || '' } }))
 // The numbers are from the hourly check; older than three hours means it has not been keeping up.

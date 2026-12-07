@@ -1,6 +1,15 @@
 <template>
   <div class="ppb">
-    <div v-if="player && !editing" class="pt-player">
+    <!-- Your own player, already shown in the bar under the header: just a line saying whose stats are in use -->
+    <div v-if="player && !editing && isMe" class="pt-me">
+      <RouterLink class="pt-me-av" :to="{ name: 'playerDetail', params: { username: player.username } }" :aria-label="`Open ${player.displayName}'s profile`"><PlayerAvatar :name="player.username" /></RouterLink>
+      <span class="pt-me-text">
+        <span class="pt-me-line">Using <RouterLink class="pt-me-name" :to="{ name: 'playerDetail', params: { username: player.username } }">{{ player.displayName }}</RouterLink>'s stats<HardcoreTag v-if="player.mode === 'hardcore'" /></span>
+        <span class="pt-me-sub">Overall {{ player.latest.overallLevel.toLocaleString('en-US') }} · updated {{ formatRelative(player.latest.capturedAt) }} · <button class="pt-me-other" type="button" @click="other">Look up someone else</button></span>
+      </span>
+      <span v-if="$slots.account" class="pt-me-account"><slot name="account" /></span>
+    </div>
+    <div v-else-if="player && !editing" class="pt-player">
       <RouterLink class="pt-avatar pt-profile-link" :to="{ name: 'playerDetail', params: { username: player.username } }" :aria-label="`Open ${player.displayName}'s profile`"><PlayerAvatar :name="player.username" /></RouterLink>
       <div class="pt-player-main">
         <span class="pt-name-row"><RouterLink class="pt-name" :to="{ name: 'playerDetail', params: { username: player.username }, ...(player.mode === 'hardcore' ? { query: { world: 'hardcore' } } : {}) }">{{ player.displayName }}</RouterLink><HardcoreTag v-if="player.mode === 'hardcore'" /></span>
@@ -13,7 +22,12 @@
       <div class="pt-player-actions">
         <!-- The page can put the account option (members, ironman, build) here, as part of the player -->
         <slot name="account" />
-        <button class="pt-link" type="button" @click="$emit('change')">Change</button>
+        <!-- Looking at someone who is not you: one press back to your own player -->
+        <button v-if="viewingOther" class="pt-link pt-back" type="button" :title="`Back to ${ownName}`" @click="backToMe">Back to me</button>
+        <div class="mpp-wrap">
+          <button class="pt-link" type="button" :aria-expanded="popover ? picking : undefined" :aria-haspopup="popover ? 'dialog' : undefined" @click="change">Change</button>
+          <MyPlayerPicker v-if="picking" @pick="(p) => $emit('pick', p)" @other="other" @close="picking = false" />
+        </div>
       </div>
     </div>
     <template v-else>
@@ -43,6 +57,10 @@
 </template>
 
 <script setup>
+import { computed, ref } from 'vue'
+import MyPlayerPicker from '@/components/MyPlayerPicker.vue'
+import { useMyPlayer } from '@/composables/useMyPlayer'
+import { sameName } from '@/utils/sameName'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
@@ -52,7 +70,7 @@ import { formatNum } from '@/utils/planner'
 import { formatRelative } from '@/utils/time'
 
 // The "who is this plan for" box: the loaded player, or a name search. All the state lives in the page.
-defineProps({
+const props = defineProps({
   player: { type: Object, default: null },
   editing: { type: Boolean, default: false },
   username: { type: String, default: '' },
@@ -61,6 +79,27 @@ defineProps({
   suggestions: { type: Array, default: () => [] },
   showRecent: { type: Boolean, default: false },
   placeholder: { type: String, default: 'Enter your OSRS username' },
+  popover: { type: Boolean, default: true },
 })
-defineEmits(['update:username', 'submit', 'change', 'cancel', 'pick', 'focus', 'blur'])
+const emit = defineEmits(['update:username', 'submit', 'change', 'cancel', 'pick', 'focus', 'blur'])
+
+// Change opens the shared "who are you" picker: choosing a player there makes them the visitor's own across the whole site. A box that belongs to one
+// plan (`popover` off) keeps the plain behaviour, since changing a plan's player is not changing who you are.
+const { ownName } = useMyPlayer()
+const picking = ref(false)
+const isMe = computed(() => props.popover && !!props.player && !!ownName.value && (sameName(props.player.displayName, ownName.value) || sameName(props.player.username, ownName.value)))
+const viewingOther = computed(() => props.popover && !!props.player && !!ownName.value && !sameName(props.player.displayName, ownName.value) && !sameName(props.player.username, ownName.value))
+function change() {
+  if (props.popover) picking.value = !picking.value
+  else emit('change')
+}
+function other() {
+  picking.value = false
+  emit('change')
+}
+// Loads the visitor's own player again through the page's usual path (the name goes in the box, then it submits).
+function backToMe() {
+  emit('update:username', ownName.value)
+  emit('submit')
+}
 </script>

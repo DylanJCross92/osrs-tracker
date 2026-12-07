@@ -105,6 +105,7 @@
           <!-- The same name box as everywhere else: recent players, typeahead, and a new name is added and loaded in one step -->
           <div class="callout-box">
             <PlannerPlayerBox
+              :popover="false"
               v-model:username="username"
               :player="player"
               :editing="editingPlayer"
@@ -221,6 +222,7 @@
     <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" @save="saveSettings" @close="closeSettings">
       <template #player>
         <PlannerPlayerBox
+          :popover="false"
           v-model:username="username"
           :player="player"
           :editing="editingPlayer"
@@ -284,7 +286,6 @@ import PlannerSavedPlans from '@/components/planner/PlannerSavedPlans.vue'
 import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
 import { recordRecent } from '@/composables/useRecentPlayers'
-import { manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
 import { useRivals } from '@/composables/useRivals'
 import { useToast } from '@/composables/useToast'
 import { setPageMeta } from '@/utils/pageMeta'
@@ -521,8 +522,8 @@ async function loadPlayer({ typed = false } = {}) {
     }
     player.value = found
     if (typed) {
-      // A name picked on the start screen is kept there until profiles are switched; one picked for a plan belongs to that plan.
-      if (!goals.value.length) rememberManualPlayer('planner', found.displayName)
+      // Someone looked up on the start screen who is not you: kept until you go back to yourself.
+      viewingName = goals.value.length ? '' : sameName(found.displayName, ownName.value) ? '' : found.displayName
       recordRecent(found)
       // The planner's box asks for "your username": the first one typed becomes the visitor's player, so the dashboard is about them.
       adoptMe(found.displayName)
@@ -1492,7 +1493,7 @@ const dirty = computed(() => {
 })
 // Plans can only be saved for your own profile: the one you have claimed. A plan for any other profile can still be shared,
 // it just is not kept in Saved plans. A plan for no profile at all (goals entered by hand) can always be saved.
-const { loggedIn, isAdmin, profiles, profilesReady, selectedProfile, ownName } = useAuth()
+const { loggedIn, isAdmin, profiles, profilesReady, ownName } = useAuth()
 const ownsLoadedProfile = computed(() => !!player.value && profiles.value.some((p) => sameName(p.username, player.value.username)))
 // While the account's profiles are still being read, a signed-in person is not turned away.
 const canSavePlan = computed(() => !player.value || ownsLoadedProfile.value || (loggedIn.value && !profilesReady.value))
@@ -2245,25 +2246,25 @@ async function restoreScratchFromStorage() {
     /* nothing to bring back */
   }
 }
-// The start screen begins with the selected profile loaded (or the name saved as yours), unless another name was typed here since profiles were last
-// switched. A plan with goals has its own player and is left alone.
+// The start screen begins with the visitor's own player loaded (the selected profile, or the name saved as theirs). Someone else looked up here stays
+// until the visitor goes back to themselves; a plan with goals has its own player and is left alone.
+let viewingName = ''
 async function prefillOwnProfile() {
   await waitForAuth()
   if (goals.value.length) return
-  const want = manualPlayer('planner') || ownName.value
-  if (!want || (player.value && sameName(player.value.username, want))) return
+  const want = ownName.value
+  if (!want || (viewingName && player.value && sameName(player.value.displayName, viewingName))) return
+  if (player.value && sameName(player.value.username, want)) return
   username.value = want
   await loadPlayer()
 }
-// Choosing another profile in the account menu while the start screen is showing loads that profile.
-watch(
-  () => selectedProfile.value?.username,
-  (now, was) => {
-    if (!now || !was || now === was || !showStart.value) return
-    username.value = selectedProfile.value.displayName
-    loadPlayer()
-  },
-)
+// Choosing another player as yours (the account menu, any Change button) while the start screen is showing loads them.
+watch(ownName, (now, was) => {
+  if (!now || !was || sameName(now, was) || !showStart.value) return
+  viewingName = ''
+  username.value = now
+  loadPlayer()
+})
 async function applyNewRoute(first) {
   const q = route.query
   planMissing.value = false

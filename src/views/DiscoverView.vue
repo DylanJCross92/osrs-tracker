@@ -29,11 +29,11 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
           <input v-model="query" type="search" name="osrs-player-search" placeholder="Search for a player" autocomplete="off" maxlength="12" @keydown.enter="onEnter" @focus="searchFocused = true" @blur="searchFocused = false" />
         </label>
-        <RecentPlayers v-if="searchFocused && !query.trim()" @pick="(o) => router.push(profileLocation(o))" />
+        <RecentPlayers v-if="searchFocused && !query.trim()" @pick="(o) => { adoptFirst(o); router.push(profileLocation(o)) }" />
         <ul v-if="suggestions.length || showNewRow" class="search-suggest">
           <li v-if="suggestions.length" class="suggest-head">Tracked players</li>
           <li v-for="sg in suggestions" :key="characterKey(sg)">
-            <RouterLink class="suggest-row" :to="profileLocation(sg)" @click="track('search_suggestion_selected', { source: 'discover' }); recordRecent(sg)"><PlayerSuggestRow :player="sg" /></RouterLink>
+            <RouterLink class="suggest-row" :to="profileLocation(sg)" @click="track('search_suggestion_selected', { source: 'discover' }); visited(sg)"><PlayerSuggestRow :player="sg" /></RouterLink>
           </li>
           <li v-if="showNewRow" class="suggest-new">
             <template v-if="addedPlayer">
@@ -360,6 +360,7 @@ import PlayerBadge from '@/components/PlayerBadge.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
 import RecentPlayers from '@/components/RecentPlayers.vue'
 import { recordRecent } from '@/composables/useRecentPlayers'
+import { useMyPlayer } from '@/composables/useMyPlayer'
 import CheerPill from '@/components/CheerPill.vue'
 import { playersApi } from '@/api/players'
 import { ApiError } from '@/api/client'
@@ -379,6 +380,12 @@ setPageMeta({
 })
 
 const router = useRouter()
+const { adoptFirst } = useMyPlayer()
+// Looking someone up here also records them in the recents and, the first time, makes them your player.
+const visited = (p) => {
+  recordRecent(p)
+  adoptFirst(p)
+}
 const store = usePlayersStore()
 const { showToast } = useToast()
 const data = ref({ players: [], activity: [] })
@@ -591,7 +598,7 @@ const exactMatch = computed(() => {
 const showNewRow = computed(() => !!addedPlayer.value || (query.value.trim().length >= 2 && validName.value && searched.value && !exactMatch.value))
 function onEnter() {
   if (exactMatch.value) {
-    recordRecent(exactMatch.value)
+    visited(exactMatch.value)
     return router.push(profileTo(exactMatch.value.username))
   }
   if (addedPlayer.value) return router.push(profileTo(addedPlayer.value.username))
@@ -609,7 +616,7 @@ async function trackNew() {
     await store.addPlayer(name)
     const found = store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
     addedPlayer.value = { username: found?.username || name, displayName: found?.displayName || name }
-    recordRecent(addedPlayer.value)
+    visited(addedPlayer.value)
     track('player_added', { source: 'discover', is_new_player: true, player: name, player_name: name })
     showToast(`Now tracking ${addedPlayer.value.displayName}, checking Wise Old Man for history in the background.`)
     router.push(profileTo(addedPlayer.value.username))
@@ -618,7 +625,7 @@ async function trackNew() {
       await store.loadPlayer(name).catch(() => {})
       const found = store.players.find((p) => p.username.toLowerCase() === name.toLowerCase())
       addedPlayer.value = { username: found?.username || name, displayName: found?.displayName || name }
-      recordRecent(addedPlayer.value)
+      visited(addedPlayer.value)
       router.push(profileTo(addedPlayer.value.username))
     } else {
       addError.value = err instanceof ApiError ? err.message : 'Could not add that player.'
@@ -629,7 +636,7 @@ async function trackNew() {
   }
 }
 function goFirst() {
-  if (suggestions.value[0]) recordRecent(suggestions.value[0])
+  if (suggestions.value[0]) visited(suggestions.value[0])
   if (suggestions.value[0]) router.push(profileTo(suggestions.value[0].username))
 }
 

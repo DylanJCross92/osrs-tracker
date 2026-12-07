@@ -75,3 +75,14 @@ describe('suggestNext', () => {
     expect(suggestNext({}, null, { limit: 30, maxDiaries: 5 }).some((s) => s.kind === 'diary')).toBe(true)
   })
 })
+
+describe('suggestions for one section', () => {
+  it('only offers quests for the quests section and only diary tiers for the diaries section', () => {
+    const quests = suggestNext({}, null, { limit: 3, only: 'quest' })
+    expect(quests).toHaveLength(3)
+    expect(quests.every((s) => s.kind === 'quest')).toBe(true)
+    const diaries = suggestNext({}, null, { limit: 3, only: 'diary' })
+    expect(diaries).toHaveLength(3)
+    expect(diaries.every((s) => s.kind === 'diary')).toBe(true)
+  })
+})

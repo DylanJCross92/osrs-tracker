@@ -126,15 +126,17 @@ function diaryCandidates(confirmations, levels) {
  * The best things to do next, [{ kind, key, name, why, note, status, ... }], best first: up to `limit`, at most `maxDiaries` of them diary tiers so
  * quests are not crowded out. status is 'ready', 'almost' (a few levels short) or 'unknown' (no levels to check).
  */
-export function suggestNext(confirmations = {}, levels = null, { limit = 5, maxDiaries = 2, members = true, build = 'main' } = {}) {
+export function suggestNext(confirmations = {}, levels = null, { limit = 5, maxDiaries = 2, members = true, build = 'main', only = null } = {}) {
   // A free-to-play account is only offered free quests, and no diaries (they are members-only).
   const free = new Set(QUEST_LIST.filter((q) => q.type === 'F').map((q) => q.slug))
-  const quests = questCandidates(confirmations, levels)
+  // `only` ('quest' or 'diary') keeps one kind: the diaries section suggests diaries, the quests section quests.
+  if (only === 'diary') maxDiaries = limit
+  const quests = (only === 'diary' ? [] : questCandidates(confirmations, levels))
     .filter((q) => members || free.has(q.slug))
     // A build leaves out the quests that would break it (a fight for a skiller, Defence experience for a pure).
     .filter((q) => questFitsBuild(getQuest(q.slug), build))
     .sort((a, b) => b.score - a.score)
-  const diaries = members ? diaryCandidates(confirmations, levels).sort((a, b) => b.score - a.score) : []
+  const diaries = members && only !== 'quest' ? diaryCandidates(confirmations, levels).sort((a, b) => b.score - a.score) : []
   const picked = []
   const all = [...quests, ...diaries].sort((a, b) => b.score - a.score)
   let d = 0

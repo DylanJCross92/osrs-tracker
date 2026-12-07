@@ -48,7 +48,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { chooseProfile, logOut, refreshNotifications, refreshOpenClaims, refreshProfiles, useAuth } from '@/composables/useAuth'
 import { track } from '@/utils/analytics'
 
-const { user, ready, loggedIn, isAdmin, profiles, selectedProfile, defaultProfileChoice, notifications } = useAuth()
+const { user, ready, loggedIn, isAdmin, profiles, profilesReady, selectedProfile, defaultProfileChoice, notifications } = useAuth()
 const route = useRoute()
 const router = useRouter()
 const open = ref(false)

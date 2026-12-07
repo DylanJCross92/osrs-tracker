@@ -39,20 +39,6 @@ export const MENUS = [
     ],
   },
   {
-    id: 'clans',
-    name: 'Clans',
-    to: { name: 'clans' },
-    icon: ICONS.banner,
-    blurb: 'Train with others, race them and settle it on the board.',
-    routes: ['clans', 'clan', 'myClans', 'clanNew', 'clanJoin', 'competition'],
-    pages: [
-      { name: 'All clans', note: 'Browse them and ask to join', icon: ICONS.banner, to: { name: 'clans' } },
-      { name: 'Weekly race', note: 'Open to anyone, new each Monday', icon: ICONS.timer, to: { name: 'clan', params: { slug: 'tickgains-weekly' } } },
-      { name: 'My clans', note: 'Members, requests and boards', icon: ICONS.star, to: { name: 'myClans' } },
-      { name: 'Start a clan', note: 'Invite your friends', icon: ICONS.plus, to: { name: 'clans', query: { new: '1' } } },
-    ],
-  },
-  {
     id: 'plan',
     name: 'Planner',
     to: { name: 'planner' },
@@ -66,6 +52,20 @@ export const MENUS = [
       { name: 'Quests and diaries', note: 'What you can do next', icon: ICONS.scroll, to: { name: 'quests' } },
       { name: 'Plan guides', note: 'Ready-made routes', icon: ICONS.book, to: { name: 'planGuides' } },
       { name: 'XP table', note: 'Every level and the XP it takes', icon: ICONS.table, to: { name: 'xpTable' } },
+    ],
+  },
+  {
+    id: 'clans',
+    name: 'Clans',
+    to: { name: 'clans' },
+    icon: ICONS.banner,
+    blurb: 'Train with others, race them and settle it on the board.',
+    routes: ['clans', 'clan', 'myClans', 'clanNew', 'clanJoin', 'competition'],
+    pages: [
+      { name: 'All clans', note: 'Browse them and ask to join', icon: ICONS.banner, to: { name: 'clans' } },
+      { name: 'Weekly race', note: 'Open to anyone, new each Monday', icon: ICONS.timer, to: { name: 'clan', params: { slug: 'tickgains-weekly' } } },
+      { name: 'My clans', note: 'Members, requests and boards', icon: ICONS.star, to: { name: 'myClans' } },
+      { name: 'Start a clan', note: 'Invite your friends', icon: ICONS.plus, to: { name: 'clans', query: { new: '1' } } },
     ],
   },
   {

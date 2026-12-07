@@ -1,7 +1,11 @@
 <template>
-  <div class="auth-page">
-    <section class="card auth-card">
-      <h1>{{ heading }}</h1>
+  <div :class="modal ? 'auth-inline' : 'auth-page'">
+    <section class="auth-card" :class="{ card: !modal }">
+      <div v-if="modal" class="share-modal-header">
+        <h2>{{ heading }}</h2>
+        <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
+      </div>
+      <h1 v-else>{{ heading }}</h1>
       <p class="auth-sub">{{ subheading }}</p>
 
       <!-- Opening the link from the confirmation email. -->
@@ -57,16 +61,17 @@
       <p v-else class="auth-done" role="status"><span aria-hidden="true">✓</span> If there is an account for that email, a reset link is on its way. It works once and expires in an hour.</p>
 
       <p v-if="mode === 'login' && !pending" class="auth-links">
-        <RouterLink :to="{ name: 'forgotPassword' }">Forgot your password?</RouterLink>
+        <button v-if="modal" type="button" class="auth-linkbtn" @click="$emit('switch', 'forgot')">Forgot your password?</button>
+        <RouterLink v-else :to="{ name: 'forgotPassword' }">Forgot your password?</RouterLink>
       </p>
       <p class="auth-switch">
-        <template v-if="mode === 'login'">New here? <RouterLink :to="{ name: 'signup', query: route.query }">Create an account</RouterLink></template>
-        <template v-else-if="mode === 'signup'">Already have an account? <RouterLink :to="{ name: 'login', query: route.query }">Log in</RouterLink></template>
-        <template v-else><RouterLink :to="{ name: 'login' }">Back to log in</RouterLink></template>
+        <template v-if="mode === 'login'">New here? <button v-if="modal" type="button" class="auth-linkbtn" @click="$emit('switch', 'signup')">Create an account</button><RouterLink v-else :to="{ name: 'signup', query: route.query }">Create an account</RouterLink></template>
+        <template v-else-if="mode === 'signup'">Already have an account? <button v-if="modal" type="button" class="auth-linkbtn" @click="$emit('switch', 'login')">Log in</button><RouterLink v-else :to="{ name: 'login', query: route.query }">Log in</RouterLink></template>
+        <template v-else><button v-if="modal" type="button" class="auth-linkbtn" @click="$emit('switch', 'login')">Back to log in</button><RouterLink v-else :to="{ name: 'login' }">Back to log in</RouterLink></template>
       </p>
       <p v-if="mode === 'signup' && !pending" class="auth-fine">
         An account saves your settings, like your OSRS name and rivals, so they follow you to any device. We will email you a link to confirm your address. You never need an account to track players, and TickGains never asks for your OSRS login.
-        See the <RouterLink to="/privacy">privacy page</RouterLink>.
+        See the <RouterLink to="/privacy" @click="$emit('close')">privacy page</RouterLink>.
       </p>
     </section>
   </div>
@@ -82,7 +87,10 @@ import { useToast } from '@/composables/useToast'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
 
-const props = defineProps({ mode: { type: String, required: true } })
+// `modal`: shown in the log in window over whatever page the visitor is on (components/AuthModal.vue) instead of as a page of its own. It then stays on
+// that page after signing in, unless `next` names a page that needed the account.
+const props = defineProps({ mode: { type: String, required: true }, modal: { type: Boolean, default: false }, next: { type: String, default: '' } })
+const emit = defineEmits(['close', 'switch'])
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
@@ -95,7 +103,7 @@ const COPY = {
   verify: { title: 'Confirming your email', sub: '', button: '', path: '/verify-email' },
 }
 const copy = computed(() => COPY[props.mode])
-setPageMeta({ title: copy.value.title, description: 'Log in or create a TickGains account to keep your settings on every device.', path: copy.value.path, noindex: true })
+if (!props.modal) setPageMeta({ title: copy.value.title, description: 'Log in or create a TickGains account to keep your settings on every device.', path: copy.value.path, noindex: true })
 
 const emailEl = ref(null)
 const email = ref('')
@@ -141,6 +149,7 @@ onBeforeUnmount(() => clearInterval(tick))
 
 // Where to go afterwards: a page the visitor was sent here from (same site only), else the account page after signing up.
 function destination() {
+  if (props.modal) return props.next
   const next = String(route.query.next || '')
   if (next.startsWith('/') && !next.startsWith('//')) return next
   return props.mode === 'reset' ? '/account' : '/'
@@ -161,6 +170,17 @@ onMounted(async () => {
   nextTick(() => emailEl.value?.focus())
 })
 
+// Done signing in: a page goes to where it was headed; the window just closes and the visitor is still where they were.
+function finish() {
+  if (props.modal) {
+    emit('close')
+    const to = destination()
+    if (to && to.startsWith('/') && !to.startsWith('//') && to !== route.fullPath) router.push(to)
+    return
+  }
+  router.replace(destination())
+}
+
 async function submit() {
   if (busy.value || !canSubmit.value) return
   error.value = ''
@@ -178,7 +198,7 @@ async function submit() {
       track('sign_up_started', { method: 'email', newsletter: newsletter.value })
       // Signed in already (local development only): straight on, with no "check your email" step.
       if (res.signedIn) {
-        router.replace(destination())
+        finish()
         return
       }
       pending.value = { email: res.email, emailSent: res.emailSent }
@@ -194,7 +214,7 @@ async function submit() {
       await resetPassword(String(route.query.t || ''), password.value)
       track('password_reset_done')
     }
-    router.replace(destination())
+    finish()
   } catch (err) {
     // Right password, but the email was never confirmed: show the same "check your email" step.
     if (err instanceof ApiError && err.code === 'email_not_verified') {

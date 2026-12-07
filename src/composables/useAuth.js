@@ -9,7 +9,6 @@ import { useGainPeriod } from '@/composables/useGainPeriod'
 import { setAccountInternal } from '@/utils/analytics'
 import { meForProfiles } from '@/utils/identity'
 import { useProfileSettings } from '@/composables/useProfileSettings'
-import { markProfileSwitch } from '@/utils/defaultPlayer'
 
 // Accounts keep a few preferences (your OSRS name, your rivals, the gain period) so they follow you between devices.
 // Everything still works with no account: the same values live in this browser's localStorage as before. When you are
@@ -192,7 +191,6 @@ function defaultOf() {
 export async function chooseProfile(username) {
   const p = profiles.value.find((x) => sameProfile(x, username))
   if (!p) return
-  markProfileSwitch()
   setMe(p.displayName)
   // The name is written to storage a moment later, and the settings follow it.
   await nextTick()

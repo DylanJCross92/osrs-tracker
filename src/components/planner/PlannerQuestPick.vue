@@ -21,6 +21,7 @@
       <ul class="pqp-pop">
         <li v-for="q in quick" :key="q.slug">
           <button type="button" @click="choose(q)">
+            <span class="pqp-scroll" aria-hidden="true"><QuestScrollIcon :size="18" /></span>
             <b>{{ q.name }}</b>
             <small>{{ QUEST_TYPES[q.type] }} · {{ levelCount(q) }}</small>
             <span class="pqp-go" aria-hidden="true">→</span>
@@ -31,9 +32,10 @@
 
     <!-- What the chosen quest asks for -->
     <section v-if="picked" class="pqp-need" aria-live="polite">
-      <h3>{{ picked.name }}<small>{{ QUEST_TYPES[picked.type] }}</small></h3>
+      <h3><QuestScrollIcon :size="20" />{{ picked.name }}<small>{{ QUEST_TYPES[picked.type] }}</small></h3>
       <template v-if="rows.length">
         <p class="pqp-lead">
+          <span class="pqp-req">Requirements</span>
           To start it you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}<template v-if="req.quests.length">, with what {{ req.quests.length === 1 ? 'one quest' : `${req.quests.length} quests` }} first {{ req.quests.length === 1 ? 'asks' : 'ask' }} included</template>:
         </p>
         <ul class="pqp-rows">
@@ -58,6 +60,7 @@
 </template>
 
 <script setup>
+import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
 import { computed, ref } from 'vue'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { getQuest } from '@/data/quests'
