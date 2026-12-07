@@ -239,6 +239,7 @@ const profileRoute = (m) => ({ name: 'playerDetail', params: { username: m.usern
 const isMine = (m) => profiles.value.some((p) => p.username.toLowerCase() === m.username.toLowerCase())
 const canRemove = (m) => {
   const role = view.value.viewer.role
+  if (m.isOwner && role !== 'owner') return false
   return isMine(m) || role === 'owner' || (role === 'mod' && m.role !== 'mod')
 }
 

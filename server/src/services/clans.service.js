@@ -74,9 +74,11 @@ export async function createClan(user, body) {
 }
 
 
-async function loadMembers(clanId) {
+async function loadMembers(clan) {
+  const clanId = clan.id
+  const ownerPlayers = new Set(await ownedPlayerIds(clan.owner_user_id))
   const { rows } = await pool.query(
-    `SELECT p.username, p.display_name, gm.role, (gm.user_id IS NOT NULL) AS verified, gm.joined_at, ls.overall_level, ls.overall_xp,
+    `SELECT p.id AS player_id, p.username, p.display_name, gm.role, (gm.user_id IS NOT NULL) AS verified, gm.joined_at, ls.overall_level, ls.overall_xp,
             COALESCE(ls.overall_xp - COALESCE(ws.overall_xp, fs.overall_xp), 0) AS week_gain
      FROM clan_members gm
      JOIN players p ON p.id = gm.player_id
@@ -92,6 +94,7 @@ async function loadMembers(clanId) {
     displayName: r.display_name,
     role: r.role,
     verified: r.verified,
+    isOwner: ownerPlayers.has(r.player_id),
     joinedAt: r.joined_at,
     overallLevel: r.overall_level,
     overallXp: r.overall_xp == null ? null : Number(r.overall_xp),
@@ -103,7 +106,7 @@ async function loadMembers(clanId) {
 export async function getClanView(slug, user) {
   const clan = await clanBySlug(slug)
   if (!clan) return null
-  const [members, competitions, role] = await Promise.all([loadMembers(clan.id), listClanCompetitions(clan.id), roleOf(clan, user?.id)])
+  const [members, competitions, role] = await Promise.all([loadMembers(clan), listClanCompetitions(clan.id), roleOf(clan, user?.id)])
   return {
     clan: shapeClan(clan, members.length),
     members,
@@ -379,6 +382,9 @@ export async function removeMember(user, clan, username) {
   const role = await roleOf(clan, user.id)
   const owned = await ownedPlayerIds(user.id)
   const isSelf = owned.includes(player.id)
+  // The owner's own profile can only be taken out by the owner, never by a moderator.
+  const ownersProfile = (await ownedPlayerIds(clan.owner_user_id)).includes(player.id)
+  if (ownersProfile && role !== 'owner') throw new ClanError('The clan owner cannot be removed.', 403)
   const allowed = isSelf || role === 'owner' || (role === 'mod' && rows[0].role !== 'mod')
   if (!allowed) throw new ClanError('Only the clan owner or a moderator can remove members.', 403)
   await pool.query('DELETE FROM clan_members WHERE clan_id = $1 AND player_id = $2', [clan.id, player.id])
