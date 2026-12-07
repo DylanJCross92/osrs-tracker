@@ -31,6 +31,23 @@
         })(window,document,'script','dataLayer','GTM-K6756RQ3');
       })();
     </script>
+    <!-- A phone that brings back an old copy of this page after a deploy asks for built files that no longer exist, and the page
+         shows up with no styling and nothing working. When one of the site's own built files fails to load, load the page again
+         once (the same guard as src/utils/staleDeploy.js, so a genuinely broken file cannot loop). -->
+    <script>
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (!t || (t.tagName !== 'LINK' && t.tagName !== 'SCRIPT')) return;
+        var url = t.href || t.src || '';
+        if (url.indexOf(location.origin + '/assets/') !== 0) return;
+        try {
+          var last = Number(sessionStorage.getItem('tickgains:stale-reload') || 0);
+          if (Date.now() - last < 30000) return;
+          sessionStorage.setItem('tickgains:stale-reload', String(Date.now()));
+        } catch (err) {}
+        location.reload();
+      }, true);
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OSRS XP Tracker & Hiscores History | TickGains</title>
