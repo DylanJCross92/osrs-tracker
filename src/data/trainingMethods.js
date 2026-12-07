@@ -16,6 +16,8 @@
 import { gpPerHourFor } from '@/utils/methodPricing'
 import { averageGpRate, averageRate } from '@/utils/methodRates'
 import { meleeRates } from '@/utils/combatRates'
+import { farmingRates } from '@/utils/farmingRuns'
+import { DEFAULT_RUNS } from '@/data/farmingRuns'
 
 // intensity: 'AFK' | 'Low' | 'Medium' | 'High'
 // A method only contributes xp between xpForLevel(minLevel) and
@@ -243,8 +245,9 @@ export const TRAINING_METHODS = [
 
   // --- Farming (rates are per hour of active farming) ---
   m('Farming', 'early', 'Allotments & early patches', 1, 6000, 0, 'Low', 'Plant allotments and herbs while passing patches.', '', 14),
-  m('Farming', 'trees', 'Tree runs', 15, 2400000, -14800000, 'Low', 'Xp per active hour of tree runs, which take minutes but need hours of growth time between runs. Saplings are the main cost.', 'Tree patch access'),
-  m('Farming', 'herb-runs', 'Herb runs', 32, 10000, 400000, 'Low', 'Rough rates per hour including the wait between runs (herbs take about 80 minutes to grow). The crop is worth far more than the seed.', 'Herb patch access'),
+  // Runs are paced by how long crops take to grow, so their rate is xp per hour of calendar time and the planner counts days, not hours of play
+  // (see utils/farmingRuns.js). The player says how many runs a day of each kind they do; this is the rate for the usual amount.
+  { ...m('Farming', 'runs', 'Farming runs', 9, 0, null, 'Low', 'Herb, tree, fruit tree and hardwood runs. Crops take hours to days to grow, so this goes by the calendar and not by hours of play: say how many runs a day of each kind you do and the days follow. A run takes a few minutes.', 'Herb patch access', null, false, farmingRates(DEFAULT_RUNS)), runBased: true },
   m('Farming', 'tithe', 'Tithe Farm', 34, 85000, -50000, 'High', 'Active minigame with strong Farming xp per hour.', 'Tithe Farm access', null, true),
 
   // --- Fletching (rates assume about 3,000 actions an hour) ---
@@ -441,8 +444,12 @@ export function methodsForSkill(skill) {
   return TRAINING_METHODS.filter((meth) => meth.skill === skill).sort((a, b) => a.minLevel - b.minLevel)
 }
 
+// Plans saved before the runs were one method still name the old herb and tree runs.
+const RETIRED = { 'farming-trees': 'farming-runs', 'farming-herb-runs': 'farming-runs' }
+
 export function getMethod(id) {
-  return TRAINING_METHODS.find((meth) => meth.id === id) || null
+  const want = RETIRED[id] || id
+  return TRAINING_METHODS.find((meth) => meth.id === want) || null
 }
 
 /** Methods for a skill with at least one catalog entry, others fall back to a custom xp/hr. */

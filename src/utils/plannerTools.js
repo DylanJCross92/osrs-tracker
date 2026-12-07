@@ -9,6 +9,7 @@ import { ECONOMY } from '@/data/methodEconomy'
 import { itemsStatus } from '@/utils/methodItems'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { cleanProfile } from '@/utils/smartProfile'
+import { cleanRuns, planIdleDays } from '@/utils/farmingRuns'
 import { cleanBuild, cleanIronKind, cleanWorld } from '@/data/builds'
 import { startOfGameDay } from '@/utils/gameDay'
 import {
@@ -186,6 +187,8 @@ export function buildTimeline(goals, plans, hoursPerDay, startDate = new Date())
       }
       if (!MILESTONE_LEVELS.includes(targetLevel)) milestones.push({ level: targetLevel, date: dateAt(startHours + hours), hours: startHours + hours })
     }
+    // Crops growing is time spent waiting, not training: other skills carry on meanwhile, so it only pushes this skill's own end out.
+    const idleDays = planIdleDays(plan, hpd)
     clock += hours
     balance += plan.netGp ?? 0
     return {
@@ -195,7 +198,8 @@ export function buildTimeline(goals, plans, hoursPerDay, startDate = new Date())
       startHours,
       endHours: clock,
       startDate: dateAt(startHours),
-      endDate: dateAt(clock),
+      endDate: hpd ? new Date(dateAt(clock).getTime() + idleDays * 86_400_000) : null,
+      idleDays,
       balance,
       netGp: plan.netGp,
       milestones,
@@ -206,7 +210,9 @@ export function buildTimeline(goals, plans, hoursPerDay, startDate = new Date())
     }
   })
 
-  return { entries, totalHours: clock, totalDays: hpd ? clock / hpd : null, finishDate: dateAt(clock) }
+  // The plan is done when the last skill is: the sequence of training, or a skill still waiting on its crops, whichever is later.
+  const lastDay = hpd ? Math.max(clock / hpd, ...entries.map((e) => e.endHours / hpd + e.idleDays)) : null
+  return { entries, totalHours: clock, totalDays: lastDay, finishDate: hpd ? new Date(dateAt(0).getTime() + lastDay * 86_400_000) : null }
 }
 
 // --- Live progress ----------------------------------------------------------
@@ -612,6 +618,7 @@ export function snapshotPlan(state, name, existing = {}) {
       quests: [...(g.quests || [])],
       ...(g.allowedMethodIds?.length ? { allowedMethodIds: [...g.allowedMethodIds] } : {}),
       ...(cleanOverrides(g.overrides).length ? { overrides: cleanOverrides(g.overrides) } : {}),
+      ...(g.farmRuns ? { farmRuns: cleanRuns(g.farmRuns) } : {}),
     })),
   }
 }
@@ -627,7 +634,7 @@ export function planFingerprint(p) {
     cleanBuild(p.build),
     p.iron === true ? cleanIronKind(p.ironKind) : 'standard',
     p.iron !== true && cleanWorld(p.world) === 'hardcore' ? 'hardcore' : 'normal',
-    (p.goals || []).map((g) => [g.skill, g.currentXp, g.targetXp, g.methodId, g.customXpPerHour || 0, [...(g.quests || [])], g.allowedMethodIds?.length ? [...g.allowedMethodIds] : null, cleanOverrides(g.overrides).map((o) => [o.fromLevel, o.toLevel, o.methodId])]),
+    (p.goals || []).map((g) => [g.skill, g.currentXp, g.targetXp, g.methodId, g.customXpPerHour || 0, [...(g.quests || [])], g.allowedMethodIds?.length ? [...g.allowedMethodIds] : null, cleanOverrides(g.overrides).map((o) => [o.fromLevel, o.toLevel, o.methodId]), g.farmRuns ? cleanRuns(g.farmRuns) : null]),
   ])
 }
 
@@ -729,6 +736,7 @@ export function validatePlan(raw) {
       quests: Array.isArray(g.quests) ? g.quests.filter((id) => getQuest(id)) : [],
       ...(Array.isArray(g.allowedMethodIds) ? { allowedMethodIds: g.allowedMethodIds.filter((id) => getMethod(id)?.skill === g.skill) } : {}),
       ...(Array.isArray(g.overrides) ? { overrides: cleanOverrides(g.overrides).filter((o) => getMethod(o.methodId)?.skill === g.skill) } : {}),
+      ...(g.skill === 'Farming' && g.farmRuns && typeof g.farmRuns === 'object' ? { farmRuns: cleanRuns(g.farmRuns) } : {}),
     })
   }
   if (!goals.length) return { error: 'That plan has no usable goals.' }

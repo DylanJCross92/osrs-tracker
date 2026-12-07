@@ -83,8 +83,8 @@ export const SKILL_INFO = [
     ]),
   s('Farming', 'Gathering', 'XP, hours and cost for Farming runs.', 'Time & GP', 'Plan a Farming goal with herb runs, tree runs and Tithe Farm.',
     [
-      'Farming is built around timers: crops take hours to grow, so xp per hour depends on how you count time. Tree runs are rated per hour of active farming, because the actual run takes minutes but needs days of waiting in total, while herb runs use an average over the wait.',
-      'Because of that, the day count on this page understates real elapsed time for Farming. Tithe Farm is the exception, an active minigame with steady xp. Use the hours as effort rather than as a calendar.',
+      'Farming is built around timers: crops take hours to days to grow, so runs are paced by the calendar and not by hours of play. In the planner, Farming runs count days: you say how often you run each kind of patch (herbs, trees, fruit trees, hardwoods and the rest) and the days follow, with a run taking only a few minutes.',
+      'Tithe Farm is the exception, an active minigame with steady xp, and it is what the fastest route uses once you reach level 34. Runs fill the levels before it and can be picked for the whole way if you would rather farm on the side.',
     ]),
 
   // --- Artisan ---

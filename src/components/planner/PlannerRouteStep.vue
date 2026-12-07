@@ -11,8 +11,8 @@
         </span>
       </span>
       <span class="prs-stats">
-        <span class="prs-hours">{{ step.seg.hours == null ? '-' : formatHours(step.seg.hours) }}</span>
-        <span class="prs-gp gp-figure" :class="step.seg.netGp == null ? '' : step.seg.netGp >= 0 ? 'planner-gain' : 'planner-cost'"><i v-if="step.seg.method && step.seg.method.id && isLive(step.seg.method.id, step.seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" />{{ step.seg.netGp == null ? 'Unpriced' : formatGp(step.seg.netGp) }}</span>
+        <span class="prs-hours">{{ step.seg.hours == null ? '-' : step.seg.calendar ? daysLabel(step.seg) : formatHours(step.seg.hours) }}</span>
+        <span class="prs-gp gp-figure" :class="step.seg.netGp == null ? '' : step.seg.netGp >= 0 ? 'planner-gain' : 'planner-cost'"><i v-if="step.seg.method && step.seg.method.id && isLive(step.seg.method.id, step.seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" />{{ step.seg.netGp == null ? 'Unpriced' : step.seg.netGpRange ? formatGpRange(step.seg.netGpRange) : formatGp(step.seg.netGp) }}</span>
       </span>
       <svg class="prs-chev" :class="{ open }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
     </button>
@@ -22,12 +22,14 @@
       <MethodPlaces v-if="step.seg.method" :method="step.seg.method" />
       <dl class="prs-facts">
         <div><dt>{{ step.done ? 'XP gained' : 'XP to gain' }}</dt><dd>{{ formatNum(step.seg.xp) }}</dd></div>
-        <div v-if="step.seg.xpPerHour"><dt>XP per hour</dt><dd>~{{ formatNum(step.seg.xpPerHour) }}<small v-if="stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel)"> ({{ stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel) }} as you level)</small></dd></div>
-        <div><dt>Time</dt><dd>{{ step.seg.hours == null ? '-' : formatHours(step.seg.hours) }}</dd></div>
+        <div v-if="step.seg.calendar"><dt>XP per day</dt><dd>~{{ formatNum(step.seg.xpPerDay) }}<small> (more as better crops open up)</small></dd></div>
+        <div v-else-if="step.seg.xpPerHour"><dt>XP per hour</dt><dd>~{{ formatNum(step.seg.xpPerHour) }}<small v-if="stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel)"> ({{ stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel) }} as you level)</small></dd></div>
+        <div v-if="step.seg.calendar"><dt>Time</dt><dd>{{ daysLabel(step.seg) }}<small> waiting on crops, {{ formatHours(step.seg.hours) }} of runs</small></dd></div>
+        <div v-else><dt>Time</dt><dd>{{ step.seg.hours == null ? '-' : formatHours(step.seg.hours) }}</dd></div>
         <div class="gp-figure">
           <dt>Net GP</dt>
           <dd :class="step.seg.netGp == null ? '' : step.seg.netGp >= 0 ? 'planner-gain' : 'planner-cost'">
-            <GpTip :method="step.seg.method && step.seg.method.gpPerHour !== undefined && step.seg.method.id ? segmentMethod(step.seg) : null" :hours="step.seg.hours">{{ step.seg.netGp == null ? 'Unpriced' : formatGp(step.seg.netGp) }}</GpTip>
+            <GpTip :method="step.seg.method && !step.seg.netGpRange && step.seg.method.gpPerHour !== undefined && step.seg.method.id ? segmentMethod(step.seg) : null" :hours="step.seg.hours">{{ step.seg.netGp == null ? 'Unpriced' : step.seg.netGpRange ? formatGpRange(step.seg.netGpRange) : formatGp(step.seg.netGp) }}</GpTip>
           </dd>
         </div>
         <div v-if="step.seg.method?.intensity"><dt>Effort</dt><dd>{{ step.seg.method.intensity }}</dd></div>
@@ -57,7 +59,8 @@ import RouteReqTip from '@/components/planner/RouteReqTip.vue'
 import MethodPlaces from '@/components/planner/MethodPlaces.vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { methodIconSrc } from '@/data/methodIcons'
-import { formatGp, formatHours, formatNum } from '@/utils/planner'
+import { formatGp, formatGpRange, formatHours, formatNum } from '@/utils/planner'
+import { daysLabel } from '@/utils/farmingRuns'
 
 const props = defineProps({
   step: { type: Object, required: true },

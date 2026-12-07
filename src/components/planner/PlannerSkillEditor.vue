@@ -116,7 +116,7 @@
         </template>
       </div>
 
-      <PlannerRoute :segments="routeSegments" :quests="plan.questList" :quest-goal="{ quests: goal.quests || [], currentXp: planned.currentXp, targetXp: goal.targetXp }" :skill="goal.skill" @quests="(ids) => $emit('patch', { quests: ids })" @set="setRange" />
+      <PlannerRoute :segments="routeSegments" :quests="plan.questList" :quest-goal="{ quests: goal.quests || [], currentXp: planned.currentXp, targetXp: goal.targetXp }" :skill="goal.skill" :farm-runs="goal.farmRuns || null" edit-runs @farm-runs="(v) => $emit('patch', { farmRuns: v })" @quests="(ids) => $emit('patch', { quests: ids })" @set="setRange" />
       <p v-if="doneRoute && doneRoute.netGp != null" class="se-hint se-made">
         Levels {{ doneStart }} → {{ doneEnd }} already trained: <b :class="doneRoute.netGp >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(doneRoute.netGp) }}</b> made with the methods above. Change a step to say what you really used.
       </p>
@@ -125,11 +125,13 @@
         <button class="btn-text" type="button" @click="$emit('patch', { overrides: [] })">Back to recommended</button>
       </p>
 
-      <button class="se-more-link" type="button" :aria-expanded="customOpen" @click="customOpen = !customOpen">{{ customOpen ? 'Close' : 'Customize training methods' }} <span aria-hidden="true">{{ customOpen ? '↑' : '→' }}</span></button>
+      <FarmingRunsSetting v-if="goal.skill === 'Farming' && usesRuns" :model-value="goal.farmRuns || null" :level="Math.min(Math.max(endLevel, 9), 99)" @update:model-value="(v) => $emit('patch', { farmRuns: v })" />
+
+      <button class="se-more-link" type="button" :aria-expanded="customOpen" @click="customOpen = !customOpen">{{ customOpen ? 'Close' : usesRuns ? 'Train with something other than runs' : 'Customize training methods' }} <span aria-hidden="true">{{ customOpen ? '↑' : '→' }}</span></button>
       <div v-if="customOpen" class="se-custom">
         <h5 class="se-sub">One method for every level</h5>
         <div class="se-pick">
-          <MethodPicker :model-value="isSpecific ? goal.methodId : ''" :methods="methods" :routes="[]" @update:model-value="$emit('patch', { methodId: $event })" />
+          <MethodPicker :model-value="isSpecific ? goal.methodId : ''" :methods="methods" :routes="[]" :farm-runs="goal.farmRuns || null" edit-runs @update:farm-runs="(v) => $emit('patch', { farmRuns: v })" @update:model-value="$emit('patch', { methodId: $event })" />
           <label v-if="goal.methodId === 'custom'" class="se-inline">
             <span>XP per hour</span>
             <NumberInput :model-value="goal.customXpPerHour" :min="1" :max="10000000" commit="blur" @update:model-value="$emit('patch', { customXpPerHour: $event })" />
@@ -230,6 +232,7 @@
 import { computed, ref, watch } from 'vue'
 import NumberInput from '@/components/NumberInput.vue'
 import PlannerRoute from '@/components/planner/PlannerRoute.vue'
+import FarmingRunsSetting from '@/components/planner/FarmingRunsSetting.vue'
 import PlannerQuests from '@/components/planner/PlannerQuests.vue'
 import PlannerCompare from '@/components/planner/PlannerCompare.vue'
 import PlannerMaterials from '@/components/planner/PlannerMaterials.vue'
@@ -286,6 +289,8 @@ const props = defineProps({
   initialTab: { type: String, default: 'method' },
 })
 const emit = defineEmits(['patch', 'pick', 'remove', 'done', 'cancel'])
+// Farming runs are on the route (or picked as the one method), so how often each patch is run matters.
+const usesRuns = computed(() => props.plan.segments.some((seg) => seg.calendar) || props.goal.methodId === 'farming-runs')
 
 const { respect } = useRequirements()
 const { loggedIn } = useAuth()

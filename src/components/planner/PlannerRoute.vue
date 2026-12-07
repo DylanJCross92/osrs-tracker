@@ -42,13 +42,13 @@
               <em v-if="badgeOf(seg)" class="rtl-badge" :class="`is-${badgeOf(seg).kind}`" :title="badgeOf(seg).title">{{ badgeOf(seg).text }}</em>
             </span>
             <small class="rtl-meta">
-              <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><RateLadderTip v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
+              <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${formatNum(seg.xpPerHour)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
             </small>
             <small v-if="placesLine(seg.method)" class="rtl-where" title="The best places to train this. Open the method to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</small>
           </span>
           <span class="rtl-nums">
-            <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : formatGp(seg.netGp) }}</GpTip></span>
-            <span class="planner-step-hours">{{ seg.hours == null ? '-' : formatHours(seg.hours) }}</span>
+            <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && !seg.netGpRange && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : seg.netGpRange ? formatGpRange(seg.netGpRange) : formatGp(seg.netGp) }}</GpTip></span>
+            <span class="planner-step-hours">{{ seg.hours == null ? '-' : seg.calendar ? daysLabel(seg) : formatHours(seg.hours) }}</span>
           </span>
           <span class="planner-step-chev"><span class="planner-step-change">Change</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
         </div>
@@ -92,10 +92,10 @@
         <em v-if="placesLine(seg.method)" class="rm-where" title="The best places to train this. Open the step to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</em>
       </span>
       <span class="planner-step-meta">
-        <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ formatNum(seg.xpPerHour) }} xp/h</span><RateLadderTip v-if="stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
+        <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${formatNum(seg.xpPerHour)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
       </span>
-      <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : formatGp(seg.netGp) }}</GpTip></span>
-      <span class="planner-step-hours">{{ seg.hours == null ? '-' : formatHours(seg.hours) }}</span>
+      <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && !seg.netGpRange && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : seg.netGpRange ? formatGpRange(seg.netGpRange) : formatGp(seg.netGp) }}</GpTip></span>
+      <span class="planner-step-hours">{{ seg.hours == null ? '-' : seg.calendar ? daysLabel(seg) : formatHours(seg.hours) }}</span>
       <span v-if="skill" class="planner-step-chev"><span class="planner-step-change">Change</span><svg v-if="skill" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></span>
     </li>
   </ol>
@@ -132,6 +132,9 @@
           :methods="shown"
           :note-for="noteFor"
           :allow-custom="false"
+          :farm-runs="farmRuns"
+          :edit-runs="editRuns"
+          @update:farm-runs="(v) => emit('farm-runs', v)"
           @update:model-value="(id) => select(current, id)"
         />
         </div>
@@ -162,7 +165,8 @@ import RateLadderTip from '@/components/planner/RateLadderTip.vue'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { methodsForSkill } from '@/data/trainingMethods'
 import { methodIconSrc } from '@/data/methodIcons'
-import { formatNum, formatHours, formatGp } from '@/utils/planner'
+import { formatNum, formatHours, formatGp, formatGpRange } from '@/utils/planner'
+import { daysLabel } from '@/utils/farmingRuns'
 import { isLive } from '@/utils/methodPricing'
 import { placesLine } from '@/data/methodLocations'
 
@@ -174,8 +178,11 @@ const props = defineProps({
   quests: { type: Array, default: () => [] },
   // With this ({ quests: ids, currentXp, targetXp }) the quests row opens a window to see each quest and add or remove them; the parent stores the ids ('quests').
   questGoal: { type: Object, default: null },
+  // For Farming: the runs a day of each kind of patch the goal does, and whether they can be changed from the method list ('farm-runs').
+  farmRuns: { type: Object, default: null },
+  editRuns: { type: Boolean, default: false },
 })
-const emit = defineEmits(['set', 'quests'])
+const emit = defineEmits(['set', 'quests', 'farm-runs'])
 const questOpen = ref(false)
 const canEditQuests = computed(() => !!props.questGoal && !!props.skill && questList.value.length > 0)
 // xp an hour over the whole route, to say how much training time the quests save.
@@ -288,6 +295,8 @@ const shown = computed(() => (tab.value === 'best' ? best.value : catalogue.valu
 // Escape closes the sheet (and only the sheet, not a dialog underneath it).
 const onKey = (e) => {
   if (e.key === 'Escape') {
+    // A dropdown that is open takes the key first, to close its own list.
+    if (e.target?.closest?.('.ssel, .crsel')?.querySelector('.ssel-menu, .crsel-menu')) return
     e.stopPropagation()
     close()
   }

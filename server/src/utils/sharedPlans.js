@@ -61,6 +61,10 @@ export function cleanSharedPlan(body) {
         .map((o) => ({ fromLevel: int(o?.fromLevel, 1, 126, 0), toLevel: int(o?.toLevel, 1, 126, 0), methodId: o?.methodId }))
         .filter((o) => o.fromLevel >= 1 && o.toLevel > o.fromLevel && typeof o.methodId === 'string' && METHOD_RE.test(o.methodId))
         .slice(0, 30),
+      // How many runs a day of each kind of farming patch, for a Farming goal that sets them.
+      ...(g.skill === 'Farming' && g.farmRuns && typeof g.farmRuns === 'object'
+        ? { farmRuns: Object.fromEntries(['herb', 'tree', 'fruit', 'hardwood', 'calquat', 'celastrus', 'redwood'].map((k) => [k, Math.min(Math.max(Number(g.farmRuns[k]) || 0, 0), 6)])) }
+        : {}),
     })
   }
   if (!goals.length) throw new SharePlanError('Add at least one skill goal before sharing.')

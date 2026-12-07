@@ -8,8 +8,8 @@
     <span v-if="key" class="mpick-bar-key"><span><i class="is-lo" aria-hidden="true" />{{ key.lo }} at Lv {{ key.from }}</span><span><i class="is-hi" aria-hidden="true" />{{ key.hi }} at Lv {{ key.to }}</span></span>
     <!-- Hover: the steps over the levels being planned (a few, evenly spread), and where the method starts and tops out -->
     <span v-if="steps.length > 1" ref="bubble" class="mrb-tip" :class="{ 'is-open': open }" :style="place" role="tooltip">
-      <b>XP/hr by level</b>
-      <span v-for="s in shown" :key="s.level" class="mrb-row"><span>Lv {{ s.label }}</span><b>{{ shortRate(s.rate) }}</b></span>
+      <b>{{ method.runBased ? 'XP/day by level' : 'XP/hr by level' }}</b>
+      <span v-for="s in shown" :key="s.level" class="mrb-row"><span>Lv {{ s.label }}</span><b>{{ shortRate(s.rate * mult) }}</b></span>
       <span v-if="whole" class="mrb-note">Whole method: {{ whole }}</span>
     </span>
   </span>
@@ -35,13 +35,15 @@ const span = computed(() => {
   if (!hasTiers(props.method)) return { min: props.method.xpPerHour, max: props.method.xpPerHour }
   return hasLevels.value ? rateRangeBetween(props.method, props.fromLevel, props.toLevel - 1) : rateRange(props.method)
 })
+// Farming runs are paced by the calendar, so their rates are shown for a day (the table holds them per hour of calendar time).
+const mult = computed(() => (props.method.runBased ? 24 : 1))
 const last = computed(() => props.method.maxLevel ?? 99)
 // The first and last level covered here (the plan's levels within the method's own) and the rate at each.
 const key = computed(() => {
   if (!hasTiers(props.method) || !(span.value.max > span.value.min)) return null
   const from = Math.max(hasLevels.value ? props.fromLevel : props.method.minLevel, props.method.minLevel)
   const to = Math.min(hasLevels.value ? props.toLevel - 1 : last.value, last.value)
-  return to > from ? { from, to, lo: shortRate(rateAt(props.method, from)), hi: shortRate(rateAt(props.method, to)) } : null
+  return to > from ? { from, to, lo: shortRate(rateAt(props.method, from) * mult.value), hi: shortRate(rateAt(props.method, to) * mult.value) } : null
 })
 // Every step of the method with the levels it covers ("30-34"), and whether it falls inside the levels being planned.
 const steps = computed(() => {
@@ -64,12 +66,14 @@ const shown = computed(() => {
 const whole = computed(() => {
   const all = steps.value
   if (!all.length || all.every((s) => s.in)) return ''
-  return `${shortRate(all[0].rate)} at Lv ${all[0].level} to ${shortRate(all[all.length - 1].rate)} at Lv ${all[all.length - 1].level}`
+  return `${shortRate(all[0].rate * mult.value)} at Lv ${all[0].level} to ${shortRate(all[all.length - 1].rate * mult.value)} at Lv ${all[all.length - 1].level}`
 })
 const summary = computed(() => {
   const r = span.value
-  const base = r.max > r.min ? `${formatNum(r.min)} xp/h at the first level, ${formatNum(r.max)} at the last` : `${formatNum(r.min)} xp/h`
-  return steps.value.length > 1 ? `${base}. By level: ${steps.value.map((s) => `${s.level}: ${shortRate(s.rate)}`).join(', ')}` : base
+  const unit = props.method.runBased ? 'xp/day' : 'xp/h'
+  const f = (n) => formatNum(Math.round(n * mult.value))
+  const base = r.max > r.min ? `${f(r.min)} ${unit} at the first level, ${f(r.max)} at the last` : `${f(r.min)} ${unit}`
+  return steps.value.length > 1 ? `${base}. By level: ${steps.value.map((s) => `${s.level}: ${shortRate(s.rate * mult.value)}`).join(', ')}` : base
 })
 
 // The note is placed against the window, so a scrolling list or a modal never cuts it off: below the bar, or above when there is no room.

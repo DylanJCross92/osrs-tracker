@@ -104,7 +104,7 @@
         <!-- Being edited: the editor takes the place of the route (the route is inside it, and changes as you edit) -->
         <slot v-if="editSkill === g.skill" name="editor" :goal="g" :index="i" />
         <template v-else-if="!isDone(i)">
-          <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => emit('patch', g.skill, { overrides: setOverrideRange(g.overrides, r.fromLevel, r.toLevel, r.methodId) })" />
+          <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" :farm-runs="g.farmRuns || null" edit-runs @farm-runs="(v) => emit('patch', g.skill, { farmRuns: v })" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => emit('patch', g.skill, { overrides: setOverrideRange(g.overrides, r.fromLevel, r.toLevel, r.methodId) })" />
           <PlannerPathDetails :plan="plans[i]" :goal="g" @patch="(patch) => emit('patch', g.skill, patch)" />
         </template>
       </li>

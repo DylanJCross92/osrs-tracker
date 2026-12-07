@@ -287,3 +287,29 @@ describe('finishDays', () => {
     expect(at(null, null)).toBeNull()
   })
 })
+
+import { completedAt, finishedLongAgo } from '@/utils/dashboard'
+
+describe('finished plans on the dashboard', () => {
+  const goals = [{ skill: 'Mining', targetXp: 1000 }, { skill: 'Agility', targetXp: 500 }]
+  const snap = (at, mining, agility) => ({ capturedAt: at, skills: { Mining: { xp: mining }, Agility: { xp: agility } } })
+
+  it('says when the last goal was reached', () => {
+    const history = [snap('2026-12-01T00:00:00Z', 100, 600), snap('2026-12-03T00:00:00Z', 1200, 700), snap('2026-12-05T00:00:00Z', 2000, 800)]
+    expect(completedAt(goals, history)).toBe(new Date('2026-12-03T00:00:00Z').getTime())
+  })
+
+  it('does not guess without history or when a goal was never reached', () => {
+    expect(completedAt(goals, [])).toBeNull()
+    expect(completedAt(goals, [snap('2026-12-01T00:00:00Z', 100, 600)])).toBeNull()
+  })
+
+  it('drops a plan finished more than two days ago, and keeps a recent or unfinished one', () => {
+    const now = new Date('2026-12-07T12:00:00Z').getTime()
+    const done = (at) => ({ tracked: true, progress: { complete: true }, completedAt: at })
+    expect(finishedLongAgo(done(new Date('2026-12-04T12:00:00Z').getTime()), now)).toBe(true)
+    expect(finishedLongAgo(done(new Date('2026-12-06T12:00:00Z').getTime()), now)).toBe(false)
+    expect(finishedLongAgo(done(null), now)).toBe(false)
+    expect(finishedLongAgo({ tracked: true, progress: { complete: false }, completedAt: null }, now)).toBe(false)
+  })
+})

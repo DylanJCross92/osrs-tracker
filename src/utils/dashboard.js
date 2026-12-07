@@ -61,6 +61,28 @@ export function planBadge(status) {
 }
 
 /**
+ * When a finished plan was finished: the first snapshot (oldest first) by which every goal's skill had reached its target, as a time in
+ * milliseconds. null when there is no history to tell from. A goal already reached before tracking began counts from the first snapshot.
+ */
+export function completedAt(goals, history) {
+  const snaps = (history || []).filter((s) => s?.skills && s.capturedAt)
+  if (!goals?.length || !snaps.length) return null
+  let latest = 0
+  for (const g of goals) {
+    const hit = snaps.find((s) => Number(s.skills[g.skill]?.xp) >= g.targetXp)
+    if (!hit) return null
+    latest = Math.max(latest, new Date(hit.capturedAt).getTime())
+  }
+  return latest || null
+}
+
+/** A plan finished more than `days` ago (so the dashboard can stop listing it). False when it is not finished, or when nothing says when. */
+export function finishedLongAgo(status, now = Date.now(), days = 2) {
+  const at = status?.tracked && status.progress.complete ? status.completedAt : null
+  return at != null && now - at > days * 86_400_000
+}
+
+/**
  * Where a saved plan stands today. `latest` is the player's newest snapshot ({ skills }) and `history` their snapshots
  * (oldest first, for the pace); both may be missing, and a plan with no starting point has nothing to measure from.
  * Returns { tracked: false, summary } or { tracked: true, progress, projection, next }.
@@ -99,7 +121,7 @@ export function planStatus(plan, { latest = null, history = null, confirmations 
   }
   // The skill being trained now: the first goal in the plan that is not finished.
   const next = progress.per.find((p) => !p.done) || null
-  return { tracked: true, progress, projection, next, hoursLeft: progress.liveHours, start }
+  return { tracked: true, progress, projection, next, hoursLeft: progress.liveHours, start, completedAt: progress.complete ? completedAt(goals, history) : null }
 }
 
 /**

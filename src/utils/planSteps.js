@@ -1,6 +1,8 @@
 // The training route as a flat list of steps. Nothing here decides what to train or in what order: the plan and the timeline already
 // did that. This only lays their results out step by step (each stretch of levels with its method), so the page can show "what is
 // next" and let the rest be opened on demand.
+import { segIdleDays } from '@/utils/farmingRuns'
+
 export const NEXT_STEPS = 3
 const DAY = 86_400_000
 
@@ -12,13 +14,17 @@ const DAY = 86_400_000
 export function buildSteps(goals, plans, timeline, hoursPerDay, startDate = new Date()) {
   const hpd = Number(hoursPerDay) > 0 ? Number(hoursPerDay) : null
   const dateAt = (hours) => (hpd ? new Date(startDate.getTime() + (hours / hpd) * DAY) : null)
+  const shift = (date, days) => (date && days ? new Date(date.getTime() + days * DAY) : date)
   const steps = []
   goals.forEach((g, goalIndex) => {
     const entry = timeline?.entries?.[goalIndex]
     if (!entry || entry.done) return
     let clock = entry.startHours
+    // Days spent waiting on crops so far in this goal: they push its later steps out, and nothing else.
+    let waited = 0
     ;(plans[goalIndex]?.segments || []).forEach((seg, segIndex) => {
       const hours = seg.hours || 0
+      const idle = segIdleDays(seg, hpd)
       steps.push({
         id: `${g.skill}:${segIndex}`,
         number: steps.length + 1,
@@ -29,9 +35,10 @@ export function buildSteps(goals, plans, timeline, hoursPerDay, startDate = new 
         hours,
         startHours: clock,
         endHours: clock + hours,
-        startDate: dateAt(clock),
-        endDate: dateAt(clock + hours),
+        startDate: shift(dateAt(clock), waited),
+        endDate: shift(dateAt(clock + hours), waited + idle),
       })
+      waited += idle
       clock += hours
     })
   })

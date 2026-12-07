@@ -65,7 +65,7 @@
               </div>
             </header>
             <div v-if="!planRows.length" class="dash-empty dash-empty-row">
-              <span>{{ plans.length && current ? `No saved plans for ${current.displayName} yet.` : 'No saved plans yet.' }}</span>
+              <span>{{ allPlanRows.length ? 'No plans in progress.' : plans.length && current ? `No saved plans for ${current.displayName} yet.` : 'No saved plans yet.' }}</span>
               <RouterLink class="dash-more" :to="{ name: 'planner' }">New plan →</RouterLink>
               <RouterLink class="dash-more" :to="{ name: 'planGuides' }">Plan guides →</RouterLink>
             </div>
@@ -189,7 +189,7 @@ import { useRivals } from '@/composables/useRivals'
 import { usePlayersStore } from '@/stores/players'
 import { SYNCED_EVENT } from '@/utils/accountData'
 import { dailyXp, trackedSnapshots } from '@/utils/compare'
-import { dashboardGoals, finishDays, planBadge, planPctText, planStatus, recentMilestones, whatsNext } from '@/utils/dashboard'
+import { dashboardGoals, finishDays, finishedLongAgo, planBadge, planPctText, planStatus, recentMilestones, whatsNext } from '@/utils/dashboard'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { formatHours } from '@/utils/planner'
@@ -377,7 +377,8 @@ const allPlanRows = computed(() =>
     }
   }),
 )
-const planRows = computed(() => [...allPlanRows.value].sort((a, b) => a.soon - b.soon).slice(0, 3))
+// A plan finished more than two days ago stops being listed here (it stays on the planner page).
+const planRows = computed(() => [...allPlanRows.value].filter((r) => !finishedLongAgo(r.status)).sort((a, b) => a.soon - b.soon).slice(0, 3))
 // The next quest: one that helps the plan being worked on (the one finishing soonest), or else the best thing to do next.
 const questPick = computed(() => trackerPick({ rows: [...allPlanRows.value].sort((a, b) => a.soon - b.soon), latest: player.value?.latest || null, confirmations: confirmations.value, respect: respect.value, members: members.value, build: build.value }))
 </script>

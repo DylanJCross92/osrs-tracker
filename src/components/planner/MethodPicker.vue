@@ -6,8 +6,9 @@
         <small v-if="current.sub">{{ current.sub }}</small>
       </span>
       <span v-if="current.method" class="mpick-trigger-stats">
-        <span>{{ rateText(current.method) }} xp/h</span>
-        <span class="gp-figure" :class="gpClass(current.method.gpPerHour)">{{ gpText(current.method.gpPerHour) }}</span>
+        <span>{{ rateText(current.method) }} {{ current.method.runBased ? 'xp/day' : 'xp/h' }}</span>
+        <span v-if="current.method.runBased" class="gp-figure" :class="farmGp(current.method) ? (farmGp(current.method)[1] >= 0 ? 'planner-gain' : 'planner-cost') : ''">{{ farmGp(current.method) ? `${formatGpRange(farmGp(current.method))}/day` : 'No GP data' }}</span>
+        <span v-else class="gp-figure" :class="gpClass(current.method.gpPerHour)">{{ gpText(current.method.gpPerHour) }}</span>
       </span>
       <span class="mpick-caret" aria-hidden="true">▾</span>
     </button>
@@ -51,21 +52,40 @@
             </span>
             <span class="mpick-cell mpick-lvl"><small>Level</small>{{ m.minLevel }}{{ m.maxLevel != null ? `-${m.maxLevel}` : '+' }}</span>
             <span class="mpick-cell mpick-xp">
-              <small>XP/hr</small>{{ rateText(m) }}
+              <small>{{ m.runBased ? 'XP/day' : 'XP/hr' }}</small>{{ rateText(m) }}
               <MethodRangeBar :method="m" :from-level="fromLevel" :to-level="toLevel" :max="maxXp" />
             </span>
-            <span class="mpick-cell mpick-gp gp-figure" :class="gpClass(m.gpPerHour)">
+            <!-- Farming runs: the gp a day is a range (worst to best case), since seeds, payments and crops all move in price -->
+            <span v-if="m.runBased" class="mpick-cell mpick-gp gp-figure" :class="farmGp(m) ? (farmGp(m)[1] >= 0 ? 'planner-gain' : 'planner-cost') : ''">
+              <small>GP/day</small>{{ farmGp(m) ? formatGpRange(farmGp(m)) : 'No GP data' }}
+            </span>
+            <span v-else class="mpick-cell mpick-gp gp-figure" :class="gpClass(m.gpPerHour)">
               <small>GP/hr</small>{{ gpText(m.gpPerHour) }}
               <span v-if="m.gpPerHour != null" class="mpick-bar" :class="m.gpPerHour >= 0 ? 'pos' : 'neg'"><span :style="{ width: `${(Math.abs(m.gpPerHour) / maxGp) * 100}%` }" /></span>
             </span>
             <span class="mpick-cell mpick-int"><small>Effort</small>{{ m.intensity }}</span>
-            <span v-if="avail(m).items.length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
+            <!-- Farming runs: what opens up as the levels come, instead of the long note on herb patches -->
+            <span v-if="m.runBased && opensUp(m).length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
+              <small class="mpick-req">
+                <span class="mpick-ladder-h">More opens up at</span>
+                <span v-for="(o, k) in opensUp(m)" :key="o.short" class="mpick-req-item">{{ o.short }} {{ o.level }}<template v-if="k < opensUp(m).length - 1">, </template></span>
+              </small>
+            </span>
+            <span v-else-if="!m.runBased && avail(m).items.length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
               <small v-if="avail(m).items.length" class="mpick-req">
                 <span class="mpick-ladder-h">Needs</span>
                 <span v-for="(i, k) in avail(m).items" :key="i.req.id" class="mpick-req-item" :class="[`is-${i.status}`, { 'has-how': i.req.how && i.status !== 'met' }]">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><span v-if="i.req.how && i.status !== 'met'" class="mpick-req-how">{{ i.req.how }}</span><template v-else-if="k < avail(m).items.length - 1">, </template></span>
               </small>
             </span>
           </button>
+          <!-- Farming runs: the crop on each kind of patch and how often it is run are chosen right here, so nobody has to find them elsewhere -->
+          <div v-if="m.runBased && editRuns" class="mpick-farm">
+            <button type="button" class="mpick-farm-toggle" :aria-expanded="farmOpen" @click="farmOpen = !farmOpen">
+              <span>{{ farmRuns ? 'Your crops and runs' : 'Choose your crops and how often you run them' }}</span>
+              <span aria-hidden="true">{{ farmOpen ? '↑' : '→' }}</span>
+            </button>
+            <FarmingRunsSetting v-if="farmOpen" :model-value="farmRuns" :level="Math.min(Math.max((hasLevels ? toLevel : 99) - 1, 9), 99)" @update:model-value="(v) => emit('update:farmRuns', v)" />
+          </div>
           <!-- A map pin on the right of the row (outside the row's button, since a button cannot hold another): it opens where to train this method -->
           <template v-if="placesLine(m)">
             <button type="button" class="mpick-map" :class="{ on: whereOpen === m.id }" :aria-expanded="whereOpen === m.id" :aria-label="`Where to train ${m.name}`" :title="`Where to train: ${placesLine(m)}`" @click="toggleWhere(m.id, $event)">
@@ -90,13 +110,17 @@ import NewTag from '@/components/NewTag.vue'
 import { placesLine } from '@/data/methodLocations'
 import MethodPlaces from '@/components/planner/MethodPlaces.vue'
 import MethodRangeBar from '@/components/planner/MethodRangeBar.vue'
-import { formatNum, formatGp } from '@/utils/planner'
+import { formatNum, formatGp, formatGpRange } from '@/utils/planner'
+import { gpOverXp, withRuns } from '@/utils/farmingRuns'
+import { xpAtLevel } from '@/utils/xpLevels'
 import { averageBetween, hasTiers, rateRange, rateRangeBetween } from '@/utils/methodRates'
 import { methodAvailability, unmetText } from '@/utils/requirements'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
 import { methodBlockReason } from '@/utils/builds'
 import { methodIconSrc } from '@/data/methodIcons'
+import { FARM_PATCHES } from '@/data/farmingRuns'
+import FarmingRunsSetting from '@/components/planner/FarmingRunsSetting.vue'
 
 // A readable replacement for the long method dropdown: every method in a table with XP/hr and GP/hr bars, sortable
 // columns, and tags for the fastest, cheapest and most profitable options.
@@ -106,6 +130,10 @@ const props = defineProps({
   // Route choices shown on top, for example Best route or Follow global: [{ value, label, sub }]
   routes: { type: Array, default: () => [] },
   allowCustom: { type: Boolean, default: true },
+  // How many runs a day the goal does of each kind of farming patch (the usual amount when null).
+  farmRuns: { type: Object, default: null },
+  // Whether the runs can be changed from here (the goal's runs are then given in farmRuns and changes come back as update:farmRuns).
+  editRuns: { type: Boolean, default: false },
   // Shown open as part of the page (no dropdown button), so it can sit inside a box without being cut off.
   inline: { type: Boolean, default: false },
   // Which column the list starts sorted by: 'level' (lowest first), 'xp' or 'gp' (highest first).
@@ -119,10 +147,13 @@ const props = defineProps({
   fromLevel: { type: Number, default: null },
   toLevel: { type: Number, default: null },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'update:farmRuns'])
+const farmOpen = ref(false)
 
 const reqCtx = inject(plannerRequirementContext, null)
-const availCache = computed(() => new Map(props.methods.map((m) => [m.id, methodAvailability(m, reqCtx?.value || {})])))
+// Farming runs follow the runs the goal does (the usual amount when it has said nothing).
+const items = computed(() => props.methods.map((m) => (m.runBased ? withRuns(m, props.farmRuns) : m)))
+const availCache = computed(() => new Map(items.value.map((m) => [m.id, methodAvailability(m, reqCtx?.value || {})])))
 const avail = (m) => availCache.value.get(m.id) || methodAvailability(m, {})
 const open = ref(false)
 const whereOpen = ref('')
@@ -146,12 +177,12 @@ const sortKey = ref(props.initialSort)
 const sortDir = ref(props.initialSort === 'level' ? 'asc' : 'desc')
 const iconOf = (m) => methodIconSrc(m)
 // Whether any method in the list has a picture: only then do rows without one keep an empty slot for it.
-const anyIcon = computed(() => props.methods.some((m) => !!iconOf(m)))
+const anyIcon = computed(() => items.value.some((m) => !!iconOf(m)))
 const account = inject(plannerAccountContext, null)
 const off = (m) => (props.reasonFor ? props.reasonFor(m) : '') || (account?.value ? methodBlockReason(m, account.value) : '')
 // Tags and bars only compare the methods that can be picked.
 const note = (m) => (props.noteFor ? props.noteFor(m) : '')
-const usable = computed(() => props.methods.filter((m) => !off(m) && !note(m)))
+const usable = computed(() => items.value.filter((m) => !off(m) && !note(m)))
 const columns = [
   { key: 'level', label: 'Level' },
   { key: 'xp', label: 'XP/hr' },
@@ -169,8 +200,24 @@ function setSort(key) {
 // What a method's xp rate is for ranking: the average over the levels in question when it has tiers, else its one rate.
 const hasLevels = computed(() => props.fromLevel != null && props.toLevel != null && props.toLevel > props.fromLevel)
 const rateOf = (m) => (hasTiers(m) && hasLevels.value ? averageBetween(m, props.fromLevel, props.toLevel) : m.xpPerHour)
+// The gp a day from farming runs over the levels in question, worst case to best case (null when a price is missing).
+const farmGp = (m) => {
+  const run = withRuns(m, props.farmRuns)
+  const from = Math.max(hasLevels.value ? props.fromLevel : m.minLevel, m.minLevel)
+  const to = hasLevels.value ? props.toLevel : 99
+  const g = to > from ? gpOverXp(run, xpAtLevel(from), xpAtLevel(to)) : null
+  return g && g.days > 0 ? [Math.round(g.worst / g.days), Math.round(g.best / g.days)] : null
+}
+// The kinds of farming patch still to open, with the level each needs, from the level the plan starts at (all of them when no levels are given).
+const opensUp = () => FARM_PATCHES.map((p) => ({ short: p.short, level: p.crops[0][0] })).filter((o) => o.level > (hasLevels.value ? props.fromLevel : 0)).sort((a, b) => a.level - b.level)
 // What is shown: a range for a method whose rate rises with level ('98K-170K'), otherwise the plain figure.
 const rateText = (m) => {
+  // Farming runs are paced by the calendar, so their rate is shown for a day.
+  if (m.runBased) {
+    const r = hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
+    const f = (n) => formatNum(Math.round(n * 24))
+    return r.min === r.max ? f(r.max) : `${f(r.min)}-${f(r.max)}`
+  }
   if (!hasTiers(m)) return formatNum(m.xpPerHour)
   const r = hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
   return r.text
@@ -183,7 +230,7 @@ const spanOf = (m) => {
 const valueOf = (m) => (sortKey.value === 'level' ? m.minLevel : sortKey.value === 'xp' ? rateOf(m) : m.gpPerHour ?? -Infinity)
 const sorted = computed(() => {
   const dir = sortDir.value === 'asc' ? 1 : -1
-  return [...props.methods].sort((a, b) => Number(!!off(a)) - Number(!!off(b)) || (valueOf(a) - valueOf(b)) * dir || a.minLevel - b.minLevel)
+  return [...items.value].sort((a, b) => Number(!!off(a)) - Number(!!off(b)) || (valueOf(a) - valueOf(b)) * dir || a.minLevel - b.minLevel)
 })
 
 const maxXp = computed(() => Math.max(...usable.value.map((m) => spanOf(m).max), 1))
@@ -199,7 +246,7 @@ const cheapestId = computed(() => {
 })
 
 const current = computed(() => {
-  const m = props.methods.find((x) => x.id === props.modelValue)
+  const m = items.value.find((x) => x.id === props.modelValue)
   if (m) return { name: m.name, sub: '', method: m }
   const r = props.routes.find((x) => x.value === props.modelValue)
   if (r) return { name: r.label, sub: r.sub || '', method: null }

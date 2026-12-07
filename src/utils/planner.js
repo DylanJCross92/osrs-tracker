@@ -8,6 +8,7 @@ import { gpPerHourAt } from '@/utils/methodPricing'
 import { QUESTS, getQuest, questChain, questOrder, questXpFor } from '@/data/quests'
 import { boostMethod } from '@/data/xpBoosts'
 import { activeBoosts } from '@/utils/xpBoostContext'
+import { gpOverXp, minutesPerDay, planIdleDays, withRuns } from '@/utils/farmingRuns'
 
 export const MAX_XP = 200_000_000
 export { MAX_VIRTUAL_LEVEL, levelAtXp, xpAtLevel }
@@ -18,13 +19,15 @@ export { MAX_VIRTUAL_LEVEL, levelAtXp, xpAtLevel }
 // ids (`goal.boosts`, [] for none), used for what-ifs such as "what do my boosts save"; otherwise the player's own are used.
 let scopedBoosts = null
 const boostIds = () => scopedBoosts ?? activeBoosts.value
+// Farming runs follow how many runs a day of each kind the goal says it does (`goal.farmRuns`; the usual amount when it says nothing).
+let scopedRuns = null
 const catalog = (skill) => {
   const ids = boostIds()
-  const list = methodsForSkill(skill)
+  const list = methodsForSkill(skill).map((m) => withRuns(m, scopedRuns))
   return ids.length ? list.map((m) => boostMethod(m, ids)) : list
 }
 const catalogMethod = (id) => {
-  const method = getMethod(id)
+  const method = withRuns(getMethod(id), scopedRuns)
   const ids = boostIds()
   return method && ids.length ? boostMethod(method, ids) : method
 }
@@ -121,6 +124,17 @@ function finishSegment(seg, kind) {
   // Hours and gp are worked out piece by piece where a method's rate steps with level; the rate shown is then the average over the segment.
   const hours = seg.method ? hoursForXp(seg.method, seg.fromXp, seg.toXp) : null
   const rate = hours ? xp / hours : 0
+  // A farming-runs piece is paced by the calendar: its hours are hours of waiting, so they make days, and the time actually spent is only the runs.
+  let days = null
+  let gpRange = null
+  let played = hours
+  if (hours != null && seg.method.runBased) {
+    days = hours / 24
+    // The crops cost and sell for different amounts, so the gp is a range (worst case to best case); the plan totals use the middle of it.
+    const g = gpOverXp(seg.method, seg.fromXp, seg.toXp)
+    if (g) gpRange = [Math.round(g.worst), Math.round(g.best)]
+    played = ratePieces(seg.method, seg.fromXp, seg.toXp).reduce((sum, p) => sum + ((p.toXp - p.fromXp) / p.rate / 24) * minutesPerDay(seg.method.runs, levelAtXp(p.fromXp, true)) / 60, 0)
+  }
   let netGp = null
   if (hours != null && seg.method.gpPerHour != null) {
     const pieces = ratePieces(seg.method, seg.fromXp, seg.toXp)
@@ -133,8 +147,10 @@ function finishSegment(seg, kind) {
     startLevel: levelAtXp(seg.fromXp, true),
     endLevel: levelAtXp(seg.toXp, true),
     xpPerHour: rate,
-    hours,
-    netGp,
+    hours: played,
+    ...(days != null ? { calendar: true, days, xpPerDay: xp / days } : {}),
+    ...(gpRange ? { netGpRange: gpRange } : {}),
+    netGp: gpRange ? Math.round((gpRange[0] + gpRange[1]) / 2) : netGp,
   }
 }
 
@@ -277,11 +293,14 @@ export const GLOBAL_STRATEGIES = [AUTO_FAST, AUTO_CHEAP, AUTO_BALANCED, AUTO_AFK
  */
 export function planGoal(goal) {
   const outer = scopedBoosts
+  const outerRuns = scopedRuns
   if (Array.isArray(goal?.boosts)) scopedBoosts = [...goal.boosts].sort()
+  scopedRuns = goal?.farmRuns || null
   try {
     return planGoalWith(goal)
   } finally {
     scopedBoosts = outer
+    scopedRuns = outerRuns
   }
 }
 
@@ -416,7 +435,8 @@ export function planTotals(plans, hoursPerDay) {
   const gpPlans = plans.filter((p) => p.netGp != null)
   const netGp = gpPlans.length ? gpPlans.reduce((s, p) => s + p.netGp, 0) : null
   const hpd = Number(hoursPerDay) > 0 ? Number(hoursPerDay) : null
-  const days = hpd ? Math.ceil(totalHours / hpd) : null
+  // Crops growing is waiting, not training, and other skills carry on meanwhile, so it only matters when it outlasts everything else.
+  const days = hpd ? Math.ceil(Math.max(totalHours / hpd, ...plans.map((p) => (p.hours || 0) / hpd + planIdleDays(p, hpd)))) : null
   let completionDate = null
   if (days != null && totalHours > 0) {
     completionDate = new Date(Date.now() + days * 86_400_000)
@@ -432,6 +452,11 @@ export function formatHours(h) {
   if (h == null) return '-'
   if (h < 1) return `${Math.max(Math.round(h * 60), 1)} min`
   return `${h >= 100 ? Math.round(h).toLocaleString('en-US') : Math.round(h * 10) / 10} h`
+}
+
+/** A gp range from worst case to best case: "-21.5M to -8.2M gp". */
+export function formatGpRange(range) {
+  return `${formatGp(range[0]).replace(' gp', '')} to ${formatGp(range[1])}`
 }
 
 export function formatGp(gp) {

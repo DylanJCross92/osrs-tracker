@@ -1,7 +1,8 @@
 // A shareable picture of a skill's level-by-level training route (for social media). Drawn on a canvas in the browser, so
 // nothing is uploaded. rowsForImage() is pure (and tested); drawRouteImage() does the painting.
-import { formatGp, formatHours, formatNum } from '@/utils/planner'
+import { formatGp, formatGpRange, formatHours, formatNum } from '@/utils/planner'
 import { methodIconSrc } from '@/data/methodIcons'
+import { daysLabel } from '@/utils/farmingRuns'
 import { skillIconSrc } from '@/utils/osrsSkills'
 
 export const IMAGE_WIDTH = 1080
@@ -19,10 +20,10 @@ export function rowsForImage(segments) {
     levels: `${s.startLevel} to ${s.endLevel}`,
     name: s.method ? s.method.name : 'No catalog method',
     icon: s.method ? methodIconSrc(s.method) : null,
-    xpPerHour: s.xpPerHour ? `~${formatNum(s.xpPerHour)} xp/h` : '',
-    gp: s.netGp == null ? 'No GP data' : formatGp(s.netGp),
+    xpPerHour: s.xpPerHour ? (s.calendar ? `~${formatNum(s.xpPerDay)} xp/day` : `~${formatNum(s.xpPerHour)} xp/h`) : '',
+    gp: s.netGp == null ? 'No GP data' : s.netGpRange ? formatGpRange(s.netGpRange) : formatGp(s.netGp),
     gpSign: s.netGp == null ? 0 : s.netGp >= 0 ? 1 : -1,
-    hours: s.hours == null ? '-' : formatHours(s.hours),
+    hours: s.hours == null ? '-' : s.calendar ? daysLabel(s) : formatHours(s.hours),
   }))
   return { rows: all.slice(0, MAX_ROWS), more: Math.max(all.length - MAX_ROWS, 0) }
 }
