@@ -7,10 +7,16 @@
     <template v-else>
     <NotificationBell />
     <div ref="rootEl" class="acct-wrap">
-      <button type="button" class="acct-avatar" :aria-expanded="open" aria-haspopup="menu" :aria-label="`Account menu for ${user.email}`" @click="toggle" @keydown.esc="open = false"><img v-if="photo" class="acct-avatar-img" :src="photo" alt="" draggable="false" /><template v-else>{{ initial }}</template></button>
+      <button type="button" class="acct-avatar" :aria-expanded="open" aria-haspopup="menu" :aria-label="`Account menu for ${user.email}`" @click="toggle" @keydown.esc="open = false"><PlayerAvatar v-if="selectedProfile" :name="selectedProfile.username" /><template v-else>{{ initial }}</template></button>
       <div v-if="open" class="acct-menu" role="menu">
-        <div v-if="profiles.length" class="acct-profiles">
-          <RouterLink v-for="p in profiles" :key="p.username" class="acct-profile" :title="`Signed in as ${user.email}`" :to="{ name: 'playerDetail', params: { username: p.username } }" @click="open = false">{{ p.displayName }}</RouterLink>
+        <div v-if="profiles.length" class="acct-profiles" role="group" :aria-label="profiles.length > 1 ? 'Switch profile' : 'Your profile'">
+          <p class="acct-profiles-h">{{ profiles.length > 1 ? 'Switch profile' : 'Your profile' }}</p>
+          <button v-for="p in menuProfiles" :key="p.username" type="button" class="acct-profile" :class="{ on: isSelected(p) }" role="menuitemradio" :aria-checked="isSelected(p)" :title="isSelected(p) ? 'Selected on every page' : `Switch to ${p.displayName}`" @click="pickProfile(p)">
+            <span class="acct-pav"><PlayerAvatar :name="p.username" /></span>
+            <span class="acct-pname">{{ p.displayName }}</span>
+            <span v-if="isDefault(p) && profiles.length > 1" class="acct-pdef">Default</span>
+            <svg v-if="isSelected(p)" class="acct-pcheck" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </button>
         </div>
         <p v-else class="acct-email" :title="user.email">{{ user.email }}</p>
         <RouterLink class="acct-item" role="menuitem" :to="{ name: 'account' }" @click="open = false">My account<span v-if="countOf('claim_code')" class="acct-count" :aria-label="`${countOf('claim_code')} to finish`">{{ countOf('claim_code') }}</span></RouterLink>
@@ -38,11 +44,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NotificationBell from '@/components/NotificationBell.vue'
-import { profilePageApi } from '@/api/profilePage'
-import { logOut, refreshNotifications, refreshOpenClaims, refreshProfiles, useAuth } from '@/composables/useAuth'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { chooseProfile, logOut, refreshNotifications, refreshOpenClaims, refreshProfiles, useAuth } from '@/composables/useAuth'
 import { track } from '@/utils/analytics'
 
-const { user, ready, loggedIn, isAdmin, profiles, notifications } = useAuth()
+const { user, ready, loggedIn, isAdmin, profiles, selectedProfile, defaultProfileChoice, notifications } = useAuth()
 const route = useRoute()
 const router = useRouter()
 const open = ref(false)
@@ -51,11 +57,20 @@ const ADMIN_PAGES = ['adminStats', 'adminUsers', 'adminPlans']
 const adminOpen = ref(false)
 const rootEl = ref(null)
 
-// An owner who uploaded a picture for their profile sees it here instead of their initial.
-const photo = computed(() => {
-  const p = profiles.value.find((x) => x.avatarV)
-  return p ? profilePageApi.avatarUrl(p.username, p.avatarV) : ''
+// The button shows the selected profile's picture (its own photo if the owner uploaded one, else its generated face); the email's initial until the account owns a profile.
+const isSelected = (p) => selectedProfile.value?.username === p.username
+const isDefault = (p) => defaultProfileChoice.value?.username === p.username
+// The default profile is always first; the rest keep the order they were claimed in.
+const menuProfiles = computed(() => {
+  const d = defaultProfileChoice.value?.username
+  return [...profiles.value].sort((a, b) => (b.username === d) - (a.username === d))
 })
+// Picking a profile selects it everywhere on the site; the menu stays open so the change is seen.
+function pickProfile(p) {
+  if (isSelected(p)) return
+  chooseProfile(p.username)
+  track('profile_switched')
+}
 const initial = computed(() => (user.value?.email || '?').charAt(0).toUpperCase())
 // Log in from a profile and come back to that profile.
 const nextQuery = computed(() => (['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmail'].includes(route.name) ? undefined : { next: route.fullPath }))

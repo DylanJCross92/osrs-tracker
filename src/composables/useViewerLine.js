@@ -6,37 +6,25 @@ import { useRivals } from '@/composables/useRivals'
 import { usePlayersStore } from '@/stores/players'
 import { nextLevelLine } from '@/utils/xpLine'
 
-// The dashboard remembers which of an account's profiles was picked under this key.
-const PICKED_KEY = 'tickgains-dashboard-profile'
 // Today's gains are read again at most this often.
 const AGAIN_MS = 5 * 60_000
 // The page itself comes first.
 const WAIT_MS = 900
 
 const lower = (v) => String(v || '').toLowerCase()
-const pickedProfile = () => {
-  try {
-    return localStorage.getItem(PICKED_KEY) || ''
-  } catch {
-    return ''
-  }
-}
-
-/** Who the viewer is: the account's profile (the one picked on the dashboard), else the name saved in this browser, else ''. A ref. */
+/** Who the viewer is: the account's selected profile, else the name saved in this browser, else ''. A ref. */
 export function useViewerName() {
-  const { profiles, profilesReady } = useAuth()
+  const { selectedProfile, profilesReady } = useAuth()
   const { me } = useRivals()
   const route = useRoute()
 
   const name = ref('')
   function choose() {
     if (!profilesReady.value) return
-    const picked = pickedProfile()
-    const own = profiles.value.find((p) => lower(p.username) === lower(picked)) || profiles.value[0]
-    name.value = own?.username || me.value || ''
+    name.value = selectedProfile.value?.username || me.value || ''
   }
-  // Moving between pages also picks up a change of profile on the dashboard.
-  watch([profilesReady, profiles, me, () => route?.name], choose, { immediate: true })
+  // Moving between pages also picks up a change of profile.
+  watch([profilesReady, selectedProfile, me, () => route?.name], choose, { immediate: true })
   return name
 }
 

@@ -3,6 +3,12 @@ import { hashPassword, verifyPassword, passwordProblem } from '../../server/src/
 import { sanitizeSettings } from '../../server/src/utils/settings.js'
 
 describe('passwords', () => {
+  it('keeps a valid default profile and drops a bad one', () => {
+    expect(sanitizeSettings({ defaultProfile: ' Alt Iron ' })).toEqual({ defaultProfile: 'Alt Iron' })
+    expect(sanitizeSettings({ defaultProfile: '' })).toEqual({ defaultProfile: '' })
+    expect(sanitizeSettings({ defaultProfile: 'x<y' })).toEqual({})
+  })
+
   it('hashes with a salt and verifies only the right password', async () => {
     const a = await hashPassword('correct horse')
     const b = await hashPassword('correct horse')

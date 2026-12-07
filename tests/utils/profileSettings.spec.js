@@ -3,7 +3,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 const claims = vi.fn()
 vi.mock('@/api/claims', () => ({ claimsApi: { mine: (...a) => claims(...a) } }))
-vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
+vi.mock('@/utils/analytics', () => ({ track: vi.fn(), setAccountInternal: vi.fn() }))
+
+// Signed in as one account; only the network is replaced, the sign-in and profile selection are the real ones.
+vi.mock('@/api/auth', () => ({ authApi: { me: async () => ({ user: { id: 1, email: 'a@b.test', roles: [], settings: {} } }), saveSettings: async () => ({}) } }))
+vi.mock('@/api/follows', () => ({ followsApi: { list: async () => ({ players: [] }), setAll: async () => ({ players: [] }) } }))
+vi.mock('@/api/notifications', () => ({ notificationsApi: { get: async () => ({ items: [], unread: 0, total: 0 }) } }))
+vi.mock('@/utils/accountData', async (orig) => ({ ...(await orig()), linkAccountData: async () => {}, unlinkAccountData: () => {} }))
 
 const PREFS = 'tickgains-planner-prefs-v1'
 const prefs = () => JSON.parse(localStorage.getItem(PREFS) || '{}')
@@ -19,6 +25,7 @@ async function load(me = '') {
   const util = await import('@/utils/profilePrefs')
   const mod = await import('@/composables/useProfileSettings')
   const type = await import('@/composables/useAccountType')
+  await (await import('@/composables/useAuth')).initAuth()
   return { util, mod, type }
 }
 
@@ -74,8 +81,10 @@ describe('profile settings', () => {
     await flushPromises()
     const items = w.findAll('.acp-item')
     expect(items).toHaveLength(2)
-    expect(items[0].text()).toContain('Main profile')
-    expect(items[1].text()).toContain('Make main')
+    expect(items[0].text()).toContain('Selected')
+    expect(items[0].text()).toContain('Default')
+    expect(items[1].text()).toContain('Select')
+    expect(items[1].text()).toContain('Make default')
     expect(w.text()).toContain('ABC123')
     // Ironman on the second profile.
     const ironBtn = items[1].findAll('button').find((b) => b.text().includes('Ironman'))

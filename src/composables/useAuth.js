@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { authApi } from '@/api/auth'
 import { claimsApi } from '@/api/claims'
 import { followsApi } from '@/api/follows'
@@ -8,6 +8,8 @@ import { useRivals } from '@/composables/useRivals'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { setAccountInternal } from '@/utils/analytics'
 import { meForProfiles } from '@/utils/identity'
+import { useProfileSettings } from '@/composables/useProfileSettings'
+import { markProfileSwitch } from '@/utils/defaultPlayer'
 
 // Accounts keep a few preferences (your OSRS name, your rivals, the gain period) so they follow you between devices.
 // Everything still works with no account: the same values live in this browser's localStorage as before. When you are
@@ -29,10 +31,13 @@ const claimContact = ref('')
 // Things that need this account's attention (see the avatar's red badge): { items, total }.
 const notifications = ref({ items: [], unread: 0, total: 0 })
 
+// The profile the account opens on after signing in: a profile's name, or '' for the first one it claimed.
+const defaultProfile = ref('')
+
 const { me, rivals, setMe } = useRivals()
 const { period } = useGainPeriod()
 
-const snapshot = () => ({ me: me.value, rivals: [...rivals.value], gainPeriod: period.value })
+const snapshot = () => ({ me: me.value, rivals: [...rivals.value], gainPeriod: period.value, defaultProfile: defaultProfile.value })
 let lastSaved = ''
 let timer = null
 
@@ -54,6 +59,8 @@ function reconcile(settings = {}) {
   else if (me.value) missing.me = me.value
   if (Array.isArray(settings.rivals)) rivals.value = settings.rivals
   else if (rivals.value.length) missing.rivals = [...rivals.value]
+  if (typeof settings.defaultProfile === 'string') defaultProfile.value = settings.defaultProfile
+  else if (defaultProfile.value) missing.defaultProfile = defaultProfile.value
   if (['day', 'week', 'month'].includes(settings.gainPeriod)) period.value = settings.gainPeriod
   else missing.gainPeriod = period.value
   lastSaved = JSON.stringify(snapshot())
@@ -62,7 +69,7 @@ function reconcile(settings = {}) {
 
 // Save changes made while signed in, a moment after the last one.
 watch(
-  [me, rivals, period],
+  [me, rivals, period, defaultProfile],
   () => {
     if (!user.value) return
     const now = JSON.stringify(snapshot())
@@ -103,7 +110,9 @@ export async function refreshProfiles() {
   }
   try {
     const res = await claimsApi.mine()
-    keep(profiles, res.claims.filter((c) => c.status === 'verified').map((c) => c.player))
+    // Oldest claim first, so the first one is the profile this account claimed first.
+    const claimedAt = (c) => new Date(c.decidedAt || c.createdAt || 0).getTime()
+    keep(profiles, res.claims.filter((c) => c.status === 'verified').sort((a, b) => claimedAt(a) - claimedAt(b)).map((c) => c.player))
     keep(pendingClaims, res.claims.filter((c) => c.status === 'pending' && !c.expired))
     keep(provisionalClaims, res.claims.filter((c) => c.status === 'verified' && c.provisionalUntil && c.code))
     claimContact.value = res.contact || claimContact.value
@@ -168,19 +177,53 @@ async function syncFollows() {
   }
 }
 
-async function setUser(u) {
+const sameProfile = (p, name) => !!name && [p.username, p.displayName].some((v) => String(v).toLowerCase() === String(name).toLowerCase())
+
+/** The profile that is selected right now: the one saved as "you" when the account owns it, else the first one claimed. Null with no profile. */
+function selectedOf() {
+  return profiles.value.find((p) => sameProfile(p, me.value)) || profiles.value[0] || null
+}
+/** The profile the account opens on: the one chosen as the default while the account still owns it, else the first one claimed. */
+function defaultOf() {
+  return profiles.value.find((p) => sameProfile(p, defaultProfile.value)) || profiles.value[0] || null
+}
+
+/** Select one of the account's profiles: it becomes "you" everywhere on the site, and its settings are what the planners start from. */
+export async function chooseProfile(username) {
+  const p = profiles.value.find((x) => sameProfile(x, username))
+  if (!p) return
+  markProfileSwitch()
+  setMe(p.displayName)
+  // The name is written to storage a moment later, and the settings follow it.
+  await nextTick()
+  useProfileSettings().becameMain(p.displayName)
+}
+
+/** Open on this profile after signing in. */
+export function setDefaultProfile(username) {
+  const p = profiles.value.find((x) => sameProfile(x, username))
+  if (p) defaultProfile.value = p.displayName
+}
+
+async function setUser(u, { fresh = false } = {}) {
   user.value = u
   // The site's own admin and owner accounts are not counted in analytics while signed in.
   setAccountInternal(!!u?.roles?.some((r) => r === 'admin' || r === 'owner'))
   profilesReady.value = !u
   if (u) {
     reconcile(u.settings)
-    refreshProfiles()
+    const loaded = refreshProfiles()
     refreshNotifications()
     await syncFollows()
     // Planner plans, recent searches and similar data follow the account. Awaited so a screen opened right after
     // signing in already sees them.
     await linkAccountData()
+    // Signing in opens on the default profile; a page reload keeps whichever one was selected.
+    if (fresh) {
+      await loaded
+      const d = defaultOf()
+      if (d) await chooseProfile(d.username)
+    }
   } else {
     profiles.value = []
     notifications.value = { items: [], unread: 0, total: 0 }
@@ -204,26 +247,26 @@ export function initAuth() {
 export async function signUp({ email, password, confirmPassword, newsletter, website }) {
   const res = await authApi.signup({ email, password, confirmPassword, newsletter, website, settings: snapshot() })
   // On a developer's own machine the server confirms the account and signs it in at once (no email can be sent there).
-  if (res.signedIn && res.user) await setUser(res.user)
+  if (res.signedIn && res.user) await setUser(res.user, { fresh: true })
   return res
 }
 
 /** Uses the link from the confirmation email, which also signs the person in. */
 export async function confirmEmail(token) {
   const res = await authApi.verify(token)
-  await setUser(res.user)
+  await setUser(res.user, { fresh: true })
   return res.user
 }
 
 export async function logIn(email, password) {
   const res = await authApi.login(email, password)
-  await setUser(res.user)
+  await setUser(res.user, { fresh: true })
   return res.user
 }
 
 export async function resetPassword(token, password) {
   const res = await authApi.reset(token, password)
-  await setUser(res.user)
+  await setUser(res.user, { fresh: true })
   return res.user
 }
 
@@ -239,6 +282,7 @@ export async function logOut() {
     syncState.value = 'idle'
     // Leave nothing of this account behind on a shared computer: back to the defaults.
     me.value = ''
+    defaultProfile.value = ''
     rivals.value = []
     period.value = 'week'
     unlinkAccountData()
@@ -251,5 +295,9 @@ export const authReady = () => initAuth()
 
 export function useAuth() {
   const isAdmin = computed(() => !!user.value?.roles?.some((r) => r === 'admin' || r === 'owner'))
-  return { user, ready, loggedIn: computed(() => !!user.value), isAdmin, syncState, profiles, pendingClaims, provisionalClaims, claimContact, profilesReady, notifications }
+  const selectedProfile = computed(() => selectedOf())
+  // The name a box asking for "your player" starts with: the selected profile, else the name saved as yours in this browser.
+  const ownName = computed(() => selectedOf()?.displayName || me.value || '')
+  const defaultProfileChoice = computed(() => defaultOf())
+  return { user, ready, loggedIn: computed(() => !!user.value), isAdmin, syncState, profiles, selectedProfile, ownName, defaultProfileChoice, pendingClaims, provisionalClaims, claimContact, profilesReady, notifications }
 }

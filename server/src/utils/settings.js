@@ -14,6 +14,9 @@ export function sanitizeSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return out
   if (input.me === '') out.me = ''
   else if (cleanName(input.me)) out.me = cleanName(input.me)
+  // The profile the account opens on after signing in ('' = the first one it claimed).
+  if (input.defaultProfile === '') out.defaultProfile = ''
+  else if (cleanName(input.defaultProfile)) out.defaultProfile = cleanName(input.defaultProfile)
   if (Array.isArray(input.rivals)) {
     const seen = new Set()
     out.rivals = []

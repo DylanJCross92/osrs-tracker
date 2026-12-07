@@ -27,7 +27,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'
@@ -36,6 +36,8 @@ import HardcoreTag from '@/components/HardcoreTag.vue'
 import { characterKey, findCharacter } from '@/utils/characters'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
+import { manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
+import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { formatRelative } from '@/utils/time'
 import { levelAtXp, formatNum } from '@/utils/planner'
 
@@ -79,9 +81,31 @@ function pick(sg) {
   find(sg.mode)
 }
 
+// The box starts with the selected profile's stats, unless another name was typed here since profiles were last switched.
+const { selectedProfile, ownName } = useAuth()
+async function loadOwn() {
+  await waitForAuth()
+  const want = manualPlayer('calculator') || ownName.value
+  if (!want || loading.value || player.value?.username?.toLowerCase() === want.toLowerCase()) return
+  name.value = want
+  await find('main', { auto: true })
+}
+// A link someone shared already carries its own numbers: it keeps them.
+const sharedNumbers = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('currentXp')
+onMounted(() => {
+  if (!player.value && !sharedNumbers) loadOwn()
+})
+// Switching profile in the account menu loads that profile here, unless a player was picked since.
+watch(
+  () => selectedProfile.value?.username,
+  (now, was) => {
+    if (now && was && now !== was) loadOwn()
+  },
+)
+
 // `mode` is the character to use ('hardcore' for a Hardcore Worlds one); typing a name and pressing Enter uses the normal character, or the Hardcore Worlds one
 // when that is all the name has.
-async function find(mode = 'main') {
+async function find(mode = 'main', { auto = false } = {}) {
   suggestions.value = []
   const rsn = name.value.trim()
   if (!rsn) return
@@ -106,7 +130,10 @@ async function find(mode = 'main') {
     const found = lookup()
     if (!found?.latest) throw new Error('No stats found for that player yet.')
     player.value = found
-    recordRecent(found)
+    if (!auto) {
+      rememberManualPlayer('calculator', found.displayName)
+      recordRecent(found)
+    }
     name.value = found.displayName
     editing.value = false
     emit('loaded', found)

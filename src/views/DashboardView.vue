@@ -22,7 +22,7 @@
     <DashWelcome v-else-if="!current" />
 
     <template v-else>
-      <DashHead :current="current" :player="player" :choices="choices" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @pick="pick" @refresh="refresh" @not-me="notMe">
+      <DashHead :current="current" :player="player" :has-profiles="!!profiles.length" :me="!!me" :refreshing="refreshing" :synced="synced" @refresh="refresh" @not-me="notMe">
         <!-- December and January: the year in review, beside the overall numbers -->
         <template #after-stats>
           <DashWrapped v-if="profiles.length && current" :username="current.username" :display-name="current.displayName" />
@@ -233,22 +233,8 @@ const choices = computed(() => {
   const mine = store.players.find((p) => sameName(p.username, me.value))
   return mine ? [{ username: mine.username, displayName: mine.displayName }] : []
 })
-const KEY = 'tickgains-dashboard-profile'
-const picked = ref('')
-try {
-  picked.value = localStorage.getItem(KEY) || ''
-} catch {
-  /* storage unavailable */
-}
-const current = computed(() => choices.value.find((c) => sameName(c.username, picked.value)) || choices.value[0] || null)
-function pick(username) {
-  picked.value = username
-  try {
-    localStorage.setItem(KEY, username)
-  } catch {
-    /* storage unavailable */
-  }
-}
+// The profile in view is the one selected in the account menu, which stays selected on every page.
+const current = computed(() => choices.value.find((c) => sameName(c.username, me.value)) || choices.value[0] || null)
 const player = computed(() => (current.value ? store.players.find((p) => sameName(p.username, current.value.username)) || null : null))
 // The quests and gear counted are the dashboard player's own: each character keeps a list of their own.
 watch(() => player.value?.displayName, (n) => n && setCharacter(n), { immediate: true })

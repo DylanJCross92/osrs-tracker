@@ -1,31 +1,17 @@
-import { computed, ref, watch } from 'vue'
+import { computed, effectScope, ref, watch } from 'vue'
 import { usePlayersStore } from '@/stores/players'
 import { useRivals } from '@/composables/useRivals'
 import { useAuth } from '@/composables/useAuth'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { track } from '@/utils/analytics'
+import { forgetManualPlayer, manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
 
-// The player the quest and diary tracker tailors its suggestions to: levels from their tracked stats, so it can say "you can start this now" and
-// "you are 3 Mining short". Optional (the tracker works without), remembered in this browser, and defaulting to the player the signed-in account has
-// claimed, else the player the visitor said is theirs. A name someone types or picks themselves is kept over both.
+// The player the quest and diary tracker, the quick tools, Wrapped and the clan boxes tailor themselves to: levels from their tracked stats, so it
+// can say "you can start this now" and "you are 3 Mining short". Optional (the tools work without), and it is always the profile selected in the
+// account menu (else the player the visitor said is theirs). A name someone types or picks themselves is kept until they switch profile.
 const KEY = 'tickgains-tracker-player'
-const CHOSEN_KEY = 'tickgains-tracker-player-chosen'
-const chosen = () => {
-  try {
-    return localStorage.getItem(CHOSEN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-const setChosen = (on) => {
-  try {
-    if (on) localStorage.setItem(CHOSEN_KEY, '1')
-    else localStorage.removeItem(CHOSEN_KEY)
-  } catch {
-    /* storage unavailable */
-  }
-}
+const BOX = 'tracker'
 const read = () => {
   try {
     return localStorage.getItem(KEY) || ''
@@ -47,11 +33,12 @@ const player = ref(null)
 const loading = ref(false)
 const error = ref('')
 let started = false
+const scope = effectScope(true)
 
 export function useTrackerPlayer() {
   const store = usePlayersStore()
-  const { me, adoptMe } = useRivals()
-  const { profiles } = useAuth()
+  const { adoptMe } = useRivals()
+  const { selectedProfile, ownName } = useAuth()
 
   async function load(raw, { typed = false } = {}) {
     const wanted = String(raw || '').trim()
@@ -73,7 +60,7 @@ export function useTrackerPlayer() {
       name.value = found.displayName
       write(found.displayName)
       if (typed) {
-        setChosen(true)
+        rememberManualPlayer(BOX, found.displayName)
         // The box asked for "your OSRS name", so the first one typed becomes the visitor's player (the dashboard is about them).
         adoptMe(found.displayName)
         recordRecent(found)
@@ -90,21 +77,25 @@ export function useTrackerPlayer() {
     name.value = ''
     error.value = ''
     write('')
-    setChosen(false)
+    forgetManualPlayer(BOX)
   }
-  // First use on a page: the name saved here, else the visitor's own player.
+  // Every page that uses this starts from the right player: a name picked by hand since profiles were last switched, else the selected profile (the
+  // name saved as yours until the account's profiles have been read), else the name last used here. Opening a page again picks up a switch made elsewhere.
+  const expected = () => manualPlayer(BOX) || ownName.value || (started ? '' : read())
+  const want = expected()
+  if (want && !loading.value && player.value?.displayName?.toLowerCase() !== want.toLowerCase()) load(want)
+  // The profile arrives a moment after sign-in and can be switched from the account menu. This lives outside any page, so it keeps following
+  // after the page that first used it has closed.
   if (!started) {
     started = true
-    const claimed = () => profiles.value?.[0]?.displayName || ''
-    // A name picked by hand wins; otherwise the account's claimed player, then what was saved, then the visitor's own player.
-    const start = (chosen() && read()) || claimed() || read() || me.value
-    if (start) load(start)
-    // The claimed players arrive a moment after sign-in: unless a name was picked by hand, switch to the claimed one.
-    watch(
-      () => profiles.value?.[0]?.displayName || '',
-      (mine) => {
-        if (mine && !chosen() && player.value?.displayName?.toLowerCase() !== mine.toLowerCase()) load(mine)
-      },
+    scope.run(() =>
+      watch(
+        () => selectedProfile.value?.displayName || '',
+        (mine) => {
+          if (!mine || manualPlayer(BOX)) return
+          if (player.value?.displayName?.toLowerCase() !== mine.toLowerCase()) load(mine)
+        },
+      ),
     )
   }
 

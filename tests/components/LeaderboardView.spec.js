@@ -10,7 +10,7 @@ vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ replac
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@/composables/useAuth', async () => {
   const { ref } = await import('vue')
-  return { useAuth: () => ({ profiles: ref([{ username: 'Carl' }]), profilesReady: ref(true) }) }
+  return { useAuth: () => ({ profiles: ref([{ username: 'Carl' }]), selectedProfile: ref({ username: 'Carl' }), profilesReady: ref(true) }) }
 })
 const player = (id, username, xp, extra = {}) => ({ id, username, displayName: username, overallXp: id * 1000, overallLevel: 1000 + id, gains: xp ? { day: { xp, topSkill: 'Mining' } } : {}, ...extra })
 const players = [player(1, 'Alice', 9000), player(2, 'Bob', 7000, { accountType: 'ironman' }), player(3, 'Carl', 5000), player(4, 'Dina', 3000, { accountType: 'ultimate', build: 'skiller' }), player(5, 'Eve', 0)]

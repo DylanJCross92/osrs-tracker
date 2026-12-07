@@ -26,13 +26,13 @@ function headed(capes) {
  * looked at or the name saved in this browser. Null until that is known, so the words never change under the reader.
  */
 export function useThemeNote(route, wanted) {
-  const { profiles } = useAuth()
+  const { selectedProfile } = useAuth()
   const { me } = useRivals()
   const { dismiss } = useFeatureNotice()
   const authKnown = ref(false)
   authReady().finally(() => (authKnown.value = true))
 
-  const mine = computed(() => profiles.value[0]?.username || '')
+  const mine = computed(() => selectedProfile.value?.username || '')
   const viewed = computed(() => (route.name === 'playerDetail' ? String(route.params.username || '') : ''))
   const names = computed(() => {
     if (mine.value) return [mine.value]

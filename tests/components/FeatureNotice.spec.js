@@ -14,8 +14,8 @@ vi.mock('vue-router', () => ({ useRoute: () => route }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@/api/profilePage', () => ({ profilePageApi: { themes: (name) => themes(name) } }))
 vi.mock('@/composables/useAuth', async () => {
-  const { ref } = await import('vue')
-  return { useAuth: () => ({ profiles: ref(account.claimed) }), authReady: () => Promise.resolve() }
+  const { computed, ref } = await import('vue')
+  return { useAuth: () => ({ profiles: ref(account.claimed), selectedProfile: computed(() => account.claimed[0] || null) }), authReady: () => Promise.resolve() }
 })
 
 const player = (name, { capes = [], claimed = false, theme = null } = {}) => ({

@@ -61,7 +61,7 @@ setPageMeta({ title: 'Join a clan', description: 'Join a clan on TickGains.', pa
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
-const { loggedIn, profiles } = useAuth()
+const { loggedIn, selectedProfile } = useAuth()
 const { me } = useRivals()
 
 const preview = ref(null)
@@ -82,7 +82,7 @@ onMounted(async () => {
     loading.value = false
   }
   // Fill in a name we already know: your claimed profile, or the name saved as yours.
-  rsn.value = profiles.value[0]?.username || me.value || ''
+  rsn.value = selectedProfile.value?.username || me.value || ''
 })
 
 async function join() {

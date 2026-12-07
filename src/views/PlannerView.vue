@@ -284,6 +284,7 @@ import PlannerSavedPlans from '@/components/planner/PlannerSavedPlans.vue'
 import { usePlayersStore } from '@/stores/players'
 import { playersApi } from '@/api/players'
 import { recordRecent } from '@/composables/useRecentPlayers'
+import { manualPlayer, rememberManualPlayer } from '@/utils/defaultPlayer'
 import { useRivals } from '@/composables/useRivals'
 import { useToast } from '@/composables/useToast'
 import { setPageMeta } from '@/utils/pageMeta'
@@ -439,14 +440,6 @@ function pickSuggestion(sg) {
   loadTyped({ force: true })
 }
 
-const OWN_PROFILE_KEY = 'tickgains-planner-own-profile'
-function rememberOwnProfile(name) {
-  try {
-    localStorage.setItem(OWN_PROFILE_KEY, String(name))
-  } catch {
-    /* storage unavailable */
-  }
-}
 const sameName = (a, b) => String(a || '').toLowerCase().replace(/[\s_-]+/g, '') === String(b || '').toLowerCase().replace(/[\s_-]+/g, '')
 // Searching for a player other than the one the plan on screen belongs to (the loaded player, or the player a saved plan was made
 // for) drops that plan. Goals entered by hand with no player behind them are kept. On an empty planner, the first player searched
@@ -527,8 +520,9 @@ async function loadPlayer({ typed = false } = {}) {
       if (own.hours) hoursPerDay.value = own.hours
     }
     player.value = found
-    if (ownsLoadedProfile.value) rememberOwnProfile(found.username)
     if (typed) {
+      // A name picked on the start screen is kept there until profiles are switched; one picked for a plan belongs to that plan.
+      if (!goals.value.length) rememberManualPlayer('planner', found.displayName)
       recordRecent(found)
       // The planner's box asks for "your username": the first one typed becomes the visitor's player, so the dashboard is about them.
       adoptMe(found.displayName)
@@ -1498,7 +1492,7 @@ const dirty = computed(() => {
 })
 // Plans can only be saved for your own profile: the one you have claimed. A plan for any other profile can still be shared,
 // it just is not kept in Saved plans. A plan for no profile at all (goals entered by hand) can always be saved.
-const { loggedIn, isAdmin, profiles, profilesReady } = useAuth()
+const { loggedIn, isAdmin, profiles, profilesReady, selectedProfile, ownName } = useAuth()
 const ownsLoadedProfile = computed(() => !!player.value && profiles.value.some((p) => sameName(p.username, player.value.username)))
 // While the account's profiles are still being read, a signed-in person is not turned away.
 const canSavePlan = computed(() => !player.value || ownsLoadedProfile.value || (loggedIn.value && !profilesReady.value))
@@ -2251,20 +2245,25 @@ async function restoreScratchFromStorage() {
     /* nothing to bring back */
   }
 }
-// Signed in with a claimed profile: the start screen begins with that profile loaded.
+// The start screen begins with the selected profile loaded (or the name saved as yours), unless another name was typed here since profiles were last
+// switched. A plan with goals has its own player and is left alone.
 async function prefillOwnProfile() {
   await waitForAuth()
-  if (!loggedIn.value || !profiles.value.length || player.value || username.value) return
-  let last = ''
-  try {
-    last = localStorage.getItem(OWN_PROFILE_KEY) || ''
-  } catch {
-    last = ''
-  }
-  const own = profiles.value.find((p) => sameName(p.username, last)) || profiles.value[0]
-  username.value = own.displayName
+  if (goals.value.length) return
+  const want = manualPlayer('planner') || ownName.value
+  if (!want || (player.value && sameName(player.value.username, want))) return
+  username.value = want
   await loadPlayer()
 }
+// Choosing another profile in the account menu while the start screen is showing loads that profile.
+watch(
+  () => selectedProfile.value?.username,
+  (now, was) => {
+    if (!now || !was || now === was || !showStart.value) return
+    username.value = selectedProfile.value.displayName
+    loadPlayer()
+  },
+)
 async function applyNewRoute(first) {
   const q = route.query
   planMissing.value = false

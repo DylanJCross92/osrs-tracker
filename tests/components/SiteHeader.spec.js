@@ -12,7 +12,7 @@ vi.mock('vue-router', () => ({ useRoute: () => route }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@/composables/useAuth', async () => {
   const { ref } = await import('vue')
-  return { useAuth: () => ({ profiles: ref([]), profilesReady: ref(true) }) }
+  return { useAuth: () => ({ profiles: ref([]), selectedProfile: ref(null), profilesReady: ref(true) }) }
 })
 vi.mock('@/api/campfires', () => ({ campfiresApi: { peek: vi.fn(async () => ({ players: 3, fires: [{ skill: 'Mining' }], mine: {} })) } }))
 vi.mock('@/api/clans', () => ({ clansApi: { weekly: vi.fn(async () => ({ weekly: null })) } }))

@@ -33,23 +33,6 @@
     </div>
 
     <div class="dh-actions">
-      <!-- More than one profile on the account: the one in view is open with its name, the others are just their faces -->
-      <div v-if="choices.length > 1" class="dh-switch" role="group" aria-label="Which profile">
-        <button
-          v-for="c in choices"
-          :key="c.username"
-          type="button"
-          class="dh-sw"
-          :class="{ on: current?.username === c.username }"
-          :aria-pressed="current?.username === c.username"
-          :aria-label="c.displayName"
-          :title="c.displayName"
-          @click="$emit('pick', c.username)"
-        >
-          <span class="dh-sw-av"><PlayerAvatar :name="c.username" /></span>
-          <span class="dh-sw-name">{{ c.displayName }}</span>
-        </button>
-      </div>
       <button v-if="!hasProfiles && me" class="btn-text dh-notme" type="button" title="Forget this player in this browser" @click="$emit('not-me')">Not you?</button>
     </div>
   </header>
@@ -63,19 +46,16 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { formatXp } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 
-// The top of the signed-in dashboard: whose it is (picture, name, overall level and XP, and how fresh the numbers are), the way to switch between the
-// account's profiles, and the button that pulls the latest hiscores. `choices` are the account's profiles ([{ username, displayName }]), `current`
-// the one in view, `player` its tracked stats (or null when it is not tracked yet).
+// The top of the signed-in dashboard: whose it is (picture, name, overall level and XP, and how fresh the numbers are), and the button that pulls the latest hiscores. `current` is the profile in view (the one selected in the account menu), `player` its tracked stats (or null when it is not tracked yet).
 const props = defineProps({
   current: { type: Object, default: null },
   player: { type: Object, default: null },
-  choices: { type: Array, default: () => [] },
   hasProfiles: { type: Boolean, default: false },
   me: { type: Boolean, default: false },
   refreshing: { type: Boolean, default: false },
   synced: { type: Boolean, default: false },
 })
-defineEmits(['pick', 'refresh', 'not-me'])
+defineEmits(['refresh', 'not-me'])
 
 const profileRoute = computed(() => ({ name: 'playerDetail', params: { username: props.current?.username || '' } }))
 // The numbers are from the hourly check; older than three hours means it has not been keeping up.

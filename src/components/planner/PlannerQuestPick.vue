@@ -1,13 +1,22 @@
 <template>
   <div class="pqp">
-    <label class="pqp-search">
-      <span class="sr-only">Search quests</span>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-      <input v-model="query" type="search" autocomplete="off" placeholder="Search a quest, like Dragon Slayer II" :aria-expanded="matches.length > 0" @keydown.esc="query = ''" />
-    </label>
+    <!-- The results drop down over the page below: typing never pushes anything around -->
+    <div class="pqp-find" @focusin="focused = true" @focusout="leave">
+      <label class="pqp-search">
+        <span class="sr-only">Search quests</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input v-model="query" type="search" autocomplete="off" placeholder="Search a quest, like Dragon Slayer II" :aria-expanded="showList" @keydown.esc="query = ''" />
+      </label>
+      <ul v-if="showList" class="pqp-list" role="listbox" aria-label="Quests" @mousedown.prevent>
+        <li v-for="q in matches" :key="q.slug" role="option" :aria-selected="picked?.slug === q.slug">
+          <button type="button" @click="choose(q)">{{ q.name }}<small>{{ QUEST_TYPES[q.type] }}</small></button>
+        </li>
+      </ul>
+      <p v-else-if="focused && query.trim() && !picked" class="pqp-none">No quest matches "{{ query.trim() }}"{{ members ? '' : ' on a free-to-play account' }}.</p>
+    </div>
 
-    <!-- Nothing typed or picked: a few of the big ones to try, with what each asks for -->
-    <div v-if="!picked && !query.trim() && quick.length" class="pqp-quick">
+    <!-- Nothing picked yet: a few of the big ones to try (they stay while typing, under the dropdown), with what each asks for -->
+    <div v-if="!picked && quick.length" class="pqp-quick">
       <p class="pqp-quick-h">Popular quests</p>
       <ul class="pqp-pop">
         <li v-for="q in quick" :key="q.slug">
@@ -19,13 +28,6 @@
         </li>
       </ul>
     </div>
-
-    <ul v-if="matches.length" class="pqp-list" role="listbox" aria-label="Quests">
-      <li v-for="q in matches" :key="q.slug" role="option" :aria-selected="picked?.slug === q.slug">
-        <button type="button" @click="choose(q)">{{ q.name }}<small>{{ QUEST_TYPES[q.type] }}</small></button>
-      </li>
-    </ul>
-    <p v-else-if="query.trim() && !picked" class="pqp-none">No quest matches "{{ query.trim() }}"{{ members ? '' : ' on a free-to-play account' }}.</p>
 
     <!-- What the chosen quest asks for -->
     <section v-if="picked" class="pqp-need" aria-live="polite">
@@ -75,6 +77,8 @@ const props = defineProps({
 const { confirmations } = useRequirements()
 
 const query = ref('')
+// The results only show while the search has the focus (or something in the list does).
+const focused = ref(false)
 const picked = ref(null)
 const hasPlayer = computed(() => !!props.skills)
 
@@ -95,6 +99,10 @@ const matches = computed(() => {
   return [...starts, ...inside].slice(0, 6)
 })
 
+const showList = computed(() => focused.value && matches.value.length > 0)
+function leave(e) {
+  if (!e.currentTarget.contains(e.relatedTarget)) focused.value = false
+}
 function choose(q) {
   picked.value = q
   query.value = q.name

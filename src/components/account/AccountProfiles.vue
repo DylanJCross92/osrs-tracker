@@ -2,7 +2,7 @@
   <section class="acp" aria-labelledby="acp-h">
     <header class="acp-intro">
       <h2 id="acp-h" class="sec-title">Your profiles</h2>
-      <p>Each profile's settings are used by the planner, the calculators and the Smart Planner whenever that profile is selected. Your main profile's settings are the default everywhere.</p>
+      <p>Switch profiles from the account menu in the top corner: the selected one is the profile every page shows. Each profile's settings are used by the planner, the calculators and the Smart Planner whenever it is selected. The default profile is the one selected each time you sign in.</p>
     </header>
 
     <p v-if="loading" class="acc-empty">Loading…</p>
@@ -20,10 +20,12 @@
               <div class="acp-name">
                 <b>{{ c.player.displayName }}</b>
                 <span class="acp-chip is-ok"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Verified owner</span>
-                <span v-if="isMain(c.player)" class="acp-chip is-main"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>Main profile</span>
-                <button v-else type="button" class="acp-makemain" @click="makeMain(c.player)">Make main</button>
+                <span v-if="isMain(c.player)" class="acp-chip is-main">Selected</span>
+                <button v-else type="button" class="acp-makemain" @click="makeMain(c.player)">Select</button>
+                <span v-if="isDefault(c.player)" class="acp-chip"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>Default{{ verified.length > 1 ? ' on sign in' : '' }}</span>
+                <button v-else type="button" class="acp-makemain" @click="makeDefault(c.player)">Make default</button>
               </div>
-              <small>{{ isMain(c.player) ? 'These settings are what every planner and calculator starts from.' : 'Used when this profile is selected in a planner or calculator.' }}</small>
+              <small>{{ isMain(c.player) ? 'Selected now: every page and planner starts from this profile and its settings.' : 'Used when this profile is selected in a planner or calculator.' }}</small>
             </div>
             <div class="acp-links">
               <RouterLink :to="{ name: 'playerDetail', params: { username: c.player.username } }">Profile <span aria-hidden="true">→</span></RouterLink>
@@ -81,14 +83,13 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { claimsApi } from '@/api/claims'
-import { useRivals } from '@/composables/useRivals'
+import { chooseProfile, setDefaultProfile, useAuth } from '@/composables/useAuth'
 import { MAX_PLAY_HOURS, MIN_PLAY_HOURS } from '@/composables/usePlayHours'
 import { useProfileSettings } from '@/composables/useProfileSettings'
-import { meForProfiles } from '@/utils/identity'
 import { BUILDS, IRON_KINDS } from '@/data/builds'
 import { profilePageApi } from '@/api/profilePage'
 import { track } from '@/utils/analytics'
@@ -97,14 +98,16 @@ import { track } from '@/utils/analytics'
 const claims = ref([])
 const contact = ref('')
 const loading = ref(true)
-const { me, setMe } = useRivals()
+const { selectedProfile, defaultProfileChoice } = useAuth()
 const settings = useProfileSettings()
 
-const verified = computed(() => claims.value.filter((c) => c.status === 'verified'))
+// The first profile claimed comes first, the same order as the account menu.
+const claimedAt = (c) => new Date(c.decidedAt || c.createdAt || 0).getTime()
+const verified = computed(() => claims.value.filter((c) => c.status === 'verified').sort((a, b) => claimedAt(a) - claimedAt(b)))
 const waiting = computed(() => claims.value.filter((c) => c.status !== 'verified'))
 const of = (player) => settings.settingsOf(player.displayName)
-const mainName = computed(() => meForProfiles(verified.value.map((c) => c.player), me.value))
-const isMain = (player) => mainName.value.toLowerCase() === String(player.displayName).toLowerCase()
+const isMain = (player) => selectedProfile.value?.username === player.username
+const isDefault = (player) => defaultProfileChoice.value?.username === player.username
 
 function change(player, patch) {
   settings.set(player.displayName, patch)
@@ -116,11 +119,12 @@ function change(player, patch) {
   }
 }
 async function makeMain(player) {
-  setMe(player.displayName)
-  // The name is written to storage a moment later; the settings follow the main profile, so wait for that first.
-  await nextTick()
-  settings.becameMain(player.displayName)
+  await chooseProfile(player.username)
   track('profile_made_main')
+}
+function makeDefault(player) {
+  setDefaultProfile(player.username)
+  track('profile_made_default')
 }
 
 onMounted(async () => {
