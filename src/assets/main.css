@@ -11300,7 +11300,7 @@ html.theme-picking .fb, html.theme-picking .qt { display: none; }
 .trk-start .trk-pick-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; max-width: none; }
 .trk-start .trk-pick-title b { font-size: 1rem; }
 .trk-start .trk-pick-why, .trk-start .trk-pick-note { margin: 0; max-width: none; color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
-.trk-start .trk-pick-actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; }
+.trk-start .trk-pick-actions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: auto; padding-top: 8px; text-align: left; }
 .trk-start .trk-think { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .trk-start .trk-picks-none { margin: 0; color: var(--muted); max-width: none; }
 .trc { margin: 0 0 6px; }
