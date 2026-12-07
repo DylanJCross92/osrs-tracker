@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, playersByPeriod, summarizePlayers, summarizeTraffic } from '../../server/src/utils/shareStats.js'
+import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, playersByPeriod, summarizePlayers, summarizeSignups, summarizeTraffic } from '../../server/src/utils/shareStats.js'
 
 describe('request cleaning', () => {
   it('accepts only known shares', () => {
@@ -102,6 +102,26 @@ describe('playersByPeriod', () => {
   it("keeps each period's own sources", () => {
     expect(out.today[0].sources.map((s) => s.source)).toEqual(['discord'])
     expect(out.week.find((p) => p.player === 'lynx').sources.map((s) => s.source).sort()).toEqual(['discord', 'x'])
+  })
+})
+
+describe('summarizeSignups', () => {
+  const rows = [
+    { kind: 'wrapped', item: 'lynx', claimStarted: true, claimed: true },
+    { kind: 'record', item: 'Lynx · biggest-day', claimStarted: true, claimed: false },
+    { kind: 'weekly_card', item: 'zezima', claimStarted: false, claimed: false },
+    { kind: 'clan', item: 'The Skilling Clan', claimStarted: false, claimed: false },
+    { kind: null, item: null, claimStarted: true, claimed: true },
+  ]
+  const out = summarizeSignups(rows)
+  it('counts the accounts, those that came through a shared link, and how far they got', () => {
+    expect(out).toMatchObject({ accounts: 5, fromShares: 4, started: 2, claimed: 1 })
+  })
+  it('groups links that name a player by the player, the rest by kind, claims first', () => {
+    expect(out.lines.map((l) => [l.name, l.signups, l.started, l.claimed])).toEqual([['lynx', 2, 2, 1], ['Clan invite', 1, 0, 0], ['zezima', 1, 0, 0]])
+  })
+  it('is empty with nothing', () => {
+    expect(summarizeSignups([])).toMatchObject({ accounts: 0, fromShares: 0, lines: [] })
   })
 })
 

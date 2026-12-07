@@ -45,6 +45,13 @@
         <ShareRows :key="period" :rows="playerRows" empty-text="No player's link has been shared or opened in this time yet." />
       </section>
 
+      <section class="st-card" aria-labelledby="st-signups">
+        <div class="st-card-head"><h2 id="st-signups" class="sec-title">Shares that brought sign-ups</h2></div>
+        <p class="st-note sh-lead">{{ signupLead }}</p>
+        <ShareSignups :lines="data.signups?.lines || []" />
+        <p class="st-note">Each new account is credited to the first shared link its browser opened before it signed up. A claim started means a profile claim was opened; claimed means one was approved. People who browse without an id (Do Not Track) or sign up in another browser cannot be matched, so these are minimums.</p>
+      </section>
+
       <div class="st-pair">
         <section class="st-card" aria-labelledby="st-kinds">
           <div class="st-card-head"><h2 id="st-kinds" class="sec-title">What is being shared</h2></div>
@@ -68,6 +75,7 @@ import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatBars from './StatBars.vue'
 import ShareRows from './ShareRows.vue'
+import ShareSignups from './ShareSignups.vue'
 import StatChart from './StatChart.vue'
 import { count, fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
@@ -128,6 +136,14 @@ const dailySeries = computed(() => [
   { key: 'shares', label: 'Shares', color: 'var(--st-a)', values: data.value.daily.map((d) => d.shares) },
   { key: 'visits', label: 'Visits through shared links', color: 'var(--st-b)', type: 'line', values: data.value.daily.map((d) => d.visits) },
 ])
+const signupLead = computed(() => {
+  const s = data.value.signups
+  if (!s) return ''
+  const accounts = `${fmt(s.accounts)} ${s.accounts === 1 ? 'account was' : 'accounts were'} made in this time`
+  return s.fromShares
+    ? `${accounts}: ${fmt(s.fromShares)} after opening a shared link, and ${fmt(s.claimed)} of those went on to claim a profile (${fmt(s.started)} started one).`
+    : `${accounts}; none could be traced to a shared link.`
+})
 const sources = computed(() => data.value.sources.map((s) => ({ key: s.source, label: s.label, value: s.visits })))
 const perShare = computed(() => (data.value.totals.shares ? `About ${(data.value.totals.visits / data.value.totals.shares).toFixed(1)} per share` : 'No shares yet'))
 const sharePct = computed(() => {

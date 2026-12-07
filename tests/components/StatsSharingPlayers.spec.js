@@ -15,10 +15,11 @@ const data = {
   daily: [],
   items: [],
   players: [p('Month', 20)],
+  signups: { accounts: 9, fromShares: 3, started: 2, claimed: 1, lines: [{ key: 'p:lynx', name: 'lynx', player: 'lynx', label: 'Player', signups: 2, started: 2, claimed: 1 }, { key: 'k:clan', name: 'Clan invite', player: '', label: 'Clan invite', signups: 1, started: 0, claimed: 0 }] },
   playersBy: { today: [p('Todayer', 3)], yesterday: [p('Yester', 6)], week: [p('Weeker', 9), p('Todayer', 3)] },
 }
 const make = (days = 30) => mount(StatsSharing, { props: { days }, global: { stubs: { RouterLink: RouterLinkStub, StatChart: true, StatBars: true } } })
-const names = (w) => w.findAll('.sh-name').map((n) => n.text())
+const names = (w) => w.findAll('[aria-labelledby="st-players"] .sh-name').map((n) => n.text())
 
 describe('players whose links are shared, by period', () => {
   beforeEach(() => vi.resetAllMocks())
@@ -44,5 +45,32 @@ describe('players whose links are shared, by period', () => {
     await flushPromises()
     expect(w.findAll('[aria-label="Period"] button').map((b) => b.text())).toEqual(['Today', 'Yesterday', 'Last 7 days'])
     expect(names(w)).toEqual(['Weeker', 'Todayer'])
+  })
+})
+
+describe('shares that brought sign-ups', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it('says how many new accounts came from shared links and lists whose shares did, with the claims', async () => {
+    statsApi.shares.mockResolvedValue(data)
+    const w = make()
+    await flushPromises()
+    const section = w.find('[aria-labelledby="st-signups"]')
+    expect(section.find('.sh-lead').text()).toBe('9 accounts were made in this time: 3 after opening a shared link, and 1 of those went on to claim a profile (2 started one).')
+    const rows = section.findAll('.sh-row')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('lynx')
+    expect(rows[0].text()).toContain('2sign-ups')
+    expect(rows[0].text()).toContain('2 started a claim')
+    expect(rows[0].text()).toContain('1 claimed a profile')
+    expect(rows[1].text()).toContain('Clan invite')
+  })
+
+  it('says so when no account can be traced to a shared link', async () => {
+    statsApi.shares.mockResolvedValue({ ...data, signups: { accounts: 4, fromShares: 0, started: 0, claimed: 0, lines: [] } })
+    const w = make()
+    await flushPromises()
+    expect(w.find('[aria-labelledby="st-signups"] .sh-lead').text()).toBe('4 accounts were made in this time; none could be traced to a shared link.')
+    expect(w.find('[aria-labelledby="st-signups"] .st-empty').exists()).toBe(true)
   })
 })

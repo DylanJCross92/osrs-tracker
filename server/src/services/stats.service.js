@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
-import { playersByPeriod, summarize, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
+import { playersByPeriod, summarize, summarizeSignups, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
 import { APP_TIMEZONE, localDay } from '../utils/dates.js'
-import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
+import { SQL_STATS_TODAY, sqlStatsDay, statsDay } from '../utils/statsDay.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
 import { playersByDay } from '../utils/dailyPlayers.js'
 import { adminPlanShare, groupPlansByPlayer } from '../utils/adminPlans.js'
@@ -52,6 +52,29 @@ export async function recordVisit({ kind, source, item }) {
   }
 }
 
+/**
+ * The accounts made in the last `days` days, each with the first shared link its browser opened before it signed up (the landing page view
+ * carries link_kind and link_item, and signing up joins the browser to the account in visitor_links), and whether it started or finished a
+ * claim. Only accounts from a browser that kept an id can be matched, so this is a floor.
+ */
+async function shareSignups(days) {
+  const { rows } = await pool.query(
+    `SELECT f.kind, f.item,
+            EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = u.id) AS claim_started,
+            EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = u.id AND c.status = 'verified') AS claimed
+       FROM users u
+       LEFT JOIN LATERAL (
+         SELECT e.props->>'link_kind' AS kind, e.props->>'link_item' AS item
+           FROM visitor_links l JOIN events e ON e.visitor_id = l.visitor_id
+          WHERE l.account_id = u.id AND e.name = 'spa_page_view' AND e.at IS NOT NULL AND e.at <= u.created_at AND e.props->>'link_kind' IS NOT NULL
+          ORDER BY e.at ASC LIMIT 1
+       ) f ON true
+      WHERE ${sqlStatsDay('u.created_at')} > ${SQL_STATS_TODAY} - $1::int`,
+    [days],
+  )
+  return summarizeSignups(rows.map((r) => ({ kind: r.kind, item: r.item, claimStarted: r.claim_started, claimed: r.claimed })))
+}
+
 /** Shares and shared-link visits for the last `days` days (including today). */
 export async function shareOverview(days) {
   const [{ rows }, { rows: itemRows }, { rows: detailRows }, { rows: weekItems }, { rows: weekDetail }] = await Promise.all([
@@ -62,7 +85,13 @@ export async function shareOverview(days) {
     pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, n FROM share_items WHERE day > ${SQL_STATS_TODAY} - 7`),
     pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, detail, n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - 7`),
   ])
-  return { ...summarize(rows, days, today()), items: summarizeItems(itemRows, 60, detailRows), players: summarizePlayers(itemRows, detailRows), playersBy: playersByPeriod(weekItems, weekDetail) }
+  return {
+    ...summarize(rows, days, today()),
+    items: summarizeItems(itemRows, 60, detailRows),
+    players: summarizePlayers(itemRows, detailRows),
+    playersBy: playersByPeriod(weekItems, weekDetail),
+    signups: await shareSignups(days),
+  }
 }
 
 /**

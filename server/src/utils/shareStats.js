@@ -159,6 +159,37 @@ export function playersByPeriod(rows = [], detailRows = [], limit = 15) {
 }
 
 /**
+ * Which shared links brought new accounts. rows: one per account made in the window, { kind, item, claimStarted, claimed }, where kind and
+ * item are the first shared link that account's browser opened before signing up (null when it came some other way). Links that name
+ * a player are grouped by that player, the rest (a clan invite, a plan, a calculator) by what kind of link they were.
+ * { accounts, fromShares, started, claimed, lines: [{ key, name, player, kind, label, signups, started, claimed }] }, most sign-ups first.
+ */
+export function summarizeSignups(rows = []) {
+  const lines = new Map()
+  const out = { accounts: rows.length, fromShares: 0, started: 0, claimed: 0, lines: [] }
+  for (const r of rows) {
+    const label = KIND_LABELS[r.kind]
+    if (!label) continue
+    const player = playerOf(r.kind, r.item || '')
+    const key = player ? `p:${player.toLowerCase()}` : `k:${r.kind}`
+    const line = lines.get(key) || { key, name: player || label, player, kind: player ? '' : r.kind, label: player ? 'Player' : label, signups: 0, started: 0, claimed: 0 }
+    line.signups++
+    out.fromShares++
+    if (r.claimStarted || r.claimed) {
+      line.started++
+      out.started++
+    }
+    if (r.claimed) {
+      line.claimed++
+      out.claimed++
+    }
+    lines.set(key, line)
+  }
+  out.lines = [...lines.values()].sort((a, b) => b.claimed - a.claimed || b.signups - a.signups || a.name.localeCompare(b.name))
+  return out
+}
+
+/**
  * Turns the stored rows ({ day, type, kind, detail, n }) into what the admin page shows: totals, a line per kind, where
  * visitors came from and one point per day. `days` is the window, ending at `today` (YYYY-MM-DD).
  */
