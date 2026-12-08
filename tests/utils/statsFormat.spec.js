@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ago, busiestHour, compact, lastDays, niceMax, areaLabel } from '../../src/components/admin/stats/statsFormat.js'
+import { ago, busiestHour, compact, lastDays, niceMax, areaLabel, duration } from '../../src/components/admin/stats/statsFormat.js'
 
 describe('niceMax', () => {
   it.each([[0, 4], [3, 4], [7, 8], [80, 80], [81, 100], [100, 100], [130, 200], [1240, 2000]])('%s -> %s', (max, top) => expect(niceMax(max)).toBe(top))
@@ -53,4 +53,8 @@ describe('busiestHour', () => {
     expect(busiestHour([{ at: 'a', people: 0 }])).toBeNull()
     expect(busiestHour(undefined)).toBeNull()
   })
+})
+
+describe('duration', () => {
+  it.each([[0, '-'], [null, '-'], [45_000, '45s'], [60_000, '1m'], [12 * 60_000, '12m'], [3_600_000, '1h'], [3 * 3_600_000 + 20 * 60_000, '3h 20m']])('%s -> %s', (ms, text) => expect(duration(ms)).toBe(text))
 })

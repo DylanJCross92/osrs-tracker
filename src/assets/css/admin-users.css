@@ -89,3 +89,37 @@ a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline;
 .ann-bar { flex: 0 0 180px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .ann-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.4s; }
 .ann-frame { display: block; width: 100%; height: min(720px, 75vh); margin: 14px 0 0; border: 1px solid var(--border-strong); border-radius: 12px; background: #0e0c09; }
+/* What people use and where their time goes: one flat section that opens, three lists side by side divided by hairlines. */
+.uu { margin: 0 0 22px; border-bottom: 1px solid var(--border); }
+.uu-title { margin: 0; font-size: 1.05rem; }
+.uu-toggle { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; width: 100%; padding: 4px 0 16px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.uu-toggle small { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+.uu-toggle:hover, .uu-toggle:focus-visible { color: var(--gold-bright); outline: none; }
+.uu-chev { display: inline-block; width: 1em; color: var(--gold); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
+.uu-chev.on { transform: rotate(90deg); }
+.uu-body { padding: 0 0 20px; }
+.uu-facts { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
+.uu-facts b { color: var(--text); }
+.uu-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; }
+.uu-cols > section { min-width: 0; }
+.uu-cols > section + section { padding-left: 28px; border-left: 1px solid var(--border); }
+.uu-cols h3 { margin: 0 0 12px; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.uu-cols .sbars { gap: 12px; }
+.uu-cols .sbars li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+.uu-cols .sbars-name { grid-column: 1; grid-row: 1; }
+.uu-cols .sbars b { grid-column: 2; grid-row: 1; }
+.uu-cols .sbars-track { grid-column: 1 / -1; grid-row: 2; height: 8px; }
+.uu-cols .sbars small { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
+.uu .st-note { margin: 16px 0 0; }
+@media (max-width: 900px) {
+  .uu-cols { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .uu-cols > section + section { padding-left: 0; border-left: 0; padding-top: 22px; border-top: 1px solid var(--border); }
+}
+/* One account's use of the site, under its row */
+.su-more { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.su-more:hover, .su-more:focus-visible { text-decoration: underline; outline: none; }
+.su-table tr.is-open > th, .su-table tr.is-open > td { border-bottom-color: transparent; }
+.su-table .su-detail > td { padding: 6px 0 22px; white-space: normal; }
+.uu-one { padding: 4px 0 0; }
+.uu-steps { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; }
+.uu-steps:hover, .uu-steps:focus-visible { text-decoration: underline; outline: none; }

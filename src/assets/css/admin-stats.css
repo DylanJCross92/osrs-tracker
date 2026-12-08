@@ -28,13 +28,6 @@
 .st-pop-acct .st-pop-meta { font-size: 0.76rem; }
 .st-pop-acct .st-pop-meta span { overflow: visible; white-space: normal; }
 .st-pop-more { color: var(--muted); }
-.sbars { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.sbars li { display: grid; grid-template-columns: minmax(90px, 36%) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
-.sbars-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sbars-track { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; }
-.sbars-track i { display: block; height: 100%; border-radius: 99px; }
-.sbars b { text-align: right; font-variant-numeric: tabular-nums; }
-.sbars small { grid-column: 2 / -1; margin-top: -2px; color: var(--muted); font-size: 0.76rem; }
 .st-growth { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
 .st-growth li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); min-width: 0; }
 .st-growth-label { grid-column: 1 / -1; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }

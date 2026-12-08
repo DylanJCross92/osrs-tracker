@@ -2,6 +2,18 @@
 export const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 export const count = (n, word) => `${fmt(n)} ${word}${Number(n) === 1 ? '' : 's'}`
 
+/** A length of time for reading: 45s, 12m, 3h 20m. Under a second is "0s"; nothing is "-". */
+export function duration(ms) {
+  const v = Number(ms) || 0
+  if (v <= 0) return '-'
+  const s = Math.round(v / 1000)
+  if (s < 60) return `${s}s`
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m}m`
+  const h = Math.floor(m / 60)
+  return m % 60 ? `${h}h ${m % 60}m` : `${h}h`
+}
+
 /** 1,234 -> 1.2k, 2,500,000 -> 2.5M. Small numbers stay whole. */
 export function compact(n) {
   const v = Number(n) || 0

@@ -35,3 +35,10 @@
 @media (max-width: 560px) {
 .st-range-btn { padding: 6px 10px; }
 }
+.sbars { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.sbars li { display: grid; grid-template-columns: minmax(90px, 36%) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; font-size: 0.9rem; }
+.sbars-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbars-track { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.sbars-track i { display: block; height: 100%; border-radius: 99px; }
+.sbars b { text-align: right; font-variant-numeric: tabular-nums; }
+.sbars small { grid-column: 2 / -1; margin-top: -2px; color: var(--muted); font-size: 0.76rem; }

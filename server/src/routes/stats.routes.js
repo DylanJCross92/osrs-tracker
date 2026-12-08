@@ -10,6 +10,7 @@ import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
+import { accountUsage } from '../services/accountUsage.service.js'
 import { funnelsOverview } from '../services/funnels.service.js'
 import { mostFollowed } from '../services/follows.service.js'
 import { SEGMENTS } from '../utils/funnels.js'
@@ -192,6 +193,16 @@ statsRouter.get('/admin/stats/accounts', ...adminOnly, async (req, res, next) =>
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await accountsOverview(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: what signed-up accounts use most and where their time goes (the expandable section on User Management); with ?account=ID, one account (a row's details).
+statsRouter.get('/admin/stats/account-usage', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    const account = /^\d{1,9}$/.test(String(req.query.account || '')) ? Number(req.query.account) : null
+    res.json(await accountUsage(askedDays(req), account))
   } catch (err) {
     next(err)
   }

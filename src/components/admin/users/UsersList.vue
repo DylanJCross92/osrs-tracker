@@ -51,7 +51,8 @@
               <tr><th>Account</th><th>Email</th><th>Claimed players</th><th>Signed up</th><th>Last seen</th><th>Activity in {{ days }} days</th><th class="su-menu-col"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
-              <tr v-for="a in rows" :key="a.id">
+              <template v-for="a in rows" :key="a.id">
+              <tr :class="{ 'is-open': openId === a.id }">
                 <th scope="row">
                   <button type="button" class="su-who" :title="`See what ${nameOf(a)} did`" @click="emit('go', `a:${a.id}`)">{{ nameOf(a) }}</button>
                   <span v-if="a.team" class="su-team">Team</span>
@@ -84,6 +85,9 @@
                       <i v-for="(b, k) in strip(a)" :key="k" :class="{ on: b.n > 0 }" :style="{ height: b.n ? `${Math.round(b.h * 100)}%` : '' }" :title="stripTip(b)" />
                     </span>
                     <small class="su-sub">{{ a.activeDays ? `${count(a.activeDays, 'day')} · ${count(a.steps, 'step')}` : 'Nothing recorded' }}</small>
+                    <button v-if="a.activeDays" type="button" class="su-more" :aria-expanded="openId === a.id" :aria-controls="`su-more-${a.id}`" @click="openId = openId === a.id ? null : a.id">
+                      {{ openId === a.id ? 'Hide' : 'What they use' }}
+                    </button>
                   </template>
                 </td>
                 <td class="su-menu-cell">
@@ -92,6 +96,10 @@
                   </button>
                 </td>
               </tr>
+              <tr v-if="openId === a.id" :id="`su-more-${a.id}`" class="su-detail">
+                <td colspan="7"><UserUsage :account="a.id" :days="days" @go="emit('go', `a:${a.id}`)" /></td>
+              </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -142,6 +150,7 @@ import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'
 import { ago, count, fmt } from '../stats/statsFormat'
 import { activityLevel, activityStrip, CLAIM_EMAIL_COOLDOWN_MS, claimEmailWait, FILTERS, filterUsers, SORTS, usersSummary } from './usersData'
+import UserUsage from './UserUsage.vue'
 import { useStatsLoad } from '../stats/useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })
@@ -150,6 +159,8 @@ const emit = defineEmits(['go'])
 const { data, error, load } = useStatsLoad((d) => statsApi.accounts(d), 'Could not load the accounts.')
 watch(() => props.days, (d) => load(d), { immediate: true })
 
+// The account whose use of the site is open under its row.
+const openId = ref(null)
 const query = ref('')
 const filter = ref('all')
 const sort = ref('seen')

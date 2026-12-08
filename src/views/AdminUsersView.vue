@@ -10,6 +10,7 @@
       </div>
     </header>
     <AnnouncementPanel />
+    <UsageSection :days="days" />
     <UsersList :days="days" @go="openVisitor" />
   </div>
 </template>
@@ -20,6 +21,7 @@ import '@/assets/css/admin-users.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import UsersList from '@/components/admin/users/UsersList.vue'
+import UsageSection from '@/components/admin/users/UsageSection.vue'
 import AnnouncementPanel from '@/components/admin/users/AnnouncementPanel.vue'
 import { setPageMeta } from '@/utils/pageMeta'
 
