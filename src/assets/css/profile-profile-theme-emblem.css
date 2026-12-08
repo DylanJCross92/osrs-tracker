@@ -1,0 +1,10 @@
+/* Used by: components/profile/ProfileThemeEmblem.vue */
+.ph-emblem { display: flex; flex: none; align-items: flex-end; justify-content: center; width: 88px; height: 124px; }
+.ph-emblem img.is-icon { height: 62px; image-rendering: pixelated; }
+.ph-emblem svg { width: 88px; height: auto; overflow: visible; }
+@media (max-width: 720px) {
+.ph-emblem { position: absolute; top: -6px; right: 0; width: 52px; height: 70px; }
+.ph-emblem img { height: 66px; }
+.ph-emblem img.is-icon { height: 44px; }
+.ph-emblem svg { width: 52px; }
+}

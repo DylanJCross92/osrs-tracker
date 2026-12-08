@@ -1,0 +1,9 @@
+/* Used by: views/ClanJoinView.vue */
+.dash-loading { margin: 40px 0; text-align: center; color: var(--muted); }
+.clan-narrow { max-width: 560px; }
+.clan-submit { height: 46px; }
+.clan-sent { text-align: left; }
+.clan-sent-icon { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 18px; border: 1px solid rgba(var(--gold-rgb), 0.55); background: radial-gradient(circle at 30% 25%, rgba(var(--gold-rgb), 0.26), var(--bg) 70%); color: var(--gold-bright); }
+.clan-closed { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding: 14px 16px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg); color: var(--muted); font-size: 0.9rem; line-height: 1.5; max-width: none; }
+.clan-closed svg { flex: none; margin-top: 2px; color: var(--gold-bright); }
+.clan-closed b { color: var(--text); }

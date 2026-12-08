@@ -36,6 +36,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-prices+items.css'
+import '@/assets/css/tools-qt-prices.css'
 import { computed, onMounted, ref } from 'vue'
 import ItemSearch from '@/components/ItemSearch.vue'
 import { geApi } from '@/api/ge'

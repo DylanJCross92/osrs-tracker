@@ -1,0 +1,29 @@
+/* Used by: views/MyClansView.vue */
+.clan-status { padding: 1px 9px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+.clan-status.is-scheduled { border-color: var(--gold); color: var(--gold-bright); }
+.clan-mine { display: flex; flex-direction: column; gap: 12px; min-width: 0; box-sizing: border-box; padding: 18px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--panel); }
+.clan-mine-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.clan-mine-name { max-width: 100%; min-width: 0; color: var(--gold-bright); font-size: 1.2rem; font-weight: 800; text-decoration: none; overflow-wrap: break-word; }
+.clan-mine-name:hover { text-decoration: underline; }
+.clan-mine-tags { display: flex; align-items: center; gap: 8px; }
+.clan-mine-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 0.86rem; max-width: none; }
+.clan-mine-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+.clan-mine-stats .stat-gain b { color: var(--xp-green); }
+.clan-mine-comps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.clan-mine-comp { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); text-decoration: none; }
+.clan-mine-comp:hover { border-color: var(--gold); text-decoration: none; }
+.clan-mine-comp-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.clan-mine-comp-text b { font-size: 0.95rem; overflow-wrap: break-word; }
+.clan-mine-comp-text small { color: var(--muted); font-size: 0.78rem; }
+.clan-mine-none { margin: 0; color: var(--muted); font-size: 0.88rem; max-width: none; }
+.clan-mine-none a { color: var(--gold-bright); }
+.clan-empty-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.clan-reqchip { text-decoration: none; }
+.clan-mine-comp-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.clan-mine-comp { gap: 10px; padding: 9px 11px; }
+.clan-mine-comp-ico { flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 11px; border: 1px solid rgba(var(--gold-rgb), 0.5); background: radial-gradient(circle at 30% 25%, rgba(var(--gold-rgb), 0.24), var(--panel) 72%); }
+.clan-mine-comp-ico img { width: 22px; height: 22px; image-rendering: pixelated; object-fit: contain; }
+.clan-mine-comp-text { gap: 1px; }
+.clan-mine-comp-top { gap: 2px 8px; }
+.clan-mine-comp-top .clan-status { padding: 0 8px; font-size: 0.66rem; }
+.clan-mine-when span { white-space: nowrap; }

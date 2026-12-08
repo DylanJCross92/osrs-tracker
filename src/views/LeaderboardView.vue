@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/leaderboard.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CopyButton from '@/components/CopyButton.vue'

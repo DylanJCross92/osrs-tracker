@@ -1,0 +1,12 @@
+/* Used by: components/tools/QtXp.vue */
+/* The tools inside */
+.qt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 10px; }
+.qt-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; max-width: none; font-size: 0.95rem; }
+.qt-bar { height: 6px; margin-top: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.qt-bar span { display: block; height: 100%; border-radius: inherit; background: var(--gold); }
+.qt-between { margin-top: 2px; }
+.qt-ref { list-style: none; margin: 0 0 8px; padding: 0; }
+.qt-ref li { border-top: 1px solid var(--border); }
+.qt-ref button { width: 100%; display: flex; justify-content: space-between; padding: 6px 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.qt-ref b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.qt-ref li.on button, .qt-ref button:hover { background: rgba(var(--gold-rgb), 0.1); color: var(--gold-bright); }

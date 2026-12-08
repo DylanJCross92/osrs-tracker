@@ -1,0 +1,36 @@
+/* Used by: views/DashboardView.vue, views/PlannerView.vue */
+.pst { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.84rem; }
+.pst-text { white-space: nowrap; }
+.dtl-star { color: var(--gold); flex: none; }
+.dlater { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.dlater h3 { margin: 0 0 8px; color: var(--muted); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.dlater ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.dlater li { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+.dlater small { color: var(--muted); font-size: 0.78rem; }
+.ptl-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; color: #1b1508; background: linear-gradient(135deg, #f9e3a8, #c9b6ff); }
+.ptl-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 0.86rem; line-height: 1.4; }
+.ptl-text b { font-size: 0.95rem; }
+.ptl-text .ptl-eyebrow { color: #d8c8ff; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.ptl-text span { color: var(--muted); }
+.ptl .btn:not(.btn-primary) { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+.ptl .btn:not(.btn-primary):hover { border-color: var(--gold); color: var(--gold-bright); }
+@media (max-width: 640px) {
+.ptl { flex-wrap: wrap; }
+}
+/* In a narrow column (the dashboard's side): the words beside the icon, the button under them across the width */
+.ptl.is-side { align-items: flex-start; }
+.ptl.is-side .ptl-text { flex: 1 1 calc(100% - 56px); }
+/* The quest tracker callout names a next quest: what it is, why, and whether you can start it. */
+.ptl-next { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(201, 182, 255, 0.22); color: inherit; text-decoration: none; transition: border-color 0.15s, background 0.15s; }
+.ptl-next:hover { border-color: rgba(201, 182, 255, 0.5); background: rgba(0, 0, 0, 0.3); text-decoration: none; }
+.ptl-next:hover * { text-decoration: none; }
+.ptl-next-label { color: #d8c8ff; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.ptl-next b { color: var(--gold-bright); font-size: 1rem; }
+.ptl-next small { color: var(--text); font-size: 0.82rem; line-height: 1.4; opacity: 0.85; }
+.ptl-next em { font-style: normal; font-size: 0.78rem; color: var(--muted); }
+.ptl-next em.is-ready { color: #86c98f; }
+.ptl-next em.is-almost { color: var(--gold); }
+@media (max-width: 520px) {
+.ptl.is-bar .ptl-text > span:not(.ptl-eyebrow) { display: none; }
+.ptl.is-bar { padding: 12px 14px; }
+}

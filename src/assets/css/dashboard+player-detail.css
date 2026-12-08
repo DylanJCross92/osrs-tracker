@@ -1,0 +1,130 @@
+/* Used by: views/DashboardView.vue, views/PlayerDetailView.vue */
+.dr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dr-head small { color: var(--muted); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.dr-head h2 { margin: 2px 0 0; font-size: 1.25rem; }
+.dr-hero { display: flex; align-items: baseline; gap: 10px; margin: 14px 0 12px; }
+.dr-hero b { font-size: 2.1rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.dr-hero span { color: var(--muted); }
+.dr-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dr-fact { padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dr-fact small { color: var(--muted); font-size: 0.72rem; }
+.dr-fact b { font-size: 0.98rem; }
+.dr-record { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-top: 10px; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
+.dr-record.is-record { border-color: var(--gold); background: linear-gradient(120deg, rgba(var(--gold-bright-rgb), 0.16), var(--bg) 70%); }
+.dr-record-icon { font-size: 1.5rem; }
+.dr-record-text { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; }
+.dr-record-text small { color: var(--muted); }
+.dr-record-bar { flex: 1 1 100%; order: 3; height: 6px; background: var(--panel-alt); border-radius: 999px; overflow: hidden; }
+.dr-record-bar i { display: block; height: 100%; background: var(--gold-bright); border-radius: 999px; }
+.dr-record-btn { padding: 6px 14px; font-size: 0.82rem; }
+.dr-sub { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.dr-sub small { padding: 1px 8px; background: var(--bg); border-radius: 999px; letter-spacing: 0; }
+.dr-skills { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: min(46vh, 380px); overflow-y: auto; }
+.dr-skills li { display: flex; align-items: center; gap: 10px; }
+.dr-skills img { flex: none; }
+.dr-skill-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dr-skill-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.92rem; }
+.dr-lvl { font-style: normal; font-weight: 600; font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; color: var(--gold-ink); background: linear-gradient(180deg, var(--gold-bright), var(--gold)); }
+.dr-skill-bar { height: 5px; background: var(--panel-alt); border-radius: 999px; overflow: hidden; }
+.dr-skill-bar i { display: block; height: 100%; background: var(--xp-green); border-radius: 999px; }
+.dr-skills b { font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.dr-empty { margin: 18px 0 6px; }
+.dr-skill-total { color: var(--muted); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.dr-skills li { align-items: flex-start; }
+.dr-skills img { margin-top: 2px; }
+.dr-skills > li > b { margin-top: 1px; }
+.ov-bar-star { position: absolute; top: -7px; right: -5px; padding: 2px; box-sizing: content-box; background: var(--panel); border: 1px solid var(--gold); border-radius: 50%; color: var(--gold-bright); }
+.ov-streak.is-lit { border-color: var(--gold); color: var(--gold-bright); background: linear-gradient(120deg, rgba(var(--gold-bright-rgb), 0.16), var(--bg) 75%); }
+.ov-streak.is-lit svg { animation: ovFlame 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@media (prefers-reduced-motion: reduce) {
+.ov-streak.is-lit svg { animation: none; }
+}
+/* ---------- challenge a friend ---------- */
+.ov-challenge { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 12px 16px; border: 1px dashed var(--border-strong); border-radius: 12px; background: rgba(0, 0, 0, 0.18); color: var(--gold-bright); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.ov-challenge:hover { background: rgba(var(--gold-bright-rgb), 0.08); border-color: var(--gold); }
+.ov-challenge svg { flex: none; }
+.ov-challenge span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ov-challenge b { color: var(--text); font-size: 0.95rem; }
+.ov-challenge small { color: var(--muted); font-size: 0.82rem; }
+.ov-challenge .ov-challenge-go { flex: none; display: block; font-size: 1.2rem; color: var(--gold); }
+/* The pitch: a glowing shield, then four tiles for what an owner gets. */
+.cpitch-hero { position: relative; display: grid; justify-items: center; gap: 6px; margin: 0 0 4px; padding: 22px 16px 22px; text-align: center; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse closest-side at 50% 42%, rgba(var(--gold-rgb), 0.2), rgba(var(--gold-rgb), 0.07) 55%, transparent 100%); }
+.cpitch-shield { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(160deg, var(--gold-bright), var(--gold)); color: var(--gold-ink); box-shadow: 0 0 0 6px rgba(var(--gold-rgb), 0.16), 0 10px 30px rgba(var(--gold-rgb), 0.45); animation: cpitch-glow 3.2s ease-in-out infinite; }
+.cpitch-shield::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid rgba(var(--gold-bright-rgb), 0.5); animation: cpitch-ring 3.2s ease-out infinite; }
+.cpitch-title { margin: 8px 0 0; font-size: 1.55rem; font-weight: 800; line-height: 1.15; color: var(--text); overflow-wrap: anywhere; }
+.cpitch-title span { background: linear-gradient(90deg, var(--gold-bright), #fff3cf 50%, var(--gold-bright)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: cpitch-shine 4.5s linear infinite; }
+.cpitch-sub { margin: 0; max-width: 40ch; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.cpitch-spark { position: absolute; z-index: -1; width: 9px; height: 9px; background: var(--gold-bright); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: cpitch-twinkle 3.6s ease-in-out infinite; }
+.cpitch-spark.s1 { top: 18%; left: 16%; }
+.cpitch-spark.s2 { top: 30%; right: 14%; width: 12px; height: 12px; animation-delay: 1.2s; }
+.cpitch-spark.s3 { bottom: 22%; left: 28%; width: 7px; height: 7px; animation-delay: 2.3s; }
+.cpitch-tiles { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; }
+.cpitch-tiles li { --tile: var(--gold-bright); --tile-rgb: var(--gold-bright-rgb); display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-content: start; padding: 14px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.cpitch-tiles li:nth-last-child(-n+2) { border-bottom: 0; }
+.cpitch-tiles li > .cpitch-ico { grid-row: 1 / span 2; }
+.cpitch-tiles li b { color: var(--text); font-size: 0.92rem; }
+.cpitch-tiles .t-themes { --tile: #b79cff; --tile-rgb: 183, 156, 255; }
+.cpitch-tiles .t-goals { --tile: #8fd277; --tile-rgb: 143, 210, 119; }
+.cpitch-tiles .t-name { --tile: #7cc4f0; --tile-rgb: 124, 196, 240; }
+.cpitch-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(var(--tile-rgb), 0.18); color: var(--tile); }
+@media (max-width: 480px) {
+.cpitch-tiles { grid-template-columns: minmax(0, 1fr); }
+.cpitch-tiles li:nth-last-child(2) { border-bottom: 1px solid var(--border); }
+.cpitch-hero { padding: 18px 12px 16px; }
+.cpitch-title { font-size: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+.cpitch-shield, .cpitch-shield::after, .cpitch-title span, .cpitch-spark { animation: none; }
+.cpitch-spark { opacity: 0.6; }
+}
+.ov-bar-track i.ov-bar-usual { position: absolute; left: 0; right: 0; bottom: 0; width: auto; min-height: 0; transform: none; border: 0; border-radius: 0; background: rgba(var(--gold-bright-rgb), 0.1); }
+.ov-bar-track i.ov-bar-usual::after { content: ''; position: absolute; left: -2px; right: -2px; top: -1px; z-index: 2; border-top: 2px dashed rgba(var(--gold-bright-rgb), 0.95); }
+.ov-usual-sw { flex: none; width: 14px; height: 9px; border-top: 2px dashed rgba(var(--gold-bright-rgb), 0.95); background: rgba(var(--gold-bright-rgb), 0.14); }
+/* The explanation, shown on hover or focus of today's bar (it floats above the bar, so nothing moves) */
+.ov-tip { position: absolute; right: -2px; bottom: calc(100% + 10px); z-index: 8; display: none; flex-direction: column; gap: 3px; width: max-content; max-width: min(270px, 80vw); padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel-alt); box-shadow: var(--shadow-md); text-align: left; font-size: 0.8rem; line-height: 1.35; pointer-events: none; }
+.ov-bar:hover .ov-tip, .ov-bar:focus-visible .ov-tip { display: flex; }
+.ov-tip-key { display: block; color: var(--text); }
+.ov-tip-key .ov-usual-sw { display: inline-block; vertical-align: middle; margin: -2px 7px 0 0; }
+.ov-tip-key b { color: var(--gold-bright); font-weight: 700; }
+.ov-tip-how { font-weight: 700; font-size: 0.86rem; }
+.ov-tip-note { color: var(--muted); font-size: 0.74rem; }
+.ov-tip.is-ahead .ov-tip-how { color: var(--xp-green); }
+.ov-tip.is-behind .ov-tip-how { color: #e0a96a; }
+.ov-tip.is-on .ov-tip-how { color: var(--text); }
+/* Day recap: today's comparison with the usual pace */
+.dr-usual.is-ahead b { color: var(--xp-green); }
+.dr-usual.is-behind b { color: #e0a96a; }
+.dr-usual-note { display: flex; align-items: center; gap: 7px; }
+.dr-usual-note .ov-usual-sw { flex: none; }
+/* The share window's picker when several are on offer */
+.ms-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.ms-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.ms-chip img { image-rendering: pixelated; }
+.ms-chip:hover { color: var(--text); }
+.ms-chip.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); }
+/* "You're in for now" banner: let in before the claim code was checked */
+.ctb { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 14px; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.13), rgba(var(--gold-rgb), 0.05)); }
+.ctb-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.18); color: var(--gold-bright); }
+.ctb-main { flex: 1; min-width: 0; }
+.ctb-title { margin: 0 0 6px; color: var(--gold-bright); font-size: 1.05rem; line-height: 1.3; }
+.ctb-text { margin: 0; max-width: 72ch; color: var(--text); font-size: 0.95rem; line-height: 1.7; }
+.ctb-text b { font-weight: 700; }
+.ctb-left { color: var(--muted); }
+.ctb-codebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 12px; }
+.ctb-code { display: inline-block; padding: 4px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg); color: var(--gold-bright); font-size: 1.3rem; font-weight: 800; letter-spacing: 0.2em; line-height: 1.4; user-select: all; }
+.ctb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ctb-actions { padding-top: 12px; margin-top: 12px; border-top: 1px solid rgba(var(--gold-rgb), 0.25); }
+@media (max-width: 520px) {
+.ctb { padding: 14px; gap: 10px; }
+.ctb-ico { display: none; }
+}
+@media (max-width: 520px) {
+.ctb-code { font-size: 1.7rem; padding: 6px 16px; }
+}
+.ov-week.is-flat .ov-bar-star { top: -10px; right: 0; background: var(--bg); }
+.ov-week.is-flat .ov-streak.is-lit { background: none; border-color: var(--border); }
+.ov-week.is-flat .ov-fact-challenge { width: 100%; border: 0; border-bottom: 1px solid var(--border); font: inherit; text-align: left; cursor: pointer; transition: color 0.15s; }
+.ov-week.is-flat .ov-fact-challenge b { transition: color 0.15s; }
+.ov-fact-go { margin-left: auto; color: var(--muted); font-size: 1.1rem; transition: transform 0.15s, color 0.15s; }
+.ov-week.is-flat .ov-fact-challenge:hover b, .ov-week.is-flat .ov-fact-challenge:hover svg, .ov-week.is-flat .ov-fact-challenge:hover .ov-fact-go { color: var(--gold-bright); }
+.ov-week.is-flat .ov-fact-challenge:hover .ov-fact-go { transform: translateX(3px); }

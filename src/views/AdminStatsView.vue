@@ -28,6 +28,9 @@
 </template>
 
 <script setup>
+import '@/assets/css/admin-stats+admin-users.css'
+import '@/assets/css/admin-stats.css'
+import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+3more.css'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatsFunnel from '@/components/admin/stats/StatsFunnel.vue'

@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-timers.css'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import QtSearchInput from './QtSearchInput.vue'
 import { useQuickTools } from '@/composables/useQuickTools'

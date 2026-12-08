@@ -58,6 +58,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-xp.css'
 import CopyButton from '@/components/CopyButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from '@/composables/useToast'

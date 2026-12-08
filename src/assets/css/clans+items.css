@@ -1,0 +1,3 @@
+/* Used by: views/ClansView.vue, views/ItemsView.vue */
+.gxh-eyebrow::before, .gxh-eyebrow::after { content: ''; width: 36px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.gxh-eyebrow::after { transform: scaleX(-1); }

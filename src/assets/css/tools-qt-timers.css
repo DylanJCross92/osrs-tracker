@@ -1,0 +1,41 @@
+/* Used by: components/tools/QtTimers.vue */
+.qt-running li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.qt-running li > span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.qt-running small { color: var(--muted); font-size: 0.76rem; }
+.qt-left { font-variant-numeric: tabular-nums; color: var(--gold-bright); }
+.qt-left.ready { color: var(--xp-green); }
+.qt-rtimers li > span { flex: 1; }
+.qt-rtimers .qt-x { flex: none; opacity: 0.7; }
+.qt-rtimers li:hover .qt-x, .qt-rtimers .qt-x:focus-visible { opacity: 1; }
+.qt-groupdd { position: relative; }
+.qt-groupbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 3px 8px 3px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.qt-groupbtn:hover, .qt-groupbtn:focus-visible, .qt-groupbtn[aria-expanded="true"] { border-color: var(--gold); outline: none; }
+.qt-groupbtn svg { color: var(--muted); }
+.qt-groupmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; min-width: 210px; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6); }
+.qt-groupmenu button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.qt-groupmenu button:hover, .qt-groupmenu button:focus-visible { background: var(--panel-alt); outline: none; }
+.qt-groupmenu.up { top: auto; bottom: calc(100% + 6px); }
+/* A recent timer's length can be changed: the length is a small button with a pencil, and becomes a field */
+.qt-length { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 0; border: 0; border-bottom: 1px dashed transparent; background: none; color: var(--muted); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.qt-length svg { opacity: 0; transition: opacity 0.15s; }
+.qt-rtimers li:hover .qt-length svg, .qt-length:focus-visible svg { opacity: 0.9; }
+.qt-length:hover, .qt-length:focus-visible { color: var(--gold-bright); border-bottom-color: currentColor; outline: none; }
+@media (hover: none) {
+.qt-length svg { opacity: 0.7; }
+}
+.qt-rtimers li > span:not(.qt-edit) { display: flex; flex-direction: column; align-items: flex-start; }
+.qt-edit { gap: 4px; }
+.qt-time-edit { min-height: 32px; padding: 4px 8px; font-size: 0.9rem; max-width: 150px; }
+.qt-save { color: var(--xp-green); opacity: 1; }
+.qt-add { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.qt-add:hover, .qt-add:focus-visible { background: rgba(var(--gold-rgb), 0.26); transform: translateY(-1px); outline: none; }
+.qt-modal-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.qt-modal { width: min(360px, 100%); display: grid; gap: 12px; padding: 18px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--panel); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); animation: qt-modal-in 0.18s ease-out; }
+.qt-modal h2 { margin: 0; color: var(--gold-bright); font-size: 1.05rem; }
+.qt-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.qt-quick button { padding: 4px 11px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.qt-quick button:hover, .qt-quick button:focus-visible { border-color: var(--gold); color: var(--gold-bright); outline: none; }
+.qt-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) {
+.qt-modal { animation: none; }
+}

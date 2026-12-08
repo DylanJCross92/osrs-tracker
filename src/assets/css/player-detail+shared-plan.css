@@ -1,0 +1,17 @@
+/* Used by: views/PlayerDetailView.vue, views/SharedPlanView.vue */
+.sp-goals-title { margin: 18px 0 10px; font-size: 1.1rem; }
+.sp-goals { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sp-goal { position: relative; padding: 10px 14px 12px; border-radius: 12px; background: linear-gradient(180deg, var(--panel-alt), var(--panel)); border: 1px solid var(--border); overflow: hidden; }
+.sp-goal.done { border-color: rgba(124, 184, 105, 0.45); }
+.sp-goal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sp-order { width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 1px solid var(--border-strong); color: var(--muted); font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.sp-goal-title { display: flex; flex-direction: column; min-width: 90px; }
+.sp-goal-title em { font-style: normal; color: var(--muted); font-size: 0.85rem; }
+.sp-goal-method { flex: 1; min-width: 140px; color: var(--muted); font-size: 0.9rem; }
+.sp-goal-nums { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 0.92rem; }
+.sp-goal-nums span { display: flex; flex-direction: column; }
+.sp-goal-nums small { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.sp-goal-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.06); }
+.sp-goal-bar i { display: block; height: 100%; background: var(--gold-bright); }
+.sp-steps { margin-top: 8px; }
+.sp-steps summary { cursor: pointer; color: var(--gold-bright); font-size: 0.86rem; }

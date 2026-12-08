@@ -37,6 +37,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/xp-table.css'
 import { setPageMeta } from '@/utils/pageMeta'
 import { buildXpTable } from '@/data/xpTable'
 import { MAX_VIRTUAL_LEVEL, formatNum } from '@/utils/planner'

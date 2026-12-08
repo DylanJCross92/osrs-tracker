@@ -12,6 +12,9 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+3more.css'
+import '@/assets/css/profile-profile-theme-aura.css'
+import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+2more.css'
 import { computed } from 'vue'
 import { AURA, auraItems } from '@/data/themeAuras'
 import { drawItems } from '@/data/themeScenes'

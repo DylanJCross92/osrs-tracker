@@ -39,6 +39,10 @@
 </template>
 
 <script setup>
+import '@/assets/css/items.css'
+import '@/assets/css/clans+items.css'
+import '@/assets/css/tools-qt-prices+items.css'
+import '@/assets/css/dashboard+items+wrapped-landing.css'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageSkeleton from '@/components/PageSkeleton.vue'

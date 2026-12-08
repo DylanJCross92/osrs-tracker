@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-pinned.css'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useQuickTools } from '@/composables/useQuickTools'

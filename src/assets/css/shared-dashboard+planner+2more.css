@@ -1,0 +1,75 @@
+/* Used by: views/DashboardView.vue, views/PlannerView.vue, views/PlayerDetailView.vue, views/SharedPlanView.vue */
+/* goal cards */
+.goal-list { display: flex; flex-direction: column; gap: 10px; }
+.goal-card { background: linear-gradient(180deg, var(--panel-alt), var(--panel)); border: 1px solid var(--border); border-radius: 12px; box-shadow: inset 3px 0 0 var(--border-strong); overflow: hidden; }
+.goal-card.open { box-shadow: inset 3px 0 0 var(--gold-bright); }
+.goal-card-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 4px; }
+.goal-card-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.goal-card-toggle:hover { background: rgba(255, 255, 255, 0.03); }
+.goal-card-chevron { color: var(--muted); transition: transform 0.15s; }
+.goal-override-tag { margin-left: 6px; padding: 0 6px; border-radius: 999px; border: 1px solid #b98a5a; color: #d9a977; font-size: 0.68rem; font-style: normal; }
+.goal-card-body { padding: 4px 16px 16px; border-top: 1px solid var(--border); }
+.goal-method-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 12px 0 6px; }
+.goal-method-row label { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 220px; }
+.goal-method-row label > span { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.goal-reset { white-space: nowrap; }
+.goal-estimate-note { font-size: 0.8rem; }
+@media (max-width: 760px) {
+.goal-card-toggle { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+.goal-method-row label { min-width: 100%; }
+}
+.goal-estimate-note { margin: 12px 0 0; }
+.goal-add-bottom { display: block; width: 100%; margin-top: 12px; padding: 14px; background: transparent; border: 1px dashed var(--gold); border-radius: 12px; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+.goal-add-bottom:hover { background: rgba(var(--gold-rgb), 0.08); }
+.goal-card-chevron { flex: none; font-size: 0.9rem; }
+.goal-method-row .goal-method-picker { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; min-width: 0; }
+.goal-method-row .goal-method-picker > span { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.goal-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: stretch; transition: opacity 0.15s; }
+/* a faint spine joins one numbered step to the next */
+.goal-row::before { content: ''; position: absolute; left: 14px; top: -10px; bottom: -10px; width: 2px; background: var(--border); }
+.goal-row:first-child::before { top: 26px; }
+.goal-row:last-child::before { bottom: calc(100% - 26px); }
+.goal-row:only-child::before { display: none; }
+.goal-levels-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 12px 0 6px; }
+.goal-levels-row label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.goal-levels-arrow { color: var(--muted); padding-bottom: 10px; }
+.goal-levels-row small { flex-basis: 100%; margin: 0; }
+/* planner: drag to reorder goals */
+.goal-card-head > .goal-grip { flex: none; align-self: stretch; height: auto; min-height: 44px; width: 28px; margin-left: 2px; }
+.goal-grip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 34px; padding: 0; background: none; border: 0; border-radius: 8px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.goal-grip:hover, .goal-grip:focus-visible { color: var(--gold-bright); background: rgba(255, 255, 255, 0.05); }
+.goal-list.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.goal-list.dragging .goal-grip { cursor: grabbing; }
+.goal-row.dragged { position: relative; z-index: 20; transition: none; }
+.goal-row.dragged .goal-card { box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 3px 0 0 var(--gold-bright); border-color: var(--gold); }
+.goal-row.dragged::before { display: none; }
+@media (max-width: 640px) {
+.goal-card-head > .goal-grip { width: 34px; }
+}
+.goal-card-head { position: relative; }
+.goal-card-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.06); }
+.goal-card-progress i { display: block; height: 100%; background: var(--gold-bright); transition: width 0.4s; }
+.goal-card-live { margin-top: 2px; font-size: 0.72rem; color: var(--gold-bright); white-space: nowrap; }
+.goal-reqs { margin: 14px 0 4px; }
+.goal-req-method { margin: 10px 0 0; }
+.goal-req-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 6px; }
+.goal-req-state { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.goal-req-method.is-blocked .goal-req-state { color: #e58a7c; }
+.goal-req-method.is-available .goal-req-state { color: var(--xp-green); }
+.goal-card-req { display: block; margin-top: 2px; font-size: 0.72rem; white-space: nowrap; }
+.goal-card-req.is-unknown { color: var(--muted); }
+/* "+ Add another skill": the same solid gold as the other main buttons */
+.goal-add-bottom { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); border: 1px solid var(--gold); color: var(--gold-ink); font-weight: 700; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 6px 16px rgba(var(--gold-rgb), 0.18); transition: filter 0.12s, transform 0.12s; }
+.goal-add-bottom:hover { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); filter: brightness(1.07); transform: translateY(-1px); }
+.goal-add-bottom:active { transform: translateY(0); }
+/* softer: a solid gold tint instead of a bright gold slab, so the wide button does not shout */
+.goal-add-bottom { background: rgba(var(--gold-rgb), 0.14); border: 1px solid rgba(var(--gold-rgb), 0.45); color: var(--gold-bright); box-shadow: none; }
+.goal-add-bottom:hover { background: rgba(var(--gold-rgb), 0.24); border-color: var(--gold); filter: none; transform: none; }
+@media (max-width: 520px) {
+.goal-row { grid-template-columns: 24px minmax(0, 1fr); gap: 6px; }
+.goal-row::before { left: 11px; }
+}
+/* A plan that has not started, or is paused: a neutral badge (it is neither on schedule nor behind), and the line that says so. */
+.pp-badge.is-idle, .dash-badge.is-idle { border-color: var(--border-strong); color: var(--muted); background: rgba(255, 255, 255, 0.04); }

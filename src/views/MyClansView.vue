@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/my-clans.css'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onMounted, ref } from 'vue'
 import ClanMineCard from '@/components/clans/ClanMineCard.vue'

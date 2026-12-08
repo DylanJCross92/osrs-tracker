@@ -25,6 +25,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/restore.css'
 import { onMounted, ref } from 'vue'
 import { setPageMeta } from '@/utils/pageMeta'
 import { applyBackup, decodeBackup } from '@/utils/guestBackup'

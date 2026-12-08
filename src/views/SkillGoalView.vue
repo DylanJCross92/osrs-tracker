@@ -5,6 +5,11 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-planner+player-detail+3more.css'
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/planner+skill-calculator+skill-goal.css'
+import '@/assets/css/shared-dashboard+planner+4more.css'
+import '@/assets/css/skill-calculator+skill-goal.css'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import SkillCalculatorLayout from '@/components/calculators/SkillCalculatorLayout.vue'

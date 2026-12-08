@@ -44,6 +44,13 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-planner+player-detail+3more.css'
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/shared-dashboard+planner+2more.css'
+import '@/assets/css/shared-dashboard+planner+4more.css'
+import '@/assets/css/planner+player-detail+shared-plan.css'
+import '@/assets/css/shared-plan.css'
+import '@/assets/css/player-detail+shared-plan.css'
 import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onMounted, ref } from 'vue'

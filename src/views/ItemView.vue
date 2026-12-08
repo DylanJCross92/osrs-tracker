@@ -6,6 +6,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/item.css'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ItemDetail from '@/components/ItemDetail.vue'

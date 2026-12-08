@@ -186,6 +186,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/competition.css'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

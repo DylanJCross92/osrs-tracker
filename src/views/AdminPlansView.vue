@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/admin-plans.css'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'

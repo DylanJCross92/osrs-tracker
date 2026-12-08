@@ -1,0 +1,91 @@
+/* Used by: views/AdminUsersView.vue */
+.su-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.su-sort { padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.86rem; }
+.su-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.su-chip { padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.su-chip small { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.su-chip:hover, .su-chip:focus-visible { color: var(--text); outline: none; border-color: var(--gold); }
+.su-chip.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); }
+.su-table th, .su-table td { text-align: left; vertical-align: middle; }
+.su-table tbody th { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.su-who { max-width: 220px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; text-overflow: ellipsis; overflow: hidden; cursor: pointer; vertical-align: middle; }
+.su-who:hover, .su-who:focus-visible { color: var(--gold-bright); text-decoration: underline; outline: none; }
+.su-team { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.su-flag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.84rem; font-weight: 600; }
+.su-flag i { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; font-style: normal; font-size: 0.7rem; font-weight: 800; }
+.su-flag.is-yes { color: var(--xp-green); }
+.su-flag.is-yes i { background: rgba(94, 200, 120, 0.18); }
+.su-flag.is-no { color: #e08a5a; }
+.su-flag.is-no i { background: rgba(224, 138, 90, 0.18); }
+.su-flag.is-wait { color: var(--gold-bright); }
+.su-flag.is-wait i { background: rgba(var(--gold-rgb), 0.18); }
+.su-players { white-space: normal; }
+.su-table td.su-players { white-space: normal; min-width: 150px; }
+.su-names { margin-left: 8px; color: var(--text); font-size: 0.84rem; }
+.su-none { color: var(--muted); }
+.su-sub { display: block; color: var(--muted); font-size: 0.74rem; }
+.su-act { min-width: 150px; }
+.su-level { display: inline-block; margin-right: 8px; font-size: 0.82rem; font-weight: 700; }
+.su-level.is-high { color: var(--xp-green); }
+.su-level.is-regular { color: var(--gold-bright); }
+.su-level.is-light { color: var(--text); }
+.su-level.is-quiet, .su-level.is-team { color: var(--muted); }
+.su-strip { display: flex; align-items: flex-end; gap: 1px; width: 120px; height: 18px; margin-top: 4px; }
+.su-strip i { flex: 1 1 0; min-width: 2px; height: 2px; border-radius: 1px; background: var(--border); }
+@media (max-width: 700px) {
+.su-table thead { display: none; }
+.su-table, .su-table tbody, .su-table tr, .su-table th, .su-table td { display: block; }
+.su-table tr { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.su-table th, .su-table td { padding: 3px 0; border: 0; white-space: normal; }
+.su-table tbody th { max-width: none; padding-bottom: 6px; }
+.su-who { max-width: 100%; }
+.su-table td[data-label] { display: flex; gap: 12px; align-items: baseline; }
+.su-table td[data-label]::before { content: attr(data-label); flex: none; width: 110px; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.su-table td.su-players, .su-table td.su-act { min-width: 0; }
+.su-sub { display: inline; margin-left: 6px; }
+}
+/* User Management: links, the row menu and the delete confirmation */
+.su-link { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.su-link:hover, .su-link:focus-visible { color: var(--gold-bright); text-decoration-color: var(--gold); outline: none; }
+a.su-link-flag { text-decoration: none; }
+a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+.su-table .su-menu-col, .su-table .su-menu-cell { width: 44px; padding-left: 0; padding-right: 8px; text-align: right; }
+.su-dots { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.su-dots:hover, .su-dots:focus-visible, .su-dots[aria-expanded="true"] { color: var(--text); border-color: var(--border-strong); background: rgba(var(--gold-rgb), 0.08); outline: none; }
+.su-menu { position: fixed; z-index: 200; width: 190px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+.su-menu-item { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; white-space: nowrap; cursor: pointer; }
+.su-menu-item:hover:not(:disabled), .su-menu-item:focus-visible { background: rgba(var(--gold-rgb), 0.12); outline: none; }
+.su-menu-item.is-danger { color: #e8836b; }
+.su-menu-item.is-danger:hover:not(:disabled), .su-menu-item.is-danger:focus-visible { background: rgba(232, 131, 107, 0.14); }
+.su-menu-item:disabled { color: var(--muted); cursor: not-allowed; opacity: 0.6; }
+.su-confirm { max-width: 460px; }
+.su-confirm-text { margin: 0 0 16px; color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
+.su-confirm-text b { color: var(--text); overflow-wrap: anywhere; }
+.su-delete { background: #c4553f; border-color: #c4553f; color: #fff; }
+.su-delete:hover:not(:disabled) { background: #d4624a; border-color: #d4624a; }
+.su-delete:disabled { opacity: 0.6; cursor: wait; }
+@media (max-width: 700px) {
+.su-table tr { position: relative; }
+.su-table .su-menu-col { display: none; }
+.su-table td.su-menu-cell { position: absolute; top: 6px; right: 0; width: auto; padding: 0; }
+.su-table tbody th { padding-right: 40px; }
+}
+.su-menu-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
+/* Admin: an account named by its player, with the email small underneath */
+.su-table th small.su-email { display: block; margin-top: 2px; font-weight: 400; overflow-wrap: anywhere; }
+/* Owner's announcement email panel (User Management) */
+.ann { margin: 0 0 22px; padding: 0 0 18px; border-bottom: 1px solid var(--border); }
+.ann-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.ann-head h2 { margin: 0; font-size: 1.05rem; }
+.ann-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; max-width: none; }
+.ann-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ann-facts { margin: 0; color: var(--muted); font-size: 0.9rem; max-width: none; line-height: 1.55; overflow-wrap: anywhere; }
+.ann-warn { margin: 8px 0 0; color: #e0a870; font-size: 0.9rem; max-width: none; }
+.ann-ok { margin: 8px 0 0; color: var(--xp-green); font-size: 0.9rem; max-width: none; }
+.ann-facts b { color: var(--text); }
+.ann-confirm { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ann-confirm p { margin: 0 0 10px; max-width: none; }
+.ann-progress { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: var(--text); font-size: 0.9rem; flex-wrap: wrap; }
+.ann-bar { flex: 0 0 180px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ann-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.4s; }
+.ann-frame { display: block; width: 100%; height: min(720px, 75vh); margin: 14px 0 0; border: 1px solid var(--border-strong); border-radius: 12px; background: #0e0c09; }

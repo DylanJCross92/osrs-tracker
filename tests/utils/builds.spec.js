@@ -90,6 +90,12 @@ describe('quests a build can do', () => {
 
 describe('applyRules', () => {
   const free = () => null
+  it('keeps goals past 99 (virtual levels, 200M) for a skill with no limit, so a maxed player still gets a plan', () => {
+    const virtual = [goal('Mining', 99, 126), goal('Magic', 99, 126, { targetXp: 200_000_000 })]
+    expect(applyRules(virtual, { build: 'main' }, null, free).map((g) => g.targetXp)).toEqual([xpAtLevel(126), 200_000_000])
+    // A build's own limit still holds
+    expect(applyRules([goal('Prayer', 1, 126)], { build: 'pure' }, null, free)[0].targetXp).toBe(xpAtLevel(52))
+  })
   it('drops the goals of locked skills, holds a target at the cap and drops a goal that is already there', () => {
     const goals = [goal('Attack', 1, 99), goal('Mining', 1, 99), goal('Prayer', 1, 99), goal('Defence', 1, 99)]
     const pure = applyRules(goals, { build: 'pure' }, null, free)

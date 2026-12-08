@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/account.css'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ChangePasswordModal from '@/components/ChangePasswordModal.vue'

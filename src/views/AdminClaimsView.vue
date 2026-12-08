@@ -64,6 +64,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/admin-claims.css'
+import '@/assets/css/admin-claims+dashboard+player-detail.css'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'

@@ -1,0 +1,95 @@
+/* Used by: views/PlannerView.vue, views/PlayerDetailView.vue, views/SharedPlanView.vue */
+.goal-row.dim { opacity: 0.3; }
+.pp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.pp-pct { font-size: 1.25rem; color: var(--gold-bright); }
+.pp-xp { margin-left: auto; color: var(--muted); font-size: 0.86rem; }
+.pp-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border-strong); color: var(--muted); }
+.pp-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 0.8rem; }
+.pp-since { margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(124, 184, 105, 0.08); border: 1px solid rgba(124, 184, 105, 0.3); font-size: 0.86rem; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pp-since b { color: var(--xp-green); }
+.pp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; background: var(--panel-alt); border: 1px solid var(--border); font-size: 0.78rem; }
+.pp-foot { margin: 0; color: var(--muted); font-size: 0.76rem; }
+/* ---------- planner: pace chart, one slice per skill, numbered steps ---------- */
+.pc-glance { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 28px; padding: 2px 2px 4px; }
+.pc-g { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pc-g-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pc-g-head span { color: var(--muted); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+.pc-g-head b { font-size: 1rem; font-weight: 700; color: var(--text); white-space: nowrap; }
+.pc-g-head b i { color: var(--muted); font-style: normal; font-weight: 500; font-size: 0.82rem; }
+.pc-g-head b small { color: var(--muted); font-size: 0.72rem; font-weight: 500; }
+.pc-g-head b.is-early { color: var(--xp-green); }
+.pc-g-head b.is-late { color: #e0a86a; }
+.pc-g-note { margin: 0; max-width: none; color: var(--muted); font-size: 0.76rem; line-height: 1.3; }
+.pc-g-note.is-low { color: #e0a86a; }
+/* pace gauge: how much you are getting, with a tick for what the plan needs */
+.pc-gauge { position: relative; height: 10px; margin: 4px 0 2px; border-radius: 5px; background: var(--border); }
+.pc-gauge-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 5px; background: var(--gold); transition: width 0.4s; }
+.pc-gauge.is-ok .pc-gauge-fill { background: var(--xp-green); }
+.pc-gauge.is-low .pc-gauge-fill { background: #e0a86a; }
+.pc-gauge-need { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--gold-bright); box-shadow: 0 0 0 2px var(--bg); }
+.pc-sw { display: inline-block; width: 16px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 2px solid; }
+.pc-sw.is-plan { border-color: var(--muted); }
+.pc-sw.is-actual { border-color: var(--xp-green); border-top-width: 3px; }
+.pc-sw.is-proj { border-color: var(--xp-green); border-top-style: dashed; }
+.pc-svg { display: block; overflow: visible; touch-action: pan-y; }
+.pc-grid line { stroke: var(--border); stroke-width: 1; }
+.pc-grid text { fill: var(--muted); font-size: 11px; }
+.pc-today { stroke: var(--border-strong); stroke-dasharray: 3 4; }
+.pc-today-label { fill: var(--muted); font-size: 10.5px; }
+.pc-plan { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.pc-goal { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.pc-end.is-proj { fill: var(--xp-green); stroke: var(--panel); stroke-width: 2; }
+.pc-area { fill: rgba(124, 184, 105, 0.14); stroke: none; }
+.pc-actual { fill: none; stroke: var(--xp-green); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.pc-proj { fill: none; stroke: var(--xp-green); stroke-width: 2; stroke-dasharray: 6 5; }
+.pc-now { fill: var(--xp-green); stroke: var(--panel); stroke-width: 2; }
+.pc-cross { stroke: var(--text); opacity: 0.25; }
+.pc-tip { position: absolute; top: 22px; z-index: 5; display: flex; flex-direction: column; gap: 3px; min-width: 150px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-md); font-size: 0.8rem; pointer-events: none; transform: translateX(10px); }
+.pc-tip.flip { transform: translateX(calc(-100% - 10px)); }
+.pc-tip b { color: var(--gold-bright); }
+.pc-tip span { color: var(--muted); display: flex; align-items: center; }
+.pc-tip em { margin-left: auto; padding-left: 12px; font-style: normal; color: var(--text); font-weight: 600; }
+.pc-seg-wrap { display: flex; flex-direction: column; gap: 6px; }
+.pc-segs { display: flex; gap: 3px; }
+.pc-seg { position: relative; flex: 1 1 0; min-width: 12px; height: 26px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 6px; background: var(--border); outline: none; }
+.pc-seg i { position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); opacity: 0.8; transition: width 0.4s; }
+.pc-seg.done i { background: var(--xp-green); }
+.pc-seg img { position: relative; image-rendering: pixelated; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
+.pc-seg:focus-visible { box-shadow: 0 0 0 2px var(--gold-bright); }
+.pp-meta b { font-weight: 500; }
+/* progress panel: click a skill to look at it on its own */
+button.pc-seg { border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; transition: opacity 0.15s, box-shadow 0.15s; }
+.pc-seg.clickable:hover { box-shadow: 0 0 0 2px var(--border-strong); }
+.pc-seg.active { box-shadow: 0 0 0 2px var(--gold-bright); }
+.pc-seg.dim { opacity: 0.45; }
+.pc-seg.dim:hover { opacity: 0.8; }
+.pp-pct { display: inline-flex; align-items: center; gap: 8px; }
+.pp-pct img { image-rendering: pixelated; }
+.pp-focus { padding: 2px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--gold-bright); font: inherit; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.pp-focus:hover, .pp-focus:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); outline: none; }
+.fl-kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.fl-kicker svg { color: var(--gold-bright); }
+/* The finish line, at the top of the progress card */
+.pp-top.has-finish { display: grid; grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2fr); gap: 6px 28px; align-items: end; margin-bottom: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.pp-finish { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-finish b { color: var(--gold-bright); font-size: 1.45rem; line-height: 1.2; }
+.pp-finish small { color: var(--muted); font-size: 0.86rem; }
+@media (max-width: 760px) {
+.pp-top.has-finish { grid-template-columns: 1fr; }
+}
+/* Profile header: the followers and when the owner was last here share one row. */
+.pp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
+.pp-share { position: absolute; top: 12px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 0.84rem; }
+.pc-goal-label { fill: var(--text); font-size: 11px; font-weight: 700; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+/* Under the pace chart: every goal and its target level. */
+.pc-goals { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.pc-goals li { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); font-size: 0.76rem; }
+.pc-goals li b { color: var(--gold-bright); }
+.pc-goals img { flex: none; image-rendering: pixelated; }
+.pc-goals-more { border-style: dashed; }
+.pc-goals li span { color: var(--text); font-weight: 700; }
+.pc-goals li.done { opacity: 0.75; }
+.pp-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 14px 0 0; padding: 8px 0 8px 14px; border-left: 3px solid var(--border-strong); color: var(--text); font-size: 0.9rem; line-height: 1.45; }
+.pp-start p { margin: 0; max-width: 62ch; }
+.pp-start-actions { display: inline-flex; align-items: center; gap: 14px; flex: none; }
+.pp-start b { color: var(--gold-bright); }

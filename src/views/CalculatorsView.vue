@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/calculators.css'
 import { computed, ref } from 'vue'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'

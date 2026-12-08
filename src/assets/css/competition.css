@@ -1,0 +1,73 @@
+/* Used by: views/CompetitionView.vue */
+.cmt-winner { display: flex; align-items: center; gap: 16px; border-color: var(--gold); background: linear-gradient(135deg, rgba(var(--gold-rgb), 0.16), var(--panel) 70%); }
+.cmt-winner.is-none { color: var(--muted); border-color: var(--border-strong); background: var(--panel); }
+.cmt-winner-ico { flex: none; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; border-radius: 16px; border: 1px solid var(--gold); color: var(--gold-bright); background: var(--bg); }
+.cmt-winner p { margin: 0; max-width: none; }
+.cmt-winner-label { color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cmt-winner-name { font-size: 1.5rem; font-weight: 800; color: var(--gold-bright); line-height: 1.2; }
+.cmt-winner-name a { color: inherit; text-decoration: none; }
+.cmt-winner-name a:hover { text-decoration: underline; }
+.cmt-winner-gain { color: var(--xp-green); font-weight: 700; }
+.cmt-board { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.cmt-row { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+.cmt-row:last-child { border-bottom: 0; }
+.cmt-rank { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border-strong); color: var(--muted); font-size: 0.82rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cmt-rank.is-1 { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); border-color: var(--gold-bright); color: var(--gold-ink); }
+.cmt-rank.is-2 { border-color: #c9cdd4; color: #dfe3e9; }
+.cmt-rank.is-3 { border-color: #c98a55; color: #e0a574; }
+.cmt-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmt-bar { height: 6px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+.cmt-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, rgba(124, 184, 105, 0.7), var(--xp-green)); }
+.cmt-row.is-top .cmt-bar i { background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.cmt-score { display: flex; flex-direction: column; align-items: flex-end; min-width: 84px; }
+.cmt-score b { font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cmt-score b.stat-gain { color: var(--xp-green); }
+.cmt-score small { color: var(--muted); font-size: 0.74rem; }
+.cmt-row.is-top .cmt-score b { color: var(--gold-bright); }
+@media (max-width: 560px) {
+.cmt-row { grid-template-columns: 26px 34px minmax(0, 1fr) auto; gap: 10px; }
+.cmt-winner-name { font-size: 1.25rem; }
+}
+.cmt-cancel { align-self: flex-start; }
+.cmt-track-now { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--xp-green); border: 3px solid var(--panel); box-shadow: 0 0 12px rgba(124, 184, 105, 0.7); }
+.cmt-count { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--border); }
+.cmt-count-label { color: var(--muted); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.cmt-count-blocks { display: flex; gap: 10px; }
+.cmt-count-block { display: grid; justify-items: center; min-width: 76px; padding: 10px 14px 8px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg); }
+.cmt-count-block b { font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
+.cmt-count-block small { color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cmt-count.is-live .cmt-count-block b { color: var(--xp-green); }
+.cmt-count-text { color: var(--muted); font-size: 1rem; font-weight: 700; }
+@media (max-width: 560px) {
+.cmt-cancel { width: 100%; }
+.cmt-count { gap: 10px; }
+.cmt-count-block { min-width: 64px; padding: 8px 10px 6px; }
+.cmt-count-block b { font-size: 1.5rem; }
+}
+/* Competition: the skills each entrant gained in, and who leads each skill (flat: space and hairlines). */
+.cmt-skills { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--muted); font-size: 0.82rem; }
+.cmt-gain { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cmt-gain b { color: var(--xp-green); font-weight: 700; }
+.cmt-skill-more { color: var(--muted); font-size: 0.8rem; }
+.cmt-byskill { margin: 0; padding: 0; list-style: none; }
+.cmt-byskill li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: baseline; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.cmt-bs-skill { display: inline-flex; align-items: center; gap: 8px; }
+.cmt-bs-who { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); }
+.cmt-bs-who .is-lead { color: var(--text); font-weight: 600; }
+.cmt-bs-more { margin-top: 8px; }
+@media (max-width: 560px) {
+.cmt-byskill li { grid-template-columns: minmax(0, 1fr); }
+}
+.cmt-join-text { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; max-width: 60ch; }
+.cmt-join-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.cmt-past { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.cmt-past li + li { border-top: 1px solid var(--border); }
+.cmt-past-link { display: flex; align-items: center; gap: 12px; padding: 10px 2px; color: inherit; text-decoration: none; }
+.cmt-past-link:hover { text-decoration: none; }
+.cmt-past-link:hover b { color: var(--gold-bright); }
+.cmt-past-ico { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid var(--gold); border-radius: 10px; color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.08); }
+.cmt-past-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cmt-past-body b { font-size: 0.98rem; }
+.cmt-past-body b.is-none { color: var(--muted); font-weight: 600; }
+.cmt-past-body small { color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmt-past-gain { font-weight: 800; font-variant-numeric: tabular-nums; }

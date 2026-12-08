@@ -7,7 +7,7 @@ import { getQuest, questChain } from '@/data/quests'
 import { methodsForSkill } from '@/data/trainingMethods'
 import { combatLevel } from '@/utils/combat'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
-import { levelAtXp, xpAtLevel } from '@/utils/planner'
+import { MAX_XP, levelAtXp, xpAtLevel } from '@/utils/planner'
 import { F2P_SKILLS } from '@/data/plannerMilestones'
 import { questBySlug } from '@/data/questList'
 import { questSlug } from '@/utils/questSlug'
@@ -124,7 +124,8 @@ export function applyRules(goals, next, prev = null, freeIds = (skill) => null) 
   for (const g of goals || []) {
     if (isLocked(next, g.skill)) continue
     let goal = g
-    const cap = capXp(next, g.skill)
+    // A skill with no limit of its own keeps goals past 99 (virtual levels, 200M XP); a build's limit holds a goal at that level.
+    const cap = skillCap(next, g.skill) >= MAX ? MAX_XP : capXp(next, g.skill)
     if (goal.targetXp > cap) goal = { ...goal, targetXp: cap }
     if (goal.targetXp <= goal.currentXp) continue
     const wanted = ruleIdsFor(g.skill, next, freeIds(g.skill))

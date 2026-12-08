@@ -24,6 +24,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/release-notes.css'
 import { computed, ref } from 'vue'
 import { KINDS, RELEASE_NOTES } from '@/data/releaseNotes'
 import { setPageMeta } from '@/utils/pageMeta'

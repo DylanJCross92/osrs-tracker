@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tracker.css'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { setPageMeta } from '@/utils/pageMeta'

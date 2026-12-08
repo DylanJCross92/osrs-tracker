@@ -217,6 +217,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/home.css'
+import '@/assets/css/dashboard+home.css'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'

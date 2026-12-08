@@ -36,6 +36,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-quests.css'
 import { computed, onMounted, ref } from 'vue'
 import QtSearchInput from './QtSearchInput.vue'
 import { ALL_QUESTS, getQuest } from '@/data/quests'

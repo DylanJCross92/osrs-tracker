@@ -343,6 +343,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/discover.css'
 import CampfireTile from '@/components/campfires/CampfireTile.vue'
 import AdminRecentPlayersModal from '@/components/admin/AdminRecentPlayersModal.vue'
 import SiteXpModal from '@/components/SiteXpModal.vue'

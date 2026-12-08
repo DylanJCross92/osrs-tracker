@@ -1,0 +1,11 @@
+/* Used by: components/tools/QtPrices.vue */
+.qt-recent b { color: var(--gold-bright); font-weight: 600; }
+.qt-item-top { display: flex; align-items: center; gap: 10px; }
+.qt-item-top small { display: block; color: var(--muted); font-size: 0.76rem; }
+.qt-price { margin: 8px 0 4px; max-width: none; font-size: 0.95rem; }
+.qt-price b { font-size: 1.4rem; color: var(--gold-bright); }
+.qt-change { margin-left: 6px; font-size: 0.82rem; }
+.qt-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 4px; }
+.qt-facts dt { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.qt-facts dd { margin: 1px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qt-panel .qtp { margin-bottom: 4px; }

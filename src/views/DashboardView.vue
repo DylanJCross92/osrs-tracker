@@ -156,6 +156,14 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-dashboard+planner+2more.css'
+import '@/assets/css/shared-dashboard+planner+4more.css'
+import '@/assets/css/dashboard+player-detail.css'
+import '@/assets/css/dashboard+home.css'
+import '@/assets/css/dashboard.css'
+import '@/assets/css/dashboard+planner.css'
+import '@/assets/css/dashboard+items+wrapped-landing.css'
+import '@/assets/css/admin-claims+dashboard+player-detail.css'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CampfireFact from '@/components/campfires/CampfireFact.vue'

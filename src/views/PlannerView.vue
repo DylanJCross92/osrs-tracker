@@ -217,7 +217,7 @@
     </template>
 
     <!-- Leaving the planner with a plan that is not saved: the site's own window, not the browser's -->
-    <ConfirmDelete :open="!!leaveTo" title="Leave without saving?" :name="currentPlanName || 'This plan'" :text="currentPlanId ? 'has changes that are not saved. If you leave now they will be lost.' : 'has not been saved yet. If you leave now you will lose it.'" cancel-label="Keep editing" confirm-label="Leave without saving" @cancel="leaveTo = null" @confirm="confirmLeave" />
+    <ConfirmDelete :open="!!leaveTo" title="Leave without saving?" :name="currentPlanName || 'This plan'" :text="leaveText" cancel-label="Keep editing" confirm-label="Leave without saving" @cancel="leaveTo = null" @confirm="confirmLeave" />
     <ConfirmDelete :open="!!skillToDelete" title="Delete this skill?" :name="skillToDelete" :text="currentPlanId ? 'will be removed from this plan, with its route and quest choices. The plan saves right away, so this cannot be undone.' : 'will be removed from this plan, with its route and quest choices.'" cancel-label="Keep skill" confirm-label="Delete skill" @cancel="skillToDelete = ''" @confirm="confirmRemoveSkill" />
     <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" @save="saveSettings" @close="closeSettings">
       <template #player>
@@ -245,6 +245,15 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-planner+player-detail+3more.css'
+import '@/assets/css/planner+player-detail.css'
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/planner+skill-calculator+skill-goal.css'
+import '@/assets/css/shared-dashboard+planner+2more.css'
+import '@/assets/css/shared-dashboard+planner+4more.css'
+import '@/assets/css/planner.css'
+import '@/assets/css/planner+player-detail+shared-plan.css'
+import '@/assets/css/dashboard+planner.css'
 import { offerAccountAfterSave } from '@/composables/useSavePrompt'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -1058,9 +1067,17 @@ function openSkillEditor(skill, tab = 'method') {
 // page asks first. Moving around inside the same plan (its skills, its editor, its own address after saving) never asks. Only plans that can be
 // saved are asked about, and the browser's own leave dialog is not used.
 const leaveTo = ref(null)
+const leaveText = computed(() =>
+  currentPlanId.value
+    ? 'has changes that are not saved. If you leave now they will be lost.'
+    : canSavePlan.value
+      ? 'has not been saved yet. If you leave now you will lose it.'
+      : 'cannot be saved for this player. If you leave now you will lose it, unless you share it first.',
+)
 let leaveOk = false
 // Only while the plan is on screen: once someone has left it for the list of plans (and said so), the draft left in memory is not asked about again.
-const hasUnsaved = computed(() => showPlan.value && canSavePlan.value && (currentPlanId.value ? dirty.value : true))
+// A plan that cannot be saved for this player (someone else's profile) is asked about too: it has no home to come back to, and the box says so.
+const hasUnsaved = computed(() => showPlan.value && (currentPlanId.value ? dirty.value && canSavePlan.value : true))
 onBeforeRouteLeave((to) => {
   if (leaveOk || !hasUnsaved.value) return true
   const samePlan = !!currentPlanId.value && typeof to.name === 'string' && to.name.startsWith('planner') && to.name !== 'planner' && to.name !== 'plannerNew' && to.params.id === currentPlanId.value

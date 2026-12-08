@@ -1,0 +1,251 @@
+/* Used by: views/CampfiresView.vue */
+/* Campfires: a row of fires for what has been trained today, then the fire that is open. Flat, on space and hairlines. */
+.cf { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 1120px; margin: 0 auto; }
+.cf-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.cf-head h1 { margin: 0; color: var(--gold-bright); font-size: clamp(1.8rem, 5vw, 2.5rem); }
+.cf-head p { margin: 0; color: var(--muted); }
+.cf-head p b { color: var(--text); }
+.cf-note { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+/* One fixed line for what is happening now, so nothing below it moves */
+.cf-head p.cf-now { display: flex; align-items: center; justify-content: center; min-height: 18px; font-size: 0.78rem; }
+.cf-updating { display: inline-flex; align-items: center; gap: 7px; }
+/* The fire the XP landed on roars up three times, throws sparks, and the XP rises out of it */
+.cf-pick.is-flaring::before { background: radial-gradient(ellipse closest-side, rgba(255, 150, 40, 0.58), rgba(255, 120, 30, 0.2) 55%, transparent); opacity: 1; }
+.cf-pick.is-flaring .cf-flames .cf-art { transform-origin: 50% 100%; animation: cf-flare 0.85s ease-out 3; }
+.cf-flames { position: relative; }
+.cf-burst { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cf-burst b { position: absolute; left: 50%; top: calc((1 - var(--k, 1)) * 82%); display: flex; align-items: center; gap: 7px; padding: 4px 13px; background: #12210e; border: 2px solid var(--xp-green); border-radius: 999px; color: var(--text); font-size: 1rem; font-weight: 700; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55); animation: cf-rise 3.5s ease-out both; }
+.cf-burst b em { color: var(--xp-green); font-size: 1.2rem; font-style: normal; font-weight: 800; }
+@media (max-width: 560px) {
+.cf-burst b { flex-direction: column; gap: 0; padding: 4px 10px; border-radius: 14px; font-size: 0.78rem; line-height: 1.25; }
+.cf-burst b em { font-size: 1rem; }
+}
+.cf-burst i { position: absolute; left: calc(50% - 4px); bottom: 24%; width: 8px; height: 8px; border-radius: 50%; background: #ffd978; box-shadow: 0 0 12px 2px #ff9628; opacity: 0; animation: cf-spark 1.15s ease-out var(--d) 2; }
+/* How yesterday ended, a short section over the chat: its name and the recap on one line, who won under it */
+.cf-yday { display: flex; flex-direction: column; gap: 14px; font-size: 0.86rem; }
+.cf-side .cf-yday { padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.cf-empty .cf-yday { width: min(100%, 340px); margin-top: 6px; }
+.cf-yday-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cf-yday h2 { margin: 0; color: var(--text); font-size: 1rem; }
+.cf-yday-head small { color: var(--muted); font-size: 0.78rem; }
+.cf-yday .cf-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; }
+.cf-yday img:not(.pavatar) { object-fit: contain; image-rendering: pixelated; }
+/* The winner: their picture ringed in firelight, with a small fire burning at its corner */
+.cf-win { display: flex; align-items: center; gap: 16px; text-align: left; }
+.cf-win-face { position: relative; flex: none; display: block; }
+.cf-win-face .cf-ava { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 2px solid #f2a93b; border-radius: 50%; box-shadow: 0 0 22px rgba(242, 150, 50, 0.55); }
+.cf-win-fire { position: absolute; right: -9px; bottom: -6px; filter: drop-shadow(0 0 6px rgba(255, 135, 35, 0.85)); }
+.cf-win-who { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cf-win-skill { color: var(--muted); font-size: 0.8rem; }
+.cf-win-name { max-width: 100%; overflow: hidden; color: var(--gold-bright); font-size: 1.35rem; font-weight: 800; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.cf-win-who p { margin: 0; color: var(--muted); }
+.cf-win-who em { color: var(--xp-green); font-style: normal; font-weight: 800; }
+.cf-win-share { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 0 20px; border: 1px solid #b0702a; border-radius: 999px; background: linear-gradient(180deg, rgba(242, 150, 50, 0.28), rgba(242, 150, 50, 0.1)); color: var(--gold-bright); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: filter 0.15s, border-color 0.15s; }
+.cf-win-share:hover { border-color: #f2a93b; filter: brightness(1.15); }
+.cf-next { margin: 0; padding: 0; list-style: none; }
+.cf-next li { display: flex; align-items: center; gap: 8px; padding: 8px 0 0; }
+.cf-next li + li { margin-top: 8px; border-top: 1px solid var(--border); }
+.cf-next-place { flex: none; width: 28px; color: var(--muted); font-size: 0.76rem; font-weight: 700; }
+.cf-next li > a { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.cf-next-xp { flex: none; margin-left: auto; color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-recap { display: inline-flex; align-items: center; gap: 7px; }
+.cf-flame-icon { flex: none; color: #f2a93b; }
+.cf-kept { display: inline-flex; }
+.cf-updating i { width: 7px; height: 7px; border-radius: 50%; background: #f2a93b; animation: cf-pulse 1.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+.cf-updating i, .cf-pick.is-flaring .cf-flames .cf-art, .cf-burst b { animation: none; }
+.cf-burst i { display: none; }
+}
+.cf-link { padding: 4px 2px; background: none; border: 0; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; }
+.cf-link:hover { text-decoration: underline; }
+.cf-state { text-align: center; }
+.cf-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 0; text-align: center; color: var(--muted); }
+.cf-empty p { margin: 0; }
+.cf-empty b { color: var(--text); }
+.cf-ic { object-fit: contain; image-rendering: pixelated; }
+.cf-row { isolation: isolate; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: end; border-bottom: 1px solid var(--border-strong); }
+.cf-pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; align-self: stretch; min-width: 0; padding: 10px 4px 12px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--text); font: inherit; cursor: pointer; }
+/* The firelight reaches past the button, and has faded out before its own edges, so it never ends in a line */
+.cf-pick::before { content: ''; position: absolute; z-index: -1; top: -80px; right: -12%; bottom: 0; left: -12%; background: radial-gradient(ellipse closest-side, rgba(232, 150, 58, 0.3), rgba(232, 150, 58, 0.12) 55%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+.cf-pick:hover::before { opacity: 0.55; }
+.cf-pick.on::before { opacity: 1; }
+.cf-pick.on { border-bottom-color: var(--gold-bright); }
+.cf-pick .cf-ic { margin-top: 4px; }
+/* Every fire stands in a box of the same shape, bottom aligned, so the ranks and the names line up and only the flames change size */
+.cf-flames { display: flex; align-items: flex-end; justify-content: center; width: min(100%, 150px); aspect-ratio: 100 / 110; }
+.cf-flames .cf-art { width: calc(var(--k, 1) * 100%); }
+/* 1st, 2nd and 3rd in gold, silver and bronze */
+.cf-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 24px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.76rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cf-rank.is-1 { background: #f0c976; border-color: #f0c976; color: #1a1510; }
+.cf-rank.is-2 { background: #cfd4da; border-color: #cfd4da; color: #1a1510; }
+.cf-rank.is-3 { background: #d08f58; border-color: #d08f58; color: #1a1510; }
+.cf-pick b { font-size: 1.02rem; }
+.cf-pick.on b { color: var(--gold-bright); }
+.cf-pick small { color: var(--muted); font-size: 0.78rem; }
+.cf-you { color: var(--xp-green); font-size: 0.76rem; font-style: normal; font-weight: 700; }
+.cf-main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; }
+.cf-fire { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding-right: 36px; scroll-margin-top: 90px; }
+.cf-fire-head { display: flex; align-items: center; gap: 16px; }
+/* The skill, sitting in its own firelight */
+.cf-emblem { display: flex; flex: none; align-items: center; justify-content: center; width: 66px; height: 66px; border: 1px solid rgba(242, 169, 59, 0.55); border-radius: 50%; background: radial-gradient(circle at 50% 78%, rgba(255, 140, 40, 0.45), rgba(232, 150, 58, 0.1) 60%, transparent); box-shadow: 0 0 26px rgba(232, 150, 58, 0.22); }
+.cf-fire-title { display: flex; flex-direction: column; gap: 5px; flex: 1 1 0; min-width: 0; }
+.cf-fire-title h2, .cf-say h2 { margin: 0; }
+.cf-fire-title p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted); font-size: 0.88rem; }
+.cf-stage { padding: 1px 10px; border: 1px solid rgba(242, 169, 59, 0.55); border-radius: 999px; background: rgba(232, 150, 58, 0.14); color: #ffc46b; font-size: 0.76rem; font-weight: 700; }
+.cf-total { display: flex; flex: none; flex-direction: column; align-items: flex-end; margin: 0; line-height: 1.1; }
+.cf-total b { color: #ffc46b; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(255, 140, 40, 0.4); }
+.cf-total small { color: var(--muted); font-size: 0.76rem; }
+.cf-heat { display: flex; flex-direction: column; gap: 8px; }
+.cf-track { position: relative; height: 102px; margin: 0 34px; }
+.cf-bar { position: absolute; top: 49px; left: 0; right: 0; height: 8px; overflow: hidden; border-radius: 99px; background: #2c2618; }
+.cf-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #c9551f, #e8763a 40%, #ffc04d); box-shadow: 0 0 12px rgba(255, 150, 40, 0.8); transition: width 0.5s ease; }
+.cf-stop { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; width: 68px; transform: translateX(-50%); line-height: 1.2; }
+.cf-stop-art { display: flex; align-items: flex-end; justify-content: center; height: 44px; }
+/* Sizes not reached yet wait unlit */
+.cf-stop:not(.is-lit) .cf-stop-art { opacity: 0.35; filter: grayscale(1); }
+.cf-stop:not(.is-lit) :is(.cf-flame, .cf-coal, .cf-glow, .cf-fly) { animation: none; }
+.cf-stop > i { box-sizing: border-box; width: 16px; height: 16px; border: 2px solid var(--border-strong); border-radius: 50%; background: #2c2618; }
+.cf-stop.is-lit > i { border-color: #ffd58a; background: #e8763a; }
+.cf-stop.is-now > i { box-shadow: 0 0 0 4px rgba(255, 150, 40, 0.22), 0 0 14px rgba(255, 150, 40, 0.8); }
+.cf-stop b { margin-top: 7px; color: var(--muted); font-size: 0.78rem; }
+.cf-stop.is-lit b { color: var(--text); }
+.cf-stop small { color: var(--muted); font-size: 0.7rem; }
+.cf-heat-line { margin: 0; color: var(--muted); font-size: 0.84rem; text-align: center; }
+.cf-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.cf-warm, .cf-share { display: inline-flex; flex: 0 1 240px; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 20px; border-radius: 999px; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; transition: filter 0.15s, border-color 0.15s, background-color 0.15s; }
+.cf-warm { background: linear-gradient(180deg, #ffc65c, #e8863a); border: 1px solid #ffc65c; color: #231304; box-shadow: 0 6px 22px rgba(232, 134, 58, 0.3); }
+.cf-warm:hover:not(:disabled) { filter: brightness(1.08); }
+.cf-warm .cf-flame-icon { width: 17px; height: 17px; color: currentColor; }
+.cf-warm .cf-count { padding: 0 8px; border-radius: 999px; background: rgba(35, 19, 4, 0.16); font-variant-numeric: tabular-nums; }
+/* Once done it settles to a glow */
+.cf-warm.on { background: rgba(232, 150, 58, 0.14); border-color: #e8963a; color: #ffc46b; box-shadow: none; }
+.cf-warm.on .cf-count { background: rgba(255, 196, 107, 0.16); }
+/* Just warmed: the button swells and throws sparks, and the skill's own firelight roars up */
+.cf-warm { position: relative; }
+.cf-warm.is-flaring { opacity: 1; animation: cf-swell 0.85s ease-out 2; }
+.cf-warm .cf-burst i { bottom: 50%; }
+.cf-emblem.is-flaring { animation: cf-roar 0.85s ease-out 3; }
+@media (prefers-reduced-motion: reduce) {
+.cf-warm.is-flaring, .cf-emblem.is-flaring { animation: none; }
+}
+.cf-share { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+.cf-share:hover { border-color: var(--gold); color: var(--gold-bright); }
+.cf-keeper { display: flex; align-items: center; gap: 13px; padding: 13px 14px 13px 6px; border-block: 1px solid rgba(242, 169, 59, 0.3); background: linear-gradient(90deg, rgba(232, 134, 58, 0.18), rgba(232, 134, 58, 0.05) 55%, transparent); }
+.cf-keeper .cf-ava { margin-left: 7px; border: 2px solid #f2a93b; box-shadow: 0 0 14px rgba(242, 169, 59, 0.5); }
+.cf-keeper p { display: flex; flex: 1; flex-direction: column; min-width: 0; margin: 0; }
+.cf-keeper small { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.76rem; }
+.cf-keeper p a { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.cf-keeper em { flex: none; color: var(--xp-green); font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cf-keeper-share { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.cf-keeper-share:hover, .cf-keeper-share:focus-visible { border-color: #f2a93b; color: var(--gold-bright); }
+.cf-around { display: flex; flex-direction: column; }
+.cf-around h3 { margin: 0 0 8px; font-size: 1rem; }
+.cf-around > .empty-hint { margin: 0 0 12px; }
+.cf-campers { margin: 0; padding: 0; list-style: none; }
+.cf-campers li { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 6px; border-top: 1px solid var(--border); transition: background-color 0.15s; }
+.cf-campers li:hover { background-color: rgba(var(--gold-bright-rgb), 0.04); }
+.cf-campers li.is-you { background: linear-gradient(90deg, rgba(var(--gold-bright-rgb), 0.15), rgba(var(--gold-bright-rgb), 0.04)); box-shadow: inset 3px 0 0 var(--gold-bright); }
+.cf-campers li.is-sharer { background: rgba(111, 179, 224, 0.12); }
+.cf-place { display: flex; flex: none; justify-content: center; min-width: 44px; }
+.cf-ava { display: block; flex: none; width: 42px; height: 42px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 50%; }
+.cf-ava > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cf-who { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.cf-name { display: flex; align-items: center; gap: 5px; min-width: 0; font-weight: 700; }
+.cf-name a { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+.cf-who small { color: var(--muted); font-size: 0.78rem; }
+/* Each camper's share of the fire */
+.cf-part { display: block; height: 4px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: rgba(255, 255, 255, 0.07); }
+.cf-part i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #e8763a, #f2a93b); transition: width 0.5s ease; }
+.cf-gain { display: flex; flex: none; flex-direction: column; align-items: flex-end; min-width: 92px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cf-gain b { color: var(--xp-green); font-size: 1.05rem; }
+.cf-gain small { color: var(--muted); font-size: 0.72rem; }
+.cf-act { display: flex; flex: none; justify-content: flex-end; width: 94px; }
+.cf-act em { padding-right: 14px; color: var(--gold-bright); font-style: normal; font-weight: 700; font-size: 0.85rem; }
+.cf-follow { width: 94px; min-height: 38px; background: transparent; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-bright); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.cf-follow:hover { background: rgba(var(--gold-bright-rgb), 0.1); }
+.cf-follow.on { border-color: var(--border); color: var(--muted); }
+.cf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; text-align: center; }
+.cf-foot:empty { display: none; }
+.cf-side { display: flex; flex-direction: column; gap: 22px; min-width: 0; padding-left: 32px; border-left: 1px solid var(--border); }
+.cf-say { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cf-phrases { display: flex; flex-wrap: wrap; gap: 8px; }
+.cf-phrases button { flex: 1 1 auto; min-height: 42px; padding: 6px 16px; background: rgba(232, 150, 58, 0.07); border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.15s; }
+.cf-phrases button:hover:not(:disabled) { background: rgba(232, 150, 58, 0.18); border-color: #e8963a; transform: translateY(-1px); }
+.cf-feed { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; padding: 16px 0 0; border-top: 1px solid var(--border); list-style: none; }
+.cf-feed li { display: flex; align-items: flex-start; gap: 10px; }
+.cf-feed .cf-ava { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+.cf-feed .cf-ava .cf-flame-icon { width: 16px; height: 16px; }
+.cf-feed li > div { flex: 1; min-width: 0; }
+.cf-by { display: flex; align-items: baseline; gap: 8px; font-size: 0.8rem; font-weight: 700; }
+.cf-by a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-by b { color: var(--muted); }
+.cf-feed small { flex: none; color: var(--muted); font-weight: 400; }
+/* What was said, as it would be spoken */
+.cf-feed p { display: inline-block; margin: 4px 0 0; padding: 7px 13px; border-radius: 4px 14px 14px 14px; background: rgba(255, 255, 255, 0.06); font-size: 0.88rem; }
+.cf-feed li.is-mine p { background: rgba(232, 150, 58, 0.18); }
+@media (max-width: 900px) {
+.cf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; }
+.cf-main { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+.cf-fire { padding-right: 0; }
+.cf-side { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--border-strong); }
+}
+@media (max-width: 560px) {
+.cf { gap: 18px; }
+.cf-pick b { font-size: 0.9rem; }
+.cf-pick small { font-size: 0.7rem; }
+.cf-fire-head { gap: 12px; }
+.cf-emblem { width: 52px; height: 52px; }
+.cf-emblem .cf-ic { width: 28px; height: 28px; }
+.cf-fire-title h2 { font-size: 1.15rem; }
+.cf-warm, .cf-share { flex: 1 1 100%; }
+.cf-place { min-width: 38px; }
+.cf-rank { min-width: 36px; padding: 0 6px; font-size: 0.72rem; }
+.cf-campers li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: 'place ava who act' 'place ava gain act'; align-content: center; align-items: center; gap: 3px 9px; padding-inline: 4px; }
+.cf-place { grid-area: place; }
+.cf-campers .cf-ava { grid-area: ava; width: 34px; height: 34px; }
+.cf-who { grid-area: who; }
+.cf-gain { grid-area: gain; flex-direction: row; align-items: baseline; gap: 7px; justify-self: start; min-width: 0; }
+.cf-gain b { font-size: 0.9rem; }
+.cf-act { grid-area: act; width: auto; }
+.cf-act em { padding: 0 6px; }
+.cf-follow { width: 76px; }
+}
+@media (max-width: 360px) {
+.cf-keeper .cf-ava { display: none; }
+.cf-keeper { padding-left: 12px; }
+}
+/* Finding a fire: your own for today, and every skill */
+.cf-find { display: flex; flex-direction: column; gap: 14px; margin-top: -10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.cf-find-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.cf-mine { display: flex; flex: 1 1 260px; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.cf-mine-h { margin-right: 4px; font-size: 0.86rem; font-weight: 700; }
+.cf-mine-none { color: var(--muted); font-size: 0.84rem; }
+.cf-chip, .cf-all { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 3px 14px; background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cf-chip:hover, .cf-all:hover { border-color: #e8963a; background: rgba(232, 150, 58, 0.1); }
+.cf-chip.on { border-color: #f2a93b; background: rgba(232, 150, 58, 0.2); box-shadow: 0 0 14px rgba(232, 150, 58, 0.3); }
+.cf-chip em { color: var(--xp-green); font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cf-all { flex: none; margin-left: auto; color: var(--gold-bright); }
+.cf-all svg { transition: transform 0.15s; }
+.cf-all[aria-expanded='true'] svg { transform: rotate(180deg); }
+.cf-name-box { width: min(100%, 430px); }
+.cf-skills { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.cf-skill { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 2px 8px; background: transparent; border: 1px solid transparent; border-radius: 12px; color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.cf-skill:hover { background: rgba(232, 150, 58, 0.12); }
+.cf-skill.on { border-color: #f2a93b; background: radial-gradient(ellipse closest-side at 50% 60%, rgba(232, 150, 58, 0.3), rgba(232, 150, 58, 0.08)); }
+.cf-skill b { overflow: hidden; max-width: 100%; font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
+.cf-skill small { color: #ffc46b; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+/* A skill nobody has trained today waits dim */
+.cf-skill.is-out img { opacity: 0.4; filter: grayscale(1); }
+.cf-skill.is-out b, .cf-skill.is-out small { color: var(--muted); }
+.cf-dot { position: absolute; top: 7px; right: calc(50% - 22px); width: 8px; height: 8px; border-radius: 50%; background: var(--xp-green); box-shadow: 0 0 6px var(--xp-green); }
+@media (max-width: 760px) {
+.cf-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+.cf-mine { flex-basis: 100%; justify-content: center; }
+.cf-mine-h, .cf-mine-none, .cf-mine .cf-link { flex-basis: 100%; margin: 0; text-align: center; }
+.cf-chip { display: grid; flex: 0 0 calc(50% - 4px); grid-template-columns: auto auto; justify-content: center; gap: 0 9px; min-width: 0; padding: 5px 8px; border-radius: 14px; line-height: 1.35; text-align: left; }
+.cf-chip img { grid-row: span 2; align-self: center; }
+.cf-all { margin: 0 auto; }
+.cf-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

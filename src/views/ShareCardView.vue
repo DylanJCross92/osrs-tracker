@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/share-card.css'
 import CopyButton from '@/components/CopyButton.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -178,6 +178,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/clan.css'
 import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'

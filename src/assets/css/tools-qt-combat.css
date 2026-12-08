@@ -1,0 +1,23 @@
+/* Used by: components/tools/QtCombat.vue */
+.qt-big { margin: 0; max-width: none; font-size: 1.05rem; }
+.qt-big b { font-size: 1.6rem; margin: 0 4px; }
+.qt-big small { color: var(--muted); font-size: 0.8rem; }
+.qt-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0 0 10px; }
+.qt-skill { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.84rem; color: var(--muted); }
+.qt-skill span { flex: 1; min-width: 0; }
+.qt-skill .qt-num { width: 52px; min-height: 32px; padding: 4px 8px; text-align: center; }
+.qt-next { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; }
+.qt-next li { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 7px; border: 1px solid var(--border-strong); border-radius: 999px; font-size: 0.84rem; color: var(--muted); }
+.qt-next b { color: var(--gold-bright); }
+/* Combat: the result keeps one height whatever is typed, so the level boxes under it stay where they are */
+.qtc .qt-result-fixed { min-height: 112px; }
+/* Combat: the player is a small row under the levels */
+.qtc-who { display: flex; align-items: center; gap: 10px; }
+.qtc-av { flex: none; width: 30px; height: 30px; border-radius: 9px; overflow: hidden; border: 1px solid var(--gold); }
+.qtc-who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qtc-who-text b { font-size: 0.92rem; color: var(--gold-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qtc-who-text small { color: var(--muted); font-size: 0.74rem; line-height: 1.3; }
+.qtc-who .qt-text-btn { flex: none; font-size: 0.84rem; }
+.qtc .qt-sec-head .qt-text-btn { flex: none; font-size: 0.82rem; }
+.qtc .qt-skills { margin-bottom: 0; }
+.qtc .qt-sec + .qt-sec { margin-top: 16px; }

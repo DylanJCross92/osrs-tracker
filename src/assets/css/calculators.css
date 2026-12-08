@@ -1,0 +1,4 @@
+/* Used by: views/CalculatorsView.vue */
+.calc-dir-hero .calc-dir-search { position: relative; display: block; }
+.calc-dir-hero .calc-dir-search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--gold-bright); pointer-events: none; }
+.calc-dir-hero .calc-dir-search input:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }

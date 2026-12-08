@@ -331,6 +331,17 @@
 </template>
 
 <script setup>
+import '@/assets/css/player-detail.css'
+import '@/assets/css/shared-planner+player-detail+3more.css'
+import '@/assets/css/planner+player-detail.css'
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/shared-dashboard+planner+2more.css'
+import '@/assets/css/shared-dashboard+planner+4more.css'
+import '@/assets/css/dashboard+player-detail.css'
+import '@/assets/css/planner+player-detail+shared-plan.css'
+import '@/assets/css/player-detail+shared-plan.css'
+import '@/assets/css/history-preview+player-detail.css'
+import '@/assets/css/admin-claims+dashboard+player-detail.css'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import CombatBadge from '@/components/CombatBadge.vue'

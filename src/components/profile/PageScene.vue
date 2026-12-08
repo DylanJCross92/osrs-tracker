@@ -7,6 +7,10 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+3more.css'
+import '@/assets/css/profile-page-scene.css'
+import '@/assets/css/profile-page-scene+profile-profile-theme-scene.css'
+import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+2more.css'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import ProfileThemeScene from './ProfileThemeScene.vue'
 

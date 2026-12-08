@@ -46,6 +46,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/clan-join.css'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'

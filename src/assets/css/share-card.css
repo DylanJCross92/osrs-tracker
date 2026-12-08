@@ -1,0 +1,31 @@
+/* Used by: views/ShareCardView.vue */
+/* ---------- share card ---------- */
+.share-back-link {
+  display: inline-block;
+  margin-bottom: 10px;
+}
+.share-card-combined {
+  padding: 0;
+  overflow: hidden;
+}
+.share-card-image {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.share-card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+.share-card-footer-cta {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 16px 0 0;
+}
+.share-card-footer-cta a {
+  margin-left: 6px;
+  font-weight: 500;
+}

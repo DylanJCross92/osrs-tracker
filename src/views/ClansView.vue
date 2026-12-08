@@ -64,6 +64,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/clans.css'
+import '@/assets/css/clans+items.css'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClanRow from '@/components/clans/ClanRow.vue'

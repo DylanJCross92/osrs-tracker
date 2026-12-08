@@ -1,0 +1,19 @@
+/* Used by: components/profile/PageScene.vue, components/profile/ProfileThemeScene.vue */
+.tb { --at: 52%; position: relative; height: 168px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+/* The scene's focus (225 of its pixels, each 4 wide) sits at --at. */
+.tb-scene { position: absolute; bottom: 0; left: calc(var(--at) - 900px); max-width: none; }
+.tb-glow { position: absolute; inset: 0; background: radial-gradient(260px 150px at var(--at) 100%, rgba(var(--gold-rgb), 0.18), transparent 70%); }
+.tb-firekeeper .tb-glow, .tb-eternal .tb-glow, .tb-firemaking .tb-glow { background: radial-gradient(360px 210px at calc(var(--at) + 20px) 100%, rgba(255, 128, 32, 0.4), transparent 70%); animation: tb-flicker 1.3s steps(6) infinite; }
+.tb-eternal .tb-glow { background: radial-gradient(520px 280px at calc(var(--at) + 20px) 100%, rgba(255, 110, 20, 0.48), transparent 72%); }
+/* Wide enough to reach both edges of any window; its top fades away, less so as the whole of it comes into view. */
+.tb.tb-page { --at: 50%; --w: var(--scene-w); height: calc(var(--w) * 0.095 + 20px); -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(42% - var(--reveal, 0) * 32%)); mask-image: linear-gradient(180deg, transparent, #000 calc(42% - var(--reveal, 0) * 32%)); }
+.tb-page .tb-scene { width: var(--w); height: calc(var(--w) * 0.095); left: calc(var(--at) - var(--w) * 0.5625); }
+.tb-compact { --at: 57%; height: 118px; }
+.tb-compact .tb-scene { width: 1200px; height: 114px; left: calc(var(--at) - 675px); }
+.tb-compact .tb-cape { left: 20px; bottom: 18px; height: 86px; }
+@media (max-width: 720px) {
+.tb { --at: 56%; }
+.tb.tb-page { --at: 52%; }
+.tb-cape { left: 8px; bottom: 18px; height: 82px; }
+.tb-compact { --at: 58%; }
+}

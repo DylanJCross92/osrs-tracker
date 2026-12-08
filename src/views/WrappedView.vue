@@ -195,6 +195,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/wrapped.css'
+import '@/assets/css/campfires+wrapped.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cardsApi } from '@/api/cards'

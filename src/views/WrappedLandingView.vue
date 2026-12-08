@@ -152,6 +152,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/dashboard+items+wrapped-landing.css'
+import '@/assets/css/wrapped-landing.css'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'

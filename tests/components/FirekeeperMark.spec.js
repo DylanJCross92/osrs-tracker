@@ -15,7 +15,13 @@ describe('the Firekeeper mark on a profile', () => {
     const one = make()
     await flushPromises()
     expect(one.text()).toBe('Mining Firekeeper')
+    // Pressing it lists the fires, each linking to its own
+    expect(document.body.querySelector('.cf-keeper-pop')).toBeNull()
+    await one.find('button').trigger('click')
+    expect(document.body.querySelector('.cf-keeper-pop').textContent).toContain('Mining fire')
     expect(one.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'campfires', params: { skill: 'mining' } })
+    await one.find('button').trigger('click')
+    expect(document.body.querySelector('.cf-keeper-pop')).toBeNull()
 
     campfiresApi.kept.mockResolvedValueOnce({ fires: [{ skill: 'Mining', gain: 5000 }, { skill: 'Magic', gain: 10 }] })
     const two = make()
@@ -25,7 +31,7 @@ describe('the Firekeeper mark on a profile', () => {
     campfiresApi.kept.mockRejectedValueOnce(new Error('down'))
     const none = make()
     await flushPromises()
-    expect(none.find('a').exists()).toBe(false)
+    expect(none.find('button').exists()).toBe(false)
   })
 })
 

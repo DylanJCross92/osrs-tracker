@@ -1,0 +1,35 @@
+/* Used by: components/profile/PageScene.vue, components/profile/ProfileThemeAura.vue, components/profile/ProfileThemeEmblem.vue, components/profile/ProfileThemeScene.vue */
+/* The motions of the sprites in a scene. Distances are in the scene's own pixels. */
+.sc-a, .sc-b { animation: sc-a 0.9s steps(1) infinite; }
+.sc-b { animation-name: sc-b; }
+.sc-a.sc-slow, .sc-b.sc-slow { animation-duration: 1.8s; }
+.sc-f1, .sc-f2, .sc-f3 { animation: sc-f1 0.45s steps(1) infinite; }
+.sc-f2 { animation-name: sc-f2; }
+.sc-f3 { animation-name: sc-f3; }
+.sc-rise { animation: sc-rise 2.6s linear infinite; }
+.sc-fall { animation: sc-fall 2.8s linear infinite; }
+.sc-fall.sc-quick { animation-duration: 0.9s; }
+.sc-fly { animation: sc-fly 1.8s linear infinite; }
+.sc-fly.sc-fast { animation-duration: 1.3s; }
+.sc-burst { animation: sc-burst 0.9s linear infinite; }
+.sc-jump { animation: sc-jump 2.4s linear infinite; }
+.sc-jump.sc-slow { animation-duration: 3.8s; }
+.sc-hop { animation: sc-hop 2s linear infinite; }
+.sc-leap { animation: sc-leap 3s ease-in-out infinite; }
+.sc-shake { animation: sc-shake 0.9s linear infinite; }
+.sc-bob { animation: sc-bob 1.8s ease-in-out infinite alternate; }
+.sc-orbit { animation: sc-orbit 3.4s ease-in-out infinite; }
+.sc-beat, .sc-bloom, .sc-sway, .sc-sail { transform-box: fill-box; transform-origin: 50% 50%; }
+.sc-beat { animation: sc-beat 1.2s ease-in-out infinite; }
+.sc-bloom { animation: sc-bloom 2.4s ease-out infinite; }
+.sc-sway { transform-origin: 50% 100%; animation: sc-sway 2.6s ease-in-out infinite alternate; }
+.sc-sail { transform-origin: 50% 100%; animation: sc-sail 3.2s ease-in-out infinite alternate; }
+.sc-sneak { animation: sc-sneak 3.2s ease-in-out infinite alternate; }
+.sc-drift { animation: sc-drift 11s ease-in-out infinite alternate; }
+.sc-twinkle { animation: sc-twinkle 2.2s ease-in-out infinite; }
+.sc-pulse { animation: sc-pulse 1.8s ease-in-out infinite; }
+.sc-blink { animation: sc-blink 4.2s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+.tb-scene g, .tb-glow, .tb-cape, .ph-emblem img, .ph-emblem g, .ph-aura-art g, .ph-aura-frame { animation: none !important; }
+.tb-scene .sc-b, .tb-scene .sc-f2, .tb-scene .sc-f3, .tb-scene .sc-burst, .ph-emblem .sc-b, .ph-emblem .sc-f2, .ph-emblem .sc-f3, .ph-aura-art .sc-b, .ph-aura-art .sc-burst { opacity: 0; }
+}

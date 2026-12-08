@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/compare.css'
 import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import CombatBadge from '@/components/CombatBadge.vue'

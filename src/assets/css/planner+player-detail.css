@@ -1,0 +1,50 @@
+/* Used by: views/PlannerView.vue, views/PlayerDetailView.vue */
+.stats-toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.fl-note { margin: 12px 0 0; max-width: none; color: var(--muted); font-size: 0.86rem; }
+.fl-note { margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+.po-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.po-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(180deg, var(--panel-alt), var(--panel)); }
+.po-main { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 12px; color: var(--text); text-decoration: none; }
+.po-main:hover, .po-main:focus-visible { text-decoration: none; background: rgba(255, 255, 255, 0.02); outline: none; }
+.po-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.po-title b { font-size: 1.12rem; color: var(--gold-bright); overflow-wrap: anywhere; }
+.po-title small { color: var(--muted); font-size: 0.82rem; }
+.po-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; margin-top: 14px; }
+.po-icons { display: flex; align-items: center; gap: 4px; }
+.po-icons em { color: var(--muted); font-size: 0.8rem; font-style: normal; }
+.po-stats dt { color: var(--muted); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.po-stats .po-left { display: block; margin-top: 1px; color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+.po-title b { padding-right: 36px; }
+.po-foot { padding: 8px 18px 10px; border-top: 1px solid var(--border); }
+.po-foot small { color: var(--muted); font-size: 0.74rem; }
+.po-main { border-radius: 14px 14px 0 0; }
+.po-foot { border-radius: 0 0 14px 14px; }
+/* Progress on a plan card */
+.po-prog { display: flex; flex-direction: column; gap: 5px; }
+.po-prog-top { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.po-prog-top b { color: var(--gold-bright); font-size: 0.95rem; letter-spacing: 0; }
+.po-bar { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+.po-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold-bright); transition: width 0.4s; }
+.po-prog small { color: var(--muted); font-size: 0.74rem; }
+.po-prog.done .po-prog-top b { background: none; }
+.po-onprofile { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
+/* the schedule badge on a plan card: on schedule, ahead or behind, between the progress label and the percentage */
+.po-prog-top .po-badge { flex: none; margin-left: auto; margin-right: 10px; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+.po-prog-top > span:first-child { min-width: 0; }
+/* Plan cards: the progress label stays on one line and the badge and percentage sit beside it. */
+.po-prog-top .po-prog-label { white-space: nowrap; }
+.po-prog-top { align-items: center; gap: 6px; }
+.po-head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.po-head .po-title { flex: 1 1 auto; min-width: 0; }
+.po-card.is-done:hover { border-color: var(--gold-bright); }
+.po-card.is-done .po-title b { color: var(--gold-bright); }
+.po-card.is-done .po-icons img { filter: none; opacity: 1; }
+/* Finished plan cards: one tidy block (medal beside the name and who it is for), the date and how it went, the three figures */
+.po-card.is-done .po-main { gap: 12px; padding: 16px 18px 18px; border-radius: 14px; }
+.po-card.is-done .po-head { align-items: center; gap: 14px; }
+.po-card.is-done .po-title { gap: 4px; }
+.po-card.is-done .po-title b { padding-right: 30px; line-height: 1.25; }
+.po-card.is-done .po-sub { justify-content: flex-start; flex-wrap: wrap; gap: 4px 10px; margin-top: 0; }
+.po-card.is-done .po-sub .po-onprofile { margin-left: 0; }
+/* Plan cards on the Goals tab: the planner's own card, as a button that opens the plan */
+button.po-main { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }

@@ -15,6 +15,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/admin-stats+admin-users.css'
+import '@/assets/css/admin-users.css'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import UsersList from '@/components/admin/users/UsersList.vue'

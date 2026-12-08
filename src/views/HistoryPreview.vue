@@ -8,6 +8,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/history-preview+player-detail.css'
 import { ref } from 'vue'
 import ProfileHighlights from '@/components/profile/ProfileHighlights.vue'
 import { skillHighlights } from '@/utils/historyHighlights'

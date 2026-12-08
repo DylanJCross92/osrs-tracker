@@ -52,6 +52,7 @@
 </template>
 
 <script setup>
+import '@/assets/css/tools-qt-combat.css'
 import { computed, watch } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import QtPlayerBox from './QtPlayerBox.vue'

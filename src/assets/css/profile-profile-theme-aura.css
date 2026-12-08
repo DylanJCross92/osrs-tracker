@@ -1,0 +1,11 @@
+/* Used by: components/profile/ProfileThemeAura.vue */
+/* A theme's mark on the picture: its frame and what moves in the margin around it. None of it takes any room. */
+.ph-aura { position: absolute; inset: 0; pointer-events: none; }
+.ph-aura-frame { position: absolute; inset: 0; border: 3px solid var(--frame); border-radius: 28px; box-shadow: 0 0 0 3px var(--frame-edge); }
+.ph-aura.is-rare .ph-aura-frame { animation: aura-shine 2.6s ease-in-out infinite; }
+.ph-aura.is-fire .ph-aura-frame { animation: aura-burn 1.2s steps(5) infinite; }
+/* The art's square reaches 10 of its 76 pixels past the picture on every side. */
+.ph-aura-art { position: absolute; top: -17.86%; left: -17.86%; width: 135.72%; height: 135.72%; overflow: visible; }
+@media (max-width: 640px) {
+.ph-aura-frame { border-radius: 22px; }
+}

@@ -129,6 +129,8 @@
 </template>
 
 <script setup>
+import '@/assets/css/campfires+wrapped.css'
+import '@/assets/css/campfires.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CampFire from '@/components/campfires/CampFire.vue'

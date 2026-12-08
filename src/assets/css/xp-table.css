@@ -1,0 +1,8 @@
+/* Used by: views/XpTableView.vue */
+.xt-table tr.xt-key td { color: var(--gold-bright); font-weight: 700; }
+.xt-table tr.xt-past td { color: var(--muted); }
+.xt-main .calc-lead { margin-bottom: 16px; }
+@media (max-width: 520px) {
+.xt-table th, .xt-table td { padding-left: 6px; padding-right: 6px; }
+.xt-table th:nth-child(4), .xt-table td:nth-child(4) { display: none; }
+}

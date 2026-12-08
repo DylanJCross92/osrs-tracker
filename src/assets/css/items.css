@@ -1,0 +1,83 @@
+/* Used by: views/ItemsView.vue */
+/* Grand Exchange: the Items page, an item page and the price chart */
+.gx-scroll { overflow-x: auto; }
+.gx-table { width: 100%; }
+.gx-table th, .gx-table td { white-space: nowrap; }
+.gx-table th:first-child, .gx-table td:first-child { white-space: normal; }
+.gx-sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.gx-sort:hover { color: var(--gold-bright); }
+.gx-item { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; text-decoration: none; }
+.gx-item:hover { color: var(--gold-bright); text-decoration: none; }
+.gx-item img { image-rendering: pixelated; object-fit: contain; }
+@media (max-width: 640px) {
+.gx-table { font-size: 0.8rem; }
+.gx-table .hide-sm { display: none; }
+.gx-table th, .gx-table td { padding-left: 4px; padding-right: 4px; }
+.gx-item { gap: 6px; }
+.gx-item img { width: 20px; height: 20px; }
+.gx-item .gx-badge { margin-left: 4px; padding: 0 4px; }
+}
+.gx-pgh { margin: 0 0 14px; }
+.gx-back { display: inline-block; margin-bottom: 2px; color: var(--muted); font-size: 0.8rem; text-decoration: none; }
+.gx-back:hover { color: var(--gold-bright); }
+/* GE Prices home: a big search in the middle, what is rising and falling either side, a ticker above */
+.gxh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 12px; overflow-x: clip; }
+.gxh > * { min-width: 0; }
+.gxh-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+@media (max-width: 1100px) {
+.gxh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gxh-mid { grid-column: 1 / -1; order: -1; }
+}
+@media (max-width: 720px) {
+.gxh-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+.gxh-try { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 22px 0 0; max-width: none; color: var(--muted); font-size: 0.86rem; }
+.gxh-seg { justify-self: center; }
+.gxh-browse { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
+.gxb-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; margin-bottom: 12px; }
+/* A list of items: rising, falling or traded most */
+.gxt { --acc: var(--gold); padding: 16px 14px 10px; border: 1px solid var(--border-strong); border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 9%, var(--panel)), var(--panel) 38%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acc) 38%, transparent); }
+.gxt.is-rise { --acc: #7cb869; }
+.gxt.is-fall { --acc: #e07a63; }
+.gxt-head { display: flex; align-items: center; gap: 12px; margin: 0 4px 10px; }
+.gxt-head h3 { margin: 0; font-size: 1.05rem; }
+.gxt-head p { margin: 1px 0 0; color: var(--muted); font-size: 0.78rem; max-width: none; }
+.gxt-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc); }
+.gxt-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.gxt-list li { animation: gxIn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.gxt-list a:hover, .gxt-list a:focus-visible { transform: translateX(3px); border-color: color-mix(in srgb, var(--acc) 55%, transparent); background: color-mix(in srgb, var(--acc) 9%, transparent); text-decoration: none; outline: none; }
+.gxt-list a.is-top { margin-bottom: 4px; padding: 10px; border-color: color-mix(in srgb, var(--acc) 40%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 16%, transparent), transparent); }
+.gxt-rank { color: var(--muted); font-size: 0.8rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.is-top .gxt-rank { color: var(--acc); }
+.gxt-list img { justify-self: center; image-rendering: pixelated; object-fit: contain; }
+.gxt-name { display: grid; min-width: 0; line-height: 1.25; }
+.gxt-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.gxt-name small { color: var(--muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+.gxt-empty { margin: 8px 6px 12px; color: var(--muted); font-size: 0.86rem; max-width: none; }
+/* The ticker of the busiest items */
+.gxk { overflow: hidden; border-block: 1px solid var(--border); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.gxk-track { display: flex; width: max-content; animation: gxk-scroll 200s linear infinite; }
+.gxk:hover .gxk-track, .gxk:focus-within .gxk-track { animation-play-state: paused; }
+.gxk-set { display: flex; margin: 0; padding: 0; list-style: none; }
+.gxk-set a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px; color: var(--text); font-size: 0.84rem; white-space: nowrap; text-decoration: none; }
+.gxk-set a:hover { color: var(--gold-bright); text-decoration: none; }
+.gxk-set img { image-rendering: pixelated; object-fit: contain; }
+.gxk-set span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.gxk-set em { font-style: normal; font-weight: 800; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+.gxk-track { animation: none; }
+.gxk { overflow-x: auto; }
+.gxt-list li { animation: none; }
+}
+.gxi-card { padding: 16px 18px; border: 1px solid var(--border-strong); border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 8%, var(--panel)), var(--panel) 42%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--gold) 34%, transparent); }
+.gxi-card h2 { margin: 0; font-size: 1.1rem; }
+.gxb-board { padding: 16px 18px; margin: 0; }
+.gxb-field .gxs-input { font-size: 1rem; }
+@media (max-width: 640px) {
+.gxi-card { padding: 14px; }
+}
+.gxi.is-modal .gxi-card { background: rgba(var(--bg-edge-rgb), 0.35); }
+.gxh-watch { margin: 0 0 18px; }
+/* the row of links under the search: gold text with arrows on the welcome page, the popular items here */
+.gxh-try { gap: 6px 26px; margin: 18px 0 0; font-size: 1.05rem; }
+.gxh-try > span { color: var(--muted); }
