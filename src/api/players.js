@@ -32,6 +32,8 @@ export const playersApi = {
   // `withTop`: also the busiest skill's figures ({ topSkill: { skill, players } }), for a page that starts on it.
   discover: (world = 'main', { withTop = false } = {}) =>
     api.get(world === 'hardcore' ? '/discover?world=hardcore' : `/discover?slim=1${withTop ? '&top=1' : ''}`),
+  // The few numbers and the top gainer at the top of Discover, small enough to arrive first.
+  discoverHero: () => api.get('/discover?part=hero'),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.
   discoverFeed: () => api.get('/discover?part=feed'),
   // Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }.

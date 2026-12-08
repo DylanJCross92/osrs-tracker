@@ -40,7 +40,7 @@ import { startGePricesJob } from './jobs/gePrices.js'
 import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
-import { discoverFeed, discoverSkill, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
+import { discoverFeed, discoverHero, discoverSkill, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
 import { getActivityBoard, listActivityBoards } from './services/leaderboard.service.js'
 import { SKILL_NAMES } from './services/osrsHiscores.service.js'
 import { getPlayerRecords } from './services/records.service.js'
@@ -120,7 +120,7 @@ app.get('/api/discover', async (req, res, next) => {
   try {
     // ?world=hardcore is the Hardcore Worlds leaderboard (tracked characters only).
     if (req.query.world === 'hardcore') return res.json(await getHardcoreBoard())
-    // The pages ask for parts (utils/discoverParts.js): ?slim=1, ?part=feed or ?skill=Mining. Without any it is everything, which pages
+    // The pages ask for parts (utils/discoverParts.js): ?slim=1, ?part=hero, ?part=feed or ?skill=Mining. Without any it is everything, which pages
     // opened before the parts existed still expect.
     const full = await getDiscover()
     const { skill, part, slim } = req.query
@@ -129,11 +129,13 @@ app.get('/api/discover', async (req, res, next) => {
       ? partBody(full, `skill:${skill}`, (f) => discoverSkill(f, skill))
       : part === 'feed'
         ? partBody(full, 'feed', discoverFeed)
-        : slim
-          ? req.query.top
-            ? partBody(full, 'slim-top', slimWithTop)
-            : partBody(full, 'slim', slimDiscover)
-          : partBody(full, 'all', (f) => f)
+        : part === 'hero'
+          ? partBody(full, 'hero', discoverHero)
+          : slim
+            ? req.query.top
+              ? partBody(full, 'slim-top', slimWithTop)
+              : partBody(full, 'slim', slimDiscover)
+            : partBody(full, 'all', (f) => f)
     res.set('ETag', etag).type('application/json').send(json)
   } catch (err) {
     next(err)
@@ -1285,7 +1287,7 @@ if (distExists) {
         description: 'Discover tracked Old School RuneScape players: recent 99s, top XP gains this week and month, and players closing in on max.',
         imageUrl: `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}/discover`,
-        preloadData: '/api/discover?slim=1&top=1',
+        preloadData: ['/api/discover?part=hero', '/api/discover?part=feed', '/api/discover?slim=1&top=1'],
         jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Discover OSRS Players', url: `${SITE_URL}/discover`, description: 'Tracked Old School RuneScape players: recent 99s, top XP gains and players closing in on max.', isPartOf: { '@type': 'WebSite', name: 'TickGains', url: `${SITE_URL}/` } },
         bodyHtml: pageBody(
           'Discover OSRS Players',

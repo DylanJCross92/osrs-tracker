@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 /*
  * What the Discover and Leaderboard pages download, cut from the one kept Discover payload so neither takes more than it shows:
+ *  - hero: the few numbers and the top gainer the top of the page shows, small enough to arrive well before the player list;
  *  - slim: everyone's name and overall numbers, without per-skill figures;
  *  - feed: the live activity, which is all an open Discover page asks for again every 30 seconds;
  *  - one skill: everyone's level, XP and gains in it, asked for when a skill is looked at.
@@ -47,6 +48,38 @@ export function slimDiscover(full) {
 export function slimWithTop(full) {
   const slim = slimDiscover(full)
   return slim.topSkillWeek ? { ...slim, topSkill: discoverSkill(full, slim.topSkillWeek) } : slim
+}
+
+/** What the top of Discover shows: how many were active, the XP they gained, and the top gainer with their record. */
+export function discoverHero(full) {
+  const players = full.players || []
+  const gained = (p, k) => p.gains?.[k]?.xp || 0
+  const total = (k) => players.reduce((s, p) => s + Math.max(gained(p, k), 0), 0)
+  const active = (k) => players.filter((p) => gained(p, k) > 0).length
+  // The top gainer over the last 24 hours, or over a longer stretch on a quiet day.
+  let spotlight = null
+  for (const period of ['h24', 'week', 'month']) {
+    let top = null
+    for (const p of players) if (gained(p, period) > (top ? gained(top, period) : 0)) top = p
+    if (!top) continue
+    const g = top.gains[period]
+    spotlight = {
+      period,
+      xp: g.xp,
+      topSkills: g.topSkills || [],
+      p: { username: top.username, displayName: top.displayName, badge: top.badge, claimed: top.claimed, combatLevel: top.combatLevel },
+    }
+    break
+  }
+  return {
+    generatedAt: full.generatedAt,
+    trackedTotal: full.trackedTotal,
+    totalToday: total('h24'),
+    totalWeek: total('week'),
+    active: active('h24') ? { count: active('h24'), label: '24 hours' } : { count: active('week'), label: '7 days' },
+    spotlight,
+    topGainer: full.topGainer ?? null,
+  }
 }
 
 export function discoverFeed(full) {

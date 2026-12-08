@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { discoverFeed, discoverSkill, partBody, slimDiscover, slimWithTop } from '../../server/src/utils/discoverParts.js'
+import { discoverFeed, discoverHero, discoverSkill, partBody, slimDiscover, slimWithTop } from '../../server/src/utils/discoverParts.js'
 import { withSkills } from '@/composables/useDiscoverSkills'
 
 const gain = (xp) => (xp ? { xp, topSkill: 'Mining', topSkillXp: xp, topSkills: [{ skill: 'Mining', xp }] } : null)
@@ -43,6 +43,16 @@ describe('the parts of Discover', () => {
 
   it('the feed is only what an open page asks for again', () => {
     expect(Object.keys(discoverFeed(full))).toEqual(['generatedAt', 'trackedTotal', 'activity', 'recentlyTracked'])
+  })
+
+  it('the hero is the top numbers and the top gainer, and falls back to a longer stretch on a quiet day', () => {
+    const hero = discoverHero({ ...full, topGainer: { username: 'p2', days: 3 } })
+    expect(hero).toMatchObject({ trackedTotal: 3, totalToday: 0, totalWeek: 1400, active: { count: 2, label: '7 days' }, topGainer: { username: 'p2', days: 3 } })
+    expect(hero.spotlight).toEqual({ period: 'week', xp: 900, topSkills: [{ skill: 'Mining', xp: 900 }], p: { username: 'p2', displayName: 'P2', badge: null, claimed: false, combatLevel: 3 } })
+    const today = discoverHero({ ...full, players: [player(1, 500, { gains: { h24: gain(40), day: gain(0), week: gain(500), month: gain(500) } }), player(2, 900)] })
+    expect(today).toMatchObject({ totalToday: 40, active: { count: 1, label: '24 hours' } })
+    expect(today.spotlight.period).toBe('h24')
+    expect(discoverHero({ ...full, players: [player(3, 0)] }).spotlight).toBeNull()
   })
 
   it('a skill put back onto the slim players reads the same as the whole payload', () => {

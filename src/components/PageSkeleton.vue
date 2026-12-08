@@ -38,23 +38,21 @@
     </div>
   </template>
 
-  <!-- Discover: the activity feed and the leaderboard -->
-  <div v-else-if="kind === 'discover'" class="disc-grid dash-sk" aria-busy="true" aria-label="Loading the latest activity">
-    <section class="card disc-feed">
-      <div class="disc-head"><h2 class="sec-title"><span class="disc-live-dot" /> Live activity</h2><span class="disc-updated sk sk-w100">updated now</span></div>
-      <div class="range-tabs disc-chips" aria-hidden="true"><span v-for="l in ['All', 'Level-ups', '99s', 'Big gains', 'Milestones']" :key="l" class="sk sk-pill">{{ l }}</span></div>
-      <ul class="disc-events" aria-hidden="true">
-        <li v-for="n in 7" :key="n" class="disc-event"><a><span class="disc-event-icon sk" /><span class="disc-event-text"><b class="sk sk-w200">Player reached Skill level 00</b></span><small class="sk sk-w40">4h</small></a></li>
-      </ul>
-    </section>
-    <section class="card disc-board">
-      <div class="disc-head"><h2 class="sec-title">Leaderboard</h2><span class="disc-more sk sk-w120">Full leaderboard</span></div>
-      <div class="range-tabs" aria-hidden="true"><span v-for="l in ['Today', '7 days', '30 days']" :key="l" class="sk sk-pill">{{ l }}</span></div>
-      <ol class="disc-board-list" aria-hidden="true">
-        <li v-for="n in 10" :key="n"><a><span class="disc-rank sk">{{ n }}</span><span class="disc-board-main"><span class="disc-board-name sk sk-w140">Player name</span><span class="disc-bar"><span class="sk" :style="{ width: `${100 - n * 8}%` }" /></span></span><span class="disc-board-xp sk sk-w60">+0.0M</span></a></li>
-      </ol>
-    </section>
-  </div>
+  <!-- Discover: the activity feed and the leaderboard, each stands in until its own data arrives -->
+  <section v-else-if="kind === 'discover-feed'" class="card disc-feed dash-sk" aria-busy="true" aria-label="Loading the latest activity">
+    <div class="disc-head"><h2 class="sec-title"><span class="disc-live-dot" /> Live activity</h2><span class="disc-updated sk sk-w100">updated now</span></div>
+    <div class="range-tabs disc-chips" aria-hidden="true"><span v-for="l in ['All', 'Level-ups', '99s', 'Big gains', 'Milestones']" :key="l" class="sk sk-pill">{{ l }}</span></div>
+    <ul class="disc-events" aria-hidden="true">
+      <li v-for="n in 7" :key="n" class="disc-event"><a><span class="disc-event-icon sk" /><span class="disc-event-text"><b class="sk sk-w200">Player reached Skill level 00</b></span><small class="sk sk-w40">4h</small></a></li>
+    </ul>
+  </section>
+  <section v-else-if="kind === 'discover-board'" class="card disc-board dash-sk" aria-busy="true" aria-label="Loading the leaderboard">
+    <div class="disc-head"><h2 class="sec-title">Leaderboard</h2><span class="disc-more sk sk-w120">Full leaderboard</span></div>
+    <div class="range-tabs" aria-hidden="true"><span v-for="l in ['Today', '7 days', '30 days']" :key="l" class="sk sk-pill">{{ l }}</span></div>
+    <ol class="disc-board-list" aria-hidden="true">
+      <li v-for="n in 10" :key="n"><a><span class="disc-rank sk">{{ n }}</span><span class="disc-board-main"><span class="disc-board-name sk sk-w140">Player name</span><span class="disc-bar"><span class="sk" :style="{ width: `${100 - n * 8}%` }" /></span></span><span class="disc-board-xp sk sk-w60">+0.0M</span></a></li>
+    </ol>
+  </section>
 
   <!-- Leaderboard: the ranked list -->
   <ol v-else-if="kind === 'leaderboard'" class="lb-rows dash-sk" aria-busy="true" aria-label="Loading the leaderboard">
@@ -191,7 +189,7 @@ import { h } from 'vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 
 defineProps({
-  // list | records-grid | home-example | home-community | discover | leaderboard | items | clans | my-clans | clan | competition | profile | rows | compare | plan
+  // list | records-grid | home-example | home-community | discover-feed | discover-board | leaderboard | items | clans | my-clans | clan | competition | profile | rows | compare | plan
   kind: { type: String, required: true },
   // For kind "rows": the heading and how many placeholder rows.
   label: { type: String, default: 'Loading' },

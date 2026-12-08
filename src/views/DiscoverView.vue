@@ -7,12 +7,12 @@
         <h1>Discover <span class="home-accent">players</span></h1>
         <p class="disc-sub">Level-ups, 99s, big XP days and rising stars across every tracked OSRS player, right now.</p>
 
-        <div v-if="players.length" class="disc-stat-tiles">
+        <div v-if="players.length || hero" class="disc-stat-tiles">
           <component :is="isAdmin ? 'button' : 'div'" class="disc-stat-tile" :class="{ 'is-action': isAdmin }" :type="isAdmin ? 'button' : undefined" :aria-label="isAdmin ? 'Show the most recently tracked players' : undefined" @click="isAdmin && (recentOpen = true)">
             <span class="disc-stat-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5c2.2.7 3.5 2.6 3.5 5.5" /></svg></span>
-            <span><b>{{ activePlayers.count.toLocaleString('en-US') }}<em class="disc-of"> / {{ (data.trackedTotal ?? players.length).toLocaleString('en-US') }}</em></b><small>players active · {{ activePlayers.label }}</small></span>
+            <span><b>{{ activePlayers.count.toLocaleString('en-US') }}<em class="disc-of"> / {{ (data.trackedTotal ?? hero?.trackedTotal ?? players.length).toLocaleString('en-US') }}</em></b><small>players active · {{ activePlayers.label }}</small></span>
           </component>
-          <button type="button" class="disc-stat-tile is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" @click="xpOpen = true; track('discover_xp_total_open')">
+          <button type="button" class="disc-stat-tile is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" @click="openXp">
             <span class="disc-stat-icon green"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9" /><path d="M15 6h6v6" /></svg></span>
             <span><b class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}</b><small>XP {{ totalToday ? '· 24 hours' : '· 7 days' }}</small></span>
           </button>
@@ -70,13 +70,14 @@
       </RouterLink>
     </section>
 
-    <PageSkeleton v-if="loading" kind="discover" />
-    <p v-else-if="error" class="card empty-hint">{{ error }}</p>
+    <p v-if="error" class="card empty-hint">{{ error }}</p>
 
     <template v-else>
+    <!-- The activity and the leaderboard each show as soon as their own data is in; the rest waits for the players -->
     <div class="disc-grid">
       <!-- Live activity -->
-      <section id="live-activity" class="card disc-feed">
+      <PageSkeleton v-if="!feedReady" kind="discover-feed" />
+      <section v-else id="live-activity" class="card disc-feed">
         <div class="disc-head">
           <h2 class="sec-title"><span class="disc-live-dot" /> Live activity</h2>
           <span class="disc-updated">updated {{ ago(data.generatedAt) }}</span>
@@ -120,7 +121,8 @@
       </section>
 
       <!-- Leaderboard -->
-      <section id="leaderboard" class="card disc-board">
+      <PageSkeleton v-if="loading" kind="discover-board" />
+      <section v-else id="leaderboard" class="card disc-board">
         <div class="disc-head"><h2 class="sec-title">Leaderboard</h2><RouterLink class="disc-more" :to="{ name: 'leaderboard', query: { mode: 'gains', period, skill } }">Full leaderboard &rarr;</RouterLink></div>
         <div class="range-tabs disc-chips">
           <button v-for="p in periods" :key="p.key" :class="{ active: period === p.key }" @click="period = p.key">{{ p.label }}</button>
@@ -149,7 +151,7 @@
       </section>
     </div>
 
-
+    <template v-if="!loading">
     <!-- Trending + Most improved -->
     <div class="disc-two">
       <section class="card">
@@ -339,6 +341,7 @@
       </div>
     </section>
     </template>
+    </template>
   </div>
 </template>
 
@@ -390,7 +393,10 @@ const visited = (p) => {
 const store = usePlayersStore()
 const { showToast } = useToast()
 const data = ref({ players: [], activity: [] })
+// `loading` is the player list (the leaderboard and what is below it); the top numbers and the activity arrive on their own, usually sooner.
 const loading = ref(true)
+const feedReady = ref(false)
+const hero = ref(null)
 const error = ref('')
 
 // Per-skill figures are fetched for the skills on screen (see useDiscoverSkills).
@@ -422,9 +428,11 @@ async function load(initial = false) {
   try {
     // The first time it also brings the skill "Explore by skill" starts on.
     const fresh = await playersApi.discover('main', { withTop: initial })
-    noteNew(fresh.activity)
+    // The activity that came first has already set what counts as new.
+    if (!(initial && seenIds)) noteNew(fresh.activity)
     seedSkill(fresh.topSkill)
     data.value = fresh
+    feedReady.value = true
     fullAt = Date.now()
     error.value = ''
     if (!initial) refreshSkills([skill.value, exSkill.value])
@@ -446,7 +454,21 @@ async function loadFeed() {
     /* the next one will do */
   }
 }
+// The first look asks for the top numbers, the activity and the players at once, and each shows when it arrives.
+function loadEarly() {
+  playersApi.discoverHero().then((h) => (hero.value ||= h), () => {})
+  playersApi.discoverFeed().then(
+    (feed) => {
+      if (!loading.value) return
+      noteNew(feed.activity)
+      data.value = { ...data.value, ...feed }
+      feedReady.value = true
+    },
+    () => {},
+  )
+}
 onMounted(() => {
+  loadEarly()
   load(true)
   tickTimer = setInterval(() => (now.value = Date.now()), 30_000)
 })
@@ -518,10 +540,18 @@ const { isAdmin } = useAuth()
 const recentOpen = ref(false)
 const xpOpen = ref(false)
 // The hero numbers are for the last 24 hours (a rolling window), so they do not start over at 6 AM.
-const totalToday = computed(() => players.value.reduce((s, p) => s + Math.max(p.gains?.h24?.xp || 0, 0), 0))
-const totalWeek = computed(() => players.value.reduce((s, p) => s + Math.max(p.gains?.week?.xp || 0, 0), 0))
+// Until the players are in, these come from the small top-of-page request.
+const totalToday = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.h24?.xp || 0, 0), 0) : hero.value?.totalToday || 0))
+const totalWeek = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.week?.xp || 0, 0), 0) : hero.value?.totalWeek || 0))
+// The XP breakdown reads every player, so it opens once they are in.
+function openXp() {
+  if (!players.value.length) return
+  xpOpen.value = true
+  track('discover_xp_total_open')
+}
 // Players who gained XP: in the last 24 hours, or over 7 days on a quiet day (like the XP tile).
 const activePlayers = computed(() => {
+  if (!players.value.length) return hero.value?.active || { count: 0, label: '24 hours' }
   const day = players.value.filter((p) => p.gains?.h24?.xp > 0).length
   if (day) return { count: day, label: '24 hours' }
   return { count: players.value.filter((p) => p.gains?.week?.xp > 0).length, label: '7 days' }
@@ -539,6 +569,7 @@ const spotlights = computed(() =>
     .filter(Boolean),
 )
 const spotlight = computed(() => {
+  if (!players.value.length) return hero.value?.spotlight ? { ...hero.value.spotlight } : null
   for (const key of ['h24', 'week', 'month']) {
     const top = [...players.value].filter((p) => p.gains?.[key]?.xp > 0).sort((a, b) => b.gains[key].xp - a.gains[key].xp)[0]
     if (top) return { p: top, period: key, xp: top.gains[key].xp, topSkill: top.gains[key].topSkill, topSkillXp: top.gains[key].topSkillXp, topSkills: top.gains[key].topSkills || [] }
@@ -548,7 +579,7 @@ const spotlight = computed(() => {
 
 // The hero player's record as top gainer (days won, best day, and how long they have led today's board when they do).
 const tenure = computed(() => {
-  const t = data.value.topGainer
+  const t = data.value.topGainer ?? hero.value?.topGainer
   return spotlight.value?.period === 'h24' && t && t.username === spotlight.value.p.username ? t : null
 })
 
