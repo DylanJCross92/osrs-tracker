@@ -19,9 +19,13 @@ export const GUIDE_DEFS = [
   { slug: 'all-80s', planId: 'all-80', name: 'All 80s', h1: 'OSRS Plan: Every Skill to Level 80', q: 'get 80 in every skill', short: 'The usual stopping point before the long grinds.' },
   { slug: 'all-70s', planId: 'all-70', name: 'All 70s', h1: 'OSRS Plan: Every Skill to Level 70', q: 'get 70 in every skill', short: 'A well-rounded account fast.' },
   { slug: 'combat-99s', planId: 'combat-99', name: 'Combat 99s', h1: 'OSRS Plan: All Combat Skills to 99', q: 'get 99 in every combat skill', short: 'Attack, Strength, Defence, Hitpoints, Ranged, Prayer and Magic.' },
+  { slug: 'total-level-1250', planId: 'total-1250', name: 'Total level 1,250', h1: 'OSRS Plan: Total Level 1,250', q: 'reach total level 1,250', short: 'The cheapest levels first.' },
   { slug: 'total-level-1500', planId: 'total-1500', name: 'Total level 1,500', h1: 'OSRS Plan: Total Level 1,500', q: 'reach total level 1,500', short: 'The cheapest levels first.' },
+  { slug: 'total-level-1750', planId: 'total-1750', name: 'Total level 1,750', h1: 'OSRS Plan: Total Level 1,750', q: 'reach total level 1,750', short: 'The cheapest levels first.' },
   { slug: 'total-level-2000', planId: 'total-2000', name: 'Total level 2,000', h1: 'OSRS Plan: Total Level 2,000', q: 'reach total level 2,000', short: 'The cheapest levels first.' },
+  { slug: 'total-level-2100', planId: 'total-2100', name: 'Total level 2,100', h1: 'OSRS Plan: Total Level 2,100', q: 'reach total level 2,100', short: 'The cheapest levels first.' },
   { slug: 'total-level-2200', planId: 'total-2200', name: 'Total level 2,200', h1: 'OSRS Plan: Total Level 2,200', q: 'reach total level 2,200', short: 'The cheapest levels first.' },
+  { slug: 'total-level-2300', planId: 'total-2300', name: 'Total level 2,300', h1: 'OSRS Plan: Total Level 2,300', q: 'reach total level 2,300', short: 'Close to maxed: the long grinds are what is left.' },
 ]
 export const guideDef = (slug) => GUIDE_DEFS.find((g) => g.slug === String(slug || '').toLowerCase()) || null
 export const guidePath = (slug) => `${PLANS_PATH}/${slug}`

@@ -1,6 +1,6 @@
 import 'dotenv/config'
 import path from 'node:path'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import compression from 'compression'
@@ -55,6 +55,10 @@ import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
 import { formatXp } from './services/cardImage.service.js'
 import { injectCardMeta, escapeHtml } from './utils/cardMeta.js'
+import { isKnownRoute } from './utils/knownRoutes.js'
+import { rateLimit } from './utils/rateLimit.js'
+import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } from './utils/pageCards.js'
+import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 
 const app = express()
@@ -169,9 +173,30 @@ const readBuilt = (name, fallback) => {
     return fallback
   }
 }
+// The day the pages computed at build time were last built: when their numbers last could have changed.
+const builtOn = (() => {
+  try {
+    return statSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../dist/calculator-goals.json')).mtime.toISOString().slice(0, 10)
+  } catch {
+    return undefined
+  }
+})()
 const planGuides = readBuilt('plan-guides.json', [])
 const planGuideByPath = new Map(planGuides.map((g) => [g.path, g]))
 const xpTable = readBuilt('xp-table.json', null)
+// Training method pages (/methods/woodcutting/teak-trees), grouped by skill for the hub pages.
+const methodPages = readBuilt('method-pages.json', [])
+const methodPageByPath = new Map(methodPages.map((m) => [m.path, m]))
+const methodHubs = (() => {
+  const bySkill = new Map()
+  for (const m of methodPages) {
+    if (!bySkill.has(m.skillSlug)) bySkill.set(m.skillSlug, { skill: m.skill, slug: m.skillSlug, path: `/methods/${m.skillSlug}`, hasCalc: m.hasCalc, methods: [] })
+    bySkill.get(m.skillSlug).methods.push(m)
+  }
+  for (const h of bySkill.values()) h.methods.sort((a, b) => a.minLevel - b.minLevel)
+  return [...bySkill.values()]
+})()
+const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
 
 // Generated from the live player list rather than a static file, so newly
 // tracked (or removed) players show up without a redeploy.
@@ -204,16 +229,19 @@ app.get('/sitemap.xml', async (req, res) => {
     { path: '/discover', changefreq: 'hourly', priority: '0.9', lastmod: today },
     { path: '/leaderboard', changefreq: 'hourly', priority: '0.9', lastmod: today },
     { path: '/campfires', changefreq: 'hourly', priority: '0.8', lastmod: today },
-    { path: '/compare', changefreq: 'weekly', priority: '0.6' },
-    { path: '/planner', changefreq: 'weekly', priority: '0.9' },
+    { path: '/compare', changefreq: 'weekly', priority: '0.6', lastmod: builtOn },
+    { path: '/planner', changefreq: 'weekly', priority: '0.9', lastmod: builtOn },
     { path: '/clans', changefreq: 'daily', priority: '0.7', lastmod: today },
     { path: '/items', changefreq: 'hourly', priority: '0.8', lastmod: today },
-    { path: '/calculators', changefreq: 'weekly', priority: '0.9' },
-    ...calculators.map((c) => ({ path: `/calculators/${c.slug}`, changefreq: 'weekly', priority: '0.8' })),
-    ...goalPages.map((g) => ({ path: g.path, changefreq: 'monthly', priority: g.from === 1 && g.to === 99 ? '0.8' : '0.7' })),
-    ...(xpTable ? [{ path: xpTable.path, changefreq: 'monthly', priority: '0.8' }] : []),
-    ...(planGuides.length ? [{ path: '/plans', changefreq: 'monthly', priority: '0.8' }] : []),
-    ...planGuides.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7' })),
+    { path: '/calculators', changefreq: 'weekly', priority: '0.9', lastmod: builtOn },
+    ...calculators.map((c) => ({ path: `/calculators/${c.slug}`, changefreq: 'weekly', priority: '0.8', lastmod: builtOn })),
+    ...goalPages.map((g) => ({ path: g.path, changefreq: 'monthly', priority: g.from === 1 && g.to === 99 ? '0.8' : '0.7', lastmod: builtOn })),
+    ...(xpTable ? [{ path: xpTable.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
+    ...(planGuides.length ? [{ path: '/plans', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
+    ...planGuides.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
+    ...(methodPages.length ? [{ path: '/methods', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
+    ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
+    ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
     ...players.map((p) => ({
       path: `/player/${encodeURIComponent(p.username)}`,
       changefreq: 'daily',
@@ -223,7 +251,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...clans.map((c) => ({ path: `/clans/${encodeURIComponent(c.slug)}`, changefreq: 'weekly', priority: '0.5', lastmod: c.lastmod })),
     // The Grand Exchange pages (about 4,500 items, well under the 50,000 a sitemap file may list).
     ...items.slugs.map((slug) => ({ path: `/items/${slug}`, changefreq: 'daily', priority: '0.4', lastmod: items.updatedAt ? items.updatedAt.slice(0, 10) : undefined })),
-    { path: '/wrapped', changefreq: 'monthly', priority: '0.6' },
+    { path: '/wrapped', changefreq: 'monthly', priority: '0.6', lastmod: builtOn },
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
     { path: '/release-notes', changefreq: 'weekly', priority: '0.3' },
@@ -241,6 +269,31 @@ app.get('/sitemap.xml', async (req, res) => {
   res.type('application/xml').send(xml)
 })
 
+// The preview pictures of the guide, method and calculator pages (what Discord, X and search results show), drawn from the same build-time data the
+// pages are made from. The address carries the build date, so a new deploy gets a new picture.
+const pageCardLimiter = rateLimit({ windowMs: 60_000, max: 120 })
+const pageCardImage = (build) => async (req, res, next) => {
+  try {
+    const spec = build(req.params)
+    if (!spec) return res.status(404).end()
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=86400')
+    res.send(await renderPageCardPng(spec))
+  } catch (err) {
+    next(err)
+  }
+}
+const lower = (v) => String(v || '').toLowerCase()
+app.get('/api/og/plans/:slug.png', pageCardLimiter, pageCardImage(({ slug }) => { const g = planGuideByPath.get(`/plans/${lower(slug)}`); return g ? planGuideCard(g) : null }))
+app.get('/api/og/methods/:skill/:id.png', pageCardLimiter, pageCardImage(({ skill, id }) => { const m = methodPageByPath.get(`/methods/${lower(skill)}/${lower(id)}`); return m ? methodCard(m) : null }))
+app.get('/api/og/methods/:skill.png', pageCardLimiter, pageCardImage(({ skill }) => { const h = methodHubBySlug.get(lower(skill)); return h ? methodHubCard(h) : null }))
+app.get('/api/og/calculators/:slug/:goal.png', pageCardLimiter, pageCardImage(({ slug, goal }) => { const g = goalPageByPath.get(`/calculators/${lower(slug)}/${lower(goal)}`); return g ? goalCard(g) : null }))
+app.get('/api/og/calculators/:slug.png', pageCardLimiter, pageCardImage(({ slug }) => {
+  const calc = calculators.find((c) => c.slug === lower(slug))
+  return calc ? calculatorCard(calc, goalPageByPath.get(`/calculators/${calc.slug}/1-to-99`)) : null
+}))
+const pageCardUrl = (kind) => `${SITE_URL}/api/og/${kind}.png?v=${builtOn || '0'}`
+
 // In production this one service also serves the built frontend (`npm run
 // build` at the repo root outputs to ../dist from here), no separate static
 // host or CORS setup needed. In local dev there's no dist/ yet, since the
@@ -252,6 +305,27 @@ const distExists = existsSync(distPath)
 
 if (distExists) {
   const indexHtmlTemplate = readFileSync(path.join(distPath, 'index.html'), 'utf-8')
+
+  // What a crawler reads on a profile before the app loads: a heading, the headline numbers and the skills the player is best at.
+  const playerBodyHtml = (player, latest, weekly, hw) => {
+    const name = escapeHtml(player.displayName)
+    const parts = [`<h1>${name}, ${hw ? 'OSRS Hardcore Worlds ' : 'OSRS '}player profile</h1>`]
+    if (latest) {
+      const skills = Object.entries(latest.skills || {}).filter(([n, v]) => n !== 'Overall' && v && v.level)
+      const n99 = skills.filter(([, v]) => v.level >= 99).length
+      const best = [...skills].sort((a, b) => b[1].xp - a[1].xp).slice(0, 5)
+      const lines = [`${name} has a total level of ${latest.overallLevel.toLocaleString('en-US')} and ${formatXp(latest.overallXp)} total XP${latest.overallRank > 0 ? `, ranked #${latest.overallRank.toLocaleString('en-US')} on the hiscores` : ''}.`]
+      if (n99) lines.push(`${n99} skill${n99 === 1 ? ' is' : 's are'} at level 99.`)
+      if (weekly?.xpGained > 0) lines.push(`${name} gained ${formatXp(weekly.xpGained)} XP over the last week.`)
+      parts.push(`<p>${lines.join(' ')}</p>`)
+      if (best.length) {
+        parts.push(`<h2>Skills with the most XP</h2><ul>${best.map(([n, v]) => `<li>${escapeHtml(n)}: level ${v.level}, ${formatXp(v.xp)} XP</li>`).join('')}</ul>`)
+      }
+    }
+    parts.push(`<p>TickGains saves ${name}'s public hiscores every hour while they are active, so you can see XP gains, records, goals and level-ups over time.</p>`)
+    parts.push(`<nav><a href="/compare/${encodeURIComponent(player.username)}">Compare ${name} with another player</a> <a href="/planner">Account Planner</a> <a href="/calculators">Skill calculators</a> <a href="/leaderboard">Leaderboards</a></nav>`)
+    return `<main>${parts.join('')}</main>`
+  }
 
   // Share-card pages need their og:image/title/description baked into the
   // actual HTML bytes, served before any JS runs, link-unfurling bots
@@ -266,7 +340,18 @@ if (distExists) {
   app.get('/player/:username', async (req, res, next) => {
     try {
       const player = await getPlayerByUsername(req.params.username, wantedMode(req))
-      if (!player) return res.sendFile(path.join(distPath, 'index.html'))
+      // Not tracked yet: the app looks the name up and starts tracking it, but until there is a profile this address is not for search results.
+      if (!player) {
+        return res.send(
+          injectCardMeta(indexHtmlTemplate, {
+            title: `${String(req.params.username).slice(0, 40)} | OSRS Player Profile | TickGains`,
+            description: 'Look up this Old School RuneScape player on TickGains: XP gains, levels and hiscores history.',
+            imageUrl: `${SITE_URL}/og-default.png`,
+            pageUrl: `${SITE_URL}/player/${encodeURIComponent(req.params.username)}`,
+            noindex: true,
+          }),
+        )
+      }
       // A Hardcore Worlds character is its own page (?world=hardcore) with its own card and title.
       const hw = player.mode === 'hardcore'
       const worldQuery = hw ? '?world=hardcore' : ''
@@ -313,6 +398,7 @@ if (distExists) {
             '@type': 'ProfilePage',
             mainEntity: { '@type': 'Person', name: player.displayName, url: pageUrl, description },
           },
+          bodyHtml: playerBodyHtml(player, latest, weekly, hw),
         }),
       )
     } catch (err) {
@@ -540,6 +626,7 @@ if (distExists) {
     ['/campfires', 'Campfires'],
     ['/planner', 'Account Planner'],
     ['/calculators', 'Skill calculators'],
+    ['/methods', 'Training methods'],
     ['/clans', 'Clans'],
     ['/items', 'Grand Exchange prices'],
     ['/compare', 'Compare players'],
@@ -550,13 +637,14 @@ if (distExists) {
     `<main><h1>${escapeHtml(h1)}</h1>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== skip)
       .map(([href, label]) => `<a href="${href}">${label}</a>`)
       .join(' ')}</nav></main>`
-  const plainPage = (res, { title, description, path: pagePath, h1, paragraphs, image = '/og-default.png' }) =>
+  const plainPage = (res, { title, description, path: pagePath, h1, paragraphs, image = '/og-default.png', jsonLd }) =>
     res.send(
       injectCardMeta(indexHtmlTemplate, {
         title,
         description,
         imageUrl: `${SITE_URL}${image}`,
         pageUrl: pagePath === '/' ? `${SITE_URL}/` : `${SITE_URL}${pagePath}`,
+        jsonLd,
         bodyHtml: pageBody(h1, paragraphs, pagePath),
       }),
     )
@@ -573,6 +661,20 @@ if (distExists) {
       paragraphs: [
         'TickGains is a free Old School RuneScape XP tracker. Enter any username to see XP gains, level-ups, records and hiscores history, saved hourly while a player is active. No sign-up needed.',
         'Plan your next 99 with the Account Planner, work out hours and GP with the skill calculators, compare players and race your clan in XP competitions.',
+        'How it works: TickGains reads the public OSRS hiscores for each tracked player every hour while they are active and once a day when they go quiet, and keeps every snapshot. That history is what the XP gains, weekly and monthly leaderboards, records, goals and level-up timeline are built from. Players who were tracked before are imported from Wise Old Man, so a new profile is not blank.',
+        'What you can do: see how much XP anyone gained today, this week or this month; set a goal and watch it fill in; plan a whole account with training routes, hours and GP estimates; look up what an item costs on the Grand Exchange; compare two players head to head; and join or start a clan with XP competitions.',
+        'Where the numbers come from: XP and levels are the official hiscores. XP per hour and GP per hour for training methods are community estimates, so treat them as a guide and not a promise.',
+      ],
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'TickGains',
+          url: `${SITE_URL}/`,
+          description: HOME_DESCRIPTION,
+          potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/player/{search_term_string}` }, 'query-input': 'required name=search_term_string' },
+        },
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'TickGains', url: `${SITE_URL}/`, logo: `${SITE_URL}/icon-512.png` },
       ],
     }),
   )
@@ -697,6 +799,7 @@ if (distExists) {
         description: 'OSRS leaderboards for every kind of account: ironman, hardcore, ultimate, level 3 skillers, pures, zerkers and free-to-play. XP gains, total XP, total level, bosses and clues.',
         imageUrl: `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}/leaderboard`,
+        jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'OSRS Leaderboards', url: `${SITE_URL}/leaderboard`, description: 'OSRS leaderboards for every kind of account.', isPartOf: { '@type': 'WebSite', name: 'TickGains', url: `${SITE_URL}/` } },
         bodyHtml: pageBody('OSRS Leaderboards', ['OSRS leaderboards for every kind of account: ironman, hardcore, ultimate, level 3 skillers, pures, zerkers and free-to-play. XP gains, total XP, total level, bosses and clues.'], '/leaderboard'),
       }),
     )
@@ -739,7 +842,7 @@ if (distExists) {
   app.get('/calculators/:slug', (req, res) => {
     const slug = req.params.slug
     const calc = calculators.find((c) => c.slug === slug.toLowerCase())
-    if (!calc) return res.sendFile(path.join(distPath, 'index.html'))
+    if (!calc) return res.status(404).sendFile(path.join(distPath, 'index.html'))
     // One canonical URL per calculator: other casings redirect.
     if (slug !== calc.slug) return res.redirect(301, `/calculators/${calc.slug}`)
     const pageUrl = `${SITE_URL}/calculators/${calc.slug}`
@@ -747,7 +850,7 @@ if (distExists) {
       injectCardMeta(indexHtmlTemplate, {
         title: calc.title,
         description: calc.description,
-        imageUrl: `${SITE_URL}/og-default.png`,
+        imageUrl: pageCardUrl(`calculators/${calc.slug}`),
         pageUrl,
         jsonLd: [
           {
@@ -770,7 +873,7 @@ if (distExists) {
             ],
           },
         ],
-        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p><a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
+        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p>${methodHubBySlug.has(calc.slug) ? `<a href="/methods/${calc.slug}">${escapeHtml(calc.name)} training methods</a> · ` : ''}<a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
       }),
     )
   })
@@ -795,7 +898,7 @@ if (distExists) {
       injectCardMeta(indexHtmlTemplate, {
         title: page.title,
         description: page.description,
-        imageUrl: `${SITE_URL}/og-default.png`,
+        imageUrl: pageCardUrl(`calculators/${page.slug}/${page.path.split('/').pop()}`),
         pageUrl,
         jsonLd: [
           {
@@ -891,7 +994,7 @@ if (distExists) {
         injectCardMeta(indexHtmlTemplate, {
           title: page.title,
           description: page.description,
-          imageUrl: `${SITE_URL}/og-default.png`,
+          imageUrl: pageCardUrl(`plans/${page.slug}`),
           pageUrl,
           jsonLd: [
             { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title.replace(' | TickGains', ''), url: pageUrl, description: page.description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } },
@@ -910,6 +1013,99 @@ if (distExists) {
             .join('')}</tbody></table><p><a href="${escapeHtml(page.plannerHref)}">Open this plan in the Account Planner</a></p><h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav><h2>More plan guides</h2>${others
             .map((g) => `<a href="${g.path}">${escapeHtml(g.name)}</a>`)
             .join(' ')}</nav><p><a href="/plans">All plan guides</a> · <a href="/osrs-xp-table">OSRS XP table</a> · <a href="/calculators">Skill calculators</a></p></main>`,
+        }),
+      )
+    })
+  }
+
+  // Training methods: an index, one page per skill and one per method, from the planner's own method catalog (see src/data/methodPages.js).
+  if (methodPages.length) {
+    const num = (n) => n.toLocaleString('en-US')
+    const table = (head, rows) =>
+      `<table><thead><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    const crumb = (items) => ({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE_URL}${item}` })),
+    })
+    const webPage = (name, url, description) => ({ '@context': 'https://schema.org', '@type': 'WebPage', name, url, description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } })
+
+    app.get('/methods', (req, res) => {
+      const description = 'OSRS training methods for every skill: XP per hour, GP per hour, levels and requirements for each, from the same catalog the Account Planner uses.'
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: 'OSRS Training Methods: XP per Hour & GP | TickGains',
+          description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/methods`,
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'OSRS Training Methods', url: `${SITE_URL}/methods`, description, hasPart: methodHubs.map((h) => ({ '@type': 'WebPage', name: `${h.skill} training methods`, url: `${SITE_URL}${h.path}` })) },
+            crumb([['Training methods', '/methods']]),
+          ],
+          bodyHtml: `<main><h1>OSRS Training Methods</h1><p>${escapeHtml(description)}</p><ul>${methodHubs
+            .map((h) => `<li><a href="${h.path}">${escapeHtml(h.skill)} training methods</a>: ${h.methods.length} methods, levels ${h.methods[0].minLevel} to 99</li>`)
+            .join('')}</ul><p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a></p></main>`,
+        }),
+      )
+    })
+
+    app.get('/methods/:skill', (req, res) => {
+      const hub = methodHubBySlug.get(String(req.params.skill).toLowerCase())
+      if (!hub) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.params.skill !== hub.slug) return res.redirect(301, hub.path)
+      const pageUrl = `${SITE_URL}${hub.path}`
+      const best = [...hub.methods].sort((a, b) => b.avgRate - a.avgRate)[0]
+      const description = `Every OSRS ${hub.skill} training method with XP per hour, GP per hour, levels and effort: ${hub.methods.length} methods from level ${hub.methods[0].minLevel} to 99. The fastest is ${best.name}.`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `OSRS ${hub.skill} Training Methods: XP/hr & GP | TickGains`,
+          description,
+          imageUrl: pageCardUrl(`methods/${hub.slug}`),
+          pageUrl,
+          jsonLd: [
+            webPage(`OSRS ${hub.skill} training methods`, pageUrl, description),
+            { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: hub.methods.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, url: `${SITE_URL}${m.path}` })) },
+            crumb([['Training methods', '/methods'], [hub.skill, hub.path]]),
+          ],
+          bodyHtml: `<main><h1>OSRS ${escapeHtml(hub.skill)} Training Methods</h1><p>${escapeHtml(description)}</p>${table(
+            ['Method', 'Levels', 'XP per hour', 'GP per hour', 'Effort'],
+            hub.methods.map((m) => [`<a href="${m.path}">${escapeHtml(m.name)}</a>`, escapeHtml(m.levels), escapeHtml(m.rateText), escapeHtml(m.gpText), escapeHtml(m.intensity)]),
+          )}<p>${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
+        }),
+      )
+    })
+
+    app.get('/methods/:skill/:id', (req, res) => {
+      const page = methodPageByPath.get(`/methods/${String(req.params.skill).toLowerCase()}/${String(req.params.id).toLowerCase()}`)
+      if (!page) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.params.skill !== page.skillSlug || req.params.id !== page.id) return res.redirect(301, page.path)
+      const pageUrl = `${SITE_URL}${page.path}`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: pageCardUrl(`methods/${page.skillSlug}/${page.id}`),
+          pageUrl,
+          jsonLd: [
+            webPage(page.title.replace(' | TickGains', ''), pageUrl, page.description),
+            { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+            crumb([['Training methods', '/methods'], [page.skill, `/methods/${page.skillSlug}`], [page.name, page.path]]),
+          ],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>At a glance</h2>${table(
+            ['XP per hour', 'GP per hour', 'Levels', 'Effort', 'Requirements'],
+            [[escapeHtml(page.rateText), escapeHtml(page.gpText), escapeHtml(page.levels), escapeHtml(page.intensity), escapeHtml(page.requirements || 'None')]],
+          )}${page.ladder.length > 1 ? `<h2>XP per hour by level</h2>${table(['From level', 'XP per hour'], page.ladder.map((l) => [String(l.level), num(l.rate)]))}` : ''}${
+            page.rows.length
+              ? `<h2>How long it takes</h2>${table(['Levels', 'XP', 'Time'], page.rows.map((r) => [`${r.from} to ${r.to}`, num(r.xp), escapeHtml(r.hoursText)]))}<p>${escapeHtml(page.faq[page.faq.length - 1].a)}</p>`
+              : ''
+          }${
+            page.alternatives.length
+              ? `<h2>Other ${escapeHtml(page.skill)} methods for these levels</h2>${table(
+                  ['Method', 'Levels', 'XP per hour', 'GP per hour'],
+                  page.alternatives.map((a) => [`<a href="${a.path}">${escapeHtml(a.name)}</a>`, escapeHtml(a.levels), escapeHtml(a.rateText), escapeHtml(a.gpText)]),
+                )}`
+              : ''
+          }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
         }),
       )
     })
@@ -989,7 +1185,7 @@ if (distExists) {
       // /clans/mine and /clans/new are app pages, not clans.
       if (['mine', 'new'].includes(req.params.slug)) return res.sendFile(path.join(distPath, 'index.html'))
       const clan = await getClanSeo(req.params.slug)
-      if (!clan) return res.sendFile(path.join(distPath, 'index.html'))
+      if (!clan) return res.status(404).sendFile(path.join(distPath, 'index.html'))
       const pageUrl = `${SITE_URL}/clans/${encodeURIComponent(clan.slug)}`
       const people = `${clan.memberCount} member${clan.memberCount === 1 ? '' : 's'}`
       let description = `${clan.name} is an Old School RuneScape clan on TickGains with ${people}.`
@@ -1087,7 +1283,15 @@ if (distExists) {
         description: 'Discover tracked Old School RuneScape players: recent 99s, top XP gains this week and month, and players closing in on max.',
         imageUrl: `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}/discover`,
-        bodyHtml: pageBody('Discover OSRS Players', ['Discover tracked Old School RuneScape players: recent 99s, top XP gains this week and month, and players closing in on max.'], '/discover'),
+        jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Discover OSRS Players', url: `${SITE_URL}/discover`, description: 'Tracked Old School RuneScape players: recent 99s, top XP gains and players closing in on max.', isPartOf: { '@type': 'WebSite', name: 'TickGains', url: `${SITE_URL}/` } },
+        bodyHtml: pageBody(
+          'Discover OSRS Players',
+          [
+            'Discover tracked Old School RuneScape players: recent 99s, top XP gains this week and month, and players closing in on max.',
+            'Every number here comes from hourly hiscores snapshots. Most improved compares a player\'s last week with their previous four-week average, trending shows who is being looked at, and the live feed shows level-ups and milestones as they happen.',
+          ],
+          '/discover',
+        ),
       }),
     )
   })
@@ -1120,7 +1324,31 @@ if (distExists) {
         imageUrl,
         pageUrl,
         noindex: Boolean(plan),
-        bodyHtml: plan ? undefined : pageBody('OSRS Account Planner and XP Calculator', [description], '/planner'),
+        jsonLd: plan
+          ? undefined
+          : {
+              '@context': 'https://schema.org',
+              '@type': 'WebApplication',
+              name: 'TickGains Account Planner',
+              url: `${SITE_URL}/planner`,
+              description,
+              applicationCategory: 'GameApplication',
+              operatingSystem: 'Any',
+              isAccessibleForFree: true,
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            },
+        bodyHtml: plan
+          ? undefined
+          : pageBody(
+              'OSRS Account Planner and XP Calculator',
+              [
+                description,
+                'How it works: set a target level or XP for any skill, or start from a ready-made plan such as a max cape, and the planner builds a training route. It picks a method for each stretch of levels from real training methods, adds up the hours and the gp, and lays the days out on a calendar for the hours you can play.',
+                'Choose a strategy: the fastest route, the cheapest, a balanced one or the most AFK, or pick the method for any levels yourself. Enter your username and every goal starts from your own stats. Methods that need a quest, a diary or an item are skipped until you say you have them.',
+                'Farming is planned by the calendar, because crops take hours or days to grow: say which crops you grow and how many runs a day you do on each kind of patch. Plans can be saved, shared by link and opened by anyone, with no sign-up.',
+              ],
+              '/planner',
+            ),
       }),
     )
   })
@@ -1201,6 +1429,18 @@ if (distExists) {
   // so it all serves the same index.html.
   app.get(/^(?!\/api\/).*/, (req, res) => {
     res.set('Cache-Control', 'no-cache')
+    // An address the app has no page for is a real 404 (the app still draws its "not found" page), and is kept out of search results.
+    if (!isKnownRoute(req.path)) {
+      return res.status(404).send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: 'Page not found | TickGains',
+          description: 'This page does not exist on TickGains.',
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/`,
+          noindex: true,
+        }),
+      )
+    }
     res.sendFile(path.join(distPath, 'index.html'))
   })
 }

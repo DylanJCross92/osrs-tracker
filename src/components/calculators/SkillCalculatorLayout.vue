@@ -207,7 +207,7 @@
     <section class="card calc-guide">
       <h2 class="sec-title">How the {{ skill }} calculator works</h2>
       <p v-for="(para, i) in info.guide" :key="i">{{ para }}</p>
-      <p>XP remaining comes from your current XP, not just your level, using the game's own XP table. Time is XP divided by each method's XP per hour, and the route switches method whenever a better one unlocks at a higher level. <RouterLink to="/planner">Combine several skills in the Account Planner</RouterLink> to see the total time for a whole account.</p>
+      <p>XP remaining comes from your current XP, not just your level, using the game's own XP table. Time is XP divided by each method's XP per hour, and the route switches method whenever a better one unlocks at a higher level. <RouterLink to="/planner">Combine several skills in the Account Planner</RouterLink> to see the total time for a whole account. Browse every <RouterLink :to="`/methods/${info.slug}`">{{ skill }} training method</RouterLink> with its XP and GP per hour.</p>
       <div class="calc-related">
         <b>Popular {{ skill }} goals</b>
         <RouterLink v-for="g in goalLinks" :key="g.slug" :to="`/calculators/${info.slug}/${g.slug}`" :class="{ 'is-current': goalPage && goalPage.slug === g.slug }">{{ skill }} {{ g.label }}</RouterLink>

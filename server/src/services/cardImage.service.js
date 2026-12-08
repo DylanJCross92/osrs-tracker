@@ -1712,3 +1712,55 @@ export async function renderWrappedPromoCardPng(year = new Date().getFullYear())
   ])
   return renderPng(tree)
 }
+
+// --- Page cards: the preview picture of a guide, method or calculator page ---------------------------------------------
+
+/**
+ * One wide card for a page of the site (see utils/pageCards.js for what goes in it):
+ * { kicker, title, subtitle?, skill? (its icon), chips?: [{ skill, label }], tiles?: [{ label, value, tone? }], footer }.
+ */
+export async function renderPageCardPng(spec) {
+  const icon = spec.skill ? await skillIconDataUri(spec.skill) : null
+  const chips = (spec.chips || []).slice(0, 12)
+  const chipIcons = await Promise.all(chips.map((c) => skillIconDataUri(c.skill)))
+  const title = clip(spec.title, 70)
+  const toneColor = (t) => (t === 'gain' ? COLORS.green : t === 'cost' ? '#e58a7c' : t === 'gold' ? COLORS.gold : COLORS.cream)
+  const tile = (t) =>
+    node('div', { display: 'flex', flexDirection: 'column', padding: '14px 22px', borderRadius: 18, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, flexShrink: 0 }, [
+      node('div', { display: 'flex', fontSize: 20, fontWeight: 700, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: '0.1em' }, t.label),
+      node('div', { display: 'flex', fontSize: 40, fontWeight: 800, color: toneColor(t.tone), marginTop: 4, whiteSpace: 'nowrap' }, t.value),
+    ])
+  const tree = wrappedBackdrop(WIDTH, HEIGHT, [
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, spec.kicker),
+      brandBadge(),
+    ]),
+    node('div', { display: 'flex', alignItems: 'center', gap: 32 }, [
+      icon ? image(icon, 112, 112) : null,
+      node('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1 }, [
+        node('div', { display: 'flex', fontSize: title.length > 40 ? 52 : title.length > 26 ? 64 : 80, fontWeight: 800, color: COLORS.cream, lineHeight: 1.05 }, title),
+        spec.subtitle ? node('div', { display: 'flex', fontSize: 30, fontWeight: 700, color: COLORS.gold, marginTop: 10 }, clip(spec.subtitle, 80)) : null,
+      ].filter(Boolean)),
+    ].filter(Boolean)),
+    chips.length
+      ? node(
+          'div',
+          { display: 'flex', flexWrap: 'wrap', gap: 10 },
+          [
+            ...chips.map((c, i) =>
+              node('div', { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px', borderRadius: 999, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, fontSize: 24, fontWeight: 700 }, [
+                chipIcons[i] ? image(chipIcons[i], 28, 28) : null,
+                node('div', { display: 'flex' }, c.label),
+              ].filter(Boolean)),
+            ),
+            spec.more > 0 ? node('div', { display: 'flex', alignItems: 'center', fontSize: 22, color: COLORS.muted, padding: '6px 8px' }, `+${spec.more} more`) : null,
+          ].filter(Boolean),
+        )
+      : null,
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }, [
+      node('div', { display: 'flex', gap: 14 }, (spec.tiles || []).slice(0, 4).map(tile)),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700, flexShrink: 0, marginLeft: 24, whiteSpace: 'nowrap' }, spec.footer || 'tickgains.com'),
+    ]),
+  ].filter(Boolean))
+  return renderPng(tree)
+}

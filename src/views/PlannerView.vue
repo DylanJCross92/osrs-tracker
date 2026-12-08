@@ -245,6 +245,7 @@
 </template>
 
 <script setup>
+import { offerAccountAfterSave } from '@/composables/useSavePrompt'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import PlannerSkillEditor from '@/components/planner/PlannerSkillEditor.vue'
@@ -1526,6 +1527,8 @@ function saveCurrent(name, asNew) {
   syncProfilePlan()
   if (!wasSaved) showNewPlanOnProfile()
   showToast(wasSaved ? `Updated "${plan.name}".` : `Saved "${plan.name}".`)
+  // Someone without an account has just put a plan in this browser: say so once, and offer to keep it.
+  if (!wasSaved && !loggedIn.value) offerAccountAfterSave({ planName: plan.name, next: router.resolve(planLocation(plan.id)).fullPath })
   // A plan that was not saved before (or a copy) now has its own address.
   if (mode.value !== 'plan' || routeId.value !== plan.id) {
     const skill = editSkillLocal.value

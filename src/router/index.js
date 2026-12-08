@@ -34,6 +34,7 @@ const routes = [
   ...(import.meta.env.DEV ? [{ path: '/dev/history', name: 'historyPreview', component: () => import('@/views/HistoryPreview.vue') }] : []),
   ...(import.meta.env.DEV ? [{ path: '/dev/level-99', name: 'level99Preview', component: () => import('@/views/Level99Preview.vue') }] : []),
   { path: '/osrs-xp-table', name: 'xpTable', component: () => import('@/views/XpTableView.vue') },
+  { path: '/methods/:skill?/:id?', name: 'methods', component: () => import('@/views/MethodsView.vue') },
   { path: '/plans', name: 'planGuides', component: () => import('@/views/PlanGuidesView.vue') },
   { path: '/plans/:slug', name: 'planGuide', component: () => import('@/views/PlanGuideView.vue') },
   { path: '/items', name: 'items', component: () => import('@/views/ItemsView.vue') },
@@ -132,6 +133,8 @@ const routes = [
     name: 'weeklyShareCard',
     component: () => import('@/views/ShareCardView.vue'),
   },
+  // Anything else: the server answers these with a 404 status, and this is the page it shows.
+  { path: '/:pathMatch(.*)*', name: 'notFound', component: () => import('@/views/NotFoundView.vue') },
 ]
 
 const AUTH_PAGES = ['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmail']

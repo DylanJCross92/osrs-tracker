@@ -34,6 +34,7 @@
     <section class="card">
       <h2 class="sec-title">Guides and tables</h2>
       <ul class="calc-grid">
+        <li><RouterLink to="/methods" class="calc-card"><span><b>Training methods</b><small>XP and GP per hour for every method</small></span></RouterLink></li>
         <li><RouterLink to="/plans" class="calc-card"><span><b>Plan guides</b><small>Max cape, all 90s, total level plans</small></span></RouterLink></li>
         <li><RouterLink to="/osrs-xp-table" class="calc-card"><span><b>OSRS XP table</b><small>XP for every level, 1 to 126</small></span></RouterLink></li>
       </ul>
