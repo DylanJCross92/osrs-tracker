@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { discoverFeed, discoverSkill, partBody, slimDiscover } from '../../server/src/utils/discoverParts.js'
+import { discoverFeed, discoverSkill, partBody, slimDiscover, slimWithTop } from '../../server/src/utils/discoverParts.js'
 import { withSkills } from '@/composables/useDiscoverSkills'
 
 const gain = (xp) => (xp ? { xp, topSkill: 'Mining', topSkillXp: xp, topSkills: [{ skill: 'Mining', xp }] } : null)
@@ -32,6 +32,13 @@ describe('the parts of Discover', () => {
     expect(slim.players[0].gains.week).toEqual({ xp: 500, topSkill: 'Mining', topSkillXp: 500 })
     expect(slim.players[1].gains.week.topSkills).toHaveLength(1)
     expect(slim.players[2].gains).toEqual({})
+  })
+
+  it('slim with the top skill carries the busiest skill so no second request is needed', () => {
+    const slim = slimWithTop(full)
+    expect(slim.topSkill).toEqual(discoverSkill(full, 'Mining'))
+    expect(slim.players).toEqual(slimDiscover(full).players)
+    expect(slimWithTop({ ...full, players: [player(1, 0)] }).topSkill).toBeUndefined()
   })
 
   it('the feed is only what an open page asks for again', () => {

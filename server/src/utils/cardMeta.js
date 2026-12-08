@@ -27,7 +27,7 @@ function setLinkHref(html, rel, newHref) {
  * template: the raw index.html string. { title, description, imageUrl,
  * pageUrl }: all plain text/URLs, escaped here, callers don't need to.
  */
-export function injectCardMeta(template, { title, description, imageUrl, pageUrl, jsonLd, bodyHtml, noindex }) {
+export function injectCardMeta(template, { title, description, imageUrl, pageUrl, jsonLd, bodyHtml, noindex, preloadData }) {
   // Titles and descriptions are kept inside what a search result shows (see seoText.js).
   title = fitTitle(title)
   description = fitDescription(description)
@@ -44,6 +44,11 @@ export function injectCardMeta(template, { title, description, imageUrl, pageUrl
   html = setMetaContent(html, 'twitter:image', imageUrl)
   html = setLinkHref(html, 'canonical', pageUrl)
   if (noindex) html = html.replace('</head>', '<meta name="robots" content="noindex, follow"></head>')
+  if (preloadData) {
+    // The page's first data request starts with the HTML instead of after the scripts have run. The page's fetch sends cookies, so this does too.
+    const links = [].concat(preloadData).map((href) => `<link rel="preload" as="fetch" href="${escapeHtml(href)}" crossorigin="use-credentials">`)
+    html = html.replace('</head>', `${links.join('')}</head>`)
+  }
   if (jsonLd) {
     // "<" is escaped so user-controlled text can never close the script tag.
     const json = JSON.stringify(jsonLd).replace(/</g, '\\u003c')

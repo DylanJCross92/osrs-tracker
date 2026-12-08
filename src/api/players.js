@@ -29,7 +29,9 @@ export const playersApi = {
   // `short`: also answer a single letter (names starting with it).
   search: (q, { both = false, short = false } = {}) => api.get(`/players/search?q=${encodeURIComponent(q)}${both ? '&both=1' : ''}${short ? '&short=1' : ''}`),
   // Everyone, for Discover and the leaderboard, without per-skill figures (the Hardcore Worlds board comes whole).
-  discover: (world = 'main') => api.get(world === 'hardcore' ? '/discover?world=hardcore' : '/discover?slim=1'),
+  // `withTop`: also the busiest skill's figures ({ topSkill: { skill, players } }), for a page that starts on it.
+  discover: (world = 'main', { withTop = false } = {}) =>
+    api.get(world === 'hardcore' ? '/discover?world=hardcore' : `/discover?slim=1${withTop ? '&top=1' : ''}`),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.
   discoverFeed: () => api.get('/discover?part=feed'),
   // Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }.

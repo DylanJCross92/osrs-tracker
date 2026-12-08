@@ -24,7 +24,7 @@ export function withSkills(players, slices) {
 /**
  * Discover's players arrive without per-skill figures (they are most of the weight), so a skill's are fetched when it is looked at.
  * `data` is the page's payload ({ players }). A payload that already carries them (the Hardcore Worlds board) needs nothing more.
- * Returns { players, ready(skill), need(skill), refresh(skills) }.
+ * Returns { players, ready(skill), need(skill), refresh(skills), seed(slice) }.
  */
 export function useDiscoverSkills(data) {
   const slices = shallowRef({})
@@ -53,5 +53,9 @@ export function useDiscoverSkills(data) {
     slices.value = Object.fromEntries(keep.filter((s) => slices.value[s]).map((s) => [s, slices.value[s]]))
     return Promise.all(keep.map(fetchSkill))
   }
-  return { players, ready, need, refresh }
+  /** Takes a skill's figures that came along with the page's payload, so they need no request of their own. */
+  function seed(slice) {
+    if (slice?.skill && slice.players && !slices.value[slice.skill]) slices.value = { ...slices.value, [slice.skill]: slice }
+  }
+  return { players, ready, need, refresh, seed }
 }

@@ -393,7 +393,7 @@ const loading = ref(true)
 const error = ref('')
 
 // Per-skill figures are fetched for the skills on screen (see useDiscoverSkills).
-const { players, ready: skillReady, need: needSkill, refresh: refreshSkills } = useDiscoverSkills(data)
+const { players, ready: skillReady, need: needSkill, refresh: refreshSkills, seed: seedSkill } = useDiscoverSkills(data)
 const events = computed(() => {
   const list = data.value.activity || []
   const f = feedFilter.value
@@ -419,8 +419,10 @@ function noteNew(activity) {
 }
 async function load(initial = false) {
   try {
-    const fresh = await playersApi.discover()
+    // The first time it also brings the skill "Explore by skill" starts on.
+    const fresh = await playersApi.discover('main', { withTop: initial })
     noteNew(fresh.activity)
+    seedSkill(fresh.topSkill)
     data.value = fresh
     fullAt = Date.now()
     error.value = ''

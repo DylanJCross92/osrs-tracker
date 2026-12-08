@@ -43,6 +43,12 @@ export function slimDiscover(full) {
   return { ...full, players: slim, topSkillWeek }
 }
 
+/** The slim players together with the busiest skill's figures, so a page that starts on that skill needs no second request. */
+export function slimWithTop(full) {
+  const slim = slimDiscover(full)
+  return slim.topSkillWeek ? { ...slim, topSkill: discoverSkill(full, slim.topSkillWeek) } : slim
+}
+
 export function discoverFeed(full) {
   const { generatedAt, trackedTotal, activity, recentlyTracked } = full
   return { generatedAt, trackedTotal, activity, recentlyTracked }
