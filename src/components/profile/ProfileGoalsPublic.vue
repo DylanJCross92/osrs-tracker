@@ -6,7 +6,6 @@
     <ProfilePlanView v-if="opened" :username="username" :display-name="displayName" :plan="opened" :goals="goals" :is-owner="isOwner" :latest="latest" :history="history" @back="select('')" @update="(r) => emit('update', r)" @share="(g) => emit('share', g)" />
 
     <template v-else>
-      <p v-if="isOwner && !plans.length && !otherGoals.length" class="card pg-howto">Every plan you make in the planner for this player shows here as a card, with its progress, and in your profile header and on your dashboard. To keep one off your profile, open its menu in the planner and choose <b>Hide from profile</b>.</p>
 
       <!-- The plans shown on the profile, as cards like the planner's own list: the ones still going first, the finished ones below -->
       <section v-if="activePlans.length" class="pg-block pg-first" aria-labelledby="pg-plans-h">
@@ -52,11 +51,52 @@
         </ul>
       </section>
 
-      <p v-if="!isOwner && !plans.length && !otherGoals.length" class="card pg-empty">No public goal yet.</p>
+      <!-- Nothing shown yet: what goals are for, and the way to make a plan -->
+      <section v-if="empty" class="pg-zero" aria-labelledby="pg-zero-h">
+        <span class="pg-zero-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></svg>
+        </span>
+        <h3 id="pg-zero-h">{{ isOwner ? 'Set your first goal' : `${displayName} has no plan yet` }}</h3>
+        <p class="pg-zero-lead">
+          <template v-if="isOwner">Make a plan in the planner and it shows up here by itself, and in your profile header and on your dashboard. Visitors can follow it as you train.</template>
+          <template v-else>Plans {{ displayName }} makes show up here with live progress. You can plan their next goals yourself and see what it would take.</template>
+        </p>
+        <!-- Where a first goal is closest: the skills nearest level 99, each opening the planner with that goal filled in -->
+        <div v-if="suggestions.length" class="pg-zero-ideas">
+          <h4>{{ isOwner ? 'Your skills nearest level 99' : 'Skills nearest level 99' }}</h4>
+          <ul>
+            <li v-for="g in suggestions" :key="g.skill">
+              <RouterLink :to="{ name: 'planner', query: g.query }" @click="track('profile_goals_suggestion_click', { owner: isOwner, skill: g.skill })">
+                <img :src="skillIconSrc(g.skill)" alt="" width="26" height="26" />
+                <span class="pg-zero-idea-main"><b>{{ g.skill }}</b><small>Level {{ g.level }} · {{ formatXp(g.remaining) }} XP to 99</small></span>
+                <span class="pg-zero-idea-go">Plan it <span aria-hidden="true">→</span></span>
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+        <h4 class="pg-zero-sub">What a plan shows</h4>
+        <ul class="pg-zero-points">
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9" /><path d="M15 6h6v6" /></svg>
+            <span><b>Live progress</b><small>Each goal's XP and levels, measured against the tracked stats.</small></span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <span><b>Time to go</b><small>Hours and days left at the pace the plan assumes.</small></span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" /><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></svg>
+            <span><b>Profit or cost</b><small>What the training route earns or costs in gp.</small></span>
+          </li>
+        </ul>
+        <RouterLink class="btn" :class="isOwner ? 'btn-primary' : 'btn-ghost'" :to="{ name: 'planner', query: { u: username } }" @click="track('profile_goals_plan_click', { owner: isOwner })">
+          {{ isOwner ? 'Make your first plan' : `Plan ${displayName}'s next goals` }} <span aria-hidden="true">→</span>
+        </RouterLink>
+      </section>
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
 
       <!-- Nothing shown yet: the way to make a plan -->
-      <div v-if="!plans.length" class="pg-plan">
+      <div v-if="!plans.length && !empty" class="pg-plan">
         <RouterLink class="btn" :class="isOwner ? 'btn-primary' : 'btn-ghost'" :to="{ name: 'planner', query: { u: username } }" @click="track('profile_goals_plan_click', { owner: isOwner })">
           {{ isOwner ? 'Plan your goals in the planner' : `Plan ${displayName}'s next goals` }} <span aria-hidden="true">→</span>
         </RouterLink>
@@ -74,6 +114,7 @@ import { ApiError } from '@/api/client'
 import { goalsApi } from '@/api/goals'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { listSavedPlans, profilePlanPayload } from '@/utils/plannerTools'
+import { AUTO_FAST, encodePlan, xpAtLevel } from '@/utils/planner'
 import { showSavedPlans } from '@/composables/useProfilePlan'
 import { profilePlanFinish, profilePlanProgress } from '@/utils/profilePlans'
 import { track } from '@/utils/analytics'
@@ -96,6 +137,22 @@ const emit = defineEmits(['update', 'share'])
 const route = useRoute()
 
 const otherGoals = computed(() => props.goals.filter((g) => !g.fromPlan))
+// The three skills nearest level 99 (by XP still to go), each with the planner link that has that goal filled in.
+const XP99 = xpAtLevel(99)
+const suggestions = computed(() =>
+  Object.entries(props.latest?.skills || {})
+    .filter(([skill, s]) => skill !== 'Overall' && Number.isFinite(s?.xp) && s.xp < XP99)
+    .sort((a, b) => XP99 - a[1].xp - (XP99 - b[1].xp))
+    .slice(0, 3)
+    .map(([skill, s]) => ({
+      skill,
+      level: s.level,
+      remaining: XP99 - s.xp,
+      query: Object.fromEntries(encodePlan({ username: props.username, hoursPerDay: 2, goals: [{ skill, currentXp: s.xp, targetXp: XP99, methodId: AUTO_FAST, customXpPerHour: 0 }], members: true })),
+    })),
+)
+// Nothing to show: no plan and no goal.
+const empty = computed(() => !props.plans.length && !otherGoals.value.length)
 // A plan whose every goal is reached is finished: it moves into the Completed section (the newest finish first), and comes back if a goal is raised.
 const isDone = (p) => profilePlanProgress(p, props.latest, props.history).pct >= 100
 const activePlans = computed(() => props.plans.filter((p) => !isDone(p)))
