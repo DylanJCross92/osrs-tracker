@@ -6,15 +6,25 @@
     <ProfilePlanView v-if="opened" :username="username" :display-name="displayName" :plan="opened" :goals="goals" :is-owner="isOwner" :latest="latest" :history="history" @back="select('')" @update="(r) => emit('update', r)" @share="(g) => emit('share', g)" />
 
     <template v-else>
-      <p v-if="isOwner && !plans.length && !otherGoals.length" class="card pg-howto">Open the planner, open a plan's menu and choose <b>Show on profile</b>, or turn on <b>Show this plan on my profile</b> in its Plan settings. It then appears here as a card, with its progress, in your profile header and on your dashboard.</p>
+      <p v-if="isOwner && !plans.length && !otherGoals.length" class="card pg-howto">Every plan you make in the planner for this player shows here as a card, with its progress, and in your profile header and on your dashboard. To keep one off your profile, open its menu in the planner and choose <b>Hide from profile</b>.</p>
 
-      <!-- The plans shown on the profile, as cards like the planner's own list -->
-      <section v-if="plans.length" class="pg-block pg-first" aria-labelledby="pg-plans-h">
+      <!-- The plans shown on the profile, as cards like the planner's own list: the ones still going first, the finished ones below -->
+      <section v-if="activePlans.length" class="pg-block pg-first" aria-labelledby="pg-plans-h">
         <h3 id="pg-plans-h" class="sec-title">{{ isOwner ? 'Your plans' : `${displayName}'s plans` }}</h3>
         <ul class="po-grid pg-grid">
-          <ProfilePlanCard v-for="p in plans" :key="p.planId" :plan="p" :username="displayName" :latest="latest" :history="history" @open="select" />
+          <ProfilePlanCard v-for="p in activePlans" :key="p.planId" :plan="p" :username="displayName" :latest="latest" :history="history" @open="select" />
         </ul>
-        <p class="pg-hint">Open a plan to see all of it{{ isOwner ? ' and choose what visitors can see and use' : '' }}.</p>
+      </section>
+
+      <!-- Plans that reached every goal stay here to look back on -->
+      <section v-if="donePlans.length" class="pg-block" :class="{ 'pg-first': !activePlans.length }" aria-labelledby="pg-done-h">
+        <header class="po-hist-head pg-done-head">
+          <h3 id="pg-done-h" class="sec-title">Completed <span>{{ donePlans.length }}</span></h3>
+          <p>{{ isOwner ? 'Plans you have finished.' : `Plans ${displayName} has finished.` }}</p>
+        </header>
+        <ul class="po-grid po-grid-done pg-grid">
+          <ProfilePlanCard v-for="p in donePlans" :key="p.planId" :plan="p" :username="displayName" :latest="latest" :history="history" @open="select" />
+        </ul>
       </section>
 
       <!-- Goals set one by one before plans could be shown (still here until removed) -->
@@ -64,6 +74,8 @@ import { ApiError } from '@/api/client'
 import { goalsApi } from '@/api/goals'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { listSavedPlans, profilePlanPayload } from '@/utils/plannerTools'
+import { showSavedPlans } from '@/composables/useProfilePlan'
+import { profilePlanFinish, profilePlanProgress } from '@/utils/profilePlans'
 import { track } from '@/utils/analytics'
 
 const props = defineProps({
@@ -84,6 +96,16 @@ const emit = defineEmits(['update', 'share'])
 const route = useRoute()
 
 const otherGoals = computed(() => props.goals.filter((g) => !g.fromPlan))
+// A plan whose every goal is reached is finished: it moves into the Completed section (the newest finish first), and comes back if a goal is raised.
+const isDone = (p) => profilePlanProgress(p, props.latest, props.history).pct >= 100
+const activePlans = computed(() => props.plans.filter((p) => !isDone(p)))
+const donePlans = computed(() =>
+  props.plans
+    .filter(isDone)
+    .map((p) => ({ p, at: Date.parse(profilePlanFinish(p, props.history).completedAt || '') || 0 }))
+    .sort((a, b) => b.at - a.at)
+    .map((x) => x.p),
+)
 const error = ref('')
 const message = (err) => (err instanceof ApiError ? err.message : 'Something went wrong, please try again.')
 
@@ -117,6 +139,19 @@ watch(
         // The plan just keeps showing its progress until the next save.
       }
     }
+  },
+  { immediate: true },
+)
+// Plans show on the profile by default, so the owner opening the tab on the device their plans are saved on puts the ones not shown yet there too (the older ones
+// as well; the ones they took off stay off).
+const offered = ref(false)
+watch(
+  () => props.isOwner,
+  async (owner) => {
+    if (!owner || offered.value) return
+    offered.value = true
+    const added = await showSavedPlans(props.username, props.plans)
+    if (added) emit('update', { plans: added })
   },
   { immediate: true },
 )

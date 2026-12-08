@@ -3,10 +3,35 @@ import { goalsApi } from '@/api/goals'
 import { ApiError } from '@/api/client'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { profilePlanPayload } from '@/utils/plannerTools'
+import { listSavedPlans, profilePlanPayload } from '@/utils/plannerTools'
+import { hidePlan, isHiddenPlan, unhidePlan } from '@/utils/profileHidden'
 
 const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
 const ownedBy = (profiles, name) => profiles.find((p) => same(p.username, name) || same(p.displayName, name))?.username || ''
+
+// Plans show on their profile by default, so every plan saved in this browser for a profile you own goes there (the ones you took off stay off). One try per
+// profile and plan in a visit, so a failure is not asked again and again.
+const tried = new Set()
+/**
+ * Puts the saved plans for `name` that its profile does not show yet onto it. `shown` is what the profile shows now ([{ planId }]). Returns the profile's plans
+ * after the change, or null when nothing was added. Never throws.
+ */
+export async function showSavedPlans(name, shown, { plans = listSavedPlans() } = {}) {
+  const have = new Set((shown || []).map((p) => p.planId))
+  let latest = null
+  for (const saved of plans) {
+    const mine = same(saved.player?.rsn, name) || same(saved.player?.displayName, name)
+    const key = `${name.toLowerCase()}|${saved.id}`
+    if (!mine || !saved.goals?.length || have.has(saved.id) || isHiddenPlan(saved.id) || tried.has(key)) continue
+    tried.add(key)
+    try {
+      latest = (await goalsApi.setPlan(name, profilePlanPayload(saved))).plans || latest
+    } catch {
+      /* it is tried again the next visit */
+    }
+  }
+  return latest
+}
 
 /**
  * Showing a plan on your profile (a profile can show several). `username` is a ref to the player the plan is for, `planId` a ref to the plan's id. Only works
@@ -51,6 +76,7 @@ export function useProfilePlan(username, planId) {
     busy.value = true
     try {
       shown.value = (await goalsApi.setPlan(owned.value, payload)).plans || []
+      unhidePlan(payload.planId)
     } catch (err) {
       throw new Error(err instanceof ApiError ? err.message : 'Could not update your profile. Please try again.')
     } finally {
@@ -62,6 +88,7 @@ export function useProfilePlan(username, planId) {
     busy.value = true
     try {
       shown.value = (await goalsApi.removePlan(owned.value, planId.value)).plans || []
+      hidePlan(planId.value)
     } catch (err) {
       throw new Error(err instanceof ApiError ? err.message : 'Could not update your profile. Please try again.')
     } finally {
@@ -106,7 +133,11 @@ export function useProfilePlansFor(plans) {
       if (key(name) in shown.value) continue
       shown.value = { ...shown.value, [key(name)]: [] }
       try {
-        shown.value = { ...shown.value, [key(name)]: (await goalsApi.list(name)).plans || [] }
+        const plansNow = (await goalsApi.list(name)).plans || []
+        shown.value = { ...shown.value, [key(name)]: plansNow }
+        // Every plan for this profile goes onto it by default, the older ones too.
+        const added = await showSavedPlans(name, plansNow, { plans: plans.value })
+        if (added) shown.value = { ...shown.value, [key(name)]: added }
       } catch {
         // Not shown as on until it can be read.
       }
@@ -129,10 +160,12 @@ export function useProfilePlansFor(plans) {
     try {
       if (isOn(id)) {
         shown.value = { ...shown.value, [key(owner)]: (await goalsApi.removePlan(owner, id)).plans || [] }
-        showToast('Removed from your profile.')
+        hidePlan(id)
+        showToast('Hidden from your profile.')
       } else {
         const payload = profilePlanPayload(plan)
         shown.value = { ...shown.value, [key(owner)]: (await goalsApi.setPlan(owner, payload)).plans || [] }
+        unhidePlan(id)
         showToast(`"${plan.name}" is now shown on your profile.`)
       }
     } catch (err) {

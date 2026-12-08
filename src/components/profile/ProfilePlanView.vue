@@ -66,7 +66,7 @@
           </label>
         </li>
       </ul>
-      <button class="btn-text pg-del" type="button" :disabled="busy" @click="removeIt">Remove this plan from my profile</button>
+      <button class="btn-text pg-del" type="button" :disabled="busy" @click="removeIt">Hide this plan from my profile</button>
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
     </section>
   </div>
@@ -81,6 +81,7 @@ import { goalsApi } from '@/api/goals'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { formatHours, formatNum } from '@/utils/planner'
 import { listSavedPlans, profilePlanPayload } from '@/utils/plannerTools'
+import { hidePlan, unhidePlan } from '@/utils/profileHidden'
 import { track } from '@/utils/analytics'
 import { profilePlanProgress } from '@/utils/profilePlans'
 
@@ -149,10 +150,12 @@ async function run(fn) {
 const setOption = (key, value) => run(() => goalsApi.setPlanSettings(props.username, props.plan.planId, { [key]: value }))
 // The plan in this browser's saved plans, which the whole plan can be published from.
 const savedPlan = computed(() => listSavedPlans().find((p) => p.id === props.plan.planId) || null)
-const publishNow = () => savedPlan.value && run(() => goalsApi.setPlan(props.username, profilePlanPayload(savedPlan.value)))
+const publishNow = () => savedPlan.value && (unhidePlan(props.plan.planId), run(() => goalsApi.setPlan(props.username, profilePlanPayload(savedPlan.value))))
 async function removeIt() {
-  if (!window.confirm(`Take "${props.plan.name}" off your profile? The plan itself stays in the planner.`)) return
+  if (!window.confirm(`Hide "${props.plan.name}" from your profile? The plan itself stays in the planner.`)) return
   await run(() => goalsApi.removePlan(props.username, props.plan.planId))
+  // Plans show by default, so a hidden one is remembered and not put back.
+  hidePlan(props.plan.planId)
   emit('back')
 }
 </script>

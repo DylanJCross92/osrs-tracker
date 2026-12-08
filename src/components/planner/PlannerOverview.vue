@@ -78,7 +78,7 @@
               <button v-if="progress[p.id].startManual" class="po-item" role="menuitem" type="button" @click="setStart(p.id, 'auto')">Start automatically</button>
             </template>
             <button class="po-item" role="menuitem" type="button" @click="duplicate(p.id)">Duplicate</button>
-            <button v-if="onProfile.available(p.id)" class="po-item" role="menuitem" type="button" :disabled="onProfile.busy.value" @click="profileToggle(p.id)">{{ onProfile.isOn(p.id) ? 'Remove from profile' : 'Show on profile' }}</button>
+            <button v-if="onProfile.available(p.id)" class="po-item" role="menuitem" type="button" :disabled="onProfile.busy.value" @click="profileToggle(p.id)">{{ onProfile.isOn(p.id) ? 'Hide from profile' : 'Show on profile' }}</button>
             <button class="po-item po-item-danger" role="menuitem" type="button" @click="askDelete(p)">Delete</button>
           </div>
         </div>

@@ -993,3 +993,8 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .cf-keeper-pop a:hover, .cf-keeper-pop a:focus-visible { background: rgba(var(--gold-rgb), 0.12); text-decoration: none; }
 .cf-keeper-pop img { image-rendering: pixelated; flex: none; }
 .cf-keeper-pop em { margin-left: auto; padding-left: 14px; color: var(--xp-green); font-style: normal; font-weight: 700; }
+/* Goals tab, Completed: the planner's heading (a hairline above, gold title) for the plans already finished. */
+.pg-block .pg-done-head { margin: 12px 0 14px; }
+.pg-done-head h3 { margin: 0; font-size: 1.15rem; color: var(--gold-bright); }
+.pg-done-head h3 span { margin-left: 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.pg-block.pg-first .pg-done-head { margin-top: 0; padding-top: 0; border-top: 0; }

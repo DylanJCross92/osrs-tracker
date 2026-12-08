@@ -1204,7 +1204,7 @@ async function applyProfileChoice(on) {
     } else if (!on && was) {
       await profilePlan.unpublish()
       track('planner_profile_plan', { on: false })
-      showToast('Removed from your profile.')
+      showToast('Hidden from your profile.')
     } else if (on && was) {
       await profilePlan.publish(planForProfile())
     }
@@ -1434,9 +1434,9 @@ const currentPlanName = ref('')
 // A plan for a profile you own can be that profile's goal (a setting in the plan's settings window). While it is, saving the plan
 // keeps the profile in step.
 const profilePlan = useProfilePlan(computed(() => player.value?.username || ''), currentPlanId)
-// Showing a plan on your profile is the default: a new plan for your profile goes there (unless another plan already is), and the
-// settings window starts with the box ticked. Turning it off is remembered, because only a brand-new plan is put there on its own.
-const profileOption = computed(() => (profilePlan.available.value ? { on: profilePlan.isPublic.value, other: profilePlan.other.value, willSave: !currentPlanId.value, byDefault: !currentPlanId.value && !profilePlan.hasAny.value && profilePlan.ready.value } : null))
+// Showing a plan on your profile is the default: every new plan for your profile goes there (the ones already saved are put there when you open the planner or the
+// profile's Goals tab), and the settings window starts with the box ticked. Turning it off is remembered, because only a brand-new plan is put there on its own.
+const profileOption = computed(() => (profilePlan.available.value ? { on: profilePlan.isPublic.value, other: profilePlan.other.value, willSave: !currentPlanId.value, byDefault: !currentPlanId.value && profilePlan.ready.value } : null))
 // The plan as the profile gets it: its skills and targets, and the whole plan as a public copy (what visitors may open or use is the owner's choice, on the profile).
 const planForProfile = () => ({
   planId: currentPlanId.value,
@@ -1446,10 +1446,10 @@ const planForProfile = () => ({
   summary: linkSummary(),
   origin: origin.value,
 })
-// A plan saved for the first time goes on the profile it is for, when that profile has no plan yet.
+// A plan saved for the first time goes on the profile it is for.
 let settingProfile = false
 async function showNewPlanOnProfile() {
-  if (settingProfile || !profilePlan.available.value || !profilePlan.ready.value || profilePlan.isPublic.value || profilePlan.hasAny.value) return
+  if (settingProfile || !profilePlan.available.value || !profilePlan.ready.value || profilePlan.isPublic.value) return
   try {
     await profilePlan.publish(planForProfile())
     showToast('Saved, and showing on your profile. You can turn that off in Plan settings.', 4200)

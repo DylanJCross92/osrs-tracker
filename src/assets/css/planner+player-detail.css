@@ -48,3 +48,18 @@
 .po-card.is-done .po-sub .po-onprofile { margin-left: 0; }
 /* Plan cards on the Goals tab: the planner's own card, as a button that opens the plan */
 button.po-main { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* Completed plans: a trophy shelf under the active ones. Gold edge, a medal, and the numbers that make it an achievement. */
+.po-hist-head { margin: 40px 0 14px; padding-top: 18px; border-top: 1px solid var(--border); }
+.po-hist-head h2 { margin: 0; font-size: 1.15rem; color: var(--gold-bright); }
+.po-hist-head h2 span { margin-left: 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.po-hist-head p { margin: 4px 0 0; color: var(--muted); font-size: 0.84rem; }
+.po-medal { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--gold-ink, #2a2008); background: radial-gradient(circle at 32% 28%, #f7dd9b, var(--gold) 70%); box-shadow: 0 0 0 2px rgba(var(--gold-bright-rgb), 0.25), 0 4px 14px rgba(var(--gold-bright-rgb), 0.25); }
+.po-achieved { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--xp-green); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.po-achieved svg { flex: none; }
+.po-ahead { font-style: normal; padding: 1px 9px; border: 1px solid rgba(124, 184, 105, 0.55); border-radius: 999px; color: var(--xp-green); background: rgba(124, 184, 105, 0.1); font-size: 0.68rem; letter-spacing: 0.04em; }
+.po-won dd { font-size: 1.25rem; color: var(--gold-bright); }
+.po-won .gp-figure dd { color: var(--xp-green); }
+.po-won { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+.po-won dd { white-space: nowrap; font-size: 1.15rem; }
+.po-card.is-done .po-achieved { flex-wrap: wrap; align-items: center; gap: 2px 7px; font-size: 0.9rem; letter-spacing: 0.01em; text-transform: none; }
+.po-card.is-done .po-ahead { flex-basis: 100%; margin: 0 0 0 22px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 600; letter-spacing: 0; }
