@@ -85,12 +85,12 @@
                       <i v-for="(b, k) in strip(a)" :key="k" :class="{ on: b.n > 0 }" :style="{ height: b.n ? `${Math.round(b.h * 100)}%` : '' }" :title="stripTip(b)" />
                     </span>
                     <small class="su-sub">{{ a.activeDays ? `${count(a.activeDays, 'day')} · ${count(a.steps, 'step')}` : 'Nothing recorded' }}</small>
-                    <button v-if="a.activeDays" type="button" class="su-more" :aria-expanded="openId === a.id" :aria-controls="`su-more-${a.id}`" @click="openId = openId === a.id ? null : a.id">
-                      {{ openId === a.id ? 'Hide' : 'What they use' }}
-                    </button>
                   </template>
                 </td>
                 <td class="su-menu-cell">
+                  <button v-if="a.activeDays" type="button" class="su-dots su-expand" :class="{ on: openId === a.id }" :title="openId === a.id ? 'Hide what they use' : 'What they use'" :aria-label="`What ${nameOf(a)} uses`" :aria-expanded="openId === a.id" :aria-controls="`su-more-${a.id}`" @click="openId = openId === a.id ? null : a.id">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
                   <button type="button" class="su-dots" :aria-label="`Actions for ${a.email}`" aria-haspopup="menu" :aria-expanded="menu?.id === a.id" @click.stop="openMenu(a, $event)">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
                   </button>

@@ -3,8 +3,7 @@
     <h2 id="uu-h" class="uu-title">
       <button type="button" class="uu-toggle" :aria-expanded="open" aria-controls="uu-body" @click="toggle">
         <span class="uu-chev" :class="{ on: open }" aria-hidden="true">›</span>
-        <span>What people use and where their time goes</span>
-        <small v-if="data && !open">{{ headline }}</small>
+        <span class="uu-toggle-text">What people use and where their time goes<small v-if="data && !open">{{ headline }}</small></span>
       </button>
     </h2>
     <div v-if="open" id="uu-body" class="uu-body">

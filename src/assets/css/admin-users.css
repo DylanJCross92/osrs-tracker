@@ -49,8 +49,8 @@
 .su-link:hover, .su-link:focus-visible { color: var(--gold-bright); text-decoration-color: var(--gold); outline: none; }
 a.su-link-flag { text-decoration: none; }
 a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
-.su-table .su-menu-col, .su-table .su-menu-cell { width: 44px; padding-left: 0; padding-right: 8px; text-align: right; }
-.su-dots { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.su-table .su-menu-col, .su-table .su-menu-cell { width: 56px; white-space: nowrap; padding-left: 0; padding-right: 0; text-align: right; }
+.su-dots { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
 .su-dots:hover, .su-dots:focus-visible, .su-dots[aria-expanded="true"] { color: var(--text); border-color: var(--border-strong); background: rgba(var(--gold-rgb), 0.08); outline: none; }
 .su-menu { position: fixed; z-index: 200; width: 190px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
 .su-menu-item { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; white-space: nowrap; cursor: pointer; }
@@ -68,7 +68,7 @@ a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline;
 .su-table tr { position: relative; }
 .su-table .su-menu-col { display: none; }
 .su-table td.su-menu-cell { position: absolute; top: 6px; right: 0; width: auto; padding: 0; }
-.su-table tbody th { padding-right: 40px; }
+.su-table tbody th { padding-right: 70px; }
 }
 .su-menu-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
 /* Admin: an account named by its player, with the email small underneath */
@@ -92,8 +92,10 @@ a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline;
 /* What people use and where their time goes: one flat section that opens, three lists side by side divided by hairlines. */
 .uu { margin: 0 0 22px; border-bottom: 1px solid var(--border); }
 .uu-title { margin: 0; font-size: 1.05rem; }
-.uu-toggle { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; width: 100%; padding: 4px 0 16px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
-.uu-toggle small { color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+.uu-toggle { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 4px 0 16px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.uu-toggle-text { min-width: 0; }
+.uu-toggle small { margin-left: 10px; color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+.uu-chev { flex: none; }
 .uu-toggle:hover, .uu-toggle:focus-visible { color: var(--gold-bright); outline: none; }
 .uu-chev { display: inline-block; width: 1em; color: var(--gold); font-size: 1.3rem; line-height: 1; transition: transform 0.15s; }
 .uu-chev.on { transform: rotate(90deg); }
@@ -116,10 +118,12 @@ a.su-link-flag:hover, a.su-link-flag:focus-visible { text-decoration: underline;
   .uu-cols > section + section { padding-left: 0; border-left: 0; padding-top: 22px; border-top: 1px solid var(--border); }
 }
 /* One account's use of the site, under its row */
-.su-more { display: block; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-.su-more:hover, .su-more:focus-visible { text-decoration: underline; outline: none; }
 .su-table tr.is-open > th, .su-table tr.is-open > td { border-bottom-color: transparent; }
 .su-table .su-detail > td { padding: 6px 0 22px; white-space: normal; }
 .uu-one { padding: 4px 0 0; }
 .uu-steps { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-weight: 600; cursor: pointer; }
 .uu-steps:hover, .uu-steps:focus-visible { text-decoration: underline; outline: none; }
+
+.su-expand svg { transition: transform 0.15s; }
+.su-expand.on svg { transform: rotate(180deg); }
+.su-expand.on { color: var(--text); }
