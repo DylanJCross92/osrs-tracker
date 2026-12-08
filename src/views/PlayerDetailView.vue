@@ -363,7 +363,7 @@ import ClaimTempBanner from '@/components/profile/ClaimTempBanner.vue'
 import ProfileThemePicker from '@/components/profile/ProfileThemePicker.vue'
 import ThemeNewTip from '@/components/profile/ThemeNewTip.vue'
 import { useProfileTheme } from '@/composables/useProfileTheme'
-import { themeByKey } from '@/data/profileThemes'
+import { dressTheme, themeByKey } from '@/data/profileThemes'
 import CustomizeProfileModal from '@/components/profile/CustomizeProfileModal.vue'
 import ProfileFlair from '@/components/profile/ProfileFlair.vue'
 import AccountBadge from '@/components/profile/AccountBadge.vue'
@@ -771,7 +771,8 @@ const themeKey = computed(() => themePreview.value ?? page.value.theme)
 // Every theme but the site's own marks the picture with something of its own.
 const wornTheme = computed(() => themeByKey(themeKey.value))
 // Earned themes have a scene along the bottom of the window: faint behind the profile, and in full view at the bottom of the page.
-const sceneTheme = computed(() => (themeByKey(themeKey.value)?.scene ? themeByKey(themeKey.value) : null))
+// A cape theme shows the cape this player would wear for it: plain with one 99, trimmed with more, and its own treatment at 200M XP.
+const sceneTheme = computed(() => (themeByKey(themeKey.value)?.scene ? dressTheme(themeByKey(themeKey.value), latest.value?.skills) : null))
 // Cape themes and campfire themes also hold something up in the header.
 const emblemTheme = computed(() => (sceneTheme.value?.cape || sceneTheme.value?.group === 'fire' ? sceneTheme.value : null))
 useProfileTheme(() => themeKey.value)

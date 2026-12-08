@@ -11,6 +11,8 @@
 .tb-compact { --at: 57%; height: 118px; }
 .tb-compact .tb-scene { width: 1200px; height: 114px; left: calc(var(--at) - 675px); }
 .tb-compact .tb-cape { left: 20px; bottom: 18px; height: 86px; }
+/* 200M XP in the skill: the cape glows gold. */
+.tb-cape.is-mastery { filter: drop-shadow(0 0 1px rgba(255, 233, 160, 0.95)) drop-shadow(0 0 8px rgba(232, 189, 85, 0.5)); }
 @media (max-width: 720px) {
 .tb { --at: 56%; }
 .tb.tb-page { --at: 52%; }

@@ -8,7 +8,7 @@
         </g>
       </g>
     </svg>
-    <img v-if="theme.cape && !page && !noRender" class="tb-cape" :src="theme.cape.render" alt="" referrerpolicy="no-referrer" @error="noRender = true" />
+    <img v-if="theme.cape && !page && !noRender" class="tb-cape" :class="{ 'is-mastery': theme.cape.tier === 'mastery' }" :src="theme.cape.render" alt="" referrerpolicy="no-referrer" @error="noRender = true" />
   </div>
 </template>
 

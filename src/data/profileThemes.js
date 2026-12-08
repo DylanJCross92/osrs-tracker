@@ -73,6 +73,34 @@ export const THEMES = [
   ...SKILL_NAMES.map((s) => skillTheme(s, true)),
 ]
 
+/**
+ * Which cape a player wears for a skill theme, from their own skills ({ Attack: { level, xp }, ... }):
+ *  - 'mastery' for the 200M theme (the one that shows off 200M XP in the skill),
+ *  - 'trimmed' for the 99 theme with 99 in two or more skills (the trimmed cape needs more than the one),
+ *  - 'plain' for the 99 theme otherwise: 99 in just that skill, or still working towards it.
+ * Picking the 99 theme never shows the 200M treatment, even for someone who has the XP.
+ */
+export function capeTier(theme, skills) {
+  if (!theme?.skill) return null
+  if (theme.group === '200m') return 'mastery'
+  return SKILL_NAMES.filter((s) => level({ skills }, s) >= 99).length >= 2 ? 'trimmed' : 'plain'
+}
+
+/** The theme with its cape as that player wears it (see capeTier). Themes without a cape come back as they are. */
+export function dressTheme(theme, skills) {
+  const tier = capeTier(theme, skills)
+  if (!tier || !theme.cape) return theme
+  const trimmed = tier !== 'plain'
+  const cape = {
+    ...theme.cape,
+    tier,
+    trim: trimmed ? GOLD_TRIM : SKILLS[theme.skill][2][1],
+    icon: capeImage(theme.skill, { trimmed }),
+    render: capeImage(theme.skill, { trimmed, detail: true }),
+  }
+  return { ...theme, cape, earned: tier === 'mastery' ? `200M ${theme.skill} XP` : theme.earned }
+}
+
 const BY_KEY = new Map(THEMES.map((t) => [t.key, t]))
 export const themeByKey = (key) => BY_KEY.get(key) || null
 

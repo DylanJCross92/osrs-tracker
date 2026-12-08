@@ -1,10 +1,36 @@
 /* Used by: components/profile/ProfileThemeEmblem.vue */
-.ph-emblem { display: flex; flex: none; align-items: flex-end; justify-content: center; width: 88px; height: 124px; }
+.ph-emblem { position: relative; display: flex; flex: none; align-items: flex-end; justify-content: center; width: 88px; height: 124px; }
 .ph-emblem img.is-icon { height: 62px; image-rendering: pixelated; }
 .ph-emblem svg { width: 88px; height: auto; overflow: visible; }
+/* 200M XP in the skill: slow rays and a breathing glow behind the cape, a glint that passes over it, a wreath of gold leaves, sparkles, and a gold tag.
+   It all sits inside the emblem's own space (the rays fade out before its edge). */
+.ph-emblem.is-mastery::before { content: ''; position: absolute; inset: 6px -4px 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, 0.38), transparent 80%); animation: ph-mastery-glow 4.5s ease-in-out infinite alternate; }
+.ph-rays { position: absolute; inset: -6px -14px 0; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 224, 140, 0.32) 0deg 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 92%); mask-image: radial-gradient(closest-side, #000 25%, transparent 92%); animation: ph-rays 40s linear infinite; pointer-events: none; }
+.ph-emblem.is-mastery img { position: relative; z-index: 1; filter: drop-shadow(0 0 1px rgba(255, 233, 160, 0.95)) drop-shadow(0 0 8px rgba(232, 189, 85, 0.55)); animation: tb-hang 5s ease-in-out infinite alternate, ph-glint 6s ease-in-out infinite; }
+.ph-wreath { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 3px rgba(232, 189, 85, 0.6)); pointer-events: none; }
+.ph-spark { position: absolute; z-index: 2; width: 9px; height: 9px; background: #fff1b8; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: ph-twinkle 3.4s ease-in-out infinite; pointer-events: none; }
+.ph-spark-1 { top: 8px; left: 2px; width: 11px; height: 11px; }
+.ph-spark-2 { top: 40px; right: -2px; width: 8px; height: 8px; animation-delay: 1.2s; }
+.ph-spark-3 { top: 84px; left: -2px; width: 7px; height: 7px; animation-delay: 2.2s; }
+.ph-spark-4 { top: 14px; right: 10px; width: 6px; height: 6px; animation-delay: 0.6s; }
+.ph-spark-5 { top: 70px; right: -4px; width: 9px; height: 9px; animation-delay: 1.8s; }
+.ph-mastery-tag { position: absolute; z-index: 2; left: 50%; bottom: -3px; overflow: hidden; transform: translateX(-50%); padding: 1px 8px; border: 1px solid #fff0b0; border-radius: 999px; background: linear-gradient(180deg, #f6d36e, #c98f26); color: #2a1c04; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.5; box-shadow: 0 0 8px rgba(232, 189, 85, 0.6); }
+.ph-mastery-tag::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%); transform: translateX(-120%); animation: ph-tag-shine 6s ease-in-out infinite; }
+@keyframes ph-mastery-glow { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes ph-rays { to { transform: rotate(360deg); } }
+@keyframes ph-glint { 0%, 78%, 100% { filter: drop-shadow(0 0 1px rgba(255, 233, 160, 0.95)) drop-shadow(0 0 8px rgba(232, 189, 85, 0.55)) brightness(1); } 88% { filter: drop-shadow(0 0 1px rgba(255, 245, 200, 1)) drop-shadow(0 0 12px rgba(255, 214, 110, 0.85)) brightness(1.3); } }
+@keyframes ph-tag-shine { 0%, 80% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes ph-twinkle { 0%, 70%, 100% { opacity: 0; transform: scale(0.5); } 85% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+.ph-emblem.is-mastery::before, .ph-rays, .ph-emblem.is-mastery img, .ph-mastery-tag::after { animation: none; }
+.ph-spark { animation: none; opacity: 0.9; transform: none; }
+}
 @media (max-width: 720px) {
 .ph-emblem { position: absolute; top: -6px; right: 0; width: 52px; height: 70px; }
 .ph-emblem img { height: 66px; }
 .ph-emblem img.is-icon { height: 44px; }
 .ph-emblem svg { width: 52px; }
+.ph-spark-3 { top: 50px; }
+.ph-spark-5 { top: 40px; }
+.ph-mastery-tag { font-size: 0.54rem; padding: 0 5px; }
 }

@@ -956,6 +956,7 @@
 .tp-swatch-cape { display: flex; align-items: center; justify-content: center; background: rgba(var(--gold-rgb), 0.08); }
 .tp-swatch-cape img { height: 22px; width: auto; image-rendering: pixelated; }
 .tp-row.locked .tp-swatch-cape img { filter: grayscale(0.85); }
+.tp-cape.is-mastery, .tp-swatch-cape img.is-mastery { filter: drop-shadow(0 0 3px rgba(232, 189, 85, 0.75)); }
 .tp-foot { padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 .tp-foot > div { display: flex; justify-content: flex-end; gap: 10px; }
 .tp-hint { min-height: 1.4em; margin: 0 0 10px; font-size: 0.84rem; }

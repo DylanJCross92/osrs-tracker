@@ -21,7 +21,7 @@
           <ul>
             <li v-for="o in g.options" :key="o.key">
               <button type="button" class="tp-row" :class="{ on: selected === o.key, locked: o.locked }" :aria-pressed="selected === o.key" :data-theme-key="o.key || 'classic'" @click="pick(o)">
-                <span v-if="o.icon" class="tp-swatch tp-swatch-cape" aria-hidden="true"><img :src="o.icon" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
+                <span v-if="o.icon" class="tp-swatch tp-swatch-cape" aria-hidden="true"><img :class="{ 'is-mastery': o.mastery }" :src="o.icon" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
                 <span v-else class="tp-swatch" :style="o.swatch" aria-hidden="true" />
                 <span class="tp-name"><b>{{ o.name }}</b><small v-if="o.sub">{{ o.sub }}</small></span>
                 <svg v-if="o.locked" class="tp-mark" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
@@ -37,7 +37,7 @@
               <img :src="skillIconSrc(s.skill)" alt="" width="22" height="22" />
               <span class="tp-name"><b>{{ s.skill }}</b><small>{{ s.sub }}</small></span>
               <button v-for="o in s.options" :key="o.key" type="button" class="tp-tier" :class="{ on: selected === o.key, locked: o.locked }" :aria-pressed="selected === o.key" :aria-label="`${o.name} theme${o.locked ? ', locked' : ''}`" :data-theme-key="o.key" @click="pick(o)">
-                <img class="tp-cape" :src="o.icon" alt="" height="24" loading="lazy" referrerpolicy="no-referrer" />{{ o.tier }}
+                <img class="tp-cape" :class="{ 'is-mastery': o.mastery }" :src="o.icon" alt="" height="24" loading="lazy" referrerpolicy="no-referrer" />{{ o.tier }}
                 <svg v-if="o.locked" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
               </button>
             </li>
@@ -63,7 +63,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { ApiError } from '@/api/client'
 import { profilePageApi } from '@/api/profilePage'
 import { useToast } from '@/composables/useToast'
-import { THEMES, themeByKey, themeVars } from '@/data/profileThemes'
+import { THEMES, dressTheme, themeByKey, themeVars } from '@/data/profileThemes'
 import { signatureOf } from '@/data/themeSignatures'
 import { SKILL_GRID_ORDER, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
@@ -111,7 +111,9 @@ const option = (t) => {
   const locked = !unlocked.value.has(t.key)
   const facts = choices.value.facts
   const earn = locked ? `${t.how} · ${t.progress(facts)}` : t.earned || ''
-  return { key: t.key, name: t.name, locked, swatch: swatch(t), icon: t.cape?.icon || '', sub: earn || capital(signatureOf(t)) }
+  // The cape in the tile is the one this player would wear (see dressTheme).
+  const cape = dressTheme(t, facts.skills).cape
+  return { key: t.key, name: t.name, locked, swatch: swatch(t), icon: cape?.icon || '', mastery: cape?.tier === 'mastery', sub: earn || capital(signatureOf(t)) }
 }
 const groups = computed(() => {
   const of = (group) => THEMES.filter((t) => t.group === group).map(option)
@@ -138,7 +140,7 @@ const skills = computed(() => {
 // A theme already being worn is never treated as locked.
 const isLocked = (key) => !!key && key !== saved && !!choices.value && !unlocked.value.has(key)
 const selectedLocked = computed(() => isLocked(selected.value))
-const sceneTheme = computed(() => (themeByKey(selected.value)?.scene ? themeByKey(selected.value) : null))
+const sceneTheme = computed(() => (themeByKey(selected.value)?.scene ? dressTheme(themeByKey(selected.value), choices.value?.facts?.skills) : null))
 const hint = computed(() => {
   if (!choices.value) return ''
   const theme = themeByKey(selected.value)
