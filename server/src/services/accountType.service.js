@@ -13,7 +13,7 @@ const MAX_OUTAGES = 2
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Reads one player's account type and saves it. Returns { type, changed }. Throws when the hiscores cannot be reached, so it is tried again. */
-export async function checkAccountType(player, { gap = GAP_MS } = {}) {
+export async function checkAccountType(player, { gap = GAP_MS, refresh = true } = {}) {
   const tables = { ironman: await fetchTableXp(player.username, 'ironman') }
   if (tables.ironman !== null) {
     for (const table of ['main', 'hardcore', 'ultimate']) {
@@ -28,7 +28,16 @@ export async function checkAccountType(player, { gap = GAP_MS } = {}) {
      WHERE p.id = old.id RETURNING old.was`,
     [player.id, type],
   )
-  return { type, changed: rows.length > 0 && (rows[0].was || 'regular') !== type }
+  const changed = rows.length > 0 && (rows[0].was || 'regular') !== type
+  // The ranks on the profile were read from the other table: read them again from the right one now rather than at the next sync.
+  if (changed && refresh) await refreshRanks(player).catch((err) => console.error(`[account-type] ranks of "${player.username}" were not refreshed: ${err.message}`))
+  return { type, changed }
+}
+
+async function refreshRanks(player) {
+  const { fetchPlayerHiscores } = await import('./playerHiscores.service.js')
+  const { recordSnapshot } = await import('./players.service.js')
+  await recordSnapshot(player.id, await fetchPlayerHiscores({ id: player.id, username: player.username, mode: 'main' }))
 }
 
 /** Who is due a look: never looked at first (the recently active ahead), then ironmen after a week and everyone else after three months. */
@@ -38,6 +47,9 @@ export async function selectAccountTypeDue(limit) {
      WHERE mode = 'main'
        AND (account_type_checked_at IS NULL
             OR (account_type <> 'regular' AND account_type_checked_at < now() - ($2::int * interval '1 day'))
+            -- an owner who says ironman while the hiscores read regular (the tables were out of step, or the status is new) is looked at again each day
+            OR (account_type = 'regular' AND account_type_checked_at < now() - interval '1 day'
+                AND EXISTS (SELECT 1 FROM profile_pages pp WHERE pp.player_id = players.id AND pp.iron_kind IS NOT NULL))
             OR account_type_checked_at < now() - ($3::int * interval '1 day'))
      ORDER BY account_type_checked_at ASC NULLS FIRST, last_xp_gain_at DESC NULLS LAST, id DESC
      LIMIT $1`,

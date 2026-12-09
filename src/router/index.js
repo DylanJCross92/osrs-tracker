@@ -35,6 +35,7 @@ const routes = [
   ...(import.meta.env.DEV ? [{ path: '/dev/level-99', name: 'level99Preview', component: () => import('@/views/Level99Preview.vue') }] : []),
   { path: '/osrs-xp-table', name: 'xpTable', component: () => import('@/views/XpTableView.vue') },
   { path: '/methods/:skill?/:id?', name: 'methods', component: () => import('@/views/MethodsView.vue') },
+  { path: '/guides/:skill?', name: 'guides', component: () => import('@/views/GuidesView.vue') },
   { path: '/plans', name: 'planGuides', component: () => import('@/views/PlanGuidesView.vue') },
   { path: '/plans/:slug', name: 'planGuide', component: () => import('@/views/PlanGuideView.vue') },
   { path: '/items', name: 'items', component: () => import('@/views/ItemsView.vue') },
@@ -155,6 +156,8 @@ export function createAppRouter() {
       if (to.name === 'quests' && from.name === 'quests') return false
       // Choosing another leaderboard (the choice is in the address) leaves the page where it is.
       if (to.name === 'leaderboard' && from.name === 'leaderboard') return false
+      // Moving the level, run or spot of a skill guide changes only the query: the page stays where it is.
+      if (to.name === 'guides' && from.name === 'guides' && to.params.skill === from.params.skill) return false
       // Picking another campfire leaves the page where it is.
       if (to.name === 'campfires' && from.name === 'campfires') return false
       return { top: 0 }

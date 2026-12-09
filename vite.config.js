@@ -44,6 +44,9 @@ function calculatorMeta() {
         // Training method pages (/methods/woodcutting/teak-trees) too.
         const methods = await loader.ssrLoadModule('/src/data/methodPages.js')
         writeFileSync(`${dir}/method-pages.json`, JSON.stringify(methods.allMethodPages()))
+        // The skill guide maps (/guides/farming) too.
+        const guidePages = await loader.ssrLoadModule('/src/data/guides/pages.js')
+        writeFileSync(`${dir}/guide-pages.json`, JSON.stringify(guidePages.allGuidePages()))
         const table = await loader.ssrLoadModule('/src/data/xpTable.js')
         writeFileSync(`${dir}/xp-table.json`, JSON.stringify(table.buildXpTable()))
       } finally {

@@ -10,6 +10,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-08',
+    items: [
+      { kind: 'new', text: 'Skill guide maps: a map of every Farming patch and every Agility course, with the ones you can use now lit up for your level and quests. Pick a player or slide the level, tap a spot to see what it needs and how to get there, and follow a suggested farm run in order. Find it under Plan, or from a method in the planner.' },
+      { kind: 'improved', text: 'Farming runs: every patch offers the most runs a day its crop allows, most frequent first, and the XP a day stays big and in view while you scroll.' },
+    ],
+  },
+  {
     date: '2026-12-02',
     items: [
       { kind: 'fixed', text: 'Wrapped no longer says there is not enough to look back on for a player whose Wise Old Man history was still coming in: it waits for the history and then opens. History that was only tracked now and then now counts too, for the totals, skills, levels, 99s and months (the best day and streak only appear when the days are known).' },

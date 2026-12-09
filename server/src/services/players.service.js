@@ -1,5 +1,6 @@
 import { pool } from '../db.js'
 import { fetchHiscores, cleanMode, PlayerNotFoundError } from './osrsHiscores.service.js'
+import { fetchPlayerHiscores } from './playerHiscores.service.js'
 import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
 import { streamWomHistory } from './wiseOldMan.service.js'
@@ -660,7 +661,7 @@ export async function refreshPlayer(id) {
     err.status = 404
     throw err
   }
-  const stats = await fetchHiscores(player.username, player.mode)
+  const stats = await fetchPlayerHiscores(player)
   return recordSnapshot(player.id, stats)
 }
 

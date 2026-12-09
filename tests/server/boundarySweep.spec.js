@@ -5,6 +5,10 @@ const connect = vi.hoisted(() => vi.fn())
 vi.mock('../../server/src/db.js', () => ({ pool: { query, connect } }))
 vi.mock('../../server/src/services/osrsHiscores.service.js', () => ({ fetchHiscores: vi.fn(), HiscoresUnavailableError: class extends Error {}, PlayerNotFoundError: class extends Error {} }))
 vi.mock('../../server/src/services/players.service.js', () => ({ recordSnapshot: vi.fn(), ensureHardcoreRow: vi.fn() }))
+vi.mock('../../server/src/services/playerHiscores.service.js', async () => {
+  const { fetchHiscores } = await import('../../server/src/services/osrsHiscores.service.js')
+  return { fetchPlayerHiscores: (p) => fetchHiscores(p.username, p.mode) }
+})
 vi.mock('../../server/src/services/hardcore.service.js', () => ({ recordHardcoreMiss: vi.fn() }))
 vi.mock('../../server/src/services/discover.service.js', () => ({ invalidateDiscoverCache: vi.fn(), getDiscover: vi.fn().mockResolvedValue({}) }))
 vi.mock('../../server/src/services/home.service.js', () => ({ invalidateHomeCache: vi.fn() }))

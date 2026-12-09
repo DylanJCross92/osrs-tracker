@@ -122,16 +122,29 @@ export function completeOverall(overall, skills) {
  * (activities are the bosses, clues and minigames the player has a score in, see utils/activities.js).
  * Throws PlayerNotFoundError for an unknown/never-logged-in RSN.
  */
-export async function fetchHiscores(username, mode = 'main') {
+export async function fetchHiscores(username, mode = 'main', table = null) {
   const m = cleanMode(mode)
-  const url = `${HISCORES_URLS[m]}?player=${encodeURIComponent(username)}`
+  // An ironman's ranks are their ranks among ironmen: the same character is on the normal table too, with a different (worse) rank in everything.
+  // Their levels and xp are the same on both. One that is no longer on its ironman table falls back to the normal one.
+  if (m === 'main' && table && TYPE_URLS[table] && table !== 'main') {
+    try {
+      return await readHiscores(username, 'main', TYPE_URLS[table], MODE_NAMES.main + ` (${table} table)`)
+    } catch (err) {
+      if (!(err instanceof PlayerNotFoundError)) throw err
+    }
+  }
+  return readHiscores(username, m, HISCORES_URLS[m])
+}
+
+async function readHiscores(username, m, base, label = MODE_NAMES[m]) {
+  const url = `${base}?player=${encodeURIComponent(username)}`
   const res = await fetchWithRetry(url)
 
   if (res.status === 404) {
-    throw new PlayerNotFoundError(`"${username}" wasn't found on the ${MODE_NAMES[m]}.`)
+    throw new PlayerNotFoundError(`"${username}" wasn't found on the ${label}.`)
   }
   if (!res.ok) {
-    throw new Error(`${MODE_NAMES[m]} request failed with status ${res.status}.`)
+    throw new Error(`${label} request failed with status ${res.status}.`)
   }
 
   const data = await res.json()

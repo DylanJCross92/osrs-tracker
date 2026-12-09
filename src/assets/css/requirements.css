@@ -1,0 +1,32 @@
+/* Used by: views/PlannerView.vue, views/GuidesView.vue (the requirement lists, RequirementList.vue) */
+/* planner: requirements and prerequisites */
+.req-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.req-icon { cursor: help; flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800; background: var(--panel-alt); color: var(--muted); }
+.req.is-met .req-icon { background: rgba(124, 184, 105, 0.2); color: var(--xp-green); }
+.req.is-unmet .req-icon { background: rgba(217, 105, 90, 0.2); color: #e58a7c; }
+.req.is-planned .req-icon { background: rgba(var(--gold-rgb), 0.2); color: var(--gold-bright); }
+.req-tip { display: none; position: absolute; left: 10px; right: 10px; top: calc(100% - 4px); z-index: 20; max-width: 340px; padding: 9px 11px; border-radius: 8px; background: var(--panel-alt); border: 1px solid var(--border-strong); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); color: var(--text); font-size: 0.78rem; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; pointer-events: none; }
+.req-tip b { display: block; margin-bottom: 3px; color: var(--gold-bright); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.req-icon:hover .req-tip, .req-icon:focus .req-tip { display: block; }
+.req-icon:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.req-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.req-label { font-size: 0.9rem; font-weight: 600; }
+.req-kind { margin-left: 4px; color: var(--muted); font-weight: 400; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.req-state { color: var(--muted); font-size: 0.78rem; }
+.req.is-unmet .req-state { color: #e58a7c; }
+.req.is-met .req-state { color: var(--xp-green); }
+.req-quests { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+.req-quests-lead { color: var(--muted); font-size: 0.74rem; }
+.req-quest { padding: 1px 8px; border-radius: 999px; background: transparent; border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 0.74rem; cursor: pointer; }
+.req-quest:hover { border-color: var(--border-strong); }
+.req-quest.done { border-color: var(--xp-green); color: var(--xp-green); }
+.req-quest small { color: var(--muted); }
+.req-actions { flex: none; display: inline-flex; gap: 4px; }
+.req-actions button { padding: 4px 10px; border-radius: 999px; background: var(--panel-alt); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.req-actions button:hover { border-color: var(--border-strong); }
+@media (max-width: 640px) {
+.req-actions { width: 100%; padding-left: 32px; }
+.req-actions button { min-height: 36px; }
+}
+.req-how { display: block; margin-top: 2px; color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
+.req-how a { margin-left: 4px; }

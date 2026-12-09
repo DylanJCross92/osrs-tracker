@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUILD_CAPS, accountTypeOf, buildFromStats, detectAccountType, isFreeToPlay } from '../../server/src/utils/accountKind.js'
+import { BUILD_CAPS, accountTypeOf, buildFromStats, detectAccountType, isFreeToPlay, rankTableFor } from '../../server/src/utils/accountKind.js'
 import { byActivity } from '../../server/src/services/leaderboard.service.js'
 import { BUILDS } from '../../src/data/builds.js'
 import { F2P_SKILLS } from '../../src/data/plannerMilestones.js'
@@ -46,12 +46,25 @@ describe('builds on the leaderboards', () => {
 describe('account types', () => {
   it('reads the ironman hiscores', () => {
     expect(detectAccountType({ ironman: null })).toBe('regular')
-    expect(detectAccountType({ main: 500, ironman: 500, hardcore: null, ultimate: null })).toBe('ironman')
-    expect(detectAccountType({ main: 500, ironman: 500, hardcore: 500, ultimate: null })).toBe('hardcore')
-    expect(detectAccountType({ main: 500, ironman: 500, hardcore: null, ultimate: 500 })).toBe('ultimate')
+    expect(detectAccountType({ main: 50_000_000, ironman: 50_000_000, hardcore: null, ultimate: null })).toBe('ironman')
+    expect(detectAccountType({ main: 50_000_000, ironman: 50_000_000, hardcore: 50_000_000, ultimate: null })).toBe('hardcore')
+    expect(detectAccountType({ main: 50_000_000, ironman: 50_000_000, hardcore: null, ultimate: 50_000_000 })).toBe('ultimate')
     // A hardcore who died, and an ironman who stopped being one.
-    expect(detectAccountType({ main: 900, ironman: 900, hardcore: 400 })).toBe('ironman')
-    expect(detectAccountType({ main: 900, ironman: 400, hardcore: 400 })).toBe('regular')
+    expect(detectAccountType({ main: 90_000_000, ironman: 90_000_000, hardcore: 40_000_000 })).toBe('ironman')
+    expect(detectAccountType({ main: 90_000_000, ironman: 40_000_000, hardcore: 40_000_000 })).toBe('regular')
+  })
+  it('does not mistake tables that are slightly out of step for a lost status', () => {
+    // An ironman who is playing: the normal table was refreshed a moment before the ironman one.
+    expect(detectAccountType({ main: 157_107_478, ironman: 157_050_000, hardcore: null, ultimate: null })).toBe('ironman')
+    expect(detectAccountType({ main: 157_107_478, ironman: 157_107_478, hardcore: 157_000_000, ultimate: null })).toBe('hardcore')
+  })
+  it('reads ranks from the ironman table for any kind of ironman', () => {
+    expect(rankTableFor('ironman')).toBe('ironman')
+    expect(rankTableFor('hardcore')).toBe('hardcore')
+    expect(rankTableFor('ultimate')).toBe('ultimate')
+    expect(rankTableFor('regular')).toBeNull()
+    expect(rankTableFor('group')).toBeNull()
+    expect(rankTableFor(null)).toBeNull()
   })
   it('prefers the hiscores to what was said, except for a group ironman', () => {
     expect(accountTypeOf('regular', 'standard')).toBe('regular')

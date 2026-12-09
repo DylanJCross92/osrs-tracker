@@ -3,6 +3,7 @@ import { MAX_AVATAR_BYTES, sanitizeProfilePage, sniffImageType } from '../utils/
 import { getProfileAchievements } from './milestones.service.js'
 import { getLatestSnapshot } from './players.service.js'
 import { getKept } from './campfires.service.js'
+import { checkAccountTypeSoon } from './accountType.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
 import { themeUnlocked, unlockedThemes } from '../utils/profileThemes.js'
 
@@ -76,6 +77,11 @@ export async function saveProfilePage(playerId, input) {
          updated_at = now()`,
       [playerId, patch.build ?? null, patch.ironKind ?? null, 'build' in patch, 'ironKind' in patch],
     )
+  }
+  if ('ironKind' in patch && patch.ironKind) {
+    // Saying it is an ironman is a reason to read the hiscores again now, so the ranks come from the right table straight away.
+    await pool.query("UPDATE players SET account_type_checked_at = NULL WHERE id = $1 AND (account_type IS NULL OR account_type = 'regular')", [playerId])
+    checkAccountTypeSoon(playerId)
   }
   if ('theme' in patch) {
     await pool.query(

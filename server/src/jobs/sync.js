@@ -7,6 +7,7 @@ import { invalidateDiscoverCache, getDiscover } from '../services/discover.servi
 import { invalidateHomeCache } from '../services/home.service.js'
 import { invalidateCampfires } from '../services/campfires.service.js'
 import { sweepAccountTypes } from '../services/accountType.service.js'
+import { fetchPlayerHiscores } from '../services/playerHiscores.service.js'
 
 // Which characters are ironmen is read between the hourly sweeps, a batch at a time (see services/accountType.service.js). Tunable in .env:
 //   ACCOUNT_TYPE_CHECK=off     turns it off
@@ -161,7 +162,7 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync', stop 
 
     async function checkPlayer(player) {
       try {
-        const stats = await fetchHiscores(player.username, player.mode)
+        const stats = await fetchPlayerHiscores(player)
         const result = await recordSnapshot(player.id, stats)
         result.saved ? summary.saved++ : summary.unchanged++
         if (result.saved) touchFeed()

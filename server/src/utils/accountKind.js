@@ -40,17 +40,25 @@ export function isFreeToPlay(skills, overallLevel = 0) {
   return overallLevel - listed <= F2P_MAX_HIDDEN
 }
 
+// The tables are not refreshed at the same instant (and are read a second or two apart), so an ironman playing right now can show a little more
+// on one than on another. Only a gap bigger than that says an account has really left a table behind.
+const TABLE_LAG = (xp) => Math.max(250_000, xp * 0.002)
+
 /**
- * The account type from the overall XP on each table (null when the name is not on it). Every account is on the main table, so a main total ahead
- * of the ironman one means the account has left ironman; a hardcore or ultimate table that has fallen behind means that status was lost.
+ * The account type from the overall XP on each table (null when the name is not on it). Every account is on the main table, so a main total well
+ * ahead of the ironman one means the account has left ironman; a hardcore or ultimate table that has fallen well behind means that status was lost.
  */
 export function detectAccountType({ main = null, ironman = null, hardcore = null, ultimate = null } = {}) {
   if (ironman === null) return 'regular'
-  if (main !== null && main > ironman) return 'regular'
-  if (ultimate !== null && ultimate >= ironman) return 'ultimate'
-  if (hardcore !== null && hardcore >= ironman) return 'hardcore'
+  const lag = TABLE_LAG(ironman)
+  if (main !== null && main - ironman > lag) return 'regular'
+  if (ultimate !== null && ultimate >= ironman - lag) return 'ultimate'
+  if (hardcore !== null && hardcore >= ironman - lag) return 'hardcore'
   return 'ironman'
 }
+
+/** The hiscores table an account's ranks are read from: the ironman one for an ironman, whatever its type, else the normal one (null). */
+export const rankTableFor = (accountType) => (accountType === 'ironman' || accountType === 'hardcore' || accountType === 'ultimate' ? accountType : null)
 
 const DECLARED = { standard: 'ironman', hardcore: 'hardcore', ultimate: 'ultimate', group: 'group' }
 

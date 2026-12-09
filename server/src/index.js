@@ -201,6 +201,9 @@ const methodHubs = (() => {
   return [...bySkill.values()]
 })()
 const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
+// Skill guide maps (/guides/farming), written at build time too.
+const guidePages = readBuilt('guide-pages.json', [])
+const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
 
 // Generated from the live player list rather than a static file, so newly
 // tracked (or removed) players show up without a redeploy.
@@ -246,6 +249,8 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(methodPages.length ? [{ path: '/methods', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
+    ...(guidePages.length ? [{ path: '/guides', changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
+    ...guidePages.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...players.map((p) => ({
       path: `/player/${encodeURIComponent(p.username)}`,
       changefreq: 'daily',
@@ -631,6 +636,7 @@ if (distExists) {
     ['/planner', 'Account Planner'],
     ['/calculators', 'Skill calculators'],
     ['/methods', 'Training methods'],
+    ['/guides', 'Skill guide maps'],
     ['/clans', 'Clans'],
     ['/items', 'Grand Exchange prices'],
     ['/compare', 'Compare players'],
@@ -1110,6 +1116,47 @@ if (distExists) {
                 )}`
               : ''
           }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
+        }),
+      )
+    })
+  }
+
+  // Skill guide maps (/guides, /guides/farming): the spots, what each needs and how to reach it, as text, from the same data the page draws (see
+  // src/data/guides/pages.js). The map itself is drawn by the app once it loads.
+  if (guidePages.length) {
+    const li = (g) => `<li><b>${escapeHtml(g.name)}</b> (${escapeHtml(g.region)})${g.summary ? `: ${escapeHtml(g.summary)}` : ''}${g.needs ? `. Needs ${escapeHtml(g.needs)}` : ''}${g.reach.length ? `. Getting there: ${escapeHtml(g.reach.join('; '))}` : ''}${g.note ? `. ${escapeHtml(g.note)}` : ''}</li>`
+    const crumbs = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE_URL}${item}` })) })
+    const webPage = (name, url, description) => ({ '@context': 'https://schema.org', '@type': 'WebPage', name, url, description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } })
+
+    app.get('/guides', (req, res) => {
+      const description = 'Where to train each OSRS skill on a map, which spots your account can use, and what each gives at your level.'
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: 'OSRS Skill Guide Maps | TickGains',
+          description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/guides`,
+          jsonLd: [webPage('OSRS skill guide maps', `${SITE_URL}/guides`, description), crumbs([['Skill guide maps', '/guides']])],
+          bodyHtml: `<main><h1>OSRS skill guide maps</h1><p>${escapeHtml(description)}</p><ul>${guidePages.map((g) => `<li><a href="${g.path}">${escapeHtml(g.h1)}</a>: ${escapeHtml(g.lead)}</li>`).join('')}</ul><p><a href="/planner">Account Planner</a> · <a href="/methods">Training methods</a> · <a href="/calculators">Skill calculators</a></p></main>`,
+        }),
+      )
+    })
+
+    app.get('/guides/:skill', (req, res) => {
+      const page = guidePageBySlug.get(String(req.params.skill).toLowerCase())
+      if (!page) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.params.skill !== page.slug) return res.redirect(301, page.path)
+      const pageUrl = `${SITE_URL}${page.path}`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `${page.title} | TickGains`,
+          description: page.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl,
+          jsonLd: [webPage(page.title, pageUrl, page.description), crumbs([['Skill guide maps', '/guides'], [page.skill, page.path]])],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>Every spot</h2><ul>${page.spots.map(li).join('')}</ul>${page.also.length ? `<h2>Not on the map yet</h2><ul>${page.also.map(li).join('')}</ul>` : ''}${
+            page.routes.length ? `<h2>Suggested runs</h2>${page.routes.map((r) => `<h3>${escapeHtml(r.name)}</h3><p>${escapeHtml(r.blurb)} Stops in order: ${escapeHtml(r.stops.join(', '))}.</p>`).join('')}` : ''
+          }<p><a href="/guides">All skill guide maps</a> · <a href="/methods/${page.slug}">${escapeHtml(page.skill)} training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
         }),
       )
     })
