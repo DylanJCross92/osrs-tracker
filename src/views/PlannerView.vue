@@ -321,6 +321,7 @@ import {
   formatHours,
   formatGp,
   encodePlan,
+  planQuery,
   decodePlan,
   suggestedQuests,
   methodFamily,
@@ -1779,7 +1780,7 @@ const paceShareLink = computed(() => {
   const params = encodePlan({ summary: linkSummary(), username: '', hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: null, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value })
   params.set('from', 'share')
   params.set('of', 'pace')
-  return `${window.location.origin}/planner/new?${params.toString()}`
+  return `${window.location.origin}/planner/new?${planQuery(params)}`
 })
 
 // --- Sharing a plan publicly ---------------------------------------------------------------
@@ -2114,7 +2115,7 @@ watch(
       if (goals.value.length && !currentPlanId.value) {
         const params = encodePlan({ ...state, summary: linkSummary() })
         if (template.value?.name === 'Shared plan') params.set('from', 'share')
-        qs = `?${params.toString()}`
+        qs = `?${planQuery(params)}`
       }
       window.history.replaceState(window.history.state, '', `${route.path}${qs}`)
     }

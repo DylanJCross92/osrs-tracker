@@ -37,20 +37,7 @@
       <nav class="calc-crumbs" aria-label="Breadcrumb"><RouterLink to="/guides">Guides</RouterLink> <span aria-hidden="true">/</span> <span>{{ guide.skill }}</span></nav>
       <div class="gd-top">
       <h1 class="gd-title">OSRS <span class="gd-accent">{{ guide.skill }}</span> map</h1>
-      <div class="gd-controls">
-        <div class="gd-who">
-          <QtPlayerBox mode="select" compact placeholder="Your OSRS name, to use your stats" />
-        </div>
-        <p v-if="ownLevel" class="gd-level gd-level-own">
-          <span>Your {{ guide.skill }} level</span>
-          <output>{{ ownLevel }}</output>
-        </p>
-        <label v-else class="gd-level">
-          <span>Your {{ guide.skill }} level</span>
-          <input v-model.number="level" type="range" @input="slid" min="1" max="99" step="1" :aria-label="`Your ${guide.skill} level`" />
-          <output>{{ level }}</output>
-        </label>
-      </div>
+      <GuideWho v-model="level" :skill="guide.skill" @slide="slid" />
       </div>
 
       <div class="gd-body">
@@ -63,6 +50,7 @@
           :start-level="level"
           :selected="selectedId"
           :other-view="otherView"
+          :detail="selectedView"
           @select="select"
         />
 
@@ -93,8 +81,8 @@
 <script setup>
 import { computed, nextTick, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import QtPlayerBox from '@/components/tools/QtPlayerBox.vue'
 import GuideMap from '@/components/guides/GuideMap.vue'
+import GuideWho from '@/components/guides/GuideWho.vue'
 import GuidePlan from '@/components/guides/GuidePlan.vue'
 import GuideSpotList from '@/components/guides/GuideSpotList.vue'
 import { GUIDES, guideBySlug, guidePath } from '@/data/guides'
@@ -181,7 +169,7 @@ const selectedId = ref(String(route.query.spot || ''))
 const mapEl = ref(null)
 const selectedView = computed(() => views.value.find((v) => v.spot.id === selectedId.value) || null)
 // A spot picked on the map that is not one of the steps opens above them.
-const otherView = computed(() => (selectedView.value && !plan.value.steps.some((s) => s.spot.id === selectedId.value) ? selectedView.value : null))
+const otherView = computed(() => (selectedView.value && !(plan.value.list || plan.value.steps).some((s) => s.spot.id === selectedId.value) ? selectedView.value : null))
 function select(id) {
   selectedId.value = selectedId.value === id ? '' : id
   // The map follows: a picked spot is shown close up, and picking it again goes back to the whole run.

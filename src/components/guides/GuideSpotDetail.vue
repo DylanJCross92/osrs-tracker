@@ -3,7 +3,7 @@
     <header class="gd-detail-head">
       <h3>{{ view.spot.name }}</h3>
       <span class="gd-region-tag">{{ view.spot.region }}</span>
-      <span class="gd-state" :class="`is-${view.state}`">{{ stateText }}</span>
+      <span class="gd-state" :class="`is-${tooLow ? 'locked' : view.state}`">{{ tooLow ? `Needs ${tooLow} Farming` : stateText }}</span>
     </header>
 
     <ul v-if="grown.length" class="gd-grows" aria-label="What grows here">
@@ -60,6 +60,8 @@ const gpClass = (v) => (v == null ? '' : v >= 0 ? 'planner-gain' : 'planner-cost
 const STATE = { open: 'You can use this', unconfirmed: 'Check what it needs', locked: 'Not open to you yet' }
 const stateText = computed(() => STATE[props.view.state])
 const grown = computed(() => (props.view.spot.patches ? patchesAt(props.view.spot, props.level) : []))
+// Open to the player, but their level is too low to plant anything there yet: say so instead of "you can use this".
+const tooLow = computed(() => (grown.value.length && grown.value.every((p) => !p.crop) ? Math.min(...grown.value.map((p) => p.from)) : 0))
 // A method's rate at the player's level, or at its first level when they are below it.
 const rateLevel = (m) => Math.min(Math.max(props.level, m.minLevel), m.maxLevel ?? 99)
 const gp = (m) => gpPerHourAt(m, rateLevel(m))

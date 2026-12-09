@@ -5,7 +5,7 @@
 import { TRAINING_METHODS } from '@/data/trainingMethods'
 import { SKILL_INFO } from '@/data/skillInfo'
 import { ladderSteps, rateLabel, hoursForXp, shortRate } from '@/utils/methodRates'
-import { encodePlan, formatGp, formatHours, formatNum } from '@/utils/planner'
+import { encodePlan, planQuery, formatGp, formatHours, formatNum } from '@/utils/planner'
 import { xpAtLevel } from '@/utils/xpLevels'
 
 export const METHODS_PATH = '/methods'
@@ -101,7 +101,7 @@ export function buildMethodPage(m) {
     totalHoursText: total.hours > 0 ? formatHours(total.hours) : '',
     alternatives,
     faq,
-    plannerHref: rows.length ? `/planner/new?${planParams(m).toString()}` : '',
+    plannerHref: rows.length ? `/planner/new?${planQuery(planParams(m))}` : '',
   }
 }
 

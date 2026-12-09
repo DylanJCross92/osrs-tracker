@@ -3,7 +3,7 @@
     <PlannerPlayerBox
       v-model:username="typed"
       :player="player"
-      :editing="false"
+      :editing="editing"
       :looking-up="loading"
       :lookup-error="error"
       :suggestions="suggestions"
@@ -46,6 +46,8 @@ const props = defineProps({
   placeholder: { type: String, default: 'Search a player' },
   // Just the field: no line of help under it (errors still show)
   compact: { type: Boolean, default: false },
+  // Show the name field even though a player is loaded (to pick another one)
+  editing: { type: Boolean, default: false },
 })
 
 const router = useRouter()

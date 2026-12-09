@@ -50,6 +50,11 @@
         <p v-if="boosts.perks.length" class="pd-boost-note">Diary perks follow the tiers you have ticked. <RouterLink :to="{ name: 'quests' }">Tick your diaries in the tracker</RouterLink></p>
       </section>
 
+      <!-- Training order: the stretches of this skill in order, on the world map where a guide has the place -->
+      <section v-if="tab === 'order'" class="pd-sec">
+        <PlannerPlanMap :steps="orderSteps" />
+      </section>
+
       <section v-if="tab === 'materials'" class="pd-sec">
         <PlannerMaterials :plan="plan" />
       </section>
@@ -106,8 +111,11 @@
 
 <script setup>
 import { ironModeRef } from '@/composables/useAccountType'
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import PlannerMaterials from '@/components/planner/PlannerMaterials.vue'
+import PlannerPlanMap from '@/components/planner/PlannerPlanMap.vue'
+import { mapSteps } from '@/utils/planMap'
+import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import RequirementList from '@/components/planner/RequirementList.vue'
 import { useRouteRequirements } from '@/composables/useRouteRequirements'
 import { materialsForPlan } from '@/utils/plannerTools'
@@ -220,7 +228,11 @@ const boostSaved = computed(() =>
     return without != null ? sum + Math.max(without - seg.hours, 0) : sum
   }, 0),
 )
-const allClear = computed(() => !boosts.value.any && !matsListed.value && !hasQuestInfo.value && !routeMethods.value.length)
+// The stretches of this skill as steps, and how many of them have a place on a guide map (the tab is only offered then).
+const reqCtx = inject(plannerRequirementContext, null)
+const orderSteps = computed(() => (props.plan.segments || []).map((seg, i) => ({ id: `${props.goal.skill}:${i}`, skill: props.goal.skill, seg })))
+const onMap = computed(() => mapSteps(orderSteps.value, reqCtx?.value || {}).filter((m) => m.mapped).length)
+const allClear = computed(() => !onMap.value && !boosts.value.any && !matsListed.value && !hasQuestInfo.value && !routeMethods.value.length)
 // What the materials cost to buy now, or null when none of them has a price yet.
 const cost = computed(() => {
   let total = 0
@@ -255,6 +267,7 @@ const tabs = computed(() => {
     const n = routeMethods.value.length
     out.push({ key: 'requirements', label: 'Requirements', value: blocked.value ? `${blocked.value} missing` : `${n} ${n === 1 ? 'set' : 'sets'}`, bad: !!blocked.value })
   }
+  if (onMap.value) out.push({ key: 'order', label: 'Training order', value: `${onMap.value} on the map` })
   return out
 })
 </script>

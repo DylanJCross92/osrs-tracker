@@ -2,7 +2,7 @@
 // engine as the Account Planner and based on a brand new account, with a button that opens the planner with the plan
 // already filled in. Because the numbers come from the planner, they cannot drift from what it shows. The build also runs
 // this module (see vite.config.js) to give the server crawler-readable HTML and structured data for every page.
-import { AUTO_FAST, DEFAULT_GP_VALUE, encodePlan, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
+import { AUTO_FAST, DEFAULT_GP_VALUE, encodePlan, planQuery, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
 import { recommendedPlans } from '@/utils/recommendedPlans'
 import { SKILL_INFO } from '@/data/skillInfo'
@@ -102,7 +102,7 @@ export function buildPlanGuide(def) {
     skillCount: skills.length,
     skills,
     faq,
-    plannerHref: `/planner/new?${params.toString()}`,
+    plannerHref: `/planner/new?${planQuery(params)}`,
     short: def.short,
   }
 }

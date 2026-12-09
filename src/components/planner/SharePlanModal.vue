@@ -84,7 +84,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useSharedPlans } from '@/composables/useSharedPlans'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
-import { encodePlan } from '@/utils/planner'
+import { encodePlan, planQuery } from '@/utils/planner'
 import { summarizePlan } from '@/utils/plannerTools'
 
 const props = defineProps({
@@ -137,7 +137,7 @@ const longUrl = computed(() => {
     summary: planSummary(),
   })
   if (!named) params.set('from', 'share')
-  return `${window.location.origin}/planner/new?${params.toString()}`
+  return `${window.location.origin}/planner/new?${planQuery(params)}`
 })
 const publicUrl = computed(() => (current.value ? sharedPlansApi.pageUrl(current.value.slug) : ''))
 // Once there is a short public link, that is the one to hand out.

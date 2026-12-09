@@ -106,7 +106,7 @@ describe('the plan', () => {
     const plan = planFor(farming, { ctx: { levels: { Farming: 12 } }, level: 12, routeId: 'standard' })
     expect(plan.steps.some((s) => s.spot.id === 'lumbridge')).toBe(false)
     const out = plan.skipped.find((x) => x.spot.id === 'lumbridge')
-    expect(out.why).toBe('Needs 15 Farming to plant anything')
+    expect(out.why).toBe('Needs 15 Farming')
     // It still shows in the run, in its place, marked as not open yet.
     const idx = plan.list.findIndex((x) => x.id === 'lumbridge')
     expect(plan.list[idx].later).toBe(true)

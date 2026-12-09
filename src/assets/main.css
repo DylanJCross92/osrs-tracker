@@ -3676,6 +3676,8 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .mpb-in { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; max-width: 1200px; margin: 0 auto; padding: 7px 20px; box-sizing: border-box; min-height: 46px; }
 .mpb-who { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .mpb-av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); }
+/* a photo avatar is the <img> itself (it carries this class), and the rule that fills a photo to its box would otherwise make it as big as the bar */
+img.mpb-av.pavatar-photo { width: 32px !important; height: 32px !important; }
 .mpb-id { min-width: 0; line-height: 1.2; }
 .mpb-text { margin: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.82rem; }
 .mpb-text b { color: var(--text); font-size: 0.98rem; font-weight: 800; }

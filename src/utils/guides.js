@@ -164,7 +164,7 @@ function runPlan(guide, ctx, level, routeId) {
     // A stop where nothing can be planted yet is not worth the trip: it waits under "not on your run yet" with the level it needs.
     if (grown.length && grown.every((p) => !p.crop)) {
       const from = Math.min(...grown.map((p) => p.from))
-      skipped.push({ spot, items: [], why: `Needs ${from} Farming to plant anything` })
+      skipped.push({ spot, items: [], why: `Needs ${from} Farming` })
       continue
     }
     const view = spotView(spot, ctx)

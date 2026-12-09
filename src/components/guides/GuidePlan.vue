@@ -34,11 +34,13 @@
       <template v-for="s in plan.list" :key="s.id">
       <!-- A stop that is not open yet: kept in its place, one quiet line saying why -->
       <li v-if="s.later" class="gp-step is-later" :class="{ on: s.spot.id === selected }">
-        <span class="gp-n" aria-hidden="true">&ndash;</span>
-        <button type="button" class="gp-later" @click="$emit('select', s.spot.id)">
+        <span class="gp-n" aria-hidden="true"><svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" /></svg></span>
+        <button type="button" class="gp-later" :aria-label="`${s.spot.name}, not open yet: ${s.why}`" @click="$emit('select', s.spot.id)">
           <span class="gp-title">{{ s.spot.name }}</span>
           <span class="gp-why">{{ s.why }}</span>
         </button>
+        <!-- opened: the details unfold right here, under the stop -->
+        <GuideSpotDetail v-if="s.spot.id === selected && detail" class="gp-later-detail" :view="detail" :level="level" />
       </li>
       <li v-else :id="`gp-step-${s.number}`" class="gp-step" :class="[`is-${s.state}`, { on: s.spot.id === selected }]">
         <span class="gp-n" aria-hidden="true">{{ s.number }}</span>
@@ -107,6 +109,8 @@ const props = defineProps({
   startLevel: { type: Number, default: 1 },
   selected: { type: String, default: '' },
   otherView: { type: Object, default: null },
+  // The view of the picked spot, for a stop that is not open yet to unfold in place.
+  detail: { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'select'])
 

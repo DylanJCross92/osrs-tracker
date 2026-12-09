@@ -8,7 +8,6 @@
     @pointermove="move"
     @pointerup="up"
     @pointercancel="up"
-    @wheel.prevent="wheel"
   >
     <svg class="gd-map-svg" :viewBox="`${view.x} ${view.y} ${view.w} ${view.h}`" aria-hidden="true" focusable="false">
       <image :href="IMAGE.src" x="0" y="0" :width="MAP.width" :height="MAP.height" class="gd-land" preserveAspectRatio="none" />
@@ -29,7 +28,7 @@
       <span class="gd-pin-dot" aria-hidden="true">{{ stepOf(v.spot.id) || '' }}</span>
       <span v-if="v.spot.id === selected || v.spot.id === bestId" class="gd-pin-name" aria-hidden="true">{{ v.spot.name }}</span>
     </button>
-    <div class="gd-map-tools" role="group" aria-label="Map controls" @pointerdown.stop @wheel.stop>
+    <div class="gd-map-tools" role="group" aria-label="Map controls" @pointerdown.stop>
       <button type="button" aria-label="Zoom in" title="Zoom in" @click="zoomBy(0.6)">+</button>
       <button type="button" aria-label="Zoom out" title="Zoom out" @click="zoomBy(1 / 0.6)">&minus;</button>
       <button v-if="custom" type="button" class="gd-map-reset" title="Back to where the map was" @click="custom = null">Reset</button>
@@ -85,10 +84,6 @@ function zoomAt(factor, fx = 0.5, fy = 0.5) {
   custom.value = clampView({ x: v.x + (v.w - w) * fx, y: v.y + (v.h - h) * fy, w, h })
 }
 const zoomBy = (factor) => zoomAt(factor)
-function wheel(e) {
-  const r = el.value.getBoundingClientRect()
-  zoomAt(e.deltaY < 0 ? 0.8 : 1.25, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
-}
 
 // Dragging: the map moves with the pointer. A drag is not a click, so a pin let go of after one is not picked.
 const el = ref(null)

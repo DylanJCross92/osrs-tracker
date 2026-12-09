@@ -45,9 +45,9 @@ export const FARMING_GUIDE = {
     { name: 'The Summer Shore', region: 'Tortugan coast', patches: { calquat: 1 }, requirements: 'Troubled Tortugans (partial)', reach: ['Fairy ring CJQ, then run south-west'] },
   ],
   routes: [
-    { id: 'herbs', name: 'Herbs', short: 'A quick herb loop', blurb: 'The quick one: the herb patches that are easy to reach, in a loop.', stops: ['falador', 'catherby', 'ardougne', 'port-phasmatys'] },
-    { id: 'standard', name: 'Herbs and trees', short: 'The everyday run', blurb: 'The everyday run: herbs, trees and fruit trees, from Lumbridge round to the Gnome Stronghold.', stops: ['lumbridge', 'varrock', 'falador', 'taverley', 'catherby', 'ardougne', 'gnome-stronghold'] },
     { id: 'full', name: 'Everything', short: 'Every patch you can use', blurb: 'Every patch the standard run does, plus the further ones your account can use.', stops: ['farming-guild', 'hosidius', 'lumbridge', 'varrock', 'falador', 'taverley', 'catherby', 'ardougne', 'gnome-stronghold', 'tree-gnome-village', 'brimhaven', 'lletya', 'port-phasmatys', 'troll-stronghold', 'weiss', 'harmony-island', 'ortus-farm'] },
+    { id: 'standard', name: 'Herbs and trees', short: 'The everyday run', blurb: 'The everyday run: herbs, trees and fruit trees, from Lumbridge round to the Gnome Stronghold.', stops: ['lumbridge', 'varrock', 'falador', 'taverley', 'catherby', 'ardougne', 'gnome-stronghold'] },
+    { id: 'herbs', name: 'Herbs', short: 'A quick herb loop', blurb: 'The quick one: the herb patches that are easy to reach, in a loop.', stops: ['falador', 'catherby', 'ardougne', 'port-phasmatys'] },
     { id: 'long', name: 'Slow growers', short: 'Every few days', blurb: 'Hardwood trees, calquat, celastrus and redwood take days to grow, so run these now and then.', stops: ['fossil-island', 'tai-bwo-wannai', 'farming-guild'] },
   ],
   tips: [],

@@ -479,6 +479,16 @@ export function formatGp(gp) {
 /** "1 day", "12 days". */
 export const formatDays = (n) => `${Number(n).toLocaleString('en-US')} ${Number(n) === 1 ? 'day' : 'days'}`
 
+// A goal's fields joined with ~, without the empty ones at the end (the reader treats a missing field as empty, so old and new links both open).
+const goalChunk = (fields) => {
+  const parts = fields.map(String)
+  while (parts.length > 4 && parts[parts.length - 1] === '') parts.pop()
+  return parts.join('~')
+}
+
+/** A plan's query as it goes in a link: ~ , and : are valid in a query as they are, so they are not written as %7E %2C %3A (a much shorter link). */
+export const planQuery = (params) => params.toString().replace(/%7E/gi, '~').replace(/%2C/gi, ',').replace(/%3A/gi, ':')
+
 // --- Shareable-URL encoding: ?u=name&h=3&g=Agility~6400000~13034431~agility-ardougne,... ---
 // Optional extras (older links simply lack them): s = global strategy, v = gp value per hour, b = gp budget.
 export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, budget, statsAt, members = true, iron = false, build = 'main', ironKind = 'standard', world = 'normal', summary = null }) {
@@ -488,7 +498,7 @@ export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, bu
   params.set(
     'g',
     goals
-      .map((g) => [g.skill, g.currentXp, g.targetXp, g.methodId, g.methodId === 'custom' ? g.customXpPerHour || 0 : '', (g.quests || []).join('.'), cleanOverrides(g.overrides).map((o) => `${o.fromLevel}:${o.toLevel}:${o.methodId}`).join('.')].join('~'))
+      .map((g) => goalChunk([g.skill, g.currentXp, g.targetXp, g.methodId, g.methodId === 'custom' ? g.customXpPerHour || 0 : '', (g.quests || []).join('.'), cleanOverrides(g.overrides).map((o) => `${o.fromLevel}:${o.toLevel}:${o.methodId}`).join('.')]))
       .join(','),
   )
   if (strategy && strategy !== AUTO_FAST) params.set('s', strategy)
