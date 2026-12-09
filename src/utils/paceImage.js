@@ -2,9 +2,15 @@
 // uploaded. chartGeometry() is pure (and tested); drawPaceImage() does the painting. The chart is the same one the planner page draws
 // (components/planner/PlannerPaceChart.vue): the plan, your progress, and where your pace takes you.
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { formatNum } from '@/utils/planner'
 
 export const PACE_IMAGE_WIDTH = 1200
-export const PACE_IMAGE_HEIGHT = 800
+// The chart is the shape it has on the planner page on a desktop: its plot there is about 1036 wide and 178 high (a 230 high chart less its margins, in the
+// site's 1100 wide column), so the picture's chart keeps that shape at its own width.
+export const DESKTOP_PLOT_RATIO = (230 - 26 - 26) / (1100 - 48 - 16)
+export const chartPlotHeight = (width) => Math.round(width * DESKTOP_PLOT_RATIO)
+const CHART_TOP = 372
+export const PACE_IMAGE_HEIGHT = CHART_TOP + chartPlotHeight(PACE_IMAGE_WIDTH - 56 * 2 - 64 - 14) + 130
 const PAD = 56
 const C = { panel: '#211c14', border: '#40361f', text: '#ece4d3', muted: '#a99a79', gold: '#f0c976', green: '#7cb869', plan: '#b9a47a', red: '#e08a78' }
 
@@ -71,6 +77,13 @@ export function goalLabels(marks, X, Y, { charWidth = 6.2, height = 12, gap = 4,
     out.push({ text, x, y, anchor: 'end', index: i })
   }
   return out
+}
+
+/** XP gained a day, on average, since the plan started: what has really been gained over the days that have passed. null before a whole day has passed. */
+export function averageXpPerDay(series) {
+  const gained = series?.actual?.length ? series.actual[series.actual.length - 1].xp : 0
+  const days = Number(series?.nowDay) || 0
+  return days >= 1 && gained > 0 ? Math.round(gained / days) : null
 }
 
 /** "Agility 91 → 99" (where the player is now, and where the goal takes the skill); a finished goal says so. */
@@ -190,6 +203,7 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
       ctx.imageSmoothingEnabled = true
     }
     const x0 = icon ? midX + 54 : midX
+    let avgX = x0
     ctx.fillText(`${pctText} complete`, x0, y + 28)
     if (badge?.text) {
       ctx.font = `700 22px ${family}`
@@ -202,10 +216,24 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
       ctx.stroke()
       ctx.fillStyle = col
       ctx.fillText(badge.text, x0 + 16, y + 69)
+      avgX = x0 + w + 22
+    }
+    // How much a day has really been gained, on average
+    const avg = averageXpPerDay(series)
+    if (avg) {
+      ctx.fillStyle = C.green
+      ctx.font = `800 22px ${family}`
+      const text = `${formatNum(avg)} XP/day`
+      ctx.fillText(text, avgX, y + 69)
+      const tw = ctx.measureText(text).width
+      ctx.fillStyle = C.muted
+      ctx.font = `500 22px ${family}`
+      ctx.fillText('average', avgX + tw + 8, y + 69)
     }
   }
   // The chart
-  const area = { left: PAD + 64, top: 372, width: W - PAD * 2 - 64 - 14, height: 300 }
+  const areaWidth = W - PAD * 2 - 64 - 14
+  const area = { left: PAD + 64, top: CHART_TOP, width: areaWidth, height: chartPlotHeight(areaWidth) }
   const geo = chartGeometry(series, area)
   // legend
   let lx = PAD + 64

@@ -1217,3 +1217,8 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .agm-quest { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
 .agm-quest > summary { cursor: pointer; color: var(--gold-bright); font-weight: 700; font-size: 0.92rem; }
 .agm-quest[open] > summary { margin-bottom: 10px; }
+
+/* the plan's picture in Share this plan: a short preview, so the window stays easy to scroll */
+.plan-share .ps-image { margin: 0 0 14px; }
+.plan-share .ps-image .share-modal-preview img { max-height: 200px; }
+.plan-share .ps-image .share-modal-preview:has(.empty-hint) { min-height: 120px; }

@@ -239,7 +239,7 @@
         />
       </template>
     </PlannerPlanSettings>
-    <SharePlanModal v-if="sharing" :plan="sharing" :auto-publish="sharingAuto" @close="sharing = null" />
+    <SharePlanModal v-if="sharing" :plan="sharing" :live="sharingLive" :auto-publish="sharingAuto" @close="sharing = null" />
     <PlannerAddGoal v-if="showAdd" :initial-skill="addSkill" :player="player" :existing-skills="goals.map((g) => g.skill)" :global-strategy="globalStrategy" :gp-value="gpValue" :blocked-method-ids="blockedIds" :done-quest-ids="doneQuestIds" :members="members" :iron="iron" :build="build" :iron-kind="ironKind" :world="world" @add="addGoalFrom" @quest="addQuestLevels" @close="showAdd = false" />
   </div>
 </template>
@@ -1786,10 +1786,13 @@ const paceShareLink = computed(() => {
 // --- Sharing a plan publicly ---------------------------------------------------------------
 const sharing = ref(null)
 const sharingAuto = ref(false)
-function openShare(stored, { auto = false } = {}) {
+// For the plan on screen, what the page has worked out from the player's tracked XP, so the picture says what the page says.
+const sharingLive = ref(null)
+function openShare(stored, { auto = false, live = null } = {}) {
   const res = validatePlan(stored)
   if (res.error) return showToast(res.error)
   sharingAuto.value = auto
+  sharingLive.value = live
   sharing.value = res.plan
 }
 // Sharing the plan on screen: the public copy is made from what is on screen, and nothing is saved or changed here. Opening the
@@ -1805,7 +1808,7 @@ function shareWithoutSaving(name) {
   const id = currentPlanId.value || unsavedShareId.value || `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
   if (!currentPlanId.value) unsavedShareId.value = id
   const plan = snapshotPlan(currentSnapshotState(), name || currentPlanName.value || 'Shared plan', saved ? { id, createdAt: saved.createdAt } : { id })
-  openShare(plan)
+  openShare(plan, { live: { plans: plans.value } })
 }
 function applyPlan(plan) {
   tab.value = 'overview'

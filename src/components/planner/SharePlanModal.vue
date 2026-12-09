@@ -22,8 +22,25 @@
       </div>
       <label v-if="canName && !current" class="ps-toggle">
         <input v-model="withName" type="checkbox" />
-        <span>Include my player name<small>Opens with {{ plan.player.rsn }}'s stats and live progress. Leave off to share just the plan.</small></span>
+        <span>Include my player name<small>Opens with {{ plan.player.rsn }}'s stats and live progress, and puts your name and profile picture on the image. Leave off to share just the plan.</small></span>
       </label>
+
+      <!-- A picture of the plan to save or attach to a post (links cannot carry one). Drawn here in the browser, so nothing is uploaded. -->
+      <div class="ps-image route-share">
+        <button type="button" class="share-preview" :disabled="!blob" :title="blob ? 'Download image' : ''" :aria-label="blob ? 'Download plan image' : 'Drawing the picture'" @click="downloadImage">
+          <span class="share-modal-preview">
+            <span v-if="!blob && !imageFailed" class="empty-hint">Drawing the picture…</span>
+            <span v-else-if="imageFailed" class="empty-hint">Could not draw the picture.</span>
+            <img v-if="previewUrl" :src="previewUrl" :alt="`Overview of ${plan.name}`" />
+          </span>
+          <span v-if="blob" class="share-dl" aria-hidden="true"><ShareIcon name="download" :size="22" /><b>Download image</b></span>
+        </button>
+        <div class="share-actions is-pair">
+          <CopyButton class="btn btn-primary" :disabled="!blob" :action="downloadImage" done-label="Saved!"><ShareIcon name="download" />Download image</CopyButton>
+          <CopyButton v-if="canCopyImage" class="btn btn-ghost" :disabled="!blob" :action="copyImage"><ShareIcon name="image" />Copy image</CopyButton>
+        </div>
+        <p class="empty-hint share-modal-hint">Posts cannot carry the picture for you: download or copy it, then attach it.</p>
+      </div>
 
       <!-- Optional: a short link with a preview picture, view counts and live progress. This one lives on your account. -->
       <details class="ps-more" :open="!!current || autoPublish">
@@ -76,7 +93,7 @@
 
 <script setup>
 import CopyButton from '@/components/CopyButton.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { sharedPlansApi } from '@/api/sharedPlans'
@@ -86,11 +103,19 @@ import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
 import { encodePlan, planQuery } from '@/utils/planner'
 import { summarizePlan } from '@/utils/plannerTools'
+import { drawPlanImage, planFileName, planOverview } from '@/utils/planImage'
+import { saveRouteImage } from '@/utils/routeImage'
+import { avatarFor } from '@/utils/avatar'
+import { usePlayersStore } from '@/stores/players'
+import { useAvatarsStore } from '@/stores/avatars'
+import { profilePageApi } from '@/api/profilePage'
 
 const props = defineProps({
   plan: { type: Object, required: true },
   // A plan for a profile that is not yours is never kept private: it is published the moment this window opens.
   autoPublish: { type: Boolean, default: false },
+  // What the planner page has worked out for this plan from the player's tracked XP ({ plans }), when it is the plan on screen.
+  live: { type: Object, default: null },
 })
 const emit = defineEmits(['close'])
 
@@ -197,10 +222,91 @@ async function nativeShare() {
   }
 }
 
+// The plan's picture. It names the player only when "Include my player name" is on, the same as the link.
+const blob = ref(null)
+const previewUrl = ref('')
+const imageFailed = ref(false)
+const canCopyImage = typeof navigator !== 'undefined' && !!navigator.clipboard?.write && typeof ClipboardItem !== 'undefined'
+let drawing = 0
+const named = () => withName.value && canName.value
+// The player's picture: the one they uploaded to their profile, or the pattern made from their name (the same ones the site shows).
+const players = usePlayersStore()
+const avatars = useAvatarsStore()
+avatars.ensureLoaded()
+function playerAvatar(name) {
+  const key = String(name).toLowerCase()
+  const p = players.players.find((x) => x.username.toLowerCase() === key)
+  const version = (p && p.avatarV) || avatars.versions[key]
+  return { url: version ? profilePageApi.avatarUrl(p?.username || name, version) : '', art: avatarFor(name) }
+}
+async function drawImage() {
+  const run = ++drawing
+  imageFailed.value = false
+  try {
+    // The list of uploaded profile pictures, so the photo is used when there is one.
+    if (named()) await avatars.ensureLoaded().catch(() => {})
+    if (run !== drawing) return
+    const b = await drawPlanImage(planOverview(props.plan, { player: named() ? props.plan.player.rsn : '', live: props.live, avatar: named() ? playerAvatar(props.plan.player.rsn) : null }))
+    if (run !== drawing) return
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    blob.value = b
+    previewUrl.value = URL.createObjectURL(b)
+  } catch {
+    if (run === drawing) imageFailed.value = true
+  }
+}
+watch(withName, drawImage)
+async function downloadImage() {
+  if (!blob.value) return false
+  track('plan_share', { method: 'download_image', item: props.plan.name })
+  const result = await saveRouteImage(blob.value, planFileName(props.plan.name), { share: false })
+  if (result === 'saved') showToast('Picture saved')
+  return result === 'saved'
+}
+async function copyImage() {
+  track('plan_share', { method: 'copy_image', item: props.plan.name })
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': Promise.resolve(blob.value) })])
+    showToast('Image copied')
+    return true
+  } catch {
+    // Older route: select the picture on the page and run the browser's own copy command (needs no clipboard permission).
+    if (copyBySelection()) {
+      showToast('Copied. If pasting shows nothing, use Download image.', 4200)
+      return true
+    }
+    showToast('Your browser blocked copying here. Use Download image instead.')
+    return false
+  }
+}
+function copyBySelection() {
+  const img = document.querySelector('.ps-image .share-modal-preview img')
+  if (!img) return false
+  const sel = window.getSelection()
+  const before = sel.rangeCount ? sel.getRangeAt(0) : null
+  try {
+    const range = document.createRange()
+    range.selectNode(img)
+    sel.removeAllRanges()
+    sel.addRange(range)
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    sel.removeAllRanges()
+    if (before) sel.addRange(before)
+  }
+}
+
 const onKey = (e) => e.key === 'Escape' && emit('close')
 onMounted(() => {
   document.addEventListener('keydown', onKey)
+  drawImage()
   if (props.autoPublish && loggedIn.value && !current.value) publish()
 })
-onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
+  drawing++
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+})
 </script>

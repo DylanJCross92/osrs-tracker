@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartGeometry, chipRows, goalChipText, goalLabels, paceFileName, soloLabelText } from '@/utils/paceImage'
+import { PACE_IMAGE_HEIGHT, averageXpPerDay, chartGeometry, chartPlotHeight, chipRows, goalChipText, goalLabels, paceFileName, soloLabelText } from '@/utils/paceImage'
 
 const series = {
   baseline: new Date('2026-11-01T00:00:00Z'),
@@ -109,5 +109,21 @@ describe('a plan of one skill', () => {
     expect(soloLabelText([{ skill: 'A', from: 1, to: 2 }, { skill: 'B', from: 1, to: 2 }])).toBeNull()
     expect(soloLabelText([{ skill: 'A', from: 99, to: 99, done: true }])).toBeNull()
     expect(goalLabels(marks, X, Y, { text: null }).map((l) => l.text)).toEqual(['Agility 99'])
+  })
+})
+
+describe('the picture: shape and average', () => {
+  it('keeps the chart the shape it has on a desktop page', () => {
+    const h = chartPlotHeight(1010)
+    expect(h / 1010).toBeCloseTo(178 / 1036, 2)
+    expect(PACE_IMAGE_HEIGHT).toBeGreaterThan(h + 372)
+  })
+
+  it('averages the XP gained over the days that have passed', () => {
+    expect(averageXpPerDay({ nowDay: 10, actual: [{ day: 0, xp: 0 }, { day: 10, xp: 3_518_904 }] })).toBe(351_890)
+    // Less than a day in, or nothing gained: no average to show.
+    expect(averageXpPerDay({ nowDay: 0.4, actual: [{ day: 0, xp: 0 }, { day: 0.4, xp: 5000 }] })).toBeNull()
+    expect(averageXpPerDay({ nowDay: 5, actual: [{ day: 0, xp: 0 }] })).toBeNull()
+    expect(averageXpPerDay(null)).toBeNull()
   })
 })
