@@ -19,13 +19,16 @@
         </span>
         <span class="frs-pick">
           <CropSelect v-if="p.crops.length > 1" :model-value="runs.pick?.[p.id] || BEST" :options="cropOptions(p)" :aria-label="`${p.name}: which crop`" @update:model-value="(v) => setCrop(p.id, v)" />
-          <SiteSelect :model-value="String(runs[p.id])" :options="optionsFor(p)" :aria-label="`${p.name}: how often`" align="right" @update:model-value="(v) => set(p.id, Number(v))" />
+          <SiteSelect :model-value="String(shownRuns(p))" :options="optionsFor(p)" :aria-label="`${p.name}: how often`" align="right" @update:model-value="(v) => set(p.id, Number(v))" />
         </span>
       </li>
     </ul>
-    <p class="se-hint frs-sum">About <b>{{ formatNum(Math.round(perDay)) }}</b> XP a day at level {{ level }}, from <b>{{ Math.round(minutes) }}</b> minutes of runs<template v-if="gp">, for <b :class="gp[1] >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGpRange(gp) }}</b> a day</template>.
-      <button v-if="changed" class="btn-text frs-reset" type="button" @click="$emit('update:modelValue', null)">Back to the usual runs</button>
-    </p>
+    <div class="frs-sum">
+      <p class="frs-xp"><b>{{ formatNum(Math.round(perDay)) }}</b> <span>XP a day at level {{ level }}</span></p>
+      <p class="frs-also">From <b>{{ Math.round(minutes) }}</b> minutes of runs<template v-if="gp">, for <b :class="gp[1] >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGpRange(gp) }}</b> a day</template>.
+        <button v-if="changed" class="btn-text frs-reset" type="button" @click="$emit('update:modelValue', null)">Back to the usual runs</button>
+      </p>
+    </div>
   </section>
 </template>
 
@@ -61,14 +64,24 @@ const growthText = (p) => {
 }
 const patches = computed(() => FARM_PATCHES.map((p) => ({ ...p, seedOf: (cropAt(p, props.level, runs.value) || p.crops[0]).seed, note: `${p.patches} patch${p.patches === 1 ? '' : 'es'} · ${growthText(p)}${cropAt(p, props.level, runs.value) ? '' : ` · from level ${p.crops[0].level}`}` })))
 
-// A choice is shown for every kind, but one the crop cannot keep up with is left out (a hardwood tree cannot be run twice a day).
+// The longest a crop takes to be ready again, as the gap between runs ("4 hours", "80 minutes", "3.1 days").
+const gapText = (minutes) => {
+  const one = (n, unit) => `${Math.round(n * 10) / 10} ${unit}${Math.round(n * 10) / 10 === 1 ? '' : 's'}`
+  return minutes >= 2880 ? one(minutes / 1440, 'day') : minutes >= 120 ? one(minutes / 60, 'hour') : one(minutes, 'minute')
+}
+const capOf = (p) => 1440 / (cropAt(p, props.level, runs.value) || p.crops[0]).growth
+// What is shown as picked: the setting, held back to what the crop can keep up with.
+const shownRuns = (p) => Math.min(runs.value[p.id], capOf(p))
+// The choices for a kind: the usual ones the crop can keep up with, and always the most it allows, as often as it is ready ("Every 4 hours (the most)").
 const optionsFor = (p) => {
   const crop = cropAt(p, props.level, runs.value) || p.crops[0]
-  const cap = 1440 / crop.growth
-  const list = RUN_CHOICES.filter((c) => c.value <= cap + 1e-9).map((c) => ({ value: String(c.value), label: c.label }))
-  const cur = runs.value[p.id]
-  if (!list.some((o) => Number(o.value) === cur)) list.push({ value: String(cur), label: `${Math.round(cur * 100) / 100} a day` })
-  return list.sort((a, b) => Number(a.value) - Number(b.value))
+  const cap = capOf(p)
+  const list = RUN_CHOICES.filter((c) => c.value < cap - 1e-9).map((c) => ({ value: String(c.value), label: c.label }))
+  const usual = RUN_CHOICES.find((c) => Math.abs(c.value - cap) < 1e-9)
+  list.push({ value: String(cap), label: usual ? `${usual.label} (the most)` : `Every ${gapText(crop.growth)} (the most)` })
+  const cur = shownRuns(p)
+  if (!list.some((o) => Math.abs(Number(o.value) - cur) < 1e-9)) list.push({ value: String(cur), label: `${Math.round(cur * 100) / 100} a day` })
+  return list.sort((a, b) => Number(b.value) - Number(a.value))
 }
 
 // The crops to choose from: the best the level allows, or any of the ones the goal reaches.
@@ -152,6 +165,12 @@ const gp = computed(() => {
 .frs-seed b { color: var(--gold-bright); font-weight: 700; }
 .frs-name small { color: var(--muted); font-size: 0.78rem; font-weight: 400; }
 .frs-pick { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.frs-sum { margin-top: 8px; }
+/* Stays at the bottom of the screen while the crops above are scrolled (--frs-sticky-gap clears a footer that floats over the page) */
+.frs-sum { position: sticky; bottom: var(--frs-sticky-gap, 0px); z-index: 3; margin-top: 10px; padding: 12px 0; border-top: 1px solid rgba(var(--gold-rgb), 0.4); background: var(--panel, #221e17); box-shadow: 0 10px 0 var(--panel, #221e17); }
+.frs-xp { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.frs-xp b { font-size: 2rem; line-height: 1.1; font-weight: 800; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.frs-xp span { font-size: 1rem; font-weight: 600; color: var(--text); }
+.frs-also { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+.frs-also b { font-weight: 700; }
 .frs-reset { margin-left: 6px; padding: 0; }
 </style>

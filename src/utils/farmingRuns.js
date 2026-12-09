@@ -1,6 +1,6 @@
 // Farming by runs: xp comes from how often each kind of patch is run and which crop is grown, and a patch can only be run again once its crop
 // has grown, so this is paced by the calendar and not by hours of play. Pure; the data is in data/farmingRuns.js.
-import { COMPOST_BEST, COMPOST_WORST, DEFAULT_RUNS, FARM_PATCHES, HERB_YIELD } from '@/data/farmingRuns'
+import { COMPOST_BEST, COMPOST_WORST, DEFAULT_RUNS, FARM_PATCHES, HERB_YIELD, MAX_RUNS_PER_DAY } from '@/data/farmingRuns'
 import { averageRate, ratePieces } from '@/utils/methodRates'
 import { priceOf } from '@/utils/priceBook'
 import { afterTax } from '@/utils/geTax'
@@ -17,7 +17,7 @@ export function cleanRuns(runs) {
   const pick = {}
   for (const p of FARM_PATCHES) {
     const v = Number(runs?.[p.id])
-    out[p.id] = Number.isFinite(v) && v >= 0 ? Math.min(v, 6) : DEFAULT_RUNS[p.id]
+    out[p.id] = Number.isFinite(v) && v >= 0 ? Math.min(v, MAX_RUNS_PER_DAY) : DEFAULT_RUNS[p.id]
     const chosen = runs?.pick?.[p.id]
     if (typeof chosen === 'string' && p.crops.some((c) => c.name === chosen)) pick[p.id] = chosen
   }

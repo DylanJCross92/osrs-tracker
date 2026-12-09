@@ -89,4 +89,8 @@ export const RUN_CHOICES = [
   { value: 1, label: 'Once a day' },
   { value: 2, label: 'Twice a day' },
   { value: 3, label: '3 times a day' },
+  { value: 4, label: '4 times a day' },
+  { value: 6, label: '6 times a day' },
 ]
+// The most runs a day any crop allows (herbs take 80 minutes to grow), so no setting goes above it.
+export const MAX_RUNS_PER_DAY = 18
