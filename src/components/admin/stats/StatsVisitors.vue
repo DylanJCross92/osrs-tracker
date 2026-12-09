@@ -24,7 +24,7 @@
                   <b>{{ v.label }}</b>
                   <small v-if="v.sub">{{ v.sub }}</small>
                   <small v-else-if="v.note">{{ v.note }}</small>
-                  <small>{{ count(v.events, 'step') }} · {{ ago(v.last) }}<template v-if="v.silent"> · no interaction</template></small>
+                  <small>{{ v.kind === 'anon' && v.visits ? `about ${count(v.visits, 'visit')} · ` : '' }}{{ count(v.events, 'step') }} · {{ ago(v.last) }}<template v-if="v.silent"> · no interaction</template></small>
                 </span>
               </button>
             </li>
@@ -67,8 +67,8 @@
 
             <section class="st-card" aria-labelledby="vz-steps">
               <div class="st-card-head"><h2 id="vz-steps" class="sec-title">What they did, newest first</h2></div>
-              <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Neighbouring steps may be different people.</p>
-              <p v-if="journey.count >= 1500" class="st-note">Showing the most recent part of a long history.</p>
+              <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Their steps are split into visits wherever they went quiet for 10 minutes. A visit is roughly one person, but two people on the site at the same moment would sit in one visit.</p>
+              <p v-if="journey.truncated" class="st-note">Showing the most recent part of a long history.</p>
               <p v-if="!journey.sessions.length" class="st-empty">Nothing recorded for them in the last {{ days }} days.<template v-if="days < 90"> A longer time range may show their visits.</template></p>
               <ol class="vz-sessions">
                 <li v-for="(s, i) in journey.sessions" :key="s.start" class="vz-session">

@@ -4,6 +4,8 @@
 import { statsDay } from './statsDay.js'
 
 export const SESSION_GAP_MINUTES = 30
+/** Browsers that cannot be told apart share one stream, so a shorter quiet gap splits it: a visit there is roughly one person, two at the same moment stay together. */
+export const ANON_GAP_MINUTES = 10
 /** The event a browser sends once, when something a person does (a click, a key, a scroll) happens on a page. It is not a step of the journey. */
 export const INTERACTION_EVENT = 'page_interacted'
 

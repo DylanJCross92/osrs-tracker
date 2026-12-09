@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures } from '../utils/events.js'
 import { fillDailyActive } from '../utils/dailyActive.js'
-import { ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
+import { ANON_GAP_MINUTES, ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
 import { hasRole } from '../utils/roles.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
@@ -89,8 +89,16 @@ export async function visitors(days) {
      FROM events WHERE at > now() - $1::int * interval '1 day' AND visitor_id IS NULL AND account_id IS NULL`,
     [days],
   )
+  // How many separate visits that stream holds: a new one starts after a quiet gap (ANON_GAP_MINUTES).
+  const { rows: gaps } = await pool.query(
+    `SELECT count(*)::int AS visits FROM (
+       SELECT at, lag(at) OVER (ORDER BY at, id) AS prev FROM events
+       WHERE at > now() - $1::int * interval '1 day' AND visitor_id IS NULL AND account_id IS NULL AND name <> '${INTERACTION_EVENT}'
+     ) t WHERE prev IS NULL OR at - prev > $2::int * interval '1 minute'`,
+    [days, ANON_GAP_MINUTES],
+  )
   const unfollowed = anon[0]?.events
-    ? [{ key: ANON_KEY, kind: 'anon', label: 'Not followed', players: '', note: 'Do Not Track, a blocked request or no storage: several people mixed together', events: anon[0].events, pages: anon[0].pages, first: new Date(anon[0].first).toISOString(), last: new Date(anon[0].last).toISOString() }]
+    ? [{ key: ANON_KEY, kind: 'anon', label: 'Not followed', players: '', note: 'Do Not Track, a blocked request or no storage: several people mixed together', events: anon[0].events, visits: gaps[0]?.visits || 0, pages: anon[0].pages, first: new Date(anon[0].first).toISOString(), last: new Date(anon[0].last).toISOString() }]
     : []
   return {
     days,
@@ -147,6 +155,9 @@ export async function deleteVisitor(key) {
   return { events: del.rowCount }
 }
 
+// A long history is cut to its newest events (buildJourney puts them back in order), so the part shown is the recent one.
+const JOURNEY_LIMIT = 1500
+
 export async function journeyOf(key, days) {
   const person = parsePersonKey(key)
   if (!person) return null
@@ -154,7 +165,7 @@ export async function journeyOf(key, days) {
   const [{ rows }, { rows: info }] = await Promise.all([
     pool.query(
       `SELECT e.at, e.name, e.props FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
-       WHERE e.at > now() - $1::int * interval '1 day' AND ${where} ORDER BY e.at, e.id LIMIT 1500`,
+       WHERE e.at > now() - $1::int * interval '1 day' AND ${where} ORDER BY e.at DESC, e.id DESC LIMIT ${JOURNEY_LIMIT}`,
       person.kind === 'anon' ? [days] : [days, person.id],
     ),
     person.kind === 'account'
@@ -167,7 +178,7 @@ export async function journeyOf(key, days) {
   ])
   await addPlanOwners(rows, key)
   const a = info[0]
-  const journey = buildJourney(rows, days, today())
+  const journey = buildJourney(rows, days, today(), person.kind === 'anon' ? ANON_GAP_MINUTES : undefined)
   const name = person.kind === 'anon' ? { label: 'Not followed', sub: '' } : personLabel({ players: a?.players, email: a?.email, visitorId: person.kind === 'visitor' ? person.id : '', accountId: person.kind === 'account' ? person.id : null })
   return {
     key,
@@ -176,6 +187,7 @@ export async function journeyOf(key, days) {
     sub: name.sub,
     days,
     ...journey,
+    truncated: rows.length >= JOURNEY_LIMIT,
     silent: silentVisitor({ interacted: journey.interacted, first: journey.first, last: journey.last, shipAt: await interactionShipped(), kind: person.kind }),
   }
 }

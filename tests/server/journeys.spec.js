@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildJourney, parsePersonKey, silentVisitor } from '../../server/src/utils/journeys.js'
+import { ANON_GAP_MINUTES, buildJourney, parsePersonKey, silentVisitor } from '../../server/src/utils/journeys.js'
 import { cleanEvents, cleanVisitorId } from '../../server/src/utils/events.js'
 
 const id = 'a'.repeat(32)
@@ -96,5 +96,13 @@ describe('visitors that never interacted', () => {
     expect(silentVisitor({ interacted: false, first: '2026-11-21T00:00:00Z', last: '2026-11-21T00:00:29Z', shipAt, kind: 'visitor' })).toBe(false)
     expect(silentVisitor({ interacted: false, first: '2026-11-21T00:00:00Z', last: '2026-11-21T00:00:02Z', shipAt, kind: 'visitor' })).toBe(true)
     expect(silentVisitor({ interacted: false, first: '2026-11-21T00:00:00Z', shipAt, kind: 'account' })).toBe(false)
+  })
+})
+
+describe('browsers that cannot be told apart', () => {
+  it('start a new visit after a shorter quiet gap than a followed browser', () => {
+    const rows = [{ at: '2026-11-18T10:00:00Z', name: 'a' }, { at: '2026-11-18T10:12:00Z', name: 'b' }]
+    expect(buildJourney(rows, 2, '2026-11-18').sessions).toHaveLength(1)
+    expect(buildJourney(rows, 2, '2026-11-18', ANON_GAP_MINUTES).sessions).toHaveLength(2)
   })
 })
