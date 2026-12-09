@@ -12,7 +12,7 @@
 
     <!-- No player (or changing it): a slider for someone who just wants to try a level, and the name box at the right -->
     <template v-else>
-      <label v-if="!player && !editing" class="gw-slide">
+      <label v-if="!player && !editing && skill" class="gw-slide">
         <span>Try a {{ skill }} level</span>
         <input :value="modelValue" type="range" min="1" max="99" step="1" :aria-label="`${skill} level`" @input="$emit('update:modelValue', Number($event.target.value)); $emit('slide')" />
         <output>{{ modelValue }}</output>
@@ -35,8 +35,9 @@ import { formatRelative } from '@/utils/time'
 // The top of a guide: whose stats are in use and the level the guide works from (or, with no player, a name box and a slider). Changing the player
 // here only changes the guide's player; it does not change who you are across the site.
 defineProps({
-  skill: { type: String, required: true },
-  modelValue: { type: Number, required: true },
+  // Without a skill (the guides page) there is no slider: only who is playing.
+  skill: { type: String, default: '' },
+  modelValue: { type: Number, default: 50 },
 })
 defineEmits(['update:modelValue', 'slide'])
 

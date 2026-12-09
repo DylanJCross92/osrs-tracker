@@ -28,6 +28,12 @@ export function stateOf(items) {
 }
 const ORDER = { [OPEN]: 0, [UNCONFIRMED]: 1, [LOCKED]: 2 }
 
+/** The Farming level a patch place needs before anything can be planted on any of its patches (0 for a place with no patches). */
+function plantFrom(spot) {
+  const levels = Object.keys(spot.patches || {}).map((kind) => FARM_PATCHES.find((p) => p.id === kind)?.crops[0]?.level).filter(Number.isFinite)
+  return levels.length ? Math.min(...levels) : 0
+}
+
 // The text a method needs, with its own minimum level first.
 const methodText = (m) => [m.minLevel > 1 ? `${m.minLevel} ${m.skill}` : '', m.requirements || ''].filter(Boolean).join(', ')
 
@@ -43,7 +49,9 @@ export function spotMethods(spot, ctx = {}) {
         return { method, items, state: stateOf(items) }
       })
   }
-  const items = itemsFor(spot.requirements || '', ctx)
+  // A farming place is only usable once the first thing that grows on its patches can be planted, so that level counts as one of its requirements.
+  const from = plantFrom(spot)
+  const items = itemsFor([spot.requirements || '', from > 1 ? `${from} Farming` : ''].filter(Boolean).join(', '), ctx)
   return [{ method: null, items, state: stateOf(items) }]
 }
 
@@ -108,7 +116,10 @@ export function routeFor(guide, route, ctx = {}) {
     const spot = guide.spots.find((s) => s.id === id)
     if (!spot) continue
     const view = spotView(spot, ctx)
-    if (view.state === LOCKED) skipped.push({ spot, items: view.items.filter((i) => i.status === UNMET) })
+    if (view.state === LOCKED) {
+      const items = view.items.filter((i) => i.status === UNMET)
+      skipped.push({ spot, items, why: items.length ? `Needs ${items.map((i) => i.req.label).join(', ')}` : undefined })
+    }
     else stops.push({ spot, state: view.state, number: stops.length + 1 })
   }
   return { stops, skipped }

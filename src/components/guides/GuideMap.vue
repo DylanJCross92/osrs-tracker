@@ -18,15 +18,15 @@
       :key="v.spot.id"
       type="button"
       class="gd-pin"
-      :class="[`is-${v.state}`, { 'is-on': v.spot.id === selected, 'is-best': v.spot.id === bestId, 'has-step': stepOf(v.spot.id), 'is-off': dimOthers && !stepOf(v.spot.id) && v.spot.id !== selected }]"
-      :style="{ left: pct(v.spot, 0), top: pct(v.spot, 1) }"
+      :class="[`is-${v.state}`, { 'is-on': v.spot.id === selected, 'is-best': isBest(v.spot.id), 'has-step': stepOf(v.spot.id), 'is-off': dimOthers && !stepOf(v.spot.id) && v.spot.id !== selected }]"
+      :style="{ left: pct(v.spot, 0), top: pct(v.spot, 1), ...(v.spot.accent ? { '--pin': v.spot.accent } : {}) }"
       :title="`${v.spot.name}: ${STATE_TEXT[v.state]}`"
       :aria-label="`${v.spot.name}, ${STATE_TEXT[v.state]}`"
       :aria-pressed="v.spot.id === selected"
       @click="pinClick(v.spot.id)"
     >
       <span class="gd-pin-dot" aria-hidden="true">{{ stepOf(v.spot.id) || '' }}</span>
-      <span v-if="v.spot.id === selected || v.spot.id === bestId" class="gd-pin-name" aria-hidden="true">{{ v.spot.name }}</span>
+      <span v-if="v.spot.id === selected || isBest(v.spot.id)" class="gd-pin-name" aria-hidden="true">{{ v.spot.name }}</span>
     </button>
     <div class="gd-map-tools" role="group" aria-label="Map controls" @pointerdown.stop>
       <button type="button" aria-label="Zoom in" title="Zoom in" @click="zoomBy(0.6)">+</button>
@@ -47,6 +47,8 @@ const props = defineProps({
   stops: { type: Array, default: () => [] },
   selected: { type: String, default: '' },
   bestId: { type: String, default: '' },
+  // More than one best pin (the whole-world map has one for each skill).
+  bestIds: { type: Array, default: () => [] },
   focus: { type: String, default: 'all' },
   // Pins that are not a step of the plan fade back, so the steps stand out.
   dimOthers: { type: Boolean, default: false },
@@ -54,6 +56,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 
+const isBest = (id) => id === props.bestId || props.bestIds.includes(id)
 const STATE_TEXT = { open: 'you can use this', unconfirmed: 'check what it needs', locked: 'not open to you yet' }
 // 'spot' is a close-up on the picked pin (about 450 squares wide: a town and what is around it), the same shape as the mainland view.
 const base = computed(() => {

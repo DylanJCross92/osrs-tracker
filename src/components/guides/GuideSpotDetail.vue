@@ -20,6 +20,8 @@
         <span>Levels {{ w.method.minLevel }}{{ w.method.maxLevel == null ? '+' : ` to ${w.method.maxLevel}` }}</span>
         <span>{{ formatNum(rateAt(w.method, rateLevel(w.method))) }} XP/hr</span>
         <span class="gd-gp" :class="gpClass(gp(w.method))">{{ gp(w.method) == null ? 'No GP data' : `${formatGp(gp(w.method)).replace(' gp', '')} gp/hr` }}</span>
+        <span v-if="w.method.intensity" class="gd-intensity">{{ w.method.intensity }}</span>
+        <RouterLink v-if="planTo(w.method)" class="gd-plan-link" :to="planTo(w.method)" @click="track('guide_plan_open', { method: w.method.id, skill: w.method.skill })">Plan this</RouterLink>
       </li>
     </ul>
 
@@ -49,6 +51,9 @@ import { patchesAt } from '@/utils/guides'
 import { rateAt } from '@/utils/methodRates'
 import { gpPerHourAt } from '@/utils/methodPricing'
 import { formatGp, formatNum } from '@/utils/planner'
+import { planHref } from '@/utils/guideHub'
+import { track } from '@/utils/analytics'
+import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 
 // One spot in full: what it grows or trains at the player's level, what it needs (with the same "I have this" buttons as the planner), and how to get there.
 const props = defineProps({
@@ -56,6 +61,9 @@ const props = defineProps({
   level: { type: Number, default: 1 },
 })
 
+const tracker = useTrackerPlayer()
+// "Plan this": the planner opened on this method from the player's level, as a new plan that is kept only if they save it.
+const planTo = (m) => planHref(m, { level: tracker.levels.value?.[m.skill] ?? props.level, username: tracker.player.value?.username || '' })
 const gpClass = (v) => (v == null ? '' : v >= 0 ? 'planner-gain' : 'planner-cost')
 const STATE = { open: 'You can use this', unconfirmed: 'Check what it needs', locked: 'Not open to you yet' }
 const stateText = computed(() => STATE[props.view.state])

@@ -1,45 +1,27 @@
 <template>
   <div class="gd planner">
-    <!-- The hub: every skill that has a guide -->
-    <template v-if="!guide">
-      <header class="gd-hero">
-        <span class="calc-eyebrow">{{ GUIDES.length }} skill guides</span>
-        <h1>OSRS skill <span class="gd-accent">guide maps</span></h1>
-        <p class="calc-lead">Where to train each skill on a map, which spots your account can use, and what each gives at your level.</p>
-      </header>
-      <ul class="gd-hub">
-        <li v-for="c in hubCards" :key="c.guide.slug">
-          <RouterLink :to="guidePath(c.guide)" class="gd-card" :style="{ '--accent': c.guide.accent }">
-            <span class="gd-card-top">
-              <!-- Each card is cropped to where that skill's spots are, so it looks like its skill; the map and its dots zoom together on hover -->
-              <svg class="gd-card-map" :viewBox="`${c.view.x} ${c.view.y} ${c.view.w} ${c.view.h}`" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                <g class="gd-card-zoom" :style="{ transformOrigin: `${c.view.x + c.view.w / 2}px ${c.view.y + c.view.h / 2}px` }">
-                  <image :href="IMAGE.src" x="0" y="0" :width="MAP.width" :height="MAP.height" preserveAspectRatio="none" />
-                  <circle v-for="p in c.pins" :key="p.id" :cx="p.x" :cy="p.y" :r="c.r" :stroke-width="c.r / 3" :class="`is-${p.state}`" />
-                </g>
-              </svg>
-              <img class="gd-card-ico" :src="skillIconSrc(c.guide.skill)" alt="" width="30" height="30" />
-            </span>
-            <span class="gd-card-body">
-              <b>{{ c.guide.skill }}</b>
-              <span class="gd-card-lead">{{ c.guide.short || c.guide.lead }}</span>
-              <span class="gd-card-facts">
-                <span v-if="c.open !== null" class="gd-card-you">{{ c.open }} of {{ c.guide.spots.length }} open to you</span>
-                <span v-else>{{ c.guide.spots.length }} spots</span>
-                <span v-if="c.guide.routes.length">{{ c.guide.routes.length }} runs</span>
-              </span>
-            </span>
-          </RouterLink>
-        </li>
-      </ul>
-    </template>
+    <!-- The hub: who is playing, where to look first, a tile for every skill -->
+    <GuideHub v-if="!guide && !isWorld" />
+    <!-- Every skill's spots on one map -->
+    <GuideWorld v-else-if="isWorld" />
 
-    <template v-else>
+    <template v-else-if="guide">
       <nav class="calc-crumbs" aria-label="Breadcrumb"><RouterLink to="/guides">Guides</RouterLink> <span aria-hidden="true">/</span> <span>{{ guide.skill }}</span></nav>
       <div class="gd-top">
       <h1 class="gd-title">OSRS <span class="gd-accent">{{ guide.skill }}</span> map</h1>
       <GuideWho v-model="level" :skill="guide.skill" @slide="slid" />
       </div>
+
+      <!-- Narrow the pins and the other-methods list; the steps of the plan always stay -->
+      <form class="gv-filters gd-filters" role="search" @submit.prevent>
+        <label class="gv-search">
+          <span class="gv-sr">Search {{ guide.skill }} locations or methods</span>
+          <input v-model.trim="q" type="search" :placeholder="`Search ${guide.skill} locations or methods`" autocomplete="off" />
+        </label>
+        <label class="gv-check" title="Only the spots you can use right now. Spots that need something you have not confirmed are left out."><input v-model="availableOnly" type="checkbox" /> Available only</label>
+        <span v-if="narrowed" class="gv-count" aria-live="polite">{{ shownViews.length }} of {{ views.length }} spots</span>
+        <button v-if="narrowed" type="button" class="gv-link" @click="q = ''; availableOnly = false">Clear</button>
+      </form>
 
       <div class="gd-body">
         <GuidePlan
@@ -57,7 +39,7 @@
         />
 
         <div ref="mapEl" class="gd-map-col">
-          <GuideMap :views="views" :stops="plan.steps" :selected="selectedId" :focus="focus" :dim-others="plan.steps.length > 0" :draw-line="plan.kind === 'run'" @select="select" />
+          <GuideMap :views="shownViews" :stops="plan.steps" :selected="selectedId" :focus="focus" :dim-others="plan.steps.length > 0" :draw-line="plan.kind === 'run'" @select="select" />
           <p class="gd-legend">
             <span><i class="gd-key is-open" aria-hidden="true" />You can use it</span>
             <span><i class="gd-key is-unconfirmed" aria-hidden="true" />Check what it needs</span>
@@ -87,10 +69,11 @@ import GuideMap from '@/components/guides/GuideMap.vue'
 import GuideWho from '@/components/guides/GuideWho.vue'
 import GuidePlan from '@/components/guides/GuidePlan.vue'
 import GuideSpotList from '@/components/guides/GuideSpotList.vue'
-import { GUIDES, guideBySlug, guidePath } from '@/data/guides'
-import { IMAGE, MAP, VIEWS, inView, project } from '@/data/guides/baseMap'
+import GuideHub from '@/components/guides/GuideHub.vue'
+import GuideWorld from '@/components/guides/GuideWorld.vue'
+import { guideBySlug, guidePath } from '@/data/guides'
+import { VIEWS, inView } from '@/data/guides/baseMap'
 import { planFor, spotViews } from '@/utils/guides'
-import { skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
 import { useRequirements } from '@/composables/useRequirements'
@@ -102,6 +85,8 @@ import '@/assets/css/guides.css'
 const route = useRoute()
 const router = useRouter()
 const guide = computed(() => guideBySlug(route.params.skill))
+// /guides/all: the map of every skill's spots together.
+const isWorld = computed(() => String(route.params.skill || '').toLowerCase() === 'all')
 
 // The player: their tracked levels fill the level slider, and the quests and diaries they have said they did decide what is open.
 const tracker = useTrackerPlayer()
@@ -140,43 +125,20 @@ const ctx = computed(() => ({ levels: { ...(tracker.levels.value || {}), [guide.
 provide(plannerRequirementContext, ctx)
 const views = computed(() => (guide.value ? spotViews(guide.value, ctx.value) : []))
 
-// The hub: a card per guide, with a map of its spots and, for a player who is loaded, how many are open to them.
-const hubCards = computed(() =>
-  GUIDES.map((g) => {
-    const hasPlayer = Number.isFinite(tracker.levels.value?.[g.skill])
-    const vs = spotViews(g, { levels: tracker.levels.value || {}, confirmations: confirmations.value })
-    const pins = vs.filter((v) => inView(VIEWS.mainland, v.spot.x, v.spot.y)).map((v) => { const [x, y] = project(v.spot.x, v.spot.y); return { id: v.spot.id, x, y, state: hasPlayer ? v.state : 'open' } })
-    const view = cardView(pins)
-    return {
-      guide: g,
-      open: hasPlayer ? vs.filter((v) => v.state === 'open').length : null,
-      pins,
-      view,
-      r: Math.round(view.w / 60),
-    }
-  }),
-)
-
-// A card's picture: the part of the map that holds the skill's spots (with some room round them), in the card's own shape.
-const CARD_SHAPE = 0.6
-function cardView(pins) {
-  if (!pins.length) return VIEWS.mainland
-  const xs = pins.map((p) => p.x)
-  const ys = pins.map((p) => p.y)
-  const pad = 70
-  let w = Math.max(Math.max(...xs) - Math.min(...xs) + pad * 2, 480)
-  let h = w * CARD_SHAPE
-  if (Math.max(...ys) - Math.min(...ys) + pad * 2 > h) {
-    h = Math.max(...ys) - Math.min(...ys) + pad * 2
-    w = h / CARD_SHAPE
-  }
-  w = Math.min(w, MAP.width)
-  h = w * CARD_SHAPE
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2
-  return { x: Math.max(0, Math.min(MAP.width - w, cx - w / 2)), y: Math.max(0, Math.min(MAP.height - h, cy - h / 2)), w, h }
-}
-
+// The search and "available only" boxes: they narrow the pins and the other-methods list. A step of the plan and the picked spot always stay.
+const q = ref(String(route.query.q || ''))
+const availableOnly = ref(route.query.open === '1')
+const narrowed = computed(() => !!q.value || availableOnly.value)
+const shownViews = computed(() => {
+  if (!narrowed.value) return views.value
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean)
+  const keep = new Set([...(plan.value.steps || []).map((s) => s.spot.id), selectedId.value])
+  return views.value.filter((v) => {
+    if (keep.has(v.spot.id)) return true
+    const text = [v.spot.name, v.spot.region, ...v.ways.filter((w) => w.method).map((w) => w.method.name)].join(' ').toLowerCase()
+    return words.every((w) => text.includes(w)) && (!availableOnly.value || v.state === 'open')
+  })
+})
 const routeId = ref(String(route.query.route || ''))
 watch(guide, (g) => {
   if (g && !g.routes.some((r) => r.id === routeId.value)) routeId.value = g.routes[1]?.id || g.routes[0]?.id || ''
@@ -200,7 +162,7 @@ const selectedView = computed(() => views.value.find((v) => v.spot.id === select
 const RANK = { open: 0, unconfirmed: 1, locked: 2 }
 const others = computed(() => {
   const inPlan = new Set((plan.value.list || plan.value.steps).map((s) => s.spot.id))
-  return views.value.filter((v) => !inPlan.has(v.spot.id)).map((v, i) => ({ v, i })).sort((a, b) => RANK[a.v.state] - RANK[b.v.state] || a.i - b.i).map((x) => x.v)
+  return shownViews.value.filter((v) => !inPlan.has(v.spot.id)).map((v, i) => ({ v, i })).sort((a, b) => RANK[a.v.state] - RANK[b.v.state] || a.i - b.i).map((x) => x.v)
 })
 const otherView = computed(() => (selectedView.value && !(plan.value.list || plan.value.steps).some((s) => s.spot.id === selectedId.value) ? selectedView.value : null))
 function select(id) {
@@ -215,15 +177,16 @@ function select(id) {
 }
 
 // The state of the page is in the address, so a link can open it on a level, a run and a spot.
-watch([level, routeId, selectedId], () => {
+watch([level, routeId, selectedId, q, availableOnly], () => {
   if (!guide.value) return
-  const query = { ...route.query, level: manual ? String(level.value) : undefined, route: guide.value.routes.length ? routeId.value : undefined, spot: selectedId.value || undefined }
+  const query = { ...route.query, level: manual ? String(level.value) : undefined, route: guide.value.routes.length ? routeId.value : undefined, spot: selectedId.value || undefined, q: q.value || undefined, open: availableOnly.value ? '1' : undefined }
   router.replace({ query })
 })
 
 watch(
-  guide,
-  (g) => {
+  [guide, isWorld],
+  ([g]) => {
+    if (isWorld.value) return setPageMeta({ title: 'OSRS Training Locations Map', description: 'Every OSRS training spot from Farming, Agility, Mining, Woodcutting, Fishing, Hunter, Thieving and Runecraft on one map: search, filter by what you can use, and compare XP and GP an hour.', path: '/guides/all' })
     if (route.params.skill && !g) return router.replace('/guides')
     if (g) {
       setPageMeta({ title: g.seoTitle, description: g.seoDescription, path: guidePath(g) })

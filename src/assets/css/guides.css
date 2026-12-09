@@ -10,32 +10,68 @@
 .gd-h2 { margin: 36px 0 8px; font-size: 1.15rem; }
 .gd-fine { color: var(--muted); font-size: 0.8rem; line-height: 1.45; margin: 6px 0 0; }
 
-/* the hub: a card for each guide, with its map */
-.gd-hub { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
-.gd-card { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--panel); color: var(--text); text-decoration: none; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s; }
-.gd-card:hover, .gd-card:focus-visible { border-color: var(--accent, var(--gold)); transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(var(--gold-rgb), 0.25); }
-.gd-card:hover, .gd-card:focus-visible, .gd-card * { text-decoration: none; }
-.gd-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.gd-card-top { position: relative; display: block; }
-.gd-card-ico { position: absolute; left: 10px; bottom: -14px; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent, var(--border-strong)); box-sizing: content-box; }
-.gd-card-map { display: block; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border-bottom: 1px solid var(--border); }
-.gd-card-zoom { transition: transform 0.6s ease; }
-.gd-card:hover .gd-card-zoom, .gd-card:focus-visible .gd-card-zoom { transform: scale(1.12); }
-.gd-card-map circle { fill: var(--accent, var(--gold)); stroke: rgba(10, 9, 6, 0.85); stroke-width: 5; transition: r 0.3s; }
-.gd-card-map circle.is-unconfirmed { fill: rgba(10, 9, 6, 0.7); stroke: var(--accent, var(--gold)); stroke-width: 6; }
-.gd-card-map circle.is-locked { fill: rgba(10, 9, 6, 0.7); stroke: var(--muted); stroke-width: 5; }
-.gd-card-body { display: flex; flex-direction: column; gap: 4px; padding: 20px 14px 14px; flex: 1; }
-.gd-card-kind { color: var(--gold-bright); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-.gd-card-body b { font-size: 1.05rem; color: var(--accent, var(--text)); }
-.gd-card-lead { color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
-.gd-card-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 0.78rem; }
-.gd-card-facts .gd-card-you { color: var(--xp-green); font-weight: 700; }
-.gd-card-go { margin-top: auto; padding-top: 10px; color: var(--gold-bright); font-weight: 700; }
-.gd-card-go i { display: inline-block; font-style: normal; transition: transform 0.2s; }
-.gd-card:hover .gd-card-go i, .gd-card:focus-visible .gd-card-go i { transform: translateX(6px); }
+/* the guides page (components/guides/GuideHub.vue): who, the place to look first, then a compact tile per skill. Flat: hairlines, one accent per skill. */
+.gh-second { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 10px 0 0; font-weight: 700; }
+.gh-second small { color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.gh-second span { color: var(--muted); font-size: 0.84rem; font-weight: 400; }
+.gh-line em { color: var(--muted); font-style: normal; font-size: 0.78rem; }
+.gh-card, .gh-card:hover, .gh-card:focus-visible, .gh-card *, .gh-world, .gh-world:hover, .gh-world *, .gh-go, .gh-go:hover { text-decoration: none; }
+.gh-lead-top { margin: 0; max-width: 62ch; }
+.gh-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; margin-top: 26px; }
+.gh-eyebrow { color: var(--gold-bright); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.gh-reco { min-width: 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--gold); }
+.gh-reco-name { margin: 6px 0 6px; font-size: clamp(1.4rem, 4.5vw, 1.9rem); overflow-wrap: anywhere; }
+.gh-reco-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: var(--muted); font-size: 0.9rem; }
+.gh-state { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--xp-green); }
+.gh-state i { font-style: normal; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 0.7rem; }
+.gh-state.is-unconfirmed { color: var(--gold-bright); }
+.gh-state.is-unconfirmed i { border-style: dashed; }
+.gh-why { margin: 8px 0 0; max-width: 60ch; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+.gh-empty { margin: 8px 0 0; color: var(--muted); }
+.gh-go { display: inline-block; margin-top: 12px; color: var(--gold-bright); font-weight: 700; text-decoration: none; }
+.gh-go i { display: inline-block; font-style: normal; transition: transform 0.2s; }
+a:hover > .gh-go i, a.gh-go:hover i, .gh-go:focus-visible i { transform: translateX(5px); }
+.gh-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; }
+.gh-pick-label { color: var(--muted); font-size: 0.8rem; margin-right: 4px; }
+.gh-pick button, .gh-filter button { padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.gh-pick button:hover, .gh-filter button:hover { color: var(--text); border-color: var(--gold); }
+.gh-pick button.on, .gh-filter button.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(212, 175, 55, 0.1); font-weight: 700; }
+.gh-world { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 10px; color: inherit; text-decoration: none; }
+.gh-world:hover, .gh-world:focus-visible { border-color: var(--gold); }
+.gh-world-img { display: block; width: 100%; height: 150px; object-fit: cover; opacity: 0.7; transition: opacity 0.3s; }
+.gh-world:hover .gh-world-img { opacity: 0.95; }
+.gh-world-body { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px 14px; font-size: 0.84rem; color: var(--muted); }
+.gh-world-body > b { color: var(--text); font-size: 1.05rem; }
+.gh-world-body .gh-go { margin-top: 6px; }
+.gh-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin: 34px 0 12px; }
+.gh-head h2 { margin: 0; font-size: 1.2rem; color: var(--gold-bright); }
+.gh-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gh-grid > li { min-width: 0; }
+.gh-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px 14px 12px; border: 1px solid color-mix(in srgb, var(--accent, var(--gold)) 30%, var(--border-strong)); border-top: 3px solid var(--accent, var(--gold)); border-radius: 8px; color: inherit; text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.gh-card:hover, .gh-card:focus-visible { border-color: var(--accent, var(--gold)); transform: translateY(-2px); }
+.gh-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gh-card-head { display: flex; align-items: center; gap: 8px; }
+.gh-card-head img { flex: none; width: 26px; height: 26px; }
+.gh-card-head b { font-size: 1.1rem; color: var(--accent, var(--text)); }
+.gh-card-head small { margin-left: auto; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.gh-count { color: var(--muted); font-size: 0.85rem; }
+.gh-count b { color: var(--xp-green); }
+.gh-bar { display: flex; height: 5px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.07); }
+.gh-bar i { display: block; height: 100%; background: var(--xp-green); }
+.gh-bar i.is-check { background: repeating-linear-gradient(135deg, var(--gold-bright) 0 3px, transparent 3px 6px); }
+.gh-line { display: flex; flex-direction: column; font-size: 0.82rem; line-height: 1.3; overflow-wrap: anywhere; }
+.gh-line small { color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.gh-lead { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.gh-more { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 0.82rem; }
+.gh-card:hover .gh-more, .gh-card:focus-visible .gh-more { color: var(--gold-bright); }
+.gh-more i { display: inline-block; font-style: normal; transition: transform 0.2s; }
+.gh-card:hover .gh-more i { transform: translateX(5px); }
+@media (max-width: 980px) { .gh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gh-top { grid-template-columns: 1fr; gap: 20px; } }
+@media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } .gh-world-img { height: 110px; } }
 @media (prefers-reduced-motion: reduce) {
-  .gd-card, .gd-card-zoom, .gd-card-go i { transition: none; }
-  .gd-card:hover { transform: none; }
+  .gh-card, .gh-go i, .gh-more i, .gh-world-img { transition: none; }
+  .gh-card:hover { transform: none; }
 }
 
 /* the top: whose stats, and the level the guide uses */
@@ -67,8 +103,8 @@
 .gd-route { fill: none; stroke: #fff3b0; stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
 
 .gd-pin { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text); font: inherit; }
-.gd-pin-dot { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #14110b; background: var(--gold-bright); color: #1b1608; font-size: 0.7rem; font-weight: 800; line-height: 1; box-sizing: border-box; transition: transform 0.12s; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 2px 8px rgba(0, 0, 0, 0.6); }
-.gd-pin.is-unconfirmed .gd-pin-dot { background: #6b5a30; border-color: var(--gold-bright); }
+.gd-pin-dot { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #14110b; background: var(--pin, var(--gold-bright)); color: #1b1608; font-size: 0.7rem; font-weight: 800; line-height: 1; box-sizing: border-box; transition: transform 0.12s; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 2px 8px rgba(0, 0, 0, 0.6); }
+.gd-pin.is-unconfirmed .gd-pin-dot { background: color-mix(in srgb, var(--pin, #d8a45b) 35%, #15130f); border-color: var(--pin, var(--gold-bright)); }
 .gd-pin.is-locked .gd-pin-dot { background: #15130f; border: 3px dashed #d6cfbd; }
 .gd-pin.is-locked .gd-pin-dot { width: 18px; height: 18px; }
 .gd-pin.has-step .gd-pin-dot { width: 28px; height: 28px; font-size: 0.82rem; }
@@ -293,3 +329,56 @@
 .gp-others li.is-locked .gp-oth-main b { color: var(--muted); }
 .gp-others li.on .gp-oth-main b { color: var(--gold-bright); }
 .gp-others .gp-later-detail { margin: 2px 0 12px; }
+
+/* the whole-world map (components/guides/GuideWorld.vue): filters, a list beside the map, the picked place under both */
+.gd-key.is-best { background: var(--gold-bright); box-shadow: 0 0 0 2px var(--bg, #14110b), 0 0 0 4px var(--gold-bright); }
+.gv-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
+.gv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gv-search { flex: 1 1 240px; min-width: 0; }
+.gv-search input { width: 100%; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--text); font: inherit; }
+.gv-search input:focus-visible, .gv-select select:focus-visible, .gv-check input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gv-check { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 0.88rem; cursor: pointer; }
+.gv-select span { white-space: nowrap; }
+.gv-select { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.82rem; }
+.gv-select select { padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-card, #1d1910); color: var(--text); font: inherit; }
+.gv-layers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.gv-layers button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px 4px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer; opacity: 0.65; }
+.gv-layers button.on { opacity: 1; color: var(--text); border-color: var(--accent, var(--gold)); background: color-mix(in srgb, var(--accent, var(--gold)) 14%, transparent); font-weight: 700; }
+.gv-layers button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gv-switch { display: none; gap: 6px; margin-top: 12px; }
+.gv-switch button { flex: 1; padding: 7px; border: 1px solid var(--border-strong); border-radius: 8px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.gv-switch button.on { color: var(--gold-bright); border-color: var(--gold); font-weight: 700; }
+.gv-count { margin: 14px 0 6px; color: var(--muted); font-size: 0.82rem; }
+.gv-body { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.gv-list { min-width: 0; max-height: 640px; overflow-y: auto; border-top: 1px solid var(--border); }
+.gv-list ul { list-style: none; margin: 0; padding: 0; }
+.gv-empty { margin: 14px 0; color: var(--muted); }
+.gv-link { background: none; border: 0; padding: 0; color: var(--gold-bright); font: inherit; text-decoration: underline; cursor: pointer; }
+.gv-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 6px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gv-row:hover { background: rgba(255, 255, 255, 0.03); }
+.gv-row:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.gv-row.on { background: rgba(212, 175, 55, 0.1); box-shadow: inset 3px 0 0 var(--gold); }
+.gv-row .gd-row-dot { flex: none; }
+.gv-row.is-open .gd-row-dot { background: var(--xp-green); border-color: var(--xp-green); }
+.gv-row.is-unconfirmed .gd-row-dot { background: transparent; border: 2px solid var(--gold-bright); }
+.gv-row.is-locked .gd-row-dot { background: transparent; border: 2px dashed var(--muted); }
+.gv-row.is-locked { opacity: 0.75; }
+.gv-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.gv-row-main b { font-size: 0.92rem; overflow-wrap: anywhere; }
+.gv-row-main small, .gv-row-state small { color: var(--muted); font-size: 0.74rem; }
+.gv-row-state { display: flex; flex-direction: column; align-items: flex-end; flex: none; max-width: 9.5em; text-align: right; font-size: 0.76rem; color: var(--muted); line-height: 1.3; }
+.gv-row.is-open .gv-row-state > span { color: var(--xp-green); font-weight: 700; }
+.gv-mapcol { min-width: 0; }
+.gv-detail { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--border-strong); scroll-margin-top: 80px; }
+.gv-detail-skill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 4px; color: var(--muted); font-size: 0.85rem; }
+.gv-detail-skill a { color: var(--gold-bright); }
+.gd-ways .gd-intensity { color: var(--muted); font-size: 0.78rem; }
+.gd-plan-link { margin-left: auto; color: var(--gold-bright); font-weight: 700; font-size: 0.82rem; }
+@media (max-width: 860px) {
+  .gv-body { grid-template-columns: 1fr; gap: 0; }
+  .gv-switch { display: flex; }
+  .gv-list { max-height: none; }
+  .gv-list.is-hidden, .gv-mapcol.is-hidden { display: none; }
+}
+/* the skill pages are a flex column with a 16px gap; the hub and the world map sit in a wrapper, so they add it back: the header and the player stay put between pages */
+.gh .gd-top, .gv .gd-top { margin-top: 22px; }

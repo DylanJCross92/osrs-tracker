@@ -1,3 +1,6 @@
+import { existsSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { CARD_WINDOWS } from '@/data/guides/cards'
 import { describe, it, expect } from 'vitest'
 import { GUIDES, guideBySlug } from '@/data/guides'
 import { onMap, project } from '@/data/guides/baseMap'
@@ -69,5 +72,12 @@ describe('skill guides', () => {
       }
     }
     expect(sum).toEqual(WIKI_TOTALS)
+  })
+
+  it('has a small world picture for the guides page', () => {
+    expect(CARD_WINDOWS.world).toBeTruthy()
+    const file = join(process.cwd(), 'public/maps/cards/world.webp')
+    expect(existsSync(file), 'run node scripts/build-guide-thumbs.mjs').toBe(true)
+    expect(statSync(file).size, 'too big for a tile').toBeLessThan(120 * 1024)
   })
 })

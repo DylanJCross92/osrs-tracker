@@ -250,6 +250,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
     ...(guidePages.length ? [{ path: '/guides', changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
+    ...(guidePages.length ? [{ path: '/guides/all', changefreq: 'monthly', priority: '0.6', lastmod: builtOn }] : []),
     ...guidePages.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...players.map((p) => ({
       path: `/player/${encodeURIComponent(p.username)}`,
@@ -1138,6 +1139,22 @@ if (distExists) {
           pageUrl: `${SITE_URL}/guides`,
           jsonLd: [webPage('OSRS skill guide maps', `${SITE_URL}/guides`, description), crumbs([['Skill guide maps', '/guides']])],
           bodyHtml: `<main><h1>OSRS skill guide maps</h1><p>${escapeHtml(description)}</p><ul>${guidePages.map((g) => `<li><a href="${g.path}">${escapeHtml(g.h1)}</a>: ${escapeHtml(g.lead)}</li>`).join('')}</ul><p><a href="/planner">Account Planner</a> · <a href="/methods">Training methods</a> · <a href="/calculators">Skill calculators</a></p></main>`,
+        }),
+      )
+    })
+
+    // The map of every skill's spots together (it is not a skill's guide, so it must come before /guides/:skill).
+    app.get('/guides/all', (req, res) => {
+      const title = 'OSRS Training Locations Map: Every Skill Spot | TickGains'
+      const description = 'Every OSRS training spot from Farming, Agility, Mining, Woodcutting, Fishing, Hunter, Thieving and Runecraft on one map: search, filter by what you can use, and compare XP and GP an hour.'
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title,
+          description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/guides/all`,
+          jsonLd: [webPage('OSRS training locations map', `${SITE_URL}/guides/all`, description), crumbs([['Skill guide maps', '/guides'], ['All locations', '/guides/all']])],
+          bodyHtml: `<main><h1>OSRS training locations map</h1><p>${escapeHtml(description)}</p>${guidePages.map((g) => `<h2><a href="${g.path}">${escapeHtml(g.skill)}</a></h2><ul>${g.spots.map(li).join('')}</ul>`).join('')}<p><a href="/guides">All skill guide maps</a> · <a href="/planner">Account Planner</a></p></main>`,
         }),
       )
     })
