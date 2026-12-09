@@ -8,7 +8,7 @@
       </button>
     </div>
 
-    <p class="gp-lead">{{ plan.kind === 'run' ? plan.route.blurb : `From level ${startLevel} to 99, the course that gives the most XP at each stage.` }}</p>
+    <p class="gp-lead">{{ plan.kind === 'run' ? plan.route.blurb : `From level ${startLevel} to 99, the ${guide.noun || 'spot'} that gives the most XP at each stage.` }}</p>
 
     <dl v-if="plan.kind === 'run' && plan.summary.patches" class="gp-sum">
       <div><dt>Stops</dt><dd>{{ plan.steps.length }}</dd></div>
@@ -24,12 +24,13 @@
     </p>
 
     <!-- A spot picked on the map that is not one of the steps -->
-    <section v-if="otherView" class="gp-other" aria-live="polite">
+    <section v-if="otherView && plan.kind === 'run'" class="gp-other" aria-live="polite">
       <button type="button" class="gp-close" aria-label="Close" @click="$emit('select', otherView.spot.id)">&times;</button>
       <p class="gp-other-lead">Not one of the steps below</p>
       <GuideSpotDetail :view="otherView" :level="level" />
     </section>
 
+    <h3 v-if="plan.kind === 'path' && plan.steps.length" class="gp-sec">Best methods</h3>
     <ol class="gp-steps">
       <template v-for="s in plan.list" :key="s.id">
       <!-- A stop that is not open yet: kept in its place, one quiet line saying why -->
@@ -84,10 +85,27 @@
       </template>
     </ol>
 
+    <!-- Every other place that trains this skill, which the pins on the map show too -->
+    <section v-if="plan.kind === 'path' && others.length" class="gp-others" aria-labelledby="gp-others-h">
+      <h3 id="gp-others-h" class="gp-sec">Other methods</h3>
+      <ul>
+        <li v-for="v in others" :key="v.spot.id" :class="[`is-${v.state}`, { on: v.spot.id === selected }]">
+          <button type="button" class="gp-oth" :aria-expanded="v.spot.id === selected" @click="$emit('select', v.spot.id)">
+            <span class="gp-oth-main">
+              <b>{{ v.spot.name }}</b>
+              <small>{{ ways(v) }}</small>
+            </span>
+            <span class="gp-oth-state">{{ stateText(v) }}</span>
+          </button>
+          <GuideSpotDetail v-if="v.spot.id === selected" class="gp-later-detail" :view="v" :level="level" />
+        </li>
+      </ul>
+    </section>
+
     <p v-if="!plan.steps.length" class="gp-empty">Nothing here opens at this level yet. These are the stops, and what each needs.</p>
 
     <p v-if="plan.kind === 'run'" class="gd-fine">An order worked out by where things are, not a proven fastest. Run the stops in whatever order your teleports suit.</p>
-    <p v-else class="gd-fine">By XP an hour only. Other courses may suit you better for gp, effort or marks of grace.</p>
+    <p v-else class="gd-fine">By XP an hour only. Other {{ guide.noun === 'course' ? 'courses' : 'spots' }} may suit you better for gp, effort{{ guide.noun === 'course' ? ' or marks of grace' : ' or what you are carrying' }}.</p>
   </section>
 </template>
 
@@ -96,7 +114,7 @@ import { computed } from 'vue'
 import GuideSpotDetail from '@/components/guides/GuideSpotDetail.vue'
 import RequirementList from '@/components/planner/RequirementList.vue'
 import { wikiUrl } from '@/data/methodLocations'
-import { MET } from '@/utils/requirements'
+import { MET, UNMET } from '@/utils/requirements'
 import { formatGpRange, formatNum } from '@/utils/planner'
 
 // The plan of a guide as a list of steps to follow in order: where to go, what to do there, how to get there, and what it needs first (with the same
@@ -111,12 +129,17 @@ const props = defineProps({
   otherView: { type: Object, default: null },
   // The view of the picked spot, for a stop that is not open yet to unfold in place.
   detail: { type: Object, default: null },
+  // The spots of a path guide that are not one of its best methods: the pins for other ways to train.
+  others: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:modelValue', 'select'])
 
 // What still needs something from the player (everything but the requirements they already meet), and what they meet.
 const needs = (s) => s.items.filter((i) => i.status !== MET && i.req.kind !== 'note' && i.status !== 'info')
 const met = (s) => s.items.filter((i) => i.status === MET).map((i) => i.req.label)
+// The ways to train at a place, and where it stands for this player (what is missing when it is not open yet).
+const ways = (v) => v.ways.map((w) => w.method?.name).filter(Boolean).join(', ')
+const stateText = (v) => (v.state === 'open' ? 'Ready' : v.state === 'unconfirmed' ? 'Check what it needs' : `Needs ${v.items.filter((i) => i.status === UNMET).map((i) => i.req.label).join(', ') || 'more'}`)
 const toConfirm = computed(() => props.plan.steps.filter((s) => s.state === 'unconfirmed'))
 
 function jump(s) {

@@ -15,6 +15,8 @@ export const FARMING_GUIDE = {
   title: 'Farming run map',
   seoTitle: 'OSRS Farming Map: Every Patch and Best Run Order',
   seoDescription: 'Every OSRS herb, tree, fruit tree and special farming patch on one map, with what each needs, how to get there and a sensible farm run order.',
+  accent: '#79c45a',
+  short: 'Herb, tree and fruit tree patches, and the runs to do them in.',
   lead: 'Every herb, tree, fruit tree and special patch on one map: which ones your account can use, what each grows at your level, and a sensible order to run them in.',
   spots: [
     { id: 'falador', name: 'Falador', region: 'Asgarnia', x: 3030, y: 3340, patches: { herb: 1, tree: 1 }, reach: ['Falador Teleport', 'Ring of wealth to Falador Park', 'Explorer\'s ring 2 or better (herb patch)'], note: 'The herb patch is south of the city and the tree patch is in the park, a short walk apart.' },

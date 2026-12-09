@@ -5,6 +5,7 @@
 import { GUIDES } from '@/data/guides'
 import { planFor, spotView } from '@/utils/guides'
 
+const RANK = { open: 0, unconfirmed: 1, locked: 2 }
 const FARMING_RUN_IDS = new Set(['farming-runs', 'farming-trees', 'farming-herb-runs'])
 
 // A pin's id is the guide and the spot, since two guides can each have a "falador".
@@ -38,8 +39,9 @@ export function mapSteps(steps, ctx = {}) {
       const at = { ...ctx, levels: { ...(ctx.levels || {}), [step.skill]: step.seg?.startLevel || 1 } }
       const spots = guide ? spotsFor(guide, step, ctx) : []
       if (!guide || !spots.length) return { step, guide: null, spots: [], views: [], view: null, raw: null, mapped: false }
-      const views = spots.map((s) => ({ ...spotView(s, at), spot: pinned(guide, s) }))
-      return { step, guide, spots: views.map((v) => v.spot), views, view: views[0], raw: spots[0], mapped: true }
+      // The place the step goes is the first one the player can use at that level (a guild they cannot enter yet is passed over), else the first listed.
+      const views = spots.map((s) => ({ ...spotView(s, at), spot: pinned(guide, s), raw: s })).sort((a, b) => RANK[a.state] - RANK[b.state])
+      return { step, guide, spots: views.map((v) => v.spot), views, view: views[0], raw: views[0].raw, mapped: true }
     })
 }
 

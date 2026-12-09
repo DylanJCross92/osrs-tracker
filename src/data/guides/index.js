@@ -2,8 +2,11 @@
 // { skill, slug, title, lead, spots: [{ id, name, region, x, y, ... }], also: [], routes: [], tips: [] }.
 import { FARMING_GUIDE } from '@/data/guides/farming'
 import { AGILITY_GUIDE } from '@/data/guides/agility'
+import { MINING_GUIDE } from '@/data/guides/mining'
+import { WOODCUTTING_GUIDE } from '@/data/guides/woodcutting'
+import { FISHING_GUIDE } from '@/data/guides/fishing'
 
-export const GUIDES = [FARMING_GUIDE, AGILITY_GUIDE]
+export const GUIDES = [FARMING_GUIDE, AGILITY_GUIDE, MINING_GUIDE, WOODCUTTING_GUIDE, FISHING_GUIDE]
 
 export const guideBySlug = (slug) => GUIDES.find((g) => g.slug === String(slug || '').toLowerCase()) || null
 export const guidePath = (guide) => `/guides/${guide.slug}`

@@ -9,24 +9,25 @@
       </header>
       <ul class="gd-hub">
         <li v-for="c in hubCards" :key="c.guide.slug">
-          <RouterLink :to="guidePath(c.guide)" class="gd-card">
-            <svg class="gd-card-map" :viewBox="`${VIEWS.mainland.x} ${VIEWS.mainland.y} ${VIEWS.mainland.w} ${VIEWS.mainland.h}`" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-              <!-- the map and its dots zoom together, around one point -->
-              <g class="gd-card-zoom" :style="{ transformOrigin: `${VIEWS.mainland.x + VIEWS.mainland.w * 0.4}px ${VIEWS.mainland.y + VIEWS.mainland.h * 0.5}px` }">
-                <image :href="IMAGE.src" x="0" y="0" :width="MAP.width" :height="MAP.height" preserveAspectRatio="none" />
-                <circle v-for="p in c.pins" :key="p.id" :cx="p.x" :cy="p.y" r="15" :class="`is-${p.state}`" />
-              </g>
-            </svg>
+          <RouterLink :to="guidePath(c.guide)" class="gd-card" :style="{ '--accent': c.guide.accent }">
+            <span class="gd-card-top">
+              <!-- Each card is cropped to where that skill's spots are, so it looks like its skill; the map and its dots zoom together on hover -->
+              <svg class="gd-card-map" :viewBox="`${c.view.x} ${c.view.y} ${c.view.w} ${c.view.h}`" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+                <g class="gd-card-zoom" :style="{ transformOrigin: `${c.view.x + c.view.w / 2}px ${c.view.y + c.view.h / 2}px` }">
+                  <image :href="IMAGE.src" x="0" y="0" :width="MAP.width" :height="MAP.height" preserveAspectRatio="none" />
+                  <circle v-for="p in c.pins" :key="p.id" :cx="p.x" :cy="p.y" :r="c.r" :stroke-width="c.r / 3" :class="`is-${p.state}`" />
+                </g>
+              </svg>
+              <img class="gd-card-ico" :src="skillIconSrc(c.guide.skill)" alt="" width="30" height="30" />
+            </span>
             <span class="gd-card-body">
-              <span class="gd-card-kind">{{ c.guide.skill }}</span>
-              <b>{{ c.guide.title }}</b>
-              <span class="gd-card-lead">{{ c.guide.lead }}</span>
+              <b>{{ c.guide.skill }}</b>
+              <span class="gd-card-lead">{{ c.guide.short || c.guide.lead }}</span>
               <span class="gd-card-facts">
-                <span v-if="c.open !== null" class="gd-card-you">{{ c.open }} of {{ c.guide.spots.length }} spots open to you</span>
+                <span v-if="c.open !== null" class="gd-card-you">{{ c.open }} of {{ c.guide.spots.length }} open to you</span>
                 <span v-else>{{ c.guide.spots.length }} spots</span>
-                <span v-if="c.guide.routes.length">{{ c.guide.routes.length }} ready-made runs</span>
+                <span v-if="c.guide.routes.length">{{ c.guide.routes.length }} runs</span>
               </span>
-              <span class="gd-card-go">Open the map <i aria-hidden="true">&rarr;</i></span>
             </span>
           </RouterLink>
         </li>
@@ -51,6 +52,7 @@
           :selected="selectedId"
           :other-view="otherView"
           :detail="selectedView"
+          :others="others"
           @select="select"
         />
 
@@ -66,7 +68,7 @@
               <button type="button" :class="{ on: mode === 'spot' }" :aria-pressed="mode === 'spot'" :disabled="!selectedId" @click="mode = 'spot'">Close up</button>
             </span>
           </p>
-          <p class="gd-fine gd-credit">Drag the map to move it, scroll or use + and − to zoom. The map is the game's own, from the OSRS Wiki; pins are placed by hand, so they are close rather than exact.</p>
+          <p class="gd-fine gd-credit">Drag the map to move it, and use + and − to zoom. The map is the game's own, from the OSRS Wiki; pins are placed by hand, so they are close rather than exact.</p>
         </div>
       </div>
 
@@ -88,6 +90,7 @@ import GuideSpotList from '@/components/guides/GuideSpotList.vue'
 import { GUIDES, guideBySlug, guidePath } from '@/data/guides'
 import { IMAGE, MAP, VIEWS, inView, project } from '@/data/guides/baseMap'
 import { planFor, spotViews } from '@/utils/guides'
+import { skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
 import { useRequirements } from '@/composables/useRequirements'
@@ -142,13 +145,37 @@ const hubCards = computed(() =>
   GUIDES.map((g) => {
     const hasPlayer = Number.isFinite(tracker.levels.value?.[g.skill])
     const vs = spotViews(g, { levels: tracker.levels.value || {}, confirmations: confirmations.value })
+    const pins = vs.filter((v) => inView(VIEWS.mainland, v.spot.x, v.spot.y)).map((v) => { const [x, y] = project(v.spot.x, v.spot.y); return { id: v.spot.id, x, y, state: hasPlayer ? v.state : 'open' } })
+    const view = cardView(pins)
     return {
       guide: g,
       open: hasPlayer ? vs.filter((v) => v.state === 'open').length : null,
-      pins: vs.filter((v) => inView(VIEWS.mainland, v.spot.x, v.spot.y)).map((v) => { const [x, y] = project(v.spot.x, v.spot.y); return { id: v.spot.id, x, y, state: hasPlayer ? v.state : 'open' } }),
+      pins,
+      view,
+      r: Math.round(view.w / 60),
     }
   }),
 )
+
+// A card's picture: the part of the map that holds the skill's spots (with some room round them), in the card's own shape.
+const CARD_SHAPE = 0.6
+function cardView(pins) {
+  if (!pins.length) return VIEWS.mainland
+  const xs = pins.map((p) => p.x)
+  const ys = pins.map((p) => p.y)
+  const pad = 70
+  let w = Math.max(Math.max(...xs) - Math.min(...xs) + pad * 2, 480)
+  let h = w * CARD_SHAPE
+  if (Math.max(...ys) - Math.min(...ys) + pad * 2 > h) {
+    h = Math.max(...ys) - Math.min(...ys) + pad * 2
+    w = h / CARD_SHAPE
+  }
+  w = Math.min(w, MAP.width)
+  h = w * CARD_SHAPE
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2
+  return { x: Math.max(0, Math.min(MAP.width - w, cx - w / 2)), y: Math.max(0, Math.min(MAP.height - h, cy - h / 2)), w, h }
+}
 
 const routeId = ref(String(route.query.route || ''))
 watch(guide, (g) => {
@@ -169,6 +196,12 @@ const selectedId = ref(String(route.query.spot || ''))
 const mapEl = ref(null)
 const selectedView = computed(() => views.value.find((v) => v.spot.id === selectedId.value) || null)
 // A spot picked on the map that is not one of the steps opens above them.
+// The spots that are not one of a path's best methods, the ones that can be used first.
+const RANK = { open: 0, unconfirmed: 1, locked: 2 }
+const others = computed(() => {
+  const inPlan = new Set((plan.value.list || plan.value.steps).map((s) => s.spot.id))
+  return views.value.filter((v) => !inPlan.has(v.spot.id)).map((v, i) => ({ v, i })).sort((a, b) => RANK[a.v.state] - RANK[b.v.state] || a.i - b.i).map((x) => x.v)
+})
 const otherView = computed(() => (selectedView.value && !(plan.value.list || plan.value.steps).some((s) => s.spot.id === selectedId.value) ? selectedView.value : null))
 function select(id) {
   selectedId.value = selectedId.value === id ? '' : id

@@ -56,7 +56,7 @@ function choose(req, value) {
 }
 function stateText(item) {
   const { req, status } = item
-  if (req.kind === 'note') return 'Recommended'
+  if (req.kind === 'note') return req.free ? 'Nothing needed to get in' : 'Recommended'
   if (req.kind === 'skill') {
     const level = ctx?.value?.levels?.[req.skill]
     if (status === MET) return `You are level ${level}`

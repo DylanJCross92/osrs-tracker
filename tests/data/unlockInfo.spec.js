@@ -28,3 +28,19 @@ describe('unlock info', () => {
     expect(withBoth.length).toBeGreaterThan(0)
   })
 })
+
+describe('requirements that need nothing to confirm', () => {
+  it('turns a guild that only wants a level into that level, so nobody is asked about it', () => {
+    const iron = requirementsFor(TRAINING_METHODS.find((m) => m.id === 'mining-guild-iron'))
+    expect(iron.some((r) => r.kind === 'unlock')).toBe(false)
+    const sharks = requirementsFor(TRAINING_METHODS.find((m) => m.id === 'fishing-sharks'))
+    expect(sharks.map((r) => r.id)).toContain('skill:fishing:68')
+    expect(sharks.some((r) => r.kind === 'unlock')).toBe(false)
+  })
+
+  it('shows a place nothing gates as a note, never a question', () => {
+    const crabs = requirementsFor(TRAINING_METHODS.find((m) => m.name === 'Sand Crabs'))
+    const zeah = crabs.find((r) => r.id === 'unlock:zeah-access')
+    expect(zeah.kind).toBe('note')
+  })
+})

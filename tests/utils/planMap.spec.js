@@ -24,7 +24,7 @@ describe('mapSteps', () => {
   })
 
   it('leaves a step with no guide or no place unmapped, and skips finished steps', () => {
-    const steps = [step('Mining', 'mining-iron', 30, 50), step('Agility', null, 1, 10), { ...step('Agility', 'agility-ardougne', 60, 70), done: true }]
+    const steps = [step('Herblore', 'herblore-prayer-pots', 30, 50), step('Agility', null, 1, 10), { ...step('Agility', 'agility-ardougne', 60, 70), done: true }]
     const out = mapSteps(steps, {})
     expect(out).toHaveLength(2)
     expect(out.every((m) => !m.mapped)).toBe(true)
@@ -36,5 +36,25 @@ describe('mapSteps', () => {
     expect(soon.view.state).toBe('locked')
     const [later] = mapSteps([step('Agility', 'agility-ardougne', 90, 99)], { levels: { Agility: 1 } })
     expect(later.view.state).not.toBe('locked')
+  })
+})
+
+describe('mapSteps for the other guides', () => {
+  it('places a mining, woodcutting or fishing step on a spot that trains its method', () => {
+    for (const [skill, id] of [['Mining', 'mining-iron'], ['Woodcutting', 'woodcutting-yew'], ['Fishing', 'fishing-sharks']]) {
+      const [m] = mapSteps([step(skill, id, 60, 70)], { levels: {} })
+      expect(m.mapped, id).toBe(true)
+      expect(m.raw.methodIds).toContain(id)
+    }
+  })
+
+  it("reads a guild's entry requirement together with the way trained there", () => {
+    // Yews grow in several places; the first one listed is the guild, which needs 60 Woodcutting to go in.
+    const [yew] = mapSteps([step('Woodcutting', 'woodcutting-yew', 60, 70)], { levels: {} })
+    expect(yew.raw.id).toBe('woodcutting-guild')
+    // At 45 the guild is shut, so the step goes to the first maples the player can use instead.
+    const [maple] = mapSteps([step('Woodcutting', 'woodcutting-maple', 45, 50)], { levels: {} })
+    expect(maple.raw.id).toBe('seers')
+    expect(maple.view.state).toBe('open')
   })
 })

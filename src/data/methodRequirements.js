@@ -25,6 +25,21 @@ const SKILL_FIRST = new RegExp(`^(${SKILL_RE}) (?:level )?(\\d{1,3})\\b`, 'i')
 const EQUIPMENT_RE = /\b(mace|hammer|blowpipe|bow|halberd|sceptre|robes?|pendant|gauntlets|gloves|rod|fire cape|ring|shards?|bones|tar|herb|ingredients|pouch(es)?|catalyst|hull|greegree|hat|cape|weapon|coins|bolts?|rune|protection)\b/i
 const UNLOCK_RE = /(access|guild|spellbook|ancient magicks|tick manipulation|player-owned house|gilded altar|superior garden|demon butler|altar|patch|library|slayer master|protect from|spell\b|teleport|zeah|karamja|varlamore|desert|favour|kitchen)/i
 
+// Places that nothing gates (the wiki lists no level, quest or item to get there). They are shown as a note, never asked about.
+const FREE_ACCESS = new Set(['zeah access', 'piscarilius access', 'port piscarilius access', 'desert access', 'wilderness access', 'kourend library access', 'herb patch access'])
+// Places that only want a level, which the hiscores already tell us. They are checked as a plain skill level, never asked about.
+const LEVEL_ACCESS = {
+  'mining guild access': ['Mining', 60],
+  'woodcutting guild access': ['Woodcutting', 60],
+  'fishing guild access': ['Fishing', 68],
+  'fishing guild': ['Fishing', 68],
+  'hunter guild access': ['Hunter', 46],
+  "falconer's guild": ['Hunter', 43],
+  'tithe farm access': ['Farming', 34],
+  'volcanic mine access': ['Mining', 50],
+  'soul altar access': ['Runecraft', 90],
+}
+
 const titleCase = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const slug = (s) => norm(s).replace(/ /g, '-')
 
@@ -42,6 +57,11 @@ function parseTokenBase(raw) {
   if (m) return { id: `skill:${skillName(m[2]).toLowerCase()}:${m[1]}`, kind: 'skill', skill: skillName(m[2]), level: Number(m[1]), label: `${m[1]} ${skillName(m[2])}` }
   m = t.match(SKILL_FIRST)
   if (m) return { id: `skill:${skillName(m[1]).toLowerCase()}:${m[2]}`, kind: 'skill', skill: skillName(m[1]), level: Number(m[2]), label: `${m[2]} ${skillName(m[1])}` }
+
+  const plain = norm(t)
+  if (FREE_ACCESS.has(plain)) return { id: `unlock:${slug(t)}`, kind: 'note', free: true, label: titleCase(t) }
+  const lv = LEVEL_ACCESS[plain]
+  if (lv) return { id: `skill:${lv[0].toLowerCase()}:${lv[1]}`, kind: 'skill', skill: lv[0], level: lv[1], label: `${lv[1]} ${lv[0]}` }
 
   // Partial progress on a quest: "Monkey Madness II (partial)", "partial Eagles' Peak", "Regicide partial", "Started Perilous Moons".
   let partial = false

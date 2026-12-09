@@ -7,16 +7,7 @@ const info = (how, page) => ({ how, url: W + page })
 
 export const UNLOCK_INFO = {
   'unlock:zeah-access': info('Sail from Port Sarim with Veos. The wiki lists no level or quest requirement for getting there.', 'Great_Kourend'),
-  'unlock:mining-guild-access': info('60 Mining (a boost counts).', 'Mining_Guild'),
-  'unlock:woodcutting-guild-access': info('60 Woodcutting (a boost counts).', 'Woodcutting_Guild'),
-  'unlock:fishing-guild-access': info('68 Fishing (a boost counts). Members only.', 'Fishing_Guild'),
-  'unlock:fishing-guild': info('68 Fishing (a boost counts). Members only.', 'Fishing_Guild'),
-  'unlock:hunter-guild-access': info('46 Hunter, not boostable. Members only. You do not need to have done At First Light.', 'Hunter_Guild'),
-  "unlock:falconer's-guild": info('43 Hunter at the Piscatoris falconry area. Renting a falcon costs 500 coins from Matthias.', 'Falconry'),
-  'unlock:tithe-farm-access': info('34 Farming. Bring a spade, a seed dibber and watering cans (or take them from the Tool Leprechaun).', 'Tithe_Farm'),
-  'unlock:volcanic-mine-access': info('50 Mining. Each entry costs 30 numulite, or 3,000 numulite once for permanent access.', 'Volcanic_Mine'),
   'unlock:kourend-library-access': info('The Arceuus Library is in Great Kourend. The wiki lists no entry requirement beyond getting there.', 'Arceuus_Library'),
-  'unlock:soul-altar-access': info('90 Runecraft to craft soul runes. No talisman is needed. Reach it by fairy ring CIS, the Arceuus library teleport or the Lovakengj minecart network.', 'Soul_Altar_(Kourend)'),
   'unlock:fire-altar-access': info('A fire talisman (or elemental talisman) to enter the ruins, or a fire tiara (or elemental tiara) worn. 14 Runecraft to craft fire runes.', 'Fire_Altar'),
   'unlock:piscarilius-access': info('Sail with Veos from Port Sarim or Land\'s End, or use the Lovakengj minecart network (20 coins). No favour is needed any more.', 'Port_Piscarilius'),
   'unlock:port-piscarilius-access': info('Sail with Veos from Port Sarim or Land\'s End, or use the Lovakengj minecart network (20 coins). No favour is needed any more.', 'Port_Piscarilius'),

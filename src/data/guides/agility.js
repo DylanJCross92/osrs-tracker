@@ -6,9 +6,12 @@
 export const AGILITY_GUIDE = {
   skill: 'Agility',
   slug: 'agility',
+  noun: 'course',
   title: 'Agility course map',
   seoTitle: 'OSRS Agility Map: Every Course and What It Needs',
   seoDescription: 'Every OSRS Agility course on one map: levels, requirements and XP per hour, with the fastest course you can use at your level.',
+  accent: '#8f9cf0',
+  short: 'Every course, and the fastest one at your level.',
   lead: 'Every Agility training course on one map: which ones you can use now, what each gives at your level, and where the next one is.',
   spots: [
     { id: 'gnome', name: 'Tree Gnome Stronghold', region: 'Kandarin', x: 2475, y: 3437, methodIds: ['agility-gnome'] },

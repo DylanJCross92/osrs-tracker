@@ -9,7 +9,7 @@ const step = (skill, methodId, startLevel, endLevel) => ({ id: `${skill}:${start
 describe('plan map', () => {
   it('lists every step, greys the ones with no place and opens the current step, and a click closes it', async () => {
     const wrapper = mount(PlannerPlanMap, {
-      props: { steps: [step('Agility', 'agility-gnome', 1, 10), step('Mining', 'mining-iron', 15, 40)] },
+      props: { steps: [step('Agility', 'agility-gnome', 1, 10), step('Herblore', 'herblore-prayer-pots', 15, 40)] },
       global: { stubs: { GuideMap: true, PlannerLevelScope: true, GuideSpotDetail: true, GuidePlan: true, RouterLink: true } },
     })
     const rows = wrapper.findAll('.ppm-step')

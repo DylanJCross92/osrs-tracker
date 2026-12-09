@@ -38,7 +38,8 @@ export function spotMethods(spot, ctx = {}) {
       .map((id) => getMethod(id))
       .filter(Boolean)
       .map((method) => {
-        const items = itemsFor(methodText(method), ctx)
+        // A place with its own entry requirement (a guild) adds it to what each way trained there needs.
+        const items = itemsFor([methodText(method), spot.requirements || ''].filter(Boolean).join(', '), ctx)
         return { method, items, state: stateOf(items) }
       })
   }
