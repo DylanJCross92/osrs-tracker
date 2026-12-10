@@ -83,8 +83,8 @@ export function discoverHero(full) {
 }
 
 export function discoverFeed(full) {
-  const { generatedAt, trackedTotal, activity, recentlyTracked } = full
-  return { generatedAt, trackedTotal, activity, recentlyTracked }
+  const { generatedAt, trackedTotal, activity, olderActivity, recentlyTracked } = full
+  return { generatedAt, trackedTotal, activity, olderActivity, recentlyTracked }
 }
 
 /** Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }. */

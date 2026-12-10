@@ -20,7 +20,7 @@ const player = (id, week, extra = {}) => ({
   skillLevels: { Mining: { level: 50, xp: 101333 }, Cooking: { level: 1, xp: 0 } },
   ...extra,
 })
-const full = { generatedAt: 'now', trackedTotal: 3, activity: [{ id: 'a' }], recentlyTracked: [], insights: {}, players: [player(1, 500), player(2, 900), player(3, 0)] }
+const full = { generatedAt: 'now', trackedTotal: 3, activity: [{ id: 'a' }], olderActivity: [{ id: 'b' }], recentlyTracked: [], insights: {}, players: [player(1, 500), player(2, 900), player(3, 0)] }
 
 describe('the parts of Discover', () => {
   it('slim leaves out the per-skill figures, keeps top skills for the leader only, and names the busiest skill', () => {
@@ -42,7 +42,7 @@ describe('the parts of Discover', () => {
   })
 
   it('the feed is only what an open page asks for again', () => {
-    expect(Object.keys(discoverFeed(full))).toEqual(['generatedAt', 'trackedTotal', 'activity', 'recentlyTracked'])
+    expect(Object.keys(discoverFeed(full))).toEqual(['generatedAt', 'trackedTotal', 'activity', 'olderActivity', 'recentlyTracked'])
   })
 
   it('the hero is the top numbers and the top gainer, and falls back to a longer stretch on a quiet day', () => {

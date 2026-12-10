@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityEvents } from '../../server/src/utils/activityEvents.js'
+import { activityEvents, olderByKind } from '../../server/src/utils/activityEvents.js'
 
 const DAY = 86_400_000
 const now = Date.UTC(2026, 10, 27, 12)
@@ -48,5 +48,18 @@ describe('activityEvents', () => {
   it('calls a level 99 a max, with the cheer attached', () => {
     const [e] = activityEvents([row(1, 1_000_000, 98), row(0.1, 1_010_000, 99)], byId, windowStart)
     expect(e).toMatchObject({ kind: 'max', cheer: { type: 'skill_level', value: 99 } })
+  })
+})
+
+describe('olderByKind', () => {
+  const list = (kinds) => kinds.map((kind, id) => ({ id, kind }))
+
+  it('adds older events of a kind the newest are short of, in order', () => {
+    const events = list(['levelup', 'levelup', 'levelup', 'max', 'levelup', 'max', 'max', 'gain'])
+    expect(olderByKind(events, 3, 2).map((e) => e.id)).toEqual([3, 5, 7])
+  })
+
+  it('adds nothing of a kind the newest already have enough of', () => {
+    expect(olderByKind(list(['max', 'max', 'max', 'max']), 2, 2)).toEqual([])
   })
 })

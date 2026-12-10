@@ -38,3 +38,19 @@ export function activityEvents(rows, byId, windowStart = null) {
   }
   return events
 }
+
+/**
+ * The feed shows only the newest events, and a rare kind can have none among them (a 99 among thousands of level-ups). These are the older ones its
+ * filters need: from past the newest `newest`, enough of each kind to make `each` of it. `sorted`: all events, newest first; the order is kept.
+ */
+export function olderByKind(sorted, newest, each) {
+  const have = {}
+  const older = []
+  sorted.forEach((e, i) => {
+    const n = have[e.kind] || 0
+    if (i >= newest && n >= each) return
+    have[e.kind] = n + 1
+    if (i >= newest) older.push(e)
+  })
+  return older
+}

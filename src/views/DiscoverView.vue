@@ -86,7 +86,8 @@
         <div class="range-tabs disc-chips">
           <button v-for="f in feedFilters" :key="f.key" :class="{ active: feedFilter === f.key }" @click="feedFilter = f.key">{{ f.label }}</button>
         </div>
-        <ul class="disc-events">
+        <!-- Left out when empty: the list fills the card's height, which would push the note below out of sight. -->
+        <ul v-if="events.length" class="disc-events">
           <li v-for="(g, i) in visibleEvents" :key="g.key" :class="['disc-event', `kind-${g.kind}`, { 'is-new': g.events.some((x) => newIds.has(x.id)), 'is-group': !g.single }]" :style="{ '--i': i }">
             <RouterLink :to="profileTo(g.username)">
               <span class="disc-event-icon">
@@ -408,10 +409,9 @@ const events = computed(() => {
   const list = data.value.activity || []
   const f = feedFilter.value
   if (f === 'levels') return list.filter((e) => e.kind === 'levelup' || e.kind === 'max')
-  if (f === '99') return list.filter((e) => e.kind === 'max')
-  if (f === 'xp') return list.filter((e) => e.kind === 'gain')
-  if (f === 'milestones') return list.filter((e) => e.kind === 'milestone')
-  return list
+  const kind = { 99: 'max', xp: 'gain', milestones: 'milestone' }[f]
+  // A rarer kind can have little or nothing among the newest, so its filter looks further back too.
+  return kind ? [...list, ...(data.value.olderActivity || [])].filter((e) => e.kind === kind) : list
 })
 const profileTo = (username) => ({ name: 'playerDetail', params: { username } })
 

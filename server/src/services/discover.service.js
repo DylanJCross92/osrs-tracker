@@ -5,7 +5,7 @@ import { buildInsights } from './discoverInsights.service.js'
 import { recordTopGainer, getTopGainerStats } from './topGainers.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
 import { pickTopGainer } from '../utils/topGainers.js'
-import { activityEvents } from '../utils/activityEvents.js'
+import { activityEvents, olderByKind } from '../utils/activityEvents.js'
 import { MAX_TOTAL_LEVEL } from './milestones.service.js'
 import { COUNTED_PLAYER } from './stats.service.js'
 import { keptCopy } from '../utils/keptCopy.js'
@@ -62,6 +62,9 @@ function compact(p) {
 }
 
 const ACTIVITY_WINDOW_DAYS = 7
+// How many of the newest events the live feed shows, and how many of one kind its filters can show.
+const FEED_NEWEST = 60
+const FEED_OF_EACH_KIND = 40
 // How far back before the window a player's last snapshot is looked for (the longest gap that still counts).
 const LOOKBACK_DAYS = 14
 
@@ -70,7 +73,7 @@ const LOOKBACK_DAYS = 14
  * 99s (from consecutive snapshots), big XP gains, and XP / total-level
  * milestones. A snapshot is only saved when something changed, so snapshots can be
  * days apart for someone who trains now and then; see utils/activityEvents.js for how
- * long a gap still counts.
+ * long a gap still counts. Returns { activity: the newest, olderActivity: older ones for the filters (see olderByKind) }.
  */
 async function getActivity(byId) {
   // Each player's newest snapshot from before the window comes first, as what the first newer one is compared with (a player who trains rarely
@@ -111,13 +114,14 @@ async function getActivity(byId) {
     })
   }
 
-  const feed = events
-    .sort((a, b) => new Date(b.at) - new Date(a.at))
-    .slice(0, 60)
-    .map((e) => {
-      const p = byId.get(e.playerId)
-      return { ...e, username: p.username, displayName: p.displayName, badge: p.badge, claimed: p.claimed }
-    })
+  events.sort((a, b) => new Date(b.at) - new Date(a.at))
+  const named = (e) => {
+    const p = byId.get(e.playerId)
+    return { ...e, username: p.username, displayName: p.displayName, badge: p.badge, claimed: p.claimed }
+  }
+  const activity = events.slice(0, FEED_NEWEST).map(named)
+  const olderActivity = olderByKind(events, FEED_NEWEST, FEED_OF_EACH_KIND).map(named)
+  const feed = [...activity, ...olderActivity]
 
   // Congratulation counts for the 99s and 200M milestones in the feed (visitors can congratulate right from it).
   const cheerable = feed.filter((e) => e.cheer)
@@ -130,7 +134,7 @@ async function getActivity(byId) {
     const byKey = new Map(counts.rows.map((r) => [`${r.player_id}|${r.milestone_type}|${r.skill}|${Number(r.value)}`, r.n]))
     for (const e of cheerable) e.cheer.count = byKey.get(`${e.playerId}|${e.cheer.type}|${e.skill || ''}|${e.cheer.value}`) || 0
   }
-  return feed
+  return { activity, olderActivity }
 }
 
 // Kept copies (utils/keptCopy.js): live pieces for 45s (the page asks every 30 seconds), the heavier insights (history comparisons, spotlight)
@@ -233,7 +237,7 @@ async function buildDiscover() {
     console.error('[top-gainer] could not record:', err.message)
   }
 
-  const activity = await getActivity(byId)
+  const { activity, olderActivity } = await getActivity(byId)
   const insights = await insightsCopy.get(() => buildInsights({ players, activity, byId }))
 
   // Everyone tracked, by name: the normal characters (the lists here) plus names that only exist on Hardcore Worlds.
@@ -244,6 +248,7 @@ async function buildDiscover() {
     trackedTotal: counted[0].n,
     players: players.map(compact),
     activity,
+    olderActivity,
     recentlyTracked,
     recent99,
     topWeek: gainsBy('week'),
