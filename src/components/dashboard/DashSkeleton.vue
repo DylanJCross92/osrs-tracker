@@ -95,17 +95,18 @@
   <section v-else-if="kind === 'following'" class="card fol dash-sk" aria-busy="true" aria-labelledby="dash-fol-sk">
     <header class="fol-head">
       <h2 id="dash-fol-sk" class="sec-title">Following</h2>
-      <span class="fol-more sk sk-w120">Compare players</span>
+      <span class="fol-period sk sk-w80">XP this week</span>
     </header>
     <ul class="fol-list" aria-hidden="true">
       <li v-for="n in 3" :key="n">
         <span class="fol-card">
           <span class="fol-avatar sk" />
-          <span class="fol-main"><span class="fol-name sk sk-w60p">Player name</span><small class="fol-event sk sk-w80p">Mostly Skill this week</small></span>
-          <span class="fol-gain"><b class="sk sk-w60">+0.0M</b><small class="sk sk-w40">today</small></span>
+          <span class="fol-main"><span class="fol-name sk sk-w60p">Player name</span></span>
+          <span class="fol-gain sk sk-w60">+0.0M</span>
         </span>
       </li>
     </ul>
+    <div class="fol-foot" aria-hidden="true"><span class="fol-more sk sk-w120">Compare players</span></div>
   </section>
 
   <section v-else-if="kind === 'milestones'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-ms-sk">

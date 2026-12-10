@@ -1,6 +1,6 @@
 /* Used by: views/DashboardView.vue, views/HomeView.vue */
 .fol-empty { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: none; }
-.fol-toggle { margin-top: 10px; color: var(--gold-bright); font-size: 0.88rem; text-decoration: underline; }
+.fol-toggle { color: var(--gold-bright); font-size: 0.85rem; text-decoration: underline; }
 /* Following: since you were last here */
 .fol-since { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(201, 182, 255, 0.35); background: linear-gradient(100deg, rgba(167, 139, 250, 0.14), rgba(var(--gold-bright-rgb), 0.05)); }
 .fol-since-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }

@@ -3,7 +3,7 @@
   <section v-else-if="shown" class="card fol" aria-label="Players you follow">
     <header class="fol-head">
       <h2 class="sec-title">Following</h2>
-      <RouterLink class="fol-more" :to="{ name: 'compare' }">Compare players →</RouterLink>
+      <span v-if="players.length" class="fol-period">XP this week</span>
     </header>
 
     <!-- A returning visitor (signed in or not): what changed for these players since they last looked -->
@@ -26,50 +26,49 @@
 
     <p v-if="!players.length" class="fol-empty">None of the players you follow have data yet.</p>
 
+    <!-- One line each, ranked by the week's XP. A second line only for something that has just happened. -->
     <ul v-else class="fol-list">
       <li v-for="p in shownPlayers" :key="p.username">
         <RouterLink class="fol-card" :to="{ name: 'playerDetail', params: { username: p.username } }">
-          <span class="cb-wrap"><span class="fol-avatar" aria-hidden="true"><PlayerAvatar :name="p.username" /></span><CombatBadge :level="p.combatLevel || 0" size="sm" /></span>
+          <span class="fol-avatar" aria-hidden="true"><PlayerAvatar :name="p.username" /></span>
           <span class="fol-main">
-            <span class="fol-name">{{ p.displayName }}<PlayerBadge :label="p.badge" :claimed="p.claimed" /></span>
-            <small v-if="p.latest" class="fol-event">{{ p.latest.title }} · {{ ago(p.latest.at) }}</small>
-            <small v-else-if="p.topSkill && p.weekGain" class="fol-event">Mostly {{ p.topSkill }} this week</small>
-            <small v-else class="fol-event"><OverallLevel :level="p.overallLevel" empty="Overall ?" /></small>
+            <span class="fol-name"><span class="fol-who">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /></span>
+            <small v-if="isNews(p.latest)" class="fol-event">{{ p.latest.title }} · {{ ago(p.latest.at) }}</small>
           </span>
-          <span class="fol-gain" :class="{ 'is-up': p.dayGain > 0 }">
-            <b>{{ p.dayGain > 0 ? `+${formatXp(p.dayGain)}` : p.weekGain > 0 ? `+${formatXp(p.weekGain)}` : '-' }}</b>
-            <small>{{ p.dayGain > 0 ? 'today' : p.weekGain > 0 ? 'this week' : 'no gain' }}</small>
-          </span>
+          <span class="fol-gain" :class="{ 'is-up': p.weekGain > 0 }">{{ p.weekGain > 0 ? `+${formatXp(p.weekGain)}` : '–' }}</span>
         </RouterLink>
       </li>
     </ul>
-    <button v-if="players.length > LIMIT" class="btn-text fol-toggle" type="button" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : `Show all ${players.length}` }}</button>
+
+    <footer class="fol-foot">
+      <button v-if="players.length > LIMIT" class="btn-text fol-toggle" type="button" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : `Show all ${players.length}` }}</button>
+      <RouterLink class="fol-more" :to="{ name: 'compare' }">Compare players →</RouterLink>
+    </footer>
   </section>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
-import CombatBadge from '@/components/CombatBadge.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import OverallLevel from '@/components/OverallLevel.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import { followsApi } from '@/api/follows'
 import { useFollowing } from '@/composables/useFollowing'
 import { formatXp } from '@/utils/osrsSkills'
 import { awayText, readVisit, sinceLastVisit, writeVisit, xpMap } from '@/utils/lastVisit'
 
-// The players you follow, with today's gain and their latest milestone. Hidden until you follow someone.
+// The players you follow, ranked by the XP they gained this week, with a milestone while it is fresh. Hidden until you follow someone.
 const { following } = useFollowing()
 const players = ref([])
 const events = ref([])
 // Starts loading when there is anyone to load, so the skeleton shows from the first paint.
 const loading = ref(following.value.length > 0)
 const shown = computed(() => following.value.length > 0)
-// Many follows would make a very long strip, so only the first few show until you ask for all.
-const LIMIT = 6
+// Many follows would make a very long list, so only the first few show until you ask for all.
+const LIMIT = 5
 const showAll = ref(false)
-const shownPlayers = computed(() => (showAll.value ? players.value : players.value.slice(0, LIMIT)))
+const ranked = computed(() => [...players.value].sort((a, b) => b.weekGain - a.weekGain || b.dayGain - a.dayGain))
+const shownPlayers = computed(() => (showAll.value ? ranked.value : ranked.value.slice(0, LIMIT)))
 
 // What the visitor saw last time, read once when the page opens (before this visit overwrites it), so "since you were last here" is measured from then.
 // The same baseline holds for the whole visit, even if the page is reloaded in it (the stored time moves on with every look).
@@ -133,8 +132,11 @@ onBeforeUnmount(() => {
 })
 watch(() => following.value.join('|'), () => load())
 
+const daysSince = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+// A milestone is worth a line for a couple of days.
+const isNews = (latest) => !!latest && daysSince(latest.at) <= 2
 function ago(iso) {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  const days = daysSince(iso)
   if (days <= 0) return 'today'
   return days === 1 ? 'yesterday' : `${days} days ago`
 }
