@@ -44,6 +44,7 @@ import FunnelInsights from './FunnelInsights.vue'
 import JourneyFlow from './JourneyFlow.vue'
 import { fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
+import { rangeText } from './statsFormat'
 
 defineEmits(['go'])
 
@@ -54,6 +55,7 @@ const FUNNEL_TABS = [
   { key: 'clans', label: 'Clans' },
 ]
 const RANGES = [
+  { days: 1, label: '24 hours' },
   { days: 7, label: '7 days' },
   { days: 30, label: '30 days' },
   { days: 90, label: '90 days' },
@@ -83,7 +85,7 @@ watch([range, segment], () => load.load(range.value, segment.value), { immediate
 const funnel = computed(() => data.value.funnels.find((f) => f.key === funnelKey.value) || data.value.funnels[0])
 const segmentOptions = computed(() => data.value?.segments || DEFAULT_SEGMENTS)
 const scopeText = computed(() => {
-  const when = range.value ? `People first seen in the last ${range.value} days` : 'Everyone recorded, all time'
+  const when = range.value ? `People first seen in the last ${rangeText(range.value)}` : 'Everyone recorded, all time'
   const seg = segment.value === 'all' ? '' : ` · ${segmentOptions.value.find((s) => s.key === segment.value)?.label || ''}`
   return `${when}${seg}. Everything below uses these same people.`
 })

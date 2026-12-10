@@ -3,6 +3,7 @@
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-else-if="!data" class="st-empty">Loading…</p>
     <template v-else>
+      <p v-if="data.countingSince" class="st-note sh-lead">{{ countingNote(data.countingSince) }}</p>
       <section class="st-tiles" aria-label="Summary">
         <div class="st-tile">
           <span class="st-tile-label">Shares</span>
@@ -22,7 +23,7 @@
       </section>
 
       <section class="st-card" aria-labelledby="st-daily">
-        <div class="st-card-head"><h2 id="st-daily" class="sec-title">Day by day</h2></div>
+        <div class="st-card-head"><h2 id="st-daily" class="sec-title">{{ days === 1 ? 'Hour by hour' : 'Day by day' }}</h2></div>
         <StatChart :labels="data.daily.map((d) => d.day)" :series="dailySeries" empty-text="Nothing shared or visited through a shared link in this time yet." />
       </section>
 
@@ -66,7 +67,7 @@
         </section>
       </div>
     </template>
-    <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added, and which site brought each link's visitors is kept from the day that was added, so older visits show as "source not recorded". Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only a daily tally. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
+    <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added, and which site brought each link's visitors is kept from the day that was added, so older visits show as "source not recorded". Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only tallies, by the day and, for a few days, by the hour. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
   </div>
 </template>
 
@@ -77,7 +78,7 @@ import StatBars from './StatBars.vue'
 import ShareRows from './ShareRows.vue'
 import ShareSignups from './ShareSignups.vue'
 import StatChart from './StatChart.vue'
-import { count, fmt } from './statsFormat'
+import { count, countingNote, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })
@@ -101,16 +102,19 @@ const linkRows = computed(() =>
     sources: i.sources,
   })),
 )
-// Whose links bring the most people: today, yesterday, the last 7 days, or the whole range picked above (shown only when it is longer than a week).
+// Whose links bring the most people: today, yesterday, the last 7 days, or the range picked above (when that is not already one of those).
 const period = ref('range')
 const periods = computed(() => [
   { key: 'today', label: 'Today' },
   { key: 'yesterday', label: 'Yesterday' },
+  ...(props.days === 1 ? [{ key: 'range', label: 'Last 24 hours' }] : []),
   { key: 'week', label: 'Last 7 days' },
   ...(props.days > 7 ? [{ key: 'range', label: `Last ${props.days} days` }] : []),
 ])
+// Picking 24 hours at the top shows the 24 hours here too.
+watch(() => props.days, (d) => { if (d === 1) period.value = 'range' }, { immediate: true })
 watch(periods, (list) => { if (!list.some((p) => p.key === period.value)) period.value = 'week' }, { immediate: true })
-const periodNote = computed(() => ({ today: 'Visits so far today.', yesterday: 'Visits yesterday.', week: 'Visits in the last 7 days.', range: `Visits in the last ${props.days} days.` })[period.value])
+const periodNote = computed(() => ({ today: 'Visits so far today.', yesterday: 'Visits yesterday.', week: 'Visits in the last 7 days.', range: `Visits in the last ${rangeText(props.days)}.` })[period.value])
 const periodPlayers = computed(() => (period.value === 'range' ? data.value.players : data.value.playersBy?.[period.value]) || [])
 const playerRows = computed(() =>
   periodPlayers.value.map((p) => ({

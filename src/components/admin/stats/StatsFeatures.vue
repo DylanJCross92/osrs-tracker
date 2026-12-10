@@ -17,12 +17,12 @@
         <div class="st-tile">
           <span class="st-tile-label">Most used</span>
           <b class="st-tile-num is-text">{{ areas[0]?.label || '-' }}</b>
-          <small v-if="areas[0]">{{ fmt(areas[0].value) }} actions in {{ days }} days</small>
+          <small v-if="areas[0]">{{ fmt(areas[0].value) }} actions in {{ rangeText(days) }}</small>
         </div>
       </section>
 
       <section class="st-card" aria-labelledby="st-ev-day">
-        <div class="st-card-head"><h2 id="st-ev-day" class="sec-title">Activity per day</h2></div>
+        <div class="st-card-head"><h2 id="st-ev-day" class="sec-title">Activity per {{ days === 1 ? 'hour' : 'day' }}</h2></div>
         <StatChart :labels="labels" :series="daySeries" />
         <p class="st-note">Actions are clicks and features used. Page views are every page opened inside the site.</p>
       </section>
@@ -54,7 +54,7 @@
         <p v-if="!events.length" class="st-empty">No events recorded in this time yet.</p>
         <div v-else class="st-table-wrap">
           <table class="st-table st-events">
-            <thead><tr><th>Event</th><th>Total</th><th>Today</th><th>Users</th><th>Users today</th><th><span class="sr-only">Per day</span></th></tr></thead>
+            <thead><tr><th>Event</th><th>Total</th><th>Today</th><th>Users</th><th>Users today</th><th><span class="sr-only">{{ days === 1 ? 'Per hour' : 'Per day' }}</span></th></tr></thead>
             <tbody>
               <template v-for="e in shownEvents" :key="e.name">
                 <tr class="st-ev-row" :class="{ 'is-open': open === e.name }" tabindex="0" role="button" :aria-expanded="open === e.name" @click="toggle(e.name)" @keydown.enter.prevent="toggle(e.name)" @keydown.space.prevent="toggle(e.name)">
@@ -96,7 +96,7 @@ import { eventGroup, groupTotals } from '@/utils/eventGroups'
 import StatBars from './StatBars.vue'
 import StatChart from './StatChart.vue'
 import { funnelRows } from './overviewData'
-import { fmt, lastDays } from './statsFormat'
+import { fmt, lastBuckets, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })
@@ -109,7 +109,7 @@ const detail = ref(null)
 const eventFilter = ref('')
 watch(() => props.days, (d) => { open.value = ''; eventsData.load(d) }, { immediate: true })
 
-const labels = computed(() => lastDays(props.days))
+const labels = computed(() => lastBuckets(props.days))
 const isPage = (e) => eventGroup(e.name).key === 'pages'
 const sumDaily = (list) => labels.value.map((_, i) => list.reduce((s, e) => s + (e.daily[i] || 0), 0))
 const actionEvents = computed(() => (events.value || []).filter((e) => !isPage(e)))

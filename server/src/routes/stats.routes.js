@@ -50,7 +50,8 @@ statsRouter.post('/stats/visit', countLimiter, async (req, res, next) => {
 })
 
 // For the site owner: how much is shared, and how many people come back through it.
-const DAY_CHOICES = [7, 30, 90]
+// 1 is the last 24 hours (utils/statsRange.js).
+const DAY_CHOICES = [1, 7, 30, 90]
 statsRouter.get('/admin/stats/shares', attachUser, requireRole('admin', 'owner'), rateLimit({ windowMs: 60_000, max: 60 }), async (req, res, next) => {
   try {
     const asked = Number(req.query.days)
@@ -306,7 +307,7 @@ const DAILY_XP_TTL_MS = 300_000
 const dailyXpCache = new Map()
 statsRouter.get('/stats/daily-xp', rateLimit({ windowMs: 60_000, max: 30 }), async (req, res, next) => {
   try {
-    const n = Math.min(Math.max(Math.floor(Number(req.query.days)) || 30, 7), 60)
+    const n = Number(req.query.days) === 1 ? 1 : Math.min(Math.max(Math.floor(Number(req.query.days)) || 30, 7), 60)
     const hit = dailyXpCache.get(n)
     if (!hit || Date.now() - hit.at > DAILY_XP_TTL_MS) dailyXpCache.set(n, { at: Date.now(), body: await dailyXp(n) })
     res.set('Cache-Control', 'public, max-age=300')

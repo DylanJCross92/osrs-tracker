@@ -12,19 +12,19 @@
         <div class="st-tile">
           <span class="st-tile-label">Tried a theme</span>
           <b class="st-tile-num is-visits">{{ fmt(stats.tried.people) }}</b>
-          <small>people in {{ days }} days · {{ fmt(stats.tried.visitors) }} on unclaimed profiles, {{ fmt(stats.tried.owners) }} on their own</small>
+          <small>people in {{ rangeText(days) }} · {{ fmt(stats.tried.visitors) }} on unclaimed profiles, {{ fmt(stats.tried.owners) }} on their own</small>
         </div>
         <div class="st-tile">
           <span class="st-tile-label">Claims from a try-on</span>
           <b class="st-tile-num">{{ fmt(claimsFromTry) }}</b>
-          <small>people who started a claim after trying, in {{ days }} days</small>
+          <small>people who started a claim after trying, in {{ rangeText(days) }}</small>
         </div>
       </section>
 
       <section class="st-card" aria-labelledby="st-th-steps">
         <div class="st-card-head"><h2 id="st-th-steps" class="sec-title">From opening the themes to wearing one</h2></div>
         <StatBars :items="steps" color="var(--st-a)" />
-        <p class="st-note">Different people at each step in {{ days }} days. Admins and owners are not counted, and nor are browsers that ask not to be tracked.</p>
+        <p class="st-note">Different people at each step in {{ rangeText(days) }}. Admins and owners are not counted, and nor are browsers that ask not to be tracked.</p>
       </section>
 
       <div class="st-pair">
@@ -63,7 +63,7 @@ import { computed, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import { themeByKey } from '@/data/profileThemes'
 import StatBars from './StatBars.vue'
-import { count, fmt } from './statsFormat'
+import { count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })

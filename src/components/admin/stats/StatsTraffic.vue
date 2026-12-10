@@ -3,9 +3,10 @@
     <div class="st-card-head">
       <h3 v-if="embedded" id="stt-h">All visits, new and returning</h3>
       <h2 v-else id="stt-h" class="sec-title">Where visitors come from</h2>
-      <span class="st-hint">Last {{ days }} days · one visit per browser per day</span>
+      <span class="st-hint">Last {{ rangeText(days) }} · one visit per browser per day</span>
     </div>
 
+    <p v-if="data?.countingSince" class="st-note stt-counting">{{ countingNote(data.countingSince) }}</p>
     <p v-if="error" class="st-empty">{{ error }}</p>
     <p v-else-if="!data" class="st-empty">Loading…</p>
     <p v-else-if="!data.total" class="st-empty">No visits recorded in this time yet.</p>
@@ -14,7 +15,7 @@
         <div class="stt-total">
           <span class="st-tile-label">Visits</span>
           <b class="stt-num">{{ fmt(data.total) }}</b>
-          <span v-if="change" class="st-delta" :class="change.cls" :title="`${fmt(data.previous)} in the ${data.days} days before`">{{ change.text }}</span>
+          <span v-if="change" class="st-delta" :class="change.cls" :title="`${fmt(data.previous)} in the ${rangeText(data.days)} before`">{{ change.text }}</span>
         </div>
         <div class="stt-split">
           <span class="sa-split" role="img" :aria-label="`${data.direct} direct, ${data.referred} from other sites`">
@@ -54,7 +55,7 @@
 import { computed, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatBars from './StatBars.vue'
-import { fmt } from './statsFormat'
+import { countingNote, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 // How many people opened the site, and from where: directly, or from Facebook, Google, Reddit and the like. Follows the range chosen on the page.

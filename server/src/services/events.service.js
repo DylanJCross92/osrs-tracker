@@ -5,11 +5,12 @@ import { ANON_GAP_MINUTES, ANON_KEY, INTERACTION_EVENT, buildJourney, parsePerso
 import { personLabel } from '../utils/personLabel.js'
 import { hasRole } from '../utils/roles.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
+import { isHourly, sqlBucket, sqlSince, sqlStatsHour } from '../utils/statsRange.js'
 import { describeOwners, findPlanOwners } from '../utils/planMatch.js'
 
 // Statistics days run midnight to midnight Eastern (utils/statsDay.js); events.day is set that way by the database.
 const today = () => statsDay()
-const WINDOW = `day > ${SQL_STATS_TODAY} - $1::int`
+const within = (days) => sqlSince(days, 'at', 'day')
 
 /**
  * Stores a batch of cleaned events (see utils/events.js). accountId is null for signed-out visitors. visitorId is the random id
@@ -201,10 +202,10 @@ async function interactionShipped() {
 /** Every event seen in the last `days` days: total, different accounts (overall and today), today and a count per day. */
 export async function eventsOverview(days) {
   const [byDay, totals] = await Promise.all([
-    pool.query(`SELECT name, day::text AS day, count(*)::int AS n FROM events WHERE ${WINDOW} GROUP BY name, day`, [days]),
+    pool.query(`SELECT name, ${sqlBucket(days, 'at', 'day')} AS day, count(*)::int AS n FROM events WHERE ${within(days)} GROUP BY 1, 2`, [days]),
     pool.query(`SELECT name, count(*)::int AS total, count(DISTINCT account_id)::int AS accounts,
               count(DISTINCT account_id) FILTER (WHERE day = ${SQL_STATS_TODAY})::int AS accounts_today
-       FROM events WHERE ${WINDOW} GROUP BY name`, [days]),
+       FROM events WHERE ${within(days)} GROUP BY name`, [days]),
   ])
   return { days, events: summarizeEvents(byDay.rows, totals.rows, days, today()) }
 }
@@ -215,10 +216,10 @@ export async function eventsOverview(days) {
  */
 export async function featureUsage(days) {
   const { rows } = await pool.query(
-    `SELECT area, day::text AS day, count(*)::int AS n
-     FROM (SELECT day, lower(split_part(ltrim(split_part(split_part(props->>'page_path', '#', 1), '?', 1), '/'), '/', 1)) AS area
-           FROM events WHERE name = 'spa_page_view' AND ${WINDOW}) t
-     GROUP BY area, day`,
+    `SELECT area, bucket AS day, count(*)::int AS n
+     FROM (SELECT ${sqlBucket(days, 'at', 'day')} AS bucket, lower(split_part(ltrim(split_part(split_part(props->>'page_path', '#', 1), '?', 1), '/'), '/', 1)) AS area
+           FROM events WHERE name = 'spa_page_view' AND ${within(days)}) t
+     GROUP BY area, bucket`,
     [days],
   )
   return { days, ...summarizeFeatures(rows, days, today()) }
@@ -227,11 +228,11 @@ export async function featureUsage(days) {
 /** One event in detail: its days, plus the most common values of each detail it carries. */
 export async function eventDetail(name, days) {
   const [byDay, details] = await Promise.all([
-    pool.query(`SELECT day::text AS day, count(*)::int AS n FROM events WHERE name = $2 AND ${WINDOW} GROUP BY day`, [days, name]),
+    pool.query(`SELECT ${sqlBucket(days, 'at', 'day')} AS day, count(*)::int AS n FROM events WHERE name = $2 AND ${within(days)} GROUP BY 1`, [days, name]),
     pool.query(
       `SELECT kv.key AS k, kv.value AS v, count(*)::int AS n
        FROM events e, jsonb_each_text(e.props) AS kv
-       WHERE e.name = $2 AND e.${WINDOW}
+       WHERE e.name = $2 AND ${sqlSince(days, 'e.at', 'e.day')}
        GROUP BY kv.key, kv.value`,
       [days, name],
     ),
@@ -297,16 +298,19 @@ export async function noteActivity(user, headers = {}) {
 
 /** Different accounts active on each of the last `days` days (Eastern), with how many signed in and how many just came back. */
 export async function dailyActive(days = 30) {
-  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
+  const n = isHourly(days) ? 1 : Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
   const { rows } = await pool.query(
-    `SELECT day::text AS day,
+    `SELECT ${sqlBucket(n, 'at', 'day')} AS day,
             count(DISTINCT account_id)::int AS active,
             count(*) FILTER (WHERE name = 'login')::int AS logins,
             count(DISTINCT account_id) FILTER (WHERE name = 'session_resumed')::int AS resumed
-     FROM events WHERE account_id IS NOT NULL AND ${WINDOW} GROUP BY day`,
+     FROM events WHERE account_id IS NOT NULL AND ${within(n)} GROUP BY 1`,
     [n],
   )
-  return { days: fillDailyActive(rows, n, today()) }
+  if (!isHourly(n)) return { days: fillDailyActive(rows, n, today()) }
+  // An account active in several hours is one account over the 24, so that is counted on its own.
+  const { rows: whole } = await pool.query(`SELECT count(DISTINCT account_id)::int AS n FROM events WHERE account_id IS NOT NULL AND ${within(n)}`, [n])
+  return { days: fillDailyActive(rows, n, today()), total: whole[0]?.n || 0 }
 }
 
 /**
@@ -314,7 +318,9 @@ export async function dailyActive(days = 30) {
  * first. For the site owner only. label is the first player the account has claimed (else its email), sub the rest (see utils/personLabel.js).
  */
 export async function activeAccounts(day) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) return null
+  // A day, or one hour of the last 24 (YYYY-MM-DDTHH).
+  const hour = /^\d{4}-\d{2}-\d{2}T\d{2}$/.test(String(day))
+  if (!hour && (!/^\d{4}-\d{2}-\d{2}$/.test(String(day)) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)))) return null
   const { rows } = await pool.query(
     `SELECT u.id, u.email,
             coalesce((SELECT array_agg(p.display_name ORDER BY p.display_name)
@@ -325,7 +331,7 @@ export async function activeAccounts(day) {
             coalesce(u.last_seen_at, u.last_login_at) AS last_seen,
             count(*)::int AS events
      FROM events e JOIN users u ON u.id = e.account_id
-     WHERE e.day = $1::date
+     WHERE ${hour ? `e.at >= now() - interval '2 days' AND ${sqlStatsHour('e.at')} = $1` : 'e.day = $1::date'}
      GROUP BY u.id
      ORDER BY events DESC, u.email
      LIMIT 100`,

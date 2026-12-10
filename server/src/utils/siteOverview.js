@@ -1,16 +1,16 @@
 // Pure helpers for the admin overview: one count per day, and a merged "latest activity" list. No database here, so the
 // gap filling and ordering are easy to test.
-import { addDays } from './dates.js'
+import { bucketLabels } from './statsRange.js'
 
 /** rows: [{ day: 'YYYY-MM-DD', n }]; returns exactly `days` counts, oldest first and ending `today`, zero on quiet days. */
 export function fillCounts(rows, days, today) {
   const byDay = new Map()
   for (const r of rows) byDay.set(r.day, (byDay.get(r.day) || 0) + (Number(r.n) || 0))
-  return Array.from({ length: days }, (_, i) => byDay.get(addDays(today, i - (days - 1))) || 0)
+  return bucketLabels(days, today).map((day) => byDay.get(day) || 0)
 }
 
 /** The oldest-first list of day labels that fillCounts lines up with. */
-export const dayLabels = (days, today) => Array.from({ length: days }, (_, i) => addDays(today, i - (days - 1)))
+export const dayLabels = (days, today) => bucketLabels(days, today)
 
 /**
  * defs: [{ key, label }], totals: { key: n }, rows: [{ key, day, n }] (only days with something).

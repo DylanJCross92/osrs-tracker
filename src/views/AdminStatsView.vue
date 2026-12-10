@@ -6,7 +6,7 @@
         <p>What is going on across TickGains: who visits, who signs up, what people use and what gets shared.</p>
       </div>
       <div v-if="tab !== 'conversion'" class="st-range" role="group" aria-label="Time range">
-        <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ d }} days</button>
+        <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ rangeText(d) }}</button>
       </div>
     </header>
 
@@ -42,10 +42,11 @@ import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import StatsThemes from '@/components/admin/stats/StatsThemes.vue'
 import StatsAudience from '@/components/admin/stats/StatsAudience.vue'
 import { setPageMeta } from '@/utils/pageMeta'
+import { rangeText } from '@/components/admin/stats/statsFormat'
 
 setPageMeta({ title: 'Statistics', description: 'Site statistics.', path: '/admin/stats', noindex: true })
 
-const RANGES = [7, 30, 90]
+const RANGES = [1, 7, 30, 90]
 const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'usage', label: 'Feature use' },

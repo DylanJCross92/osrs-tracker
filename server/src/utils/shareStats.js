@@ -1,5 +1,6 @@
 // What counts as a share and as a visit through a shared link. Only these words are ever stored, so a request cannot
 // fill the table with anything else.
+import { bucketLabels } from './statsRange.js'
 
 // What was shared. Visits use the same kinds, plus 'site' for any first visit of the day.
 export const KIND_LABELS = {
@@ -222,9 +223,7 @@ export function summarize(rows, days, today) {
   const byKind = new Map(KINDS.map((k) => [k, { kind: k, label: KIND_LABELS[k], shares: 0, link: 0, image: 0, social: 0, visits: 0 }]))
   const sources = new Map()
   const daily = new Map()
-  const end = new Date(`${today}T00:00:00Z`)
-  for (let i = days - 1; i >= 0; i--) daily.set(new Date(end.getTime() - i * 86_400_000).toISOString().slice(0, 10), { day: '', shares: 0, visits: 0, site: 0 })
-  for (const [d, v] of daily) v.day = d
+  for (const day of bucketLabels(days, today)) daily.set(day, { day, shares: 0, visits: 0, site: 0 })
 
   for (const r of rows) {
     const n = Number(r.n) || 0
@@ -267,9 +266,7 @@ export function summarize(rows, days, today) {
 export function summarizeTraffic(rows, itemRows, days, today, previous = 0) {
   const bySource = new Map()
   const daily = new Map()
-  const end = new Date(`${today}T00:00:00Z`)
-  for (let i = days - 1; i >= 0; i--) daily.set(new Date(end.getTime() - i * 86_400_000).toISOString().slice(0, 10), { day: '', total: 0, referred: 0 })
-  for (const [d, v] of daily) v.day = d
+  for (const day of bucketLabels(days, today)) daily.set(day, { day, total: 0, referred: 0 })
   let total = 0
   for (const r of rows) {
     const n = Number(r.n) || 0

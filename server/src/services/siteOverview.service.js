@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
-import { SQL_STATS_TODAY, sqlStatsDay, statsDay } from '../utils/statsDay.js'
+import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { dayLabels, growthItems, mergeFeed } from '../utils/siteOverview.js'
+import { isHourly, sqlBucket, sqlSince } from '../utils/statsRange.js'
 
 // Days are midnight to midnight Eastern, like the events (utils/statsDay.js).
 const today = () => statsDay()
@@ -28,10 +29,10 @@ const FEED_EACH = 12
  * (per Eastern day, like the events), plus a merged list of the latest things people did.
  */
 export async function siteOverview(days) {
-  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
+  const n = isHourly(days) ? 1 : Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
   const perDay = SOURCES.map(
-    (s) => `SELECT '${s.key}' AS key, ${sqlStatsDay(s.ts)}::text AS day, count(*)::int AS n FROM ${s.table}
-            WHERE ${where(s)} AND ${s.ts} IS NOT NULL AND ${sqlStatsDay(s.ts)} > ${STATS_TODAY} - $1::int GROUP BY 2`,
+    (s) => `SELECT '${s.key}' AS key, ${sqlBucket(n, s.ts)} AS day, count(*)::int AS n FROM ${s.table}
+            WHERE ${where(s)} AND ${s.ts} IS NOT NULL AND ${sqlSince(n, s.ts)} GROUP BY 2`,
   ).join(' UNION ALL ')
   const totals = SOURCES.map((s) => `SELECT '${s.key}' AS key, count(*)::int AS n FROM ${s.table} WHERE ${where(s)}`).join(' UNION ALL ')
 

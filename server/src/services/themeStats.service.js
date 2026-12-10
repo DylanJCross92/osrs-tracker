@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { SQL_STATS_TODAY } from '../utils/statsDay.js'
+import { sqlSince } from '../utils/statsRange.js'
 import { THEME_EVENTS, summarizeThemes } from '../utils/themeStats.js'
 
 const CLAIMED = `EXISTS (SELECT 1 FROM profile_claims c JOIN players cp ON cp.id = c.player_id WHERE cp.username = p.username AND c.status = 'verified')`
@@ -22,7 +22,7 @@ export async function themeStats(days) {
       `SELECT e.name, e.props->>'theme' AS theme, e.props->>'mode' AS mode, e.props->>'from' AS source,
               COALESCE('a' || COALESCE(e.account_id, l.account_id), 'v' || e.visitor_id) AS person
        FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
-       WHERE e.name = ANY($2::text[]) AND e.day > ${SQL_STATS_TODAY} - $1::int`,
+       WHERE e.name = ANY($2::text[]) AND ${sqlSince(days, 'e.at', 'e.day')}`,
       [days, THEME_EVENTS],
     ),
   ])

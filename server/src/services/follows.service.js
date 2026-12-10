@@ -3,7 +3,7 @@ import { listPlayers } from './players.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
 import { achievementDefinitions } from './milestones.service.js'
 import { addNotification, ownerOfPlayer } from './inbox.service.js'
-import { SQL_STATS_TODAY, sqlStatsDay } from '../utils/statsDay.js'
+import { isHourly, sqlSince } from '../utils/statsRange.js'
 
 // There is no limit on how many players an account can follow; these only bound a single request.
 const SAFETY_MAX = 5000
@@ -89,14 +89,14 @@ const TOP_FOLLOWED = 50
  * days (midnight to midnight Eastern, like the other statistics), and the totals across all follows. Follows made while signed out are not counted.
  */
 export async function mostFollowed(days) {
-  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
+  const n = isHourly(days) ? 1 : Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 90)
   const [top, totals] = await Promise.all([
     pool.query(
       `SELECT p.username, p.display_name, p.badge, p.mode,
               EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
               (p.mode = 'hardcore' AND EXISTS (SELECT 1 FROM players m WHERE m.username = p.username AND m.mode = 'main')) AS has_both,
               count(*)::int AS followers,
-              count(*) FILTER (WHERE ${sqlStatsDay('f.created_at')} > ${SQL_STATS_TODAY} - $1::int)::int AS added
+              count(*) FILTER (WHERE ${sqlSince(n, 'f.created_at')})::int AS added
        FROM follows f JOIN players p ON p.id = f.player_id
        GROUP BY p.id
        ORDER BY followers DESC, added DESC, p.display_name ASC

@@ -2,7 +2,7 @@
 // A person is an account, or a browser that is not signed in. Someone who only opened a page and left within seconds without clicking,
 // scrolling or typing (see silentVisitor) is counted apart, never as a person.
 
-import { lastDays } from './events.js'
+import { bucketLabels, isHourly, statsHour } from './statsRange.js'
 import { INTERACTION_EVENT, silentVisitor } from './journeys.js'
 import { KIND_LABELS, PLAYER_KINDS, SOURCE_LABELS, playerOf } from './shareStats.js'
 
@@ -81,6 +81,8 @@ function sharerOf(landing, pk, shares) {
 
 /** Where new people came from, whose links and pages brought them, and who shared those links. `fresh` are the new people. */
 function origins(fresh, landings, shares, today) {
+  // In the 24 hour view a first visit is an hour, so compare the day it fell on.
+  const before = (p) => p.firstDay.slice(0, 10) < today
   const first = new Map(landings.map((l) => [l.pk, l]))
   const sources = new Map()
   const sites = new Map()
@@ -90,7 +92,7 @@ function origins(fresh, landings, shares, today) {
   const tally = (map, key, init, p) => {
     const line = map.get(key) || { ...init, people: 0, back: 0, of: 0 }
     line.people++
-    if (p.firstDay < today) {
+    if (before(p)) {
       line.of++
       if (p.daysEver >= 2) line.back++
     }
@@ -154,17 +156,20 @@ function people(rows, shipAt) {
  */
 export function summarizeAudience({ rows, whatRows = [], landings = [], shares = [], days, today, since = null, shipAt = null, untrackedViews = 0 }) {
   const all = people(rows, shipAt)
-  const dates = lastDays(days, today)
+  const hourly = isHourly(days)
+  const dates = bucketLabels(days, today)
   const from = dates[0]
-  const before = addDays(from, -days)
-  const inRange = (p) => [...p.days.keys()].some((d) => d >= from && d <= today)
+  const to = dates[dates.length - 1]
+  // Where the same length of time just before begins.
+  const before = hourly ? statsHour(Date.now() - 47 * 3_600_000) : addDays(from, -days)
+  const inRange = (p) => [...p.days.keys()].some((d) => d >= from && d <= to)
   const present = [...all.values()].filter(inRange)
   const real = present.filter((p) => !p.silent)
   const realKeys = new Set(real.map((p) => p.pk))
   const fresh = real.filter((p) => p.firstDay >= from)
   // Someone who first came today has had no chance to come back yet.
-  const eligible = real.filter((p) => p.firstDay < today)
-  const freshEligible = fresh.filter((p) => p.firstDay < today)
+  const eligible = real.filter((p) => p.firstDay.slice(0, 10) < today)
+  const freshEligible = fresh.filter((p) => p.firstDay.slice(0, 10) < today)
   const returned = (p) => p.daysEver >= 2
 
   const daily = dates.map((day) => {
@@ -174,18 +179,19 @@ export function summarizeAudience({ rows, whatRows = [], landings = [], shares =
   })
   const counted = daily.filter((d) => !since || d.day >= since)
   // Compared with the same length just before, only when the records go back that far.
-  const covered = since && since <= before
+  const covered = since && since <= before.slice(0, 10)
   const previous = covered ? [...all.values()].filter((p) => !p.silent && [...p.days.keys()].some((d) => d >= before && d < from)).length : null
 
-  const daysIn = (p) => [...p.days.keys()].filter((d) => d >= from && d <= today).length
-  const pagesIn = (p) => [...p.days].reduce((sum, [d, n]) => (d >= from && d <= today ? sum + n : sum), 0)
+  const daysIn = (p) => [...p.days.keys()].filter((d) => d >= from && d <= to).length
+  const pagesIn = (p) => [...p.days].reduce((sum, [d, n]) => (d >= from && d <= to ? sum + n : sum), 0)
   const buckets = (list, value) => list.map(([key, label, min, max]) => ({ key, label, n: real.filter((p) => value(p) >= min && value(p) <= max).length }))
-  const frequency = buckets([['one', 'One day', 0, 1], ['two', '2 days', 2, 2], ['few', '3 to 7 days', 3, 7], ['many', '8 days or more', 8, Infinity]], daysIn)
+  // How many days each came, and who was back in later weeks, say nothing about 24 hours.
+  const frequency = hourly ? [] : buckets([['one', 'One day', 0, 1], ['two', '2 days', 2, 2], ['few', '3 to 7 days', 3, 7], ['many', '8 days or more', 8, Infinity]], daysIn)
   const depth = buckets([['one', '1 page', 0, 1], ['few', '2 or 3 pages', 2, 3], ['some', '4 to 9 pages', 4, 9], ['many', '10 pages or more', 10, Infinity]], pagesIn)
 
   const thisWeek = weekStart(today)
   const cohorts = []
-  for (let w = COHORT_WEEKS - 1; w >= 1; w--) {
+  for (let w = hourly ? 0 : COHORT_WEEKS - 1; w >= 1; w--) {
     const week = addDays(thisWeek, -7 * w)
     const members = [...all.values()].filter((p) => !p.silent && p.firstDay >= week && p.firstDay <= addDays(week, 6))
     if (!members.length) continue

@@ -25,8 +25,24 @@ export function compact(n) {
   return String(Math.round(v * 10) / 10)
 }
 
-export const dayLabel = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-export const dayLong = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+// A chart point is a day ('YYYY-MM-DD') or, in the 24 hour view, an Eastern hour ('YYYY-MM-DDTHH').
+export const isHour = (iso) => String(iso).length > 10
+const hourName = (iso) => {
+  const h = Number(String(iso).slice(11, 13))
+  return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`
+}
+const dateText = (iso, options) => new Date(`${String(iso).slice(0, 10)}T00:00:00Z`).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' })
+export const dayLabel = (iso) => (isHour(iso) ? hourName(iso) : dateText(iso, { month: 'short', day: 'numeric' }))
+export const dayLong = (iso) => (isHour(iso) ? `${dateText(iso, { weekday: 'short', month: 'short', day: 'numeric' })}, ${hourName(iso)} ET` : dateText(iso, { weekday: 'short', month: 'short', day: 'numeric' }))
+
+/** The range picked at the top of the page, in words. 1 is the last 24 hours. */
+export const rangeText = (days) => (days === 1 ? '24 hours' : `${days} days`)
+
+/** What to say while visits and shares have been counted by the hour for less than 24 hours. */
+export function countingNote(since) {
+  const at = new Date(since).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  return `Visits and shares have only been counted by the hour since ${at}, so these figures cover less than 24 hours for now.`
+}
 
 /** A round top for a four-step axis, so every gridline is a friendly number: 80 -> 80 (20 a step), 100 -> 100, 7 -> 8, 1,240 -> 1,250. */
 export function niceMax(max) {
@@ -53,6 +69,15 @@ export function lastDays(n, now = Date.now()) {
   const end = Date.parse(`${statsDayFmt.format(new Date(now))}T12:00:00Z`)
   return Array.from({ length: n }, (_, i) => new Date(end - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10))
 }
+
+const statsHourFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+const statsHour = (ms) => {
+  const p = Object.fromEntries(statsHourFmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}`
+}
+
+/** The chart points of a range, oldest first: the last 24 hours for 1, otherwise that many days. */
+export const lastBuckets = (days, now = Date.now()) => (days === 1 ? Array.from({ length: 24 }, (_, i) => statsHour(now - (23 - i) * 3_600_000)) : lastDays(days, now))
 
 // The first part of a page address, as the owner reads it ('/player/Zezima' is stored as 'player').
 const AREA_LABELS = {

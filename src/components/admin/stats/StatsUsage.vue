@@ -6,8 +6,8 @@
       <section class="st-card" aria-labelledby="st-use-h">
         <div class="st-card-head">
           <h2 id="st-use-h" class="sec-title">How much each part of the site is used</h2>
-          <div class="st-range" role="group" aria-label="Group by">
-            <button v-for="m in MODES" :key="m.key" type="button" class="st-range-btn" :class="{ on: mode === m.key }" :aria-pressed="mode === m.key" @click="mode = m.key">{{ m.label }}</button>
+          <div v-if="days > 1" class="st-range" role="group" aria-label="Group by">
+            <button v-for="m in MODES" :key="m.key" type="button" class="st-range-btn" :class="{ on: mode === m.key }" :aria-pressed="mode === m.key" @click="picked = m.key">{{ m.label }}</button>
           </div>
         </div>
         <StatChart :labels="usage.labels" :series="series" legend :empty-text="'No page views in this time yet.'">
@@ -16,7 +16,7 @@
             <p v-for="s in series" :key="s.key"><i class="sc-sw is-line" :style="{ background: s.color }" />{{ s.label }}<em>{{ fmt(s.values[index]) }}</em></p>
           </template>
         </StatChart>
-        <p class="st-note">Page views of the four busiest parts of the site. {{ mode === 'week' ? 'Weeks run Monday to Sunday, Eastern time; the last one is still going.' : `The last ${days} days, midnight to midnight Eastern time.` }}</p>
+        <p class="st-note">Page views of the four busiest parts of the site. {{ mode === 'week' ? 'Weeks run Monday to Sunday, Eastern time; the last one is still going.' : days === 1 ? 'The last 24 hours, Eastern time.' : `The last ${days} days, midnight to midnight Eastern time.` }}</p>
       </section>
 
       <section class="st-card" aria-labelledby="st-use-list">
@@ -27,9 +27,9 @@
             <thead>
               <tr>
                 <th>Part of the site</th>
-                <th><span class="sr-only">{{ mode === 'week' ? 'Per week' : 'Per day' }}</span></th>
+                <th><span class="sr-only">{{ mode === 'week' ? 'Per week' : days === 1 ? 'Per hour' : 'Per day' }}</span></th>
                 <th>Page views</th>
-                <th>Last 7 days</th>
+                <th>Last {{ days === 1 ? '12 hours' : '7 days' }}</th>
                 <th>Change</th>
               </tr>
             </thead>
@@ -44,14 +44,14 @@
             </tbody>
           </table>
         </div>
-        <p class="st-note">Page views, grouped by the first part of the page address, from everyone who is counted (signed in or not; anyone who asks not to be tracked is left out). Change compares the last 7 days with the 7 days before.</p>
+        <p class="st-note">Page views, grouped by the first part of the page address, from everyone who is counted (signed in or not; anyone who asks not to be tracked is left out). Change compares the last {{ days === 1 ? '12 hours with the 12 hours' : '7 days with the 7 days' }} before.</p>
       </section>
     </template>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import { buildUsage } from '@/utils/featureUsage'
 import StatChart from './StatChart.vue'
@@ -65,12 +65,16 @@ const MODES = [
   { key: 'week', label: 'Weekly' },
 ]
 const COLORS = ['var(--st-a)', 'var(--st-b)', 'var(--st-c)', 'var(--st-d)']
-const mode = ref('day')
+const picked = ref('day')
+// The 24 hour view has no weeks to show.
+const mode = computed(() => (props.days === 1 ? 'day' : picked.value))
 
-// Ninety days are fetched once (the longest range), so the weekly view and the "last 7 days" comparison never depend on the range picked.
-const loader = useStatsLoad(() => statsApi.features(90), 'Could not load feature use.')
+// Ninety days are fetched for every longer range, so the weekly view and the "last 7 days" comparison never depend on the range picked.
+// The last 24 hours are fetched on their own, an hour at a time.
+const loader = useStatsLoad((d) => statsApi.features(d), 'Could not load feature use.')
 const error = loader.error
-onMounted(() => loader.load())
+const wanted = computed(() => (props.days === 1 ? 1 : 90))
+watch(wanted, (d) => loader.load(d), { immediate: true })
 
 const usage = computed(() => (loader.data.value ? buildUsage(loader.data.value, { mode: mode.value, days: props.days }) : null))
 const series = computed(() => (usage.value?.top || []).map((r, i) => ({ key: r.key, label: r.label, color: COLORS[i], type: 'line', values: shownValues(r) })))

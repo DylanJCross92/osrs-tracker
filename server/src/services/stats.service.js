@@ -1,7 +1,8 @@
 import { pool } from '../db.js'
 import { playersByPeriod, summarize, summarizeSignups, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
 import { APP_TIMEZONE, localDay } from '../utils/dates.js'
-import { SQL_STATS_TODAY, sqlStatsDay, statsDay } from '../utils/statsDay.js'
+import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
+import { SQL_HOUR_START, isHourly, sqlSince, sqlStatsHour } from '../utils/statsRange.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
 import { playersByDay } from '../utils/dailyPlayers.js'
 import { adminPlanShare, groupPlansByPlayer } from '../utils/adminPlans.js'
@@ -37,12 +38,43 @@ const bumpItemDetail = (type, kind, item, detail) =>
     [type, kind, item, detail, MAX_ITEMS_PER_DAY * 3],
   )
 
+// The hour-by-hour tally behind the 24 hour view. Named items are capped like the others; the plain counts are always kept.
+const bumpHour = (type, kind, item, detail) =>
+  pool.query(
+    `INSERT INTO share_hours (hour, type, kind, item, detail, n)
+     SELECT date_trunc('hour', now()), $1, $2, $3::text, $4, 1
+     WHERE $3::text = '' OR (SELECT count(*) FROM share_hours WHERE hour = date_trunc('hour', now())) < $5
+     ON CONFLICT (hour, type, kind, item, detail) DO UPDATE SET n = share_hours.n + 1`,
+    [type, kind, item, detail, MAX_ITEMS_PER_DAY],
+  )
+
+// Hourly rows are only read for the last 48 hours (the 24 shown and the 24 before them).
+export async function purgeShareHours() {
+  const { rowCount } = await pool.query(`DELETE FROM share_hours WHERE hour < now() - interval '3 days'`)
+  return rowCount
+}
+
+// When hour-by-hour counting began, as far as the kept rows show (null with none yet).
+async function hourlySince() {
+  const { rows } = await pool.query('SELECT min(hour) AS at FROM share_hours')
+  return rows[0]?.at ? new Date(rows[0].at) : null
+}
+// For the 24 hour view: says when counting began, while it is still too recent to cover the whole of it.
+async function partial(hours) {
+  const since = await hourlySince()
+  return reaches(since, hours) ? {} : { countingSince: since ? since.toISOString() : new Date().toISOString() }
+}
+// Whether the rows reach back `hours` hours.
+const reaches = (since, hours) => !!since && since.getTime() <= Math.floor(Date.now() / 3_600_000) * 3_600_000 - (hours - 1) * 3_600_000
+
 export async function recordShare({ kind, method, item }) {
   await bump('share', kind, method)
   if (item) {
     await bumpItem('share', kind, item)
     await bumpItemDetail('share', kind, item, method)
   }
+  // Last, so a problem with the hourly tally never loses the daily counts.
+  await bumpHour('share', kind, item || '', method)
 }
 export async function recordVisit({ kind, source, item }) {
   await bump('visit', kind, source)
@@ -50,6 +82,8 @@ export async function recordVisit({ kind, source, item }) {
     await bumpItem('visit', kind, item)
     await bumpItemDetail('visit', kind, item, source)
   }
+  // Last, so a problem with the hourly tally never loses the daily counts.
+  await bumpHour('visit', kind, item || '', source)
 }
 
 /**
@@ -69,7 +103,7 @@ async function shareSignups(days) {
           WHERE l.account_id = u.id AND e.name = 'spa_page_view' AND e.at IS NOT NULL AND e.at <= u.created_at AND e.props->>'link_kind' IS NOT NULL
           ORDER BY e.at ASC LIMIT 1
        ) f ON true
-      WHERE ${sqlStatsDay('u.created_at')} > ${SQL_STATS_TODAY} - $1::int`,
+      WHERE ${sqlSince(days, 'u.created_at')}`,
     [days],
   )
   const linked = rows.filter((r) => r.kind && r.item)
@@ -85,10 +119,12 @@ async function shareSignups(days) {
 
 /** Shares and shared-link visits for the last `days` days (including today). */
 export async function shareOverview(days) {
+  const hourly = isHourly(days)
+  const since = `hour >= ${SQL_HOUR_START} AND $1::int = 1`
   const [{ rows }, { rows: itemRows }, { rows: detailRows }, { rows: weekItems }, { rows: weekDetail }] = await Promise.all([
-    pool.query(`SELECT day::text AS day, type, kind, detail, n FROM share_stats WHERE day > ${SQL_STATS_TODAY} - $1::int`, [days]),
-    pool.query(`SELECT type, kind, item, sum(n)::int AS n FROM share_items WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item`, [days]),
-    pool.query(`SELECT type, kind, item, detail, sum(n)::int AS n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item, detail`, [days]),
+    pool.query(hourly ? `SELECT ${sqlStatsHour('hour')} AS day, type, kind, detail, sum(n)::int AS n FROM share_hours WHERE ${since} GROUP BY 1, 2, 3, 4` : `SELECT day::text AS day, type, kind, detail, n FROM share_stats WHERE day > ${SQL_STATS_TODAY} - $1::int`, [days]),
+    pool.query(hourly ? `SELECT type, kind, item, sum(n)::int AS n FROM share_hours WHERE ${since} AND item <> '' GROUP BY type, kind, item` : `SELECT type, kind, item, sum(n)::int AS n FROM share_items WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item`, [days]),
+    pool.query(hourly ? `SELECT type, kind, item, detail, sum(n)::int AS n FROM share_hours WHERE ${since} AND item <> '' GROUP BY type, kind, item, detail` : `SELECT type, kind, item, detail, sum(n)::int AS n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - $1::int GROUP BY type, kind, item, detail`, [days]),
     // The last 7 days a day at a time (`ago` 0 is today), for the players of today, yesterday and the week whatever range is picked.
     pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, n FROM share_items WHERE day > ${SQL_STATS_TODAY} - 7`),
     pool.query(`SELECT (${SQL_STATS_TODAY} - day)::int AS ago, type, kind, item, detail, n FROM share_item_detail WHERE day > ${SQL_STATS_TODAY} - 7`),
@@ -99,6 +135,7 @@ export async function shareOverview(days) {
     players: summarizePlayers(itemRows, detailRows),
     playersBy: playersByPeriod(weekItems, weekDetail),
     signups: await shareSignups(days),
+    ...(hourly ? await partial(24) : {}),
   }
 }
 
@@ -107,12 +144,26 @@ export async function shareOverview(days) {
  * point per day. A visit is one browser's first visit of the day. `previous` counts the same length of time before, for a comparison.
  */
 export async function trafficOverview(days) {
+  if (isHourly(days)) return hourlyTraffic(days)
   const [{ rows }, { rows: itemRows }, { rows: before }] = await Promise.all([
     pool.query(`SELECT day::text AS day, detail, n FROM share_stats WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int`, [days]),
     pool.query(`SELECT item, sum(n)::int AS n FROM share_items WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
     pool.query(`SELECT COALESCE(sum(n), 0)::int AS n FROM share_stats WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int AND day <= ${SQL_STATS_TODAY} - $2::int`, [days * 2, days]),
   ])
   return summarizeTraffic(rows, itemRows, days, today(), before[0].n)
+}
+
+// The same for the last 24 hours, compared with the 24 before once there is that much to compare.
+async function hourlyTraffic(days) {
+  const site = `type = 'visit' AND kind = 'site'`
+  const [{ rows }, { rows: itemRows }, { rows: before }, since] = await Promise.all([
+    pool.query(`SELECT ${sqlStatsHour('hour')} AS day, detail, sum(n)::int AS n FROM share_hours WHERE ${site} AND hour >= ${SQL_HOUR_START} AND $1::int = 1 GROUP BY 1, 2`, [days]),
+    pool.query(`SELECT item, sum(n)::int AS n FROM share_hours WHERE ${site} AND item <> '' AND hour >= ${SQL_HOUR_START} AND $1::int = 1 GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
+    pool.query(`SELECT COALESCE(sum(n), 0)::int AS n FROM share_hours WHERE ${site} AND hour >= ${SQL_HOUR_START} - interval '24 hours' AND hour < ${SQL_HOUR_START}`),
+    hourlySince(),
+  ])
+  const out = summarizeTraffic(rows, itemRows, days, today(), reaches(since, 48) ? before[0].n : 0)
+  return reaches(since, 24) ? out : { ...out, countingSince: (since || new Date()).toISOString() }
 }
 
 // Tracked players, counted by name: every normal character, plus names that only exist on Hardcore Worlds (a name with both is one player).
@@ -162,24 +213,25 @@ export async function dailyPlayers(days = 30) {
  * today so far. Worked out from the gains between saved snapshots, so a day's figure is what players gained during it.
  */
 export async function dailyXp(days = 30) {
-  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 60)
+  const n = isHourly(days) ? 1 : Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 60)
   const { rows } = await pool.query(
     `WITH tracked AS (
        SELECT s.player_id, s.captured_at, s.overall_xp
        FROM snapshots s JOIN players p ON p.id = s.player_id
        -- A few days of padding, so the first snapshot in the window still has one before it to measure against.
-       WHERE s.captured_at >= now() - ($2::int + 10) * interval '1 day'
+       WHERE s.captured_at >= now() - (${isHourly(n) ? '$1' : '$2'}::int + 10) * interval '1 day'
          AND s.captured_at >= p.created_at - interval '1 minute'
          AND p.mode = 'main'
      ), deltas AS (
        SELECT player_id,
-              (date_trunc('day', (captured_at AT TIME ZONE $1) - interval '6 hours'))::date AS day,
+              ${isHourly(n) ? `CASE WHEN captured_at >= ${SQL_HOUR_START} THEN ${sqlStatsHour('captured_at')} END` : `to_char((captured_at AT TIME ZONE $1) - interval '6 hours', 'YYYY-MM-DD')`} AS day,
               overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS delta
        FROM tracked
      )
-     SELECT to_char(day, 'YYYY-MM-DD') AS day, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players
-     FROM deltas WHERE delta IS NOT NULL GROUP BY day`,
-    [APP_TIMEZONE, n],
+     SELECT day, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players
+     FROM deltas WHERE delta IS NOT NULL AND day IS NOT NULL GROUP BY day`,
+    // The hourly view names no timezone parameter, so it is not given one.
+    isHourly(n) ? [n] : [APP_TIMEZONE, n],
   )
   return { days: fillDailyXp(rows, n, localDay(Date.now())) }
 }

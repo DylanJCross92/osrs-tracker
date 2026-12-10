@@ -16,7 +16,7 @@
             </span>
             <span class="mf-nums">
               <b>{{ count(p.followers, 'follower') }}</b>
-              <small :class="{ 'is-up': p.added }">{{ p.added ? `+${fmt(p.added)} in ${data.days} days` : `none new in ${data.days} days` }}</small>
+              <small :class="{ 'is-up': p.added }">{{ p.added ? `+${fmt(p.added)} in ${rangeText(data.days)}` : `none new in ${rangeText(data.days)}` }}</small>
             </span>
           </RouterLink>
         </li>
@@ -33,7 +33,7 @@ import PlayerBadge from '@/components/PlayerBadge.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import { statsApi } from '@/api/stats'
 import { characterKey, profileLocation } from '@/utils/characters'
-import { count, fmt } from './statsFormat'
+import { count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 const props = defineProps({ days: { type: Number, required: true } })

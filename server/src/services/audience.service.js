@@ -3,6 +3,7 @@ import { audienceStart, summarizeAudience } from '../utils/audience.js'
 import { INTERACTION_EVENT } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
 import { STATS_TZ, sqlStatsDay, statsDay } from '../utils/statsDay.js'
+import { isHourly, sqlBucket, statsHour } from '../utils/statsRange.js'
 
 // The numbers behind the Visitors tab's summary (see utils/audience.js). The database is small, so events are first reduced to one row
 // per person and day, and only those and one row per person and kind of thing done come back.
@@ -11,38 +12,40 @@ const PERSON = `COALESCE('a:' || e.account_id, 'a:' || vl.account_id, 'v:' || e.
 const FROM = 'FROM events e LEFT JOIN visitor_links vl ON vl.visitor_id = e.visitor_id'
 const KNOWN = 'e.at IS NOT NULL AND (e.account_id IS NOT NULL OR e.visitor_id IS NOT NULL)'
 /** Midnight Eastern at the start of the day given as parameter $n. */
-const startOf = (n) => `($${n}::date::timestamp AT TIME ZONE '${STATS_TZ}')`
+const startOfDay = (n) => `($${n}::date::timestamp AT TIME ZONE '${STATS_TZ}')`
+// The range starts at midnight on a day, or (for the last 24 hours) at a moment.
+const startOf = (n, hourly) => (hourly ? `$${n}::timestamptz` : startOfDay(n))
 // The first part of the page address: 'player', 'planner', '' for the home page.
 const AREA = `lower(split_part(ltrim(split_part(split_part(e.props->>'page_path', '#', 1), '?', 1), '/'), '/', 1))`
 
-const PEOPLE_DAYS_SQL = `
+const peopleSql = (days) => `
   WITH pd AS (
-    SELECT ${PERSON} AS pk, ${sqlStatsDay('e.at')} AS day,
+    SELECT ${PERSON} AS pk, ${sqlBucket(days, 'e.at')} AS day, min(${sqlStatsDay('e.at')}) AS date,
            count(*) FILTER (WHERE e.name = 'spa_page_view')::int AS pages,
            bool_or(e.name = '${INTERACTION_EVENT}') AS interacted,
            min(e.at) AS first, max(e.at) AS last
     ${FROM} WHERE ${KNOWN}
     GROUP BY 1, 2
-  ), f AS (SELECT pk, min(day) AS first_day, count(*)::int AS days_ever FROM pd GROUP BY pk)
-  SELECT pd.pk, pd.day::text AS day, pd.pages, pd.interacted, pd.first, pd.last, f.first_day::text AS "firstDay", f.days_ever AS "daysEver"
+  ), f AS (SELECT pk, min(day) AS first_day, count(DISTINCT date)::int AS days_ever FROM pd GROUP BY pk)
+  SELECT pd.pk, pd.day AS day, pd.pages, pd.interacted, pd.first, pd.last, f.first_day AS "firstDay", f.days_ever AS "daysEver"
   FROM pd JOIN f USING (pk)
-  WHERE pd.day >= $1::date`
+  WHERE pd.day >= $1`
 
-const WHAT_SQL = `
+const whatSql = (h) => `
   SELECT ${PERSON} AS pk, e.name, CASE WHEN e.name = 'spa_page_view' THEN ${AREA} ELSE '' END AS area, count(*)::int AS n
-  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1)} AND e.name <> '${INTERACTION_EVENT}'
+  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1, h)} AND e.name <> '${INTERACTION_EVENT}'
   GROUP BY 1, 2, 3`
 
-const LANDINGS_SQL = `
+const landingsSql = (h) => `
   SELECT DISTINCT ON (1) ${PERSON} AS pk, ${AREA} AS area, e.props->>'page_path' AS path, e.at,
          e.props->>'source' AS source, e.props->>'referrer' AS site, e.props->>'link_kind' AS "linkKind", e.props->>'link_item' AS "linkItem"
-  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1)} AND e.name = 'spa_page_view'
+  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1, h)} AND e.name = 'spa_page_view'
   ORDER BY 1, e.at, e.id`
 
 // Shares that said what was shared, from a month before the range too: a link can be opened long after it was posted.
-const SHARES_SQL = `
+const sharesSql = (h) => `
   SELECT ${PERSON} AS pk, e.props->>'shared_kind' AS kind, e.props->>'shared_item' AS item, e.at
-  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1)} - interval '30 days' AND e.props ? 'shared_item'`
+  ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1, h)} - interval '30 days' AND e.props ? 'shared_item'`
 
 /** Names for the sharers and the players on the links: people as the other owner pages name them, players as they spell themselves. */
 async function nameOrigins(origins) {
@@ -74,16 +77,20 @@ async function nameOrigins(origins) {
 
 export async function audience(days) {
   const today = statsDay()
-  const from = new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
+  const hourly = isHourly(days)
+  const hourStart = (back) => new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 - back * 3_600_000)
+  const from = hourly ? hourStart(23).toISOString() : new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
+  // The hourly view needs the 24 hours before as well, to compare with.
+  const rowsFrom = hourly ? statsHour(hourStart(47)) : audienceStart(days, today)
   const [{ rows }, { rows: whatRows }, { rows: landings }, { rows: shares }, { rows: info }] = await Promise.all([
-    pool.query(PEOPLE_DAYS_SQL, [audienceStart(days, today)]),
-    pool.query(WHAT_SQL, [from]),
-    pool.query(LANDINGS_SQL, [from]),
-    pool.query(SHARES_SQL, [from]),
+    pool.query(peopleSql(days), [rowsFrom]),
+    pool.query(whatSql(hourly), [from]),
+    pool.query(landingsSql(hourly), [from]),
+    pool.query(sharesSql(hourly), [from]),
     pool.query(
       `SELECT (SELECT ${sqlStatsDay('min(e.at)')}::text ${FROM} WHERE ${KNOWN}) AS since,
               (SELECT min(at) FROM events WHERE name = '${INTERACTION_EVENT}') AS ship_at,
-              (SELECT count(*)::int FROM events WHERE name = 'spa_page_view' AND visitor_id IS NULL AND account_id IS NULL AND at >= ${startOf(1)}) AS untracked`,
+              (SELECT count(*)::int FROM events WHERE name = 'spa_page_view' AND visitor_id IS NULL AND account_id IS NULL AND at >= ${startOf(1, hourly)}) AS untracked`,
       [from],
     ),
   ])

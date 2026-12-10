@@ -23,7 +23,7 @@
           <circle v-for="s in lineSeries" :key="s.key" class="sc-dot" :cx="cx(index)" :cy="y(s.values[index])" r="4" :style="{ fill: s.color }" />
         </template>
         <!-- Catches the pointer over the whole plot, so a thin bar is as easy to hit as a wide one. -->
-        <rect class="sc-hit" :x="M.left" :y="0" :width="Math.max(0, width - M.left - M.right)" :height="y(0)" tabindex="0" role="group" :aria-label="`${summary} Use the arrow keys to move between days.`" @pointermove="onMove" @pointerdown="onMove" @keydown="onKey" @focus="onFocus" @blur="onLeave" />
+        <rect class="sc-hit" :x="M.left" :y="0" :width="Math.max(0, width - M.left - M.right)" :height="y(0)" tabindex="0" role="group" :aria-label="`${summary} Use the arrow keys to move along it.`" @pointermove="onMove" @pointerdown="onMove" @keydown="onKey" @focus="onFocus" @blur="onLeave" />
       </svg>
       <p v-if="empty" class="sc-empty">{{ emptyText }}</p>
       <div v-if="index >= 0" class="sc-tip" :style="tipStyle" role="status" aria-live="polite">
@@ -38,10 +38,10 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { compact, dayLabel, dayLong, fmt, niceMax } from './statsFormat'
+import { compact, dayLabel, dayLong, fmt, isHour, niceMax } from './statsFormat'
 
 const props = defineProps({
-  // Oldest first, 'YYYY-MM-DD'. Every series lines up with these.
+  // Oldest first, days or hours (see isHour). Every series lines up with these.
   labels: { type: Array, required: true },
   // [{ key, label, color, values: number[], type?: 'bar' | 'line' }]
   series: { type: Array, required: true },
@@ -94,7 +94,7 @@ const xTicks = computed(() => {
 })
 const summary = computed(() => {
   const parts = props.series.map((s) => `${s.label}: ${fmt(s.values.reduce((a, v) => a + v, 0))} in total, highest ${fmt(Math.max(0, ...s.values))}`)
-  return `Chart of ${n.value} days from ${props.labels[0] ? dayLabel(props.labels[0]) : ''} to ${props.labels[n.value - 1] ? dayLabel(props.labels[n.value - 1]) : ''}. ${parts.join('. ')}.`
+  return `Chart of ${n.value} ${isHour(props.labels[0] || '') ? 'hours' : 'days'} from ${props.labels[0] ? dayLabel(props.labels[0]) : ''} to ${props.labels[n.value - 1] ? dayLabel(props.labels[n.value - 1]) : ''}. ${parts.join('. ')}.`
 })
 
 function set(i) {

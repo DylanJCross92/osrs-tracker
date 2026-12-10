@@ -26,7 +26,7 @@
 
     <!-- People per day, with who the signed-in ones were -->
     <section class="st-card" aria-labelledby="st-people">
-      <div class="st-card-head"><h2 id="st-people" class="sec-title">People per day</h2><span class="st-hint">Last {{ days }} days</span></div>
+      <div class="st-card-head"><h2 id="st-people" class="sec-title">People per {{ unit }}</h2><span class="st-hint">Last {{ rangeText(days) }}</span></div>
       <p v-if="shares.error.value" class="st-empty">{{ shares.error.value }}</p>
       <p v-else-if="!shares.data.value" class="st-empty">Loading…</p>
       <StatChart v-else :labels="chartDays" :series="peopleSeries" legend empty-text="No visitors recorded in this time yet." @hover="onHover">
@@ -48,7 +48,7 @@
           </template>
         </template>
       </StatChart>
-      <p class="st-note">A visitor is a browser, counted once a day; the line is different accounts that signed in or came back. Hover or tap a day to see which. Visits by you, other admins and link previews are not counted, and anyone with Do Not Track on is not counted as an account.</p>
+      <p class="st-note">A visitor is a browser, counted once a day{{ days === 1 ? ', in the hour it first came' : '' }}; the line is different accounts that signed in or came back. Hover or tap {{ days === 1 ? 'an hour' : 'a day' }} to see which. Visits by you, other admins and link previews are not counted, and anyone with Do Not Track on is not counted as an account.</p>
     </section>
 
     <!-- One card for each of the other tabs -->
@@ -137,7 +137,7 @@
     <!-- The rest of the site: how it is growing, and what just happened -->
     <div class="st-pair">
       <section class="st-card" aria-labelledby="st-growth">
-        <div class="st-card-head"><h2 id="st-growth" class="sec-title">Growth</h2><span class="st-hint">New in the last {{ days }} days</span></div>
+        <div class="st-card-head"><h2 id="st-growth" class="sec-title">Growth</h2><span class="st-hint">New in the last {{ rangeText(days) }}</span></div>
         <p v-if="overviewData.error.value" class="st-empty">{{ overviewData.error.value }}</p>
         <p v-else-if="!overview" class="st-empty">Loading…</p>
         <ul v-else class="st-growth">
@@ -177,7 +177,7 @@ import StatBars from './StatBars.vue'
 import StatChart from './StatChart.vue'
 import StatSpark from './StatSpark.vue'
 import { conversion, funnelRows, peopleSummary, sharingSummary, trend, trendLabel } from './overviewData'
-import { ago, compact, count, dayLong, fmt, lastDays } from './statsFormat'
+import { ago, compact, count, dayLong, fmt, lastBuckets, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import StatsActive from './StatsActive.vue'
 import StatsTraffic from './StatsTraffic.vue'
@@ -187,6 +187,8 @@ const props = defineProps({ days: { type: Number, required: true } })
 defineEmits(['go'])
 
 const POP_ROWS = 6
+// What one point of the charts stands for.
+const unit = computed(() => (props.days === 1 ? 'hour' : 'day'))
 // "5 min ago", "3 h ago", "2 days ago", or the date once it is older than a month.
 function seenAgo(iso) {
   const sec = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
@@ -238,7 +240,7 @@ const attention = computed(() => {
 // --- headline tiles ----------------------------------------------------------------------------------------------------
 const daily = computed(() => shares.data.value?.daily || null)
 const grow = (key) => overview.value?.growth.find((g) => g.key === key) || null
-const sumDaily = (list) => lastDays(props.days).map((_, i) => list.reduce((s, e) => s + (e.daily[i] || 0), 0))
+const sumDaily = (list) => lastBuckets(props.days).map((_, i) => list.reduce((s, e) => s + (e.daily[i] || 0), 0))
 const isPage = (e) => eventGroup(e.name).key === 'pages'
 const actionEvents = computed(() => (events.value || []).filter((e) => !isPage(e)))
 const pageEvents = computed(() => (events.value || []).filter(isPage))
@@ -253,15 +255,15 @@ const tiles = computed(() => {
   const players = grow('players')
   const act = active.value
   const last = act ? act[act.length - 1] : null
-  const make = (key, label, num, sub, t, extra = {}) => ({ key, label, num, sub, trend: t, chip: trendLabel(t), chipTip: `Compared with the ${Math.floor(props.days / 2)} days before`, ...extra })
+  const make = (key, label, num, sub, t, extra = {}) => ({ key, label, num, sub, trend: t, chip: trendLabel(t), chipTip: `Compared with the ${props.days === 1 ? '12 hours' : `${Math.floor(props.days / 2)} days`} before`, ...extra })
   const none = trend([])
   return [
-    make('visitors', 'Visitors', visits == null ? '-' : fmt(visits), d ? `${fmt(d[d.length - 1].site)} today · about ${fmt(Math.round(visits / d.length))} a day` : '', d ? trend(d.map((x) => x.site)) : none, { cls: 'is-visits' }),
+    make('visitors', 'Visitors', visits == null ? '-' : fmt(visits), d ? (props.days === 1 ? `${fmt(d[d.length - 1].site)} this hour · about ${fmt(Math.round(visits / d.length))} an hour` : `${fmt(d[d.length - 1].site)} today · about ${fmt(Math.round(visits / d.length))} a day`) : '', d ? trend(d.map((x) => x.site)) : none, { cls: 'is-visits' }),
     make('signups', 'New accounts', accounts ? fmt(accounts.added) : '-', accounts ? `${conversion(accounts.added, visits)} of visitors · ${fmt(accounts.total)} in all` : '', accounts ? trend(accounts.daily) : none),
-    make('active', 'Active accounts today', last ? fmt(last.active) : '-', overview.value ? `${fmt(overview.value.activeWeek)} in the last 7 days` : '', act ? trend(act.map((x) => x.active)) : none),
+    make('active', props.days === 1 ? 'Active accounts' : 'Active accounts today', last ? fmt(props.days === 1 ? activeData.data.value.total : last.active) : '-', overview.value ? `${fmt(overview.value.activeWeek)} in the last 7 days` : '', act ? trend(act.map((x) => x.active)) : none),
     make('actions', 'Things people did', events.value ? fmt(actions.value.total) : '-', events.value ? `${fmt(pages.value.total)} page views` : '', events.value ? trend(sumDaily(actionEvents.value)) : none),
     make('shares', 'Shares', share.value ? fmt(share.value.shares) : '-', share.value ? `${fmt(share.value.visits)} visits came through shared links` : '', d ? trend(d.map((x) => x.shares)) : none),
-    make('players', 'Tracked players', players ? fmt(players.total) : '-', players ? `+${fmt(players.added)} in ${props.days} days` : '', players ? trend(players.daily) : none),
+    make('players', 'Tracked players', players ? fmt(players.total) : '-', players ? `+${fmt(players.added)} in ${rangeText(props.days)}` : '', players ? trend(players.daily) : none),
   ]
 })
 
@@ -312,10 +314,10 @@ const sourceItems = computed(() => (share.value?.topSources || []).map((s) => ({
 const growth = computed(() => {
   const list = (overview.value?.growth || []).map((g) => ({ key: g.key, label: g.label, big: fmt(g.total), small: g.added > 0 ? `+${fmt(g.added)}` : 'none new', up: g.added > 0, daily: g.daily }))
   if (xp.value) {
-    const days = xp.value.slice(-props.days)
+    const days = props.days === 1 ? xp.value : xp.value.slice(-props.days)
     const total = days.reduce((s, d) => s + d.xp, 0)
     const today = xp.value[xp.value.length - 1]
-    list.push({ key: 'xp', label: 'XP gained', big: compact(total), small: `${compact(today.xp)} today`, up: today.xp > 0, daily: days.map((d) => d.xp) })
+    list.push({ key: 'xp', label: 'XP gained', big: compact(total), small: `${compact(today.xp)} ${props.days === 1 ? 'this hour' : 'today'}`, up: today.xp > 0, daily: days.map((d) => d.xp) })
   }
   return list
 })

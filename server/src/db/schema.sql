@@ -452,6 +452,18 @@ CREATE TABLE IF NOT EXISTS share_item_detail (
   PRIMARY KEY (day, type, kind, item, detail)
 );
 
+-- The same counts an hour at a time, for the "24 hours" view of the owner's statistics. `item` is '' when there is none. Counts only,
+-- never who; rows older than a few days are deleted (see jobs/purgeEvents.js).
+CREATE TABLE IF NOT EXISTS share_hours (
+  hour TIMESTAMPTZ NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('share', 'visit')),
+  kind TEXT NOT NULL,
+  item TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (hour, type, kind, item, detail)
+);
+
 -- Clans (a real clan, or a few friends) and the competitions they run. A clan is a set of tracked players; an account owns it. The
 -- slug is the public page, the invite token is what lets someone join.
 CREATE TABLE IF NOT EXISTS clans (

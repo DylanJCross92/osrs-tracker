@@ -69,7 +69,7 @@
               <div class="st-card-head"><h2 id="vz-steps" class="sec-title">What they did, newest first</h2></div>
               <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Their steps are split into visits wherever they went quiet for 10 minutes. A visit is roughly one person, but two people on the site at the same moment would sit in one visit.</p>
               <p v-if="journey.truncated" class="st-note">Showing the most recent part of a long history.</p>
-              <p v-if="!journey.sessions.length" class="st-empty">Nothing recorded for them in the last {{ days }} days.<template v-if="days < 90"> A longer time range may show their visits.</template></p>
+              <p v-if="!journey.sessions.length" class="st-empty">Nothing recorded for them in the last {{ rangeText(days) }}.<template v-if="days < 90"> A longer time range may show their visits.</template></p>
               <ol class="vz-sessions">
                 <li v-for="(s, i) in journey.sessions" :key="s.start" class="vz-session">
                   <button type="button" class="vz-session-head" :aria-expanded="isOpen(i)" @click="toggle(i)">
@@ -102,7 +102,7 @@ import { statsApi } from '@/api/stats'
 import { ApiError } from '@/api/client'
 import StatChart from './StatChart.vue'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
-import { ago, areaLabel, count, fmt } from './statsFormat'
+import { ago, areaLabel, count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
 

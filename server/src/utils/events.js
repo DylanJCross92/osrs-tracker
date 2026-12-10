@@ -2,6 +2,8 @@
 // arrives from a browser is untrusted: names and detail keys must look like plain identifiers, details are a few short
 // primitives, and anything that could identify someone (names, emails, search text, links) is dropped here.
 
+import { bucketLabels } from './statsRange.js'
+
 export const MAX_BATCH = 25
 export const MAX_PROPS = 12
 export const MAX_STRING = 80
@@ -85,7 +87,7 @@ export function lastDays(days, today) {
  * Returns [{ name, total, accounts, accountsToday, today, daily: [n per day, oldest first] }], busiest first.
  */
 export function summarizeEvents(dayRows, totalRows, days, today) {
-  const dates = lastDays(days, today)
+  const dates = bucketLabels(days, today)
   const index = new Map(dates.map((d, i) => [d, i]))
   const byName = new Map()
   for (const r of totalRows) byName.set(r.name, { name: r.name, total: Number(r.total) || 0, accounts: Number(r.accounts) || 0, accountsToday: Number(r.accounts_today) || 0, today: 0, daily: dates.map(() => 0) })
@@ -94,7 +96,8 @@ export function summarizeEvents(dayRows, totalRows, days, today) {
     const i = index.get(r.day)
     if (!e || i == null) continue
     e.daily[i] = Number(r.n) || 0
-    if (r.day === today) e.today = e.daily[i]
+    // Today so far: one day's point, or every hour of today.
+    if (r.day.startsWith(today)) e.today += e.daily[i]
   }
   return [...byName.values()].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
 }
@@ -114,7 +117,7 @@ export function summarizeBreakdown(rows, limit = 6) {
  * ('planner', 'items'; '' is the home page). Returns { labels: ['YYYY-MM-DD', ...] oldest first, features: [{ key, total, daily }] } busiest first.
  */
 export function summarizeFeatures(rows, days, today) {
-  const labels = lastDays(days, today)
+  const labels = bucketLabels(days, today)
   const index = new Map(labels.map((d, i) => [d, i]))
   const byArea = new Map()
   for (const r of rows) {

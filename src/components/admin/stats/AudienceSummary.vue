@@ -6,10 +6,10 @@
     <template v-else>
       <header class="au-lead">
         <p class="au-headline">
-          <b>{{ fmt(t.people) }}</b> {{ t.people === 1 ? 'person' : 'people' }} visited in the last {{ days }} days.
+          <b>{{ fmt(t.people) }}</b> {{ t.people === 1 ? 'person' : 'people' }} visited in the last {{ rangeText(days) }}.
           <template v-if="t.cameBack.of"><em>{{ percent(t.cameBack.n, t.cameBack.of) }}</em> of them have been on more than one day.</template>
         </p>
-        <p v-if="data.since && data.since > data.daily[0].day" class="st-note">Visitor records start on {{ dayLabel(data.since) }}, so this covers less than {{ days }} days.</p>
+        <p v-if="data.since && data.since > data.daily[0].day" class="st-note">Visitor records start on {{ dayLabel(data.since) }}, so this covers less than {{ rangeText(days) }}.</p>
         <dl class="au-figures">
           <div>
             <dt>People</dt>
@@ -17,9 +17,9 @@
             <small><template v-if="change">{{ change }} · </template>{{ fmt(t.signedIn) }} signed in</small>
           </div>
           <div>
-            <dt>On a typical day</dt>
+            <dt>{{ days === 1 ? 'In a typical hour' : 'On a typical day' }}</dt>
             <dd>{{ fmt(t.perDay) }}</dd>
-            <small>{{ fmt(t.today) }} so far today</small>
+            <small>{{ fmt(t.today) }} so far {{ days === 1 ? 'this hour' : 'today' }}</small>
           </div>
           <div>
             <dt>First time here</dt>
@@ -35,7 +35,7 @@
       </header>
 
       <section class="au-part" aria-labelledby="au-daily">
-        <h2 id="au-daily">How many people each day?</h2>
+        <h2 id="au-daily">How many people each {{ days === 1 ? 'hour' : 'day' }}?</h2>
         <StatChart :labels="data.daily.map((d) => d.day)" :series="series" legend empty-text="Nobody has visited in this time yet." />
       </section>
 
@@ -103,7 +103,7 @@
         </template>
       </section>
 
-      <section class="au-part" aria-labelledby="au-back">
+      <section v-if="data.frequency.length" class="au-part" aria-labelledby="au-back">
         <h2 id="au-back">Do they come back?</h2>
         <div class="au-cols">
           <div>
@@ -199,7 +199,7 @@ import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatChart from './StatChart.vue'
 import StatsTraffic from './StatsTraffic.vue'
-import { areaLabel, dayLabel, fmt } from './statsFormat'
+import { areaLabel, dayLabel, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 
 // How many people are viewing the site, whether they come back and what they do, in that order.
@@ -226,7 +226,7 @@ const change = computed(() => {
   const { people, previous } = t.value
   if (!previous) return ''
   const p = Math.round(((people - previous) / previous) * 100)
-  return p === 0 ? `same as the ${props.days} days before` : `${p > 0 ? 'up' : 'down'} ${Math.abs(p)}% on the ${props.days} days before`
+  return p === 0 ? `same as the ${rangeText(props.days)} before` : `${p > 0 ? 'up' : 'down'} ${Math.abs(p)}% on the ${rangeText(props.days)} before`
 })
 const series = computed(() => [
   { key: 'people', label: 'People', color: 'var(--st-a)', values: data.value.daily.map((d) => d.people) },
