@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import NotificationBell from '@/components/NotificationBell.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
@@ -103,22 +103,44 @@ async function doLogout() {
 const onDoc = (e) => {
   if (open.value && rootEl.value && !rootEl.value.contains(e.target)) open.value = false
 }
-// The badge stays fresh: check again every minute while the tab is visible, and whenever it comes back into view. An open claim is read
-// along with it, so temporary access given to someone with the site already open shows up without a reload.
-let timer = null
-const poll = () => {
-  if (!loggedIn.value || document.visibilityState !== 'visible') return
+// The badge stays close to live: the notices are checked every few seconds while the tab is visible, and straight away when it comes back into view,
+// the window is clicked back into or the page changes. An open claim is read every minute, so temporary access given to someone with the site
+// already open shows up without a reload.
+const NOTICE_MS = 15_000
+const SOON_MS = 5_000
+const watching = () => loggedIn.value && document.visibilityState === 'visible'
+let checked = 0
+const checkNotices = () => {
+  if (!watching()) return
+  checked = Date.now()
   refreshNotifications()
-  refreshOpenClaims()
 }
+// For the extra moments, which can come in a rush: not again if it has only just been asked.
+const checkNoticesSoon = () => {
+  if (Date.now() - checked >= SOON_MS) checkNotices()
+}
+const checkClaims = () => {
+  if (watching()) refreshOpenClaims()
+}
+const onShown = () => {
+  checkNotices()
+  checkClaims()
+}
+watch(() => route.path, checkNoticesSoon)
+let noticeTimer = null
+let claimTimer = null
 onMounted(() => {
   document.addEventListener('click', onDoc)
-  document.addEventListener('visibilitychange', poll)
-  timer = setInterval(poll, 60_000)
+  document.addEventListener('visibilitychange', onShown)
+  window.addEventListener('focus', checkNoticesSoon)
+  noticeTimer = setInterval(checkNotices, NOTICE_MS)
+  claimTimer = setInterval(checkClaims, 60_000)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDoc)
-  document.removeEventListener('visibilitychange', poll)
-  clearInterval(timer)
+  document.removeEventListener('visibilitychange', onShown)
+  window.removeEventListener('focus', checkNoticesSoon)
+  clearInterval(noticeTimer)
+  clearInterval(claimTimer)
 })
 </script>
