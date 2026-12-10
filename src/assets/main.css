@@ -1573,23 +1573,16 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
 .fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 12px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
-/* The celebrate button never takes a line of its own: it ends the detail line, or stands beside the title when there is no detail. */
+/* Words on the left, the celebrate button centred on the right of every row. The title's press area is the whole row. */
 .fol-act { position: relative; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 0; transition: background-color 0.15s; }
 .fol-act:hover { background: rgba(255, 255, 255, 0.045); }
 .fol-act .fol-face, .fol-act .fol-gz { position: relative; z-index: 1; }
-.fol-act .fol-main { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 4px; }
-.fol-act .fol-line { min-width: 0; color: var(--text); font-size: 0.84rem; text-decoration: none; }
+.fol-act .fol-line { color: var(--text); font-size: 0.83rem; text-decoration: none; }
 .fol-act .fol-line::after { content: ""; position: absolute; inset: 0; }
-.fol-act.has-sub .fol-line { flex-basis: 100%; }
-.fol-act .fol-sub { flex: 1 1 0; min-width: 0; }
-.fol-act .fol-gz { margin: 1px 0 -3px auto; }
-.fol-act:not(.has-sub) .fol-main { flex-wrap: nowrap; }
-.fol-act:not(.has-sub) .fol-line { flex: 1 1 0; }
-.fol-act:not(.has-sub) .fol-gz { flex: none; margin-block: 0; }
 .fol-line { font-size: 0.9rem; overflow-wrap: anywhere; }
 .fol-line b { color: var(--gold-bright); }
 .fol-sub { color: var(--muted); font-size: 0.78rem; }
-.fol-gz { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 32px; min-height: 24px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fol-gz { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 28px; min-height: 32px; margin-left: -4px; padding: 2px 0; border: 1px solid var(--border-strong); border-radius: 9px; background: none; color: var(--text); font-size: 0.74rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; cursor: pointer; }
 .fol-gz:hover { border-color: var(--gold); }
 .fol-gz[aria-pressed='true'] { border-color: transparent; background: rgba(159, 212, 138, 0.14); color: var(--xp-green); cursor: default; }
 .fol-error { margin: 6px 0; font-size: 0.8rem; color: var(--muted); }

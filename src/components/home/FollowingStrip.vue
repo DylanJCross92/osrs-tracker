@@ -19,7 +19,7 @@
       <template v-for="group in dayGroups" :key="group.day">
         <h3 class="fol-day">{{ group.label }}</h3>
         <ul class="fol-list">
-          <li v-for="item in group.items" :key="lineKey(item)" class="fol-act" :class="{ 'has-sub': subline(item) }">
+          <li v-for="item in group.items" :key="lineKey(item)" class="fol-act">
             <!-- The picture opens the profile too; the title is the link the keyboard reaches, and its press area is the whole row. -->
             <RouterLink class="tav-link fol-face" :to="{ name: 'playerDetail', params: { username: item.username } }" tabindex="-1" aria-hidden="true">
               <ThemedAvatar frame="fol-avatar" :name="item.username" />
@@ -27,11 +27,10 @@
             <div class="fol-main">
               <RouterLink class="fol-line" :to="{ name: 'playerDetail', params: { username: item.username } }"><b>{{ item.displayName }}</b> {{ item.text }}</RouterLink>
               <small v-if="subline(item)" class="fol-sub">{{ subline(item) }}</small>
-              <!-- At the end of the detail line, or beside the title when there is no detail and it fits. -->
-              <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="cheerLabel(item)" :title="item.cheered ? 'You celebrated this' : 'Celebrate'" @click="celebrate(item)">
-                <span aria-hidden="true">🎉</span><span v-if="item.cheers" class="fol-count">{{ item.cheers }}</span>
-              </button>
             </div>
+            <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="cheerLabel(item)" :title="item.cheered ? 'You celebrated this' : 'Celebrate'" @click="celebrate(item)">
+              <span aria-hidden="true">🎉</span><span v-if="item.cheers" class="fol-count">{{ item.cheers }}</span>
+            </button>
           </li>
         </ul>
       </template>
