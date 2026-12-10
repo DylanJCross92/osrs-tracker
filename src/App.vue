@@ -15,7 +15,7 @@
         </div>
         <nav v-for="col in footerCols" :key="col.title" :aria-label="col.title" class="app-footer-col">
           <h4>{{ col.title }}</h4>
-          <component :is="link.to ? 'RouterLink' : 'a'" v-for="link in col.links" :key="link.label" :to="link.to" :href="link.href" :target="link.href ? '_blank' : undefined" :rel="link.href ? 'noopener' : undefined" @click="track('footer_link', { section: col.title, label: link.label })">{{ link.label }}</component>
+          <component :is="link.to ? 'RouterLink' : 'a'" v-for="link in col.links" :key="link.label" v-bind="link.to ? { to: link.to } : { href: link.href, target: '_blank', rel: 'noopener' }" @click="track('footer_link', { section: col.title, label: link.label })">{{ link.label }}</component>
         </nav>
       </div>
       <p class="app-footer-note">TickGains is a fan-made tool and is not affiliated with or endorsed by Jagex Ltd. Old School RuneScape is a trademark of Jagex Ltd.</p>
@@ -114,6 +114,7 @@ const footerCols = computed(() => [
       { label: 'Leaderboards', to: { name: 'leaderboard' } },
       { label: 'Campfires', to: { name: 'campfires' } },
       { label: 'Compare players', to: { name: 'compare' } },
+      { label: 'OSRS Wrapped', to: { name: 'wrappedLanding' } },
       { label: 'Clans', to: { name: 'clans' } },
       { label: 'Grand Exchange prices', to: { name: 'items' } },
     ],

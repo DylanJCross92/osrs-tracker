@@ -1,0 +1,62 @@
+/* Used by: components/wrapped/WrappedTitles.vue */
+.wlt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.wlt li { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 26px 10px 24px; border-bottom: 1px solid var(--border); text-align: center; }
+.wlt li:not(:nth-child(4n + 1)) { border-left: 1px solid var(--border); }
+.wlt b { color: var(--gold-bright); font-size: 1.15rem; letter-spacing: -0.01em; }
+.wlt-line { color: var(--muted); font-size: 0.86rem; }
+
+/* The stage each emblem stands on: a pool of gold light that brightens under the pointer */
+.wlt-art { position: relative; display: grid; place-items: center; width: 100%; height: 108px; margin-bottom: 12px; transition: transform 0.25s; }
+.wlt-art::before { content: ''; position: absolute; inset: -12px 0; background: radial-gradient(closest-side, rgba(232, 189, 85, 0.2), transparent); opacity: 0.6; transition: opacity 0.25s; }
+.wlt-art > * { position: relative; }
+.wlt li:hover .wlt-art { transform: translateY(-4px); }
+.wlt li:hover .wlt-art::before { opacity: 1; }
+
+.wlt-max { height: 104px; width: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+.wlt-capes { display: flex; align-items: center; justify-content: center; }
+.wlt-capes img { height: 84px; width: auto; margin: 0 -7px; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55)); transition: transform 0.25s; }
+.wlt-capes img:nth-child(1) { transform: rotate(-12deg) translateY(6px); }
+.wlt-capes img:nth-child(2) { z-index: 1; height: 96px; }
+.wlt-capes img:nth-child(3) { transform: rotate(12deg) translateY(6px); }
+.wlt li:hover .wlt-capes img:nth-child(1) { transform: rotate(-18deg) translate(-6px, 6px); }
+.wlt li:hover .wlt-capes img:nth-child(3) { transform: rotate(18deg) translate(6px, 6px); }
+
+/* Thirty days run in a row; a month's calendar with only a few days off */
+.wlt-days { display: grid; gap: 4px; }
+.wlt-days i { width: 8px; height: 8px; border-radius: 2px; }
+.wlt-days.is-run { grid-template-columns: repeat(10, 8px); }
+.wlt-days.is-run i { border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 8px rgba(232, 189, 85, 0.7); opacity: calc(0.35 + var(--i) * 0.022); }
+.wlt-days.is-cal { grid-template-columns: repeat(7, 12px); }
+.wlt-days.is-cal i { width: 12px; height: 12px; border-radius: 3px; background: var(--xp-green); }
+.wlt-days.is-cal i.off { background: rgba(255, 255, 255, 0.09); }
+
+.wlt-donut { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: conic-gradient(var(--gold-bright) 0 68%, rgba(255, 255, 255, 0.09) 68% 100%); }
+.wlt-donut::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--bg); }
+.wlt-donut img { position: relative; width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+
+.wlt-bars { display: flex; align-items: flex-end; justify-content: center; gap: 5px; width: 100%; height: 84px; }
+.wlt-bars i { width: 8px; border-radius: 3px 3px 0 0; background: rgba(232, 189, 85, 0.3); transform-origin: bottom; }
+.wlt-bars i.peak { background: var(--gold-bright); box-shadow: 0 0 14px rgba(232, 189, 85, 0.75); }
+.wlt-bars.is-climb i { background: linear-gradient(to top, rgba(138, 184, 116, 0.25), var(--xp-green)); }
+.wlt-bars.is-climb i.peak { background: var(--gold-bright); }
+
+/* Ten skills, evenly: a wheel of them */
+.wlt-ring { width: 108px; height: 108px; }
+.wlt-ring img { position: absolute; left: 44px; top: 44px; width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; transform: rotate(calc(var(--i) * 36deg)) translateY(-43px) rotate(calc(var(--i) * -36deg)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wlt-max { animation: wlt-float 5s ease-in-out infinite; }
+  .wlt li:hover .wlt-bars i { animation: wlt-grow 0.5s ease-out both; animation-delay: calc(var(--i) * 35ms); }
+  .wlt li:hover .wlt-days i { animation: wlt-lit 0.35s ease-out both; animation-delay: calc(var(--i) * 18ms); }
+}
+@keyframes wlt-float { 50% { transform: translateY(-5px); } }
+@keyframes wlt-grow { from { transform: scaleY(0.15); } }
+@keyframes wlt-lit { from { transform: scale(0.2); } }
+
+@media (max-width: 900px) {
+  .wlt { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wlt li:not(:nth-child(4n + 1)) { border-left: 0; }
+  .wlt li:nth-child(even) { border-left: 1px solid var(--border); }
+  .wlt li { padding: 22px 6px 20px; }
+  .wlt b { font-size: 1rem; }
+}

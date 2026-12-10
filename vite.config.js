@@ -50,6 +50,9 @@ function calculatorMeta() {
         // What the site knows about each Grand Exchange item (uses, sources, related items) for the item pages.
         const itemUses = await loader.ssrLoadModule('/src/data/itemUses.js')
         writeFileSync(`${dir}/item-pages.json`, JSON.stringify(itemUses.allItemPages()))
+        // The Wrapped page's questions.
+        const wrapped = await loader.ssrLoadModule('/src/data/wrappedFaq.js')
+        writeFileSync(`${dir}/wrapped-faq.json`, JSON.stringify(wrapped.WRAPPED_FAQ))
         const table = await loader.ssrLoadModule('/src/data/xpTable.js')
         writeFileSync(`${dir}/xp-table.json`, JSON.stringify(table.buildXpTable()))
       } finally {

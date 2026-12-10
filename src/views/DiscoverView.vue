@@ -49,6 +49,7 @@
           </li>
         </ul>
         </div>
+        <RouterLink class="disc-wrapped" :to="{ name: 'wrappedLanding' }">Your {{ wrappedFor }} OSRS Wrapped: your year in one story <span aria-hidden="true">→</span></RouterLink>
       </div>
 
       <RouterLink v-if="spotlight" :to="profileTo(spotlight.p.username)" class="disc-spot">
@@ -375,6 +376,7 @@ import { skillIconSrc, formatXp, SKILL_NAMES } from '@/utils/osrsSkills'
 import { xpAtLevel } from '@/utils/planner'
 import { formatRelative } from '@/utils/time'
 import { track } from '@/utils/analytics'
+import { wrappedSeason } from '@/utils/wrapped'
 import { characterKey, profileLocation } from '@/utils/characters'
 
 setPageMeta({
@@ -384,6 +386,7 @@ setPageMeta({
 })
 
 const router = useRouter()
+const wrappedFor = wrappedSeason().year
 const { adoptFirst } = useMyPlayer()
 // Looking someone up here also records them in the recents and, the first time, makes them your player.
 const visited = (p) => {

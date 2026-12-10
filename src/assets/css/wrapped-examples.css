@@ -1,0 +1,37 @@
+/* Used by: components/wrapped/WrappedExamples.vue */
+.wlx { display: grid; gap: 14px; min-width: 0; }
+.wlx-note { margin: 0; color: var(--muted); font-size: 0.86rem; }
+
+/* The slides are drawn at the story's own size and shrunk to fit, so they look exactly as they do in it */
+.wlx-fan { --s: 0.62; display: grid; justify-content: center; margin: 0; padding: 14px 0 22px; list-style: none; }
+.wlx-fan > li { position: relative; width: calc(380px * var(--s)); border-radius: calc(24px * var(--s)); outline: none; cursor: pointer; transform: translateY(var(--y)) rotate(var(--r)); transition: transform 0.22s ease; }
+.wlx-fan > li.is-up { z-index: 5; transform: translate(var(--dx), var(--dy)) rotate(0deg) scale(var(--up)); }
+.wlx-fan > li:focus-visible { box-shadow: 0 0 0 2px var(--gold-bright); }
+.wlx-fan .wr-stage { border-color: var(--border-strong); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
+.wlx-fan > li.is-up .wr-stage { border-color: var(--gold); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(232, 189, 85, 0.25); }
+.wlx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wlx-cap { margin: 0; min-height: 3em; color: var(--muted); font-size: 0.92rem; text-align: center; }
+.wlx-cap b { margin-right: 8px; color: var(--gold-bright); }
+.wlx-frame { position: relative; width: calc(380px * var(--s)); height: calc(540px * var(--s)); }
+.wlx-frame .wr-stage { position: absolute; top: 0; left: 0; width: 380px; height: 540px; min-height: 0; padding: 16px 38px 18px; transform: scale(var(--s)); transform-origin: top left; }
+.wlx-frame .wr-slide { min-height: 0; }
+.wlx-eg { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* The story sizes its figures to the screen; inside a fixed-size picture they keep one size */
+.wlx-frame .wr-big { font-size: 6rem; }
+.wlx-frame .wr-big.is-mid { font-size: 4rem; }
+.wlx-frame .wr-title { font-size: 3.2rem; }
+.wlx-frame .wr-title.is-date { font-size: 2rem; }
+.wlx-frame .wr-title.is-mid { font-size: 2.2rem; }
+.wlx-frame .wr-title.is-persona { font-size: 3.4rem; }
+.wlx-frame .wr-ninety.is-one { font-size: 9.5rem; }
+.wlx-frame .wr-slide * { animation: none; }
+
+/* The name of each slide is set larger than in the story, to stay readable once shrunk; the head reaches nearer the edges than the slide */
+.wlx-frame .wr-head { margin: 2px -18px 8px; }
+.wlx-frame .wr-eyebrow { font-size: 1.2rem; letter-spacing: 0.06em; white-space: nowrap; }
+.wlx-frame .wlx-eg { font-size: 0.9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wlx-fan > li { transition: none; }
+}

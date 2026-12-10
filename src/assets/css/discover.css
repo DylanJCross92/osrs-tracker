@@ -229,3 +229,5 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 @media (max-width: 520px) {
 .disc-stat-tiles:has(.disc-stat-fire) { grid-template-columns: 1fr; }
 }
+/* The way to Wrapped from Discover: a plain line under the search, not another box */
+.disc-wrapped { display: inline-block; margin-top: 12px; color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }

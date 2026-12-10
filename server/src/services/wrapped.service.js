@@ -8,6 +8,11 @@ const CACHE_MS = 120_000
 const cache = new Map()
 
 /** The calendar year being asked for: a four digit year from 2020 to next year, else this year (in the app's time). */
+/** The year the Wrapped page is about: the one that just ended during January, else this one. The same rule as the app's wrappedSeason. */
+export function seasonYear(now = new Date()) {
+  return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()
+}
+
 export function wantedYear(raw, now = Date.now()) {
   const thisYear = new Date(now).getFullYear()
   const n = Number(raw)

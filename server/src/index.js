@@ -50,7 +50,7 @@ import { getGoal } from './services/goals.service.js'
 import { getLevel99Card } from './services/level99.service.js'
 import { getMilestoneCard } from './services/milestoneCard.service.js'
 import { milestoneText } from './utils/milestoneShare.js'
-import { getWrapped, wantedYear } from './services/wrapped.service.js'
+import { getWrapped, seasonYear, wantedYear } from './services/wrapped.service.js'
 import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
 import { formatXp } from './services/cardImage.service.js'
@@ -202,6 +202,7 @@ const methodHubs = (() => {
 })()
 const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
 // Skill guide maps (/guides/farming), written at build time too.
+const wrappedFaq = readBuilt('wrapped-faq.json', [])
 const guidePages = readBuilt('guide-pages.json', [])
 const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
 // What is known about each Grand Exchange item beyond its price (uses, sources, related items), written at build time: lower case name -> page facts.
@@ -645,12 +646,13 @@ if (distExists) {
     ['/compare', 'Compare players'],
     ['/osrs-xp-table', 'OSRS XP table'],
     ['/plans', 'Plan guides'],
+    ['/wrapped', 'OSRS Wrapped'],
   ]
-  const pageBody = (h1, paragraphs, skip = '') =>
-    `<main><h1>${escapeHtml(h1)}</h1>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== skip)
+  const pageBody = (h1, paragraphs, skip = '', faq = []) =>
+    `<main><h1>${escapeHtml(h1)}</h1>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${faq.length ? `<h2>Questions</h2>${faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}` : ''}<nav>${OTHER_PAGES.filter(([href]) => href !== skip)
       .map(([href, label]) => `<a href="${href}">${label}</a>`)
       .join(' ')}</nav></main>`
-  const plainPage = (res, { title, description, path: pagePath, h1, paragraphs, image = '/og-default.png', jsonLd }) =>
+  const plainPage = (res, { title, description, path: pagePath, h1, paragraphs, image = '/og-default.png', jsonLd, faq }) =>
     res.send(
       injectCardMeta(indexHtmlTemplate, {
         title,
@@ -658,7 +660,7 @@ if (distExists) {
         imageUrl: `${SITE_URL}${image}`,
         pageUrl: pagePath === '/' ? `${SITE_URL}/` : `${SITE_URL}${pagePath}`,
         jsonLd,
-        bodyHtml: pageBody(h1, paragraphs, pagePath),
+        bodyHtml: pageBody(h1, paragraphs, pagePath, faq),
       }),
     )
 
@@ -691,19 +693,21 @@ if (distExists) {
       ],
     }),
   )
-  app.get('/wrapped', (req, res) =>
+  app.get('/wrapped', (req, res) => {
+    const year = seasonYear()
     plainPage(res, {
-      title: 'Your OSRS Wrapped: Your Year in Review | TickGains',
-      description: 'Type your RuneScape name and see your year in OSRS: XP gained, your skill of the year, biggest day, streaks, 99s and what kind of player you are. Free, with history from Wise Old Man.',
+      title: `OSRS Wrapped ${year}: Your RuneScape Year in Review | TickGains`,
+      description: `See your ${year} in OSRS: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. Free, no sign-up.`,
       path: '/wrapped',
       image: '/api/wrapped/image.png',
-      h1: 'Your OSRS Wrapped',
+      h1: `Your ${year} OSRS Wrapped`,
       paragraphs: [
-        'TickGains Wrapped turns your Old School RuneScape year into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99 and what kind of player you are.',
+        `TickGains Wrapped turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
         'No history with TickGains yet? We pull your history from Wise Old Man when it was tracked regularly, and start tracking you from today. Free, no sign-up.',
       ],
-    }),
-  )
+      faq: wrappedFaq,
+    })
+  })
   app.get('/about', (req, res) =>
     plainPage(res, {
       title: 'About TickGains: Free OSRS XP Tracker | TickGains',
