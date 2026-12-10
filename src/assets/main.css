@@ -1568,12 +1568,14 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
 .fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
-.fol-act { display: flex; align-items: center; gap: 8px; }
-.fol-list .fol-act .fol-card { flex: 1; min-width: 0; margin-right: 0; }
+/* The words run the full width; the celebrate button sits over the end of the second line, outside the link. */
+.fol-act { position: relative; }
+.fol-act .fol-sub { display: flex; align-items: center; min-height: 26px; padding-right: 60px; }
+.fol-act .fol-gz { position: absolute; right: 0; bottom: 6px; }
 .fol-line { font-size: 0.9rem; overflow-wrap: anywhere; }
 .fol-line b { color: var(--gold-bright); }
 .fol-sub { color: var(--muted); font-size: 0.78rem; }
-.fol-gz { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 46px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fol-gz { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 26px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .fol-gz:hover { border-color: var(--gold); }
 .fol-gz[aria-pressed='true'] { border-color: transparent; background: rgba(159, 212, 138, 0.14); color: var(--xp-green); cursor: default; }
 .fol-error { margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
@@ -1583,6 +1585,12 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .fol-card { display: flex; align-items: center; gap: 10px; min-height: 48px; height: 100%; margin: 0 -8px; padding: 6px 8px; border-radius: 8px; color: var(--text); text-decoration: none; transition: background-color 0.15s; }
 .fol-card:hover { background: rgba(255, 255, 255, 0.045); text-decoration: none; }
 .fol-avatar { flex: none; width: 30px; height: 30px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; }
+.tav { position: relative; flex: none; display: flex; }
+.tav.is-themed .tav-frame { background: var(--tav-ground); }
+.tav.has-ring .tav-frame { border-color: var(--tav-ring); box-shadow: 0 0 0 1px var(--tav-ring); }
+.tav.is-themed:not(.has-ring) .tav-frame { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tav-ring); }
+.tav-link { display: flex; flex: none; text-decoration: none; }
+.tav-face-ring { box-shadow: 0 0 0 2px var(--tav-ring); }
 .fol-main { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
 .fol-name { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 700; color: var(--gold-bright); white-space: nowrap; }
 .fol-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

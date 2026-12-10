@@ -4,6 +4,7 @@ import { getPlayer } from './players.service.js'
 import { SKILL_NAMES } from './osrsHiscores.service.js'
 import { localDay, addDays, diffDays, weekdayShort, APP_TIMEZONE } from '../utils/dates.js'
 import { MAX_XP, xpAtLevel } from '../utils/xp.js'
+import { wornThemeOf } from './wornThemes.service.js'
 
 const DAY_MS = 86_400_000
 
@@ -250,7 +251,8 @@ export async function freezeWeeklyCard(playerId, skill = 'Overall', period = 'we
   const slug = crypto.randomBytes(6).toString('base64url')
   await pool.query(
     `INSERT INTO shared_cards (slug, player_id, card_type, payload) VALUES ($1, $2, 'weekly', $3)`,
-    [slug, playerId, JSON.stringify(data)],
+    // A frozen picture keeps the theme worn when it was shared, as it keeps the numbers.
+    [slug, playerId, JSON.stringify({ ...data, theme: await wornThemeOf(playerId) })],
   )
   return { slug, ...data }
 }

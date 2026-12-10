@@ -2,8 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
+import { createPinia } from 'pinia'
 
 const api = vi.hoisted(() => ({
+  avatars: vi.fn(async () => ({})),
   themes: vi.fn(async () => ({ theme: null, unlocked: ['midnight', 'plum', 'stone', 'skill99:Mining'], facts: { fireWins: 0, combat: 100, overallLevel: 1500, overallXp: 90_000_000, skills: { Mining: { level: 99, xp: 14_000_000 }, Magic: { level: 87, xp: 4_000_000 } } } })),
   save: vi.fn(async (u, p) => ({ theme: p.theme || null })),
 }))
@@ -18,7 +20,7 @@ import { track } from '@/utils/analytics'
 import { themeByKey } from '@/data/profileThemes'
 
 const open = async (props = {}) => {
-  const w = mount(ProfileThemePicker, { props: { username: 'zezima', ...props } })
+  const w = mount(ProfileThemePicker, { props: { username: 'zezima', ...props }, global: { plugins: [createPinia()] } })
   await flushPromises()
   return w
 }
@@ -145,7 +147,7 @@ describe('dressing the page', () => {
     const key = ref(null)
     const Page = defineComponent({ setup: () => (useProfileTheme(() => key.value), () => h('div')) })
     const root = document.documentElement
-    const w = mount(Page)
+    const w = mount(Page, { global: { plugins: [createPinia()] } })
     expect(root.style.getPropertyValue('--gold')).toBe('')
     key.value = 'skill99:Mining'
     await flushPromises()

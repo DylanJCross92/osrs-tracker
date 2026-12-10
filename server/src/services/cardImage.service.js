@@ -10,6 +10,9 @@ import { COLD_LOGS, FIRE_ART } from '../utils/campfireArt.js'
 import { milestoneText } from '../utils/milestoneShare.js'
 import { dayCount, formatRange } from '../utils/dates.js'
 import { formatDays, formatGp, formatHours, formatXp } from '../utils/format.js'
+import { capeIcon } from './capeIcon.service.js'
+import { dressCard } from '../utils/cardTheme.js'
+import { themeColours } from '../utils/themeColours.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const fontsDir = path.join(__dirname, '../assets/fonts')
@@ -281,7 +284,7 @@ function dailyChart(daily) {
 // Rising-line mark with a TickGains wordmark, deliberately not a bare
 // checkmark in a box, which reads as a checkbox.
 function brandBadge() {
-  return node(
+  const badge = node(
     'div',
     {
       display: 'flex',
@@ -300,6 +303,7 @@ function brandBadge() {
       ]),
     ],
   )
+  return { ...badge, brand: true }
 }
 
 // Header line under the player name: [overall icon] Level 2,238  XP: 220,982,542
@@ -398,6 +402,13 @@ async function buildWeeklyCardTree(data) {
   )
 }
 
+// `worn` is the player's theme ({ key, trimmed }, see wornThemes.service.js), or nothing for the usual colours.
+async function wear(tree, worn) {
+  const colours = themeColours(worn)
+  if (!colours) return tree
+  return dressCard(tree, colours, colours.cape ? await capeIcon(colours.cape) : null)
+}
+
 // Drawing an image takes a lot of memory, so they are drawn one at a time (a burst waits in line), and an identical card is not drawn
 // again for five minutes (link previews ask for the same picture over and over).
 const PNG_CACHE_MS = 300_000
@@ -439,8 +450,7 @@ async function renderPng(tree, size = {}) {
 
 /** data: see cards.service.js getWeeklyCardData -> PNG Buffer. */
 export async function renderWeeklyCardPng(data) {
-  const tree = await buildWeeklyCardTree(data)
-  return renderPng(tree)
+  return renderPng(await wear(await buildWeeklyCardTree(data), data.theme))
 }
 
 // --- Personal record card ---------------------------------------------------------------------------------------
@@ -545,7 +555,7 @@ async function buildRecordCardTree({ displayName, record }) {
 
 /** { displayName, record } (see utils/records.js) -> PNG Buffer. */
 export async function renderRecordCardPng(data) {
-  return renderPng(await buildRecordCardTree(data))
+  return renderPng(await wear(await buildRecordCardTree(data), data.theme))
 }
 
 // --- Top gainer card ---------------------------------------------------------------------------------------------
@@ -629,7 +639,7 @@ async function buildTopGainerCardTree({ displayName, stats }) {
 }
 
 export async function renderTopGainerCardPng(data) {
-  return renderPng(await buildTopGainerCardTree(data))
+  return renderPng(await wear(await buildTopGainerCardTree(data), data.theme))
 }
 
 // --- Challenge card ----------------------------------------------------------------------------------------------
@@ -726,7 +736,7 @@ async function buildChallengeCardTree({ displayName, xpGained, overallLevel, top
 
 /** getWeeklyCardData (Overall) -> PNG Buffer. */
 export async function renderChallengeCardPng(data) {
-  return renderPng(await buildChallengeCardTree(data))
+  return renderPng(await wear(await buildChallengeCardTree(data), data.theme))
 }
 
 // --- Goal card ---------------------------------------------------------------------------------------------------
@@ -796,7 +806,7 @@ async function buildGoalCardTree({ displayName, goal }) {
 
 /** { displayName, goal } (see goals.service.js) -> PNG Buffer. */
 export async function renderGoalCardPng(data) {
-  return renderPng(await buildGoalCardTree(data))
+  return renderPng(await wear(await buildGoalCardTree(data), data.theme))
 }
 
 // --- Level 99 card ------------------------------------------------------------------------------------------------
@@ -883,7 +893,7 @@ async function buildBigMomentTree({ displayName, kicker, lead, headline, pill: p
 
 /** { displayName, skill, xp, rank, reachedAt } (see level99.service.js) -> PNG Buffer. */
 export async function renderLevel99CardPng(data) {
-  return renderPng(await buildLevel99CardTree(data))
+  return renderPng(await wear(await buildLevel99CardTree(data), data.theme))
 }
 
 /** A milestone from milestoneCard.service.js (200M XP, a big total level, 1B or 2B total XP) -> PNG Buffer. */
@@ -895,7 +905,7 @@ export async function renderMilestoneCardPng(data) {
     data.rank ? `Rank ${num(data.rank)}` : null,
     reachedOn(data.reachedAt),
   ]
-  return renderPng(await buildBigMomentTree({ displayName: data.displayName, ...words, iconName: data.skill || 'Overall', facts }))
+  return renderPng(await wear(await buildBigMomentTree({ displayName: data.displayName, ...words, iconName: data.skill || 'Overall', facts }), data.theme))
 }
 
 // --- Profile preview card (what a pasted profile link unfurls into) -------------------------------------------------
@@ -998,7 +1008,7 @@ async function buildProfileCardTree(d) {
 
 /** getProfileCardData(...) -> PNG Buffer. */
 export async function renderProfileCardPng(data) {
-  return renderPng(await buildProfileCardTree(data))
+  return renderPng(await wear(await buildProfileCardTree(data), data.theme))
 }
 
 // --- Shared plan card (what a pasted plan link unfurls into) -----------------------------------------------------------
@@ -1299,10 +1309,10 @@ function storyFrame(data, slide, body, { extras = [], footLeft = data.displayNam
       data.usedHistory ? text('Includes history from before TickGains, from Wise Old Man', { fontSize: 12, color: COLORS.muted, marginBottom: 10 }) : null,
       row({ justifyContent: 'space-between', marginBottom: 8 }, [
         row({ gap: 8 }, [star(16, STORY_COLORS.goldBright), text(`Wrapped ${data.year}`, { fontSize: 13, fontWeight: 800, color: STORY_COLORS.goldBright, letterSpacing: '0.14em', textTransform: 'uppercase' })]),
-        row({ gap: 6 }, [
+        { brand: 'small', ...row({ gap: 6 }, [
           svgIcon(16, STORY_COLORS.goldBright, ['M3 17l6-6 4 4 8-9', 'M15 6h6v6'], { stroke: true }),
           row({ fontSize: 14, fontWeight: 800 }, [node('div', { color: COLORS.cream }, 'Tick'), node('div', { color: STORY_COLORS.goldBright }, 'Gains')]),
-        ]),
+        ]) },
       ]),
       column({ flex: 1, justifyContent: 'center', gap, padding: '6px 0 12px' }, body),
       row({ justifyContent: 'space-between', paddingTop: 12, borderTop: `1px solid ${STORY_COLORS.border}` }, [
@@ -1533,7 +1543,7 @@ async function buildWrappedStoryTree(data, slide) {
 
 /** data: see services/wrapped.service.js (plus `photo`, a data URI, for an uploaded picture); slide: one of data.slides -> PNG Buffer. */
 export async function renderWrappedCardPng(data, slide = 'summary') {
-  return renderPng(await buildWrappedStoryTree(data, slide), STORY)
+  return renderPng(await wear(await buildWrappedStoryTree(data, slide), data.theme), STORY)
 }
 
 // --- Campfire card: today's fire for one skill, in the same story shape as a Wrapped slide ---------------------------------------------

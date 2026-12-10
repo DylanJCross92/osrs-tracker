@@ -62,7 +62,7 @@
           <section class="card cmp-head">
             <div class="cmp-head-grid">
               <div v-for="s in [sideA, sideB]" :key="s.key" class="cmp-player" :class="{ 'is-lead': leader === s.key }">
-                <span class="cb-wrap"><span class="cmp-avatar" aria-hidden="true"><PlayerAvatar :name="s.player.username" /></span><CombatBadge :skills="s.latest?.skills" size="sm" /></span>
+                <span class="cb-wrap"><ThemedAvatar frame="cmp-avatar" :ring="false" :name="s.player.username" /><CombatBadge :skills="s.latest?.skills" size="sm" /></span>
                 <RouterLink class="cmp-name" :to="{ name: 'playerDetail', params: { username: s.player.username }, ...(s.player.mode === 'hardcore' ? { query: { world: 'hardcore' } } : {}) }">{{ s.player.displayName }}</RouterLink><HardcoreTag v-if="s.player.mode === 'hardcore'" short />
                 <span class="cmp-meta"><OverallLevel :level="s.latest.overallLevel" /> · {{ formatXp(s.latest.overallXp) }} XP</span>
                 <span v-if="leader === s.key" class="cmp-crown">Ahead {{ periodPhrase }}</span>
@@ -121,7 +121,7 @@ import '@/assets/css/compare.css'
 import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import CombatBadge from '@/components/CombatBadge.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

@@ -5,6 +5,7 @@ import { attachUser, requireUser } from './auth.routes.js'
 import { isOwner } from '../services/profilePages.service.js'
 import { GoalError, addGoal, clearProfilePlan, deleteGoal, getGoal, getShownPlanFull, pinGoal, profileGoals, recordPlanOutcome, removeShownPlan, setPlanSettings, setProfilePlan } from '../services/goals.service.js'
 import { renderGoalCardPng } from '../services/cardImage.service.js'
+import { wornThemeOf } from '../services/wornThemes.service.js'
 
 export const goalsRouter = Router()
 
@@ -195,7 +196,7 @@ goalsRouter.get('/players/:username/goals/:id/image.png', async (req, res, next)
     if (!player) return res.status(404).end()
     const goal = await getGoal(player.id, Number(req.params.id))
     if (!goal) return res.status(404).end()
-    const png = await renderGoalCardPng({ displayName: player.displayName, goal })
+    const png = await renderGoalCardPng({ displayName: player.displayName, goal, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)

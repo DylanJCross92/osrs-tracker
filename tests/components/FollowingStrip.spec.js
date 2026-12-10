@@ -1,5 +1,6 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia } from 'pinia'
 import { ref } from 'vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 
@@ -9,6 +10,8 @@ const gz = vi.fn()
 const following = ref([])
 vi.mock('@/api/follows', () => ({ followsApi: { feed: (...a) => feed(...a), activity: (...a) => activity(...a), gz: (...a) => gz(...a) } }))
 vi.mock('@/composables/useFollowing', () => ({ useFollowing: () => ({ following }) }))
+const worn = vi.fn(async () => ({ avatars: {}, themes: {} }))
+vi.mock('@/api/profilePage', () => ({ profilePageApi: { avatars: (...a) => worn(...a) } }))
 
 const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString()
 const player = (name, weekGain, over = {}) => ({ username: name, displayName: name, weekGain, dayGain: 0, overallXp: 1, latest: null, ...over })
@@ -20,7 +23,7 @@ const open = async (players, items = []) => {
   following.value = players.map((p) => p.username)
   feed.mockResolvedValue({ players, events: [] })
   activity.mockResolvedValue({ today: TODAY, items })
-  const w = mount(FollowingStrip, { global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
+  const w = mount(FollowingStrip, { global: { plugins: [createPinia()], stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
   await flushPromises()
   return w
 }
@@ -112,6 +115,20 @@ describe('Following list', () => {
     expect(w.find('.fol-gz').text()).toBe('🎉')
     expect(w.find('.fol-gz').attributes('aria-pressed')).toBe('false')
     expect(w.find('.fol-error').text()).toContain('try again later')
+    w.unmount()
+  })
+
+  it("shows a player's theme on their picture, in both views", async () => {
+    worn.mockResolvedValueOnce({ avatars: {}, themes: { mo: 'skill99:Slayer' } })
+    const w = await open([player('Mo', 5), player('plain', 1)], [line('Mo')])
+    const themed = () => w.findAll('.tav.is-themed')
+    expect(themed()).toHaveLength(1)
+    expect(themed()[0].attributes('title')).toBe('Slayer cape theme')
+    expect(themed()[0].attributes('style')).toContain('--tav-ring')
+    expect(themed()[0].find('img').exists()).toBe(false)
+    await w.findAll('.fol-tabs button')[1].trigger('click')
+    expect(themed()).toHaveLength(1)
+    expect(w.findAll('.tav')).toHaveLength(2)
     w.unmount()
   })
 })

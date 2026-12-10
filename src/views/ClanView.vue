@@ -36,7 +36,7 @@
             </header>
             <ul class="clan-reqs cl-panel">
               <li v-for="r in view.requests" :key="r.username" class="clan-req">
-                <RouterLink class="clan-avatar" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><PlayerAvatar :name="r.username" /></RouterLink>
+                <RouterLink class="tav-link" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="r.username" /></RouterLink>
                 <div class="clan-who">
                   <span class="clan-name"><RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink></span>
                   <small><OverallLevel :level="r.overallLevel" empty="Not synced yet" /> · asked {{ agoText(r.requestedAt) }}</small>
@@ -97,7 +97,7 @@
             <ul v-else class="clan-members cl-panel">
               <li v-for="(m, i) in view.members" :key="m.username" class="clan-member">
                 <span class="clan-pos" aria-hidden="true">{{ i + 1 }}</span>
-                <RouterLink class="clan-avatar" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><PlayerAvatar :name="m.username" /></RouterLink>
+                <RouterLink class="tav-link" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="m.username" /></RouterLink>
                 <div class="clan-who">
                   <span class="clan-name">
                     <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
@@ -187,7 +187,7 @@ import ClanAddMember from '@/components/clans/ClanAddMember.vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import ClanCompetitionModal from '@/components/clans/ClanCompetitionModal.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'

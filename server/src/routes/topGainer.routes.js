@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getTopGainerStats } from '../services/topGainers.service.js'
 import { renderTopGainerCardPng } from '../services/cardImage.service.js'
+import { wornThemeOf } from '../services/wornThemes.service.js'
 
 export const topGainerRouter = Router()
 
@@ -33,7 +34,7 @@ topGainerRouter.get('/players/:username/top-gainer/image.png', async (req, res, 
     if (!player) return
     const stats = await getTopGainerStats(player)
     if (!stats.days) return res.status(404).end()
-    const png = await renderTopGainerCardPng({ displayName: player.displayName, stats })
+    const png = await renderTopGainerCardPng({ displayName: player.displayName, stats, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)

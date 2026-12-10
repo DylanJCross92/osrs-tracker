@@ -67,6 +67,7 @@ import { THEMES, dressTheme, themeByKey, themeVars } from '@/data/profileThemes'
 import { signatureOf } from '@/data/themeSignatures'
 import { SKILL_GRID_ORDER, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
+import { useAvatarsStore } from '@/stores/avatars'
 
 const ProfileThemeScene = defineAsyncComponent(() => import('@/components/profile/ProfileThemeScene.vue'))
 
@@ -182,6 +183,7 @@ function cancel() {
   emit('preview', null)
   emit('close')
 }
+const avatars = useAvatarsStore()
 async function save() {
   if (selectedLocked.value) return
   busy.value = true
@@ -190,6 +192,8 @@ async function save() {
     const page = await profilePageApi.save(props.username, { theme: selected.value })
     track('profile_theme', { theme: selected.value || 'classic' })
     showToast('Theme saved.')
+    // Their picture wears it elsewhere on the site too.
+    avatars.refresh()
     emit('saved', page)
     emit('preview', null)
     emit('close')

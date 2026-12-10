@@ -34,7 +34,7 @@
 
     <div v-if="clan.topMembers.length" class="clans-card-people">
       <span class="clans-faces">
-        <span v-for="m in clan.topMembers" :key="m.username" class="clans-face" :title="m.displayName"><PlayerAvatar :name="m.username" /></span>
+        <span v-for="m in clan.topMembers" :key="m.username" class="clans-face" :class="{ 'tav-face-ring': colours(m.username) }" :style="colours(m.username)" :title="m.displayName"><PlayerAvatar :name="m.username" /></span>
       </span>
       <span class="clans-names">{{ clan.topMembers.map((m) => m.displayName).join(', ') }}<template v-if="clan.memberCount > clan.topMembers.length"> and {{ clan.memberCount - clan.topMembers.length }} more</template></span>
     </div>
@@ -43,6 +43,7 @@
 
 <script setup>
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useWornThemes } from '@/composables/useWornThemes'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 
 defineProps({ clan: { type: Object, required: true } })
@@ -51,4 +52,5 @@ const skillOf = (c) => String(c.label || '').replace(/ XP$/, '') || 'Overall'
 const dayText = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(new Date(d).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
 const timeText = (d) => new Date(d).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 const ROLE_LABELS = { owner: 'Owner', mod: 'Moderator', member: 'Member' }
+const { colours } = useWornThemes()
 </script>

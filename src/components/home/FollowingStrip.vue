@@ -21,10 +21,11 @@
         <ul class="fol-list">
           <li v-for="item in group.items" :key="lineKey(item)" class="fol-act">
             <RouterLink class="fol-card" :to="{ name: 'playerDetail', params: { username: item.username } }">
-              <span class="fol-avatar" aria-hidden="true"><PlayerAvatar :name="item.username" /></span>
+              <ThemedAvatar frame="fol-avatar" :name="item.username" />
               <span class="fol-main">
                 <span class="fol-line"><b>{{ item.displayName }}</b> {{ item.text }}</span>
-                <small v-if="subline(item)" class="fol-sub">{{ subline(item) }}</small>
+                <!-- Kept when empty: the celebrate button sits at the end of this line. -->
+                <small class="fol-sub">{{ subline(item) }}</small>
               </span>
             </RouterLink>
             <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="cheerLabel(item)" :title="item.cheered ? 'You celebrated this' : 'Celebrate'" @click="celebrate(item)">
@@ -41,7 +42,7 @@
     <ul v-else class="fol-list">
       <li v-for="p in shownPlayers" :key="p.username">
         <RouterLink class="fol-card" :to="{ name: 'playerDetail', params: { username: p.username } }">
-          <span class="fol-avatar" aria-hidden="true"><PlayerAvatar :name="p.username" /></span>
+          <ThemedAvatar frame="fol-avatar" :name="p.username" />
           <span class="fol-main">
             <span class="fol-name"><span class="fol-who">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /></span>
             <small v-if="isNews(p.latest)" class="fol-event">{{ p.latest.title }} · {{ ago(p.latest.at) }}</small>
@@ -61,7 +62,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import { followsApi } from '@/api/follows'
 import { useFollowing } from '@/composables/useFollowing'

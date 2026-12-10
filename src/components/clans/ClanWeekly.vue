@@ -14,7 +14,7 @@
         <ol v-if="weekly.top.length" class="cn-top">
           <li v-for="r in weekly.top" :key="r.username">
             <span class="cn-rank" :class="{ gold: r.rank === 1 }">{{ r.rank }}</span>
-            <RouterLink class="cn-face" :to="{ name: 'playerDetail', params: { username: r.username } }" :aria-label="`Open ${r.displayName}'s profile`"><PlayerAvatar :name="r.username" /></RouterLink>
+            <RouterLink class="cn-face" :class="{ 'tav-face-ring': colours(r.username) }" :style="colours(r.username)" :to="{ name: 'playerDetail', params: { username: r.username } }" :aria-label="`Open ${r.displayName}'s profile`"><PlayerAvatar :name="r.username" /></RouterLink>
             <span class="cn-who">
               <RouterLink :to="{ name: 'playerDetail', params: { username: r.username } }">{{ r.displayName }}</RouterLink>
               <span class="cn-bar" aria-hidden="true"><i :style="{ width: barWidth(r.gain) }" /></span>
@@ -72,6 +72,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useWornThemes } from '@/composables/useWornThemes'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { clockText } from '@/utils/competitionForm'
 import { formatXp } from '@/utils/osrsSkills'
@@ -100,4 +101,5 @@ const barWidth = (gain) => {
   const lead = props.weekly.top[0]?.gain || 0
   return lead > 0 ? `${Math.max(Math.round((gain / lead) * 100), gain > 0 ? 4 : 0)}%` : '0'
 }
+const { colours } = useWornThemes()
 </script>

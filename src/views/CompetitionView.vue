@@ -85,7 +85,7 @@
         <ol v-else class="cmt-board">
           <li v-for="r in rows" :key="r.username" class="cmt-row" :class="{ 'is-top': r.rank === 1 && r.gain > 0 && !r.pending }">
             <span class="cmt-rank" :class="`is-${Math.min(r.rank, 4)}`">{{ r.rank }}</span>
-            <RouterLink class="clan-avatar" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><PlayerAvatar :name="r.username" /></RouterLink>
+            <RouterLink class="tav-link" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="r.username" /></RouterLink>
             <div class="cmt-who">
               <span class="clan-name">
                 <RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink>
@@ -190,7 +190,7 @@ import '@/assets/css/competition.css'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
 import CompetitionShareModal from '@/components/clans/CompetitionShareModal.vue'

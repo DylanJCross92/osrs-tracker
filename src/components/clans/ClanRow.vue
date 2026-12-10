@@ -1,7 +1,7 @@
 <template>
   <RouterLink class="cn-row" :to="{ name: 'clan', params: { slug: clan.slug } }">
     <span class="cn-row-faces" aria-hidden="true">
-      <span v-for="m in clan.topMembers" :key="m.username" class="cn-row-face"><PlayerAvatar :name="m.username" /></span>
+      <span v-for="m in clan.topMembers" :key="m.username" class="cn-row-face" :class="{ 'tav-face-ring': colours(m.username) }" :style="colours(m.username)"><PlayerAvatar :name="m.username" /></span>
       <span v-if="!clan.topMembers.length" class="cn-row-face is-empty" />
     </span>
 
@@ -32,6 +32,7 @@
 <script setup>
 import { computed } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useWornThemes } from '@/composables/useWornThemes'
 import { formatXp } from '@/utils/osrsSkills'
 
 // One clan in the directory on the Clans page: who is in it, how it is doing this week, and what you can do about it.
@@ -41,4 +42,5 @@ const props = defineProps({ clan: { type: Object, required: true } })
 const running = computed(() => props.clan.competitions.some((x) => x.status === 'running'))
 // A clan counts as new for its first two weeks.
 const isNew = computed(() => Date.now() - new Date(props.clan.createdAt).getTime() < 14 * 86_400_000)
+const { colours } = useWornThemes()
 </script>

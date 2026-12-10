@@ -6,6 +6,7 @@ import { pool } from '../db.js'
 import { MAX_AVATAR_BYTES } from '../utils/profilePage.js'
 import { PageError, getAvatar, getProfilePage, getThemeChoices, isOwner, removeAvatar, resetProfilePage, saveAvatar, saveProfilePage } from '../services/profilePages.service.js'
 import { updatePlayerInList } from '../services/players.service.js'
+import { allWornThemes } from '../services/wornThemes.service.js'
 
 export const profilePagesRouter = Router()
 
@@ -76,16 +77,17 @@ profilePagesRouter.put(
   }),
 )
 
-// Which players have an uploaded picture, and its version, so any page can show them without loading every player.
-// Public and small: { avatars: { "<lowercase username>": <version> } }.
+// Which players have an uploaded picture (and its version) and which wear a theme, so any page can show them without loading every player.
+// Public and small: { avatars: { "<lowercase username>": <version> }, themes: { "<lowercase username>": "<theme key>" } }.
 profilePagesRouter.get(
   '/avatars',
   handle(async (req, res) => {
     const { rows } = await pool.query(
       `SELECT lower(p.username) AS username, extract(epoch from pp.avatar_updated_at)::bigint AS v FROM profile_pages pp JOIN players p ON p.id = pp.player_id WHERE pp.avatar IS NOT NULL`,
     )
+    const themes = await allWornThemes()
     res.set('Cache-Control', 'public, max-age=60')
-    res.json({ avatars: Object.fromEntries(rows.map((r) => [r.username, Number(r.v)])) })
+    res.json({ avatars: Object.fromEntries(rows.map((r) => [r.username, Number(r.v)])), themes })
   }),
 )
 

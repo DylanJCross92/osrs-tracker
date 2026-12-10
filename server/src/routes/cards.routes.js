@@ -8,6 +8,7 @@ import { getLevel99Card } from '../services/level99.service.js'
 import { getMilestoneCard } from '../services/milestoneCard.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
 import { getAvatar } from '../services/profilePages.service.js'
+import { wornThemeOf } from '../services/wornThemes.service.js'
 
 export const cardsRouter = Router()
 
@@ -47,7 +48,7 @@ cardsRouter.get('/players/:username/card/profile/image.png', imageLimiter, async
     if (!player) return
     const data = await getProfileCardData(player)
     if (!data) return res.status(404).end()
-    const png = await renderProfileCardPng(data)
+    const png = await renderProfileCardPng({ ...data, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     // The link carries a version (?v=) that changes with each new snapshot, so previews refresh but stay cached between.
     res.set('Cache-Control', 'public, max-age=300')
@@ -64,7 +65,7 @@ cardsRouter.get('/players/:username/card/level99/image.png', imageLimiter, async
     if (!player) return
     const data = await getLevel99Card(player, req.query.skill, { preview: req.query.preview === '1' })
     if (!data) return res.status(404).end()
-    const png = await renderLevel99CardPng(data)
+    const png = await renderLevel99CardPng({ ...data, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)
@@ -80,7 +81,7 @@ cardsRouter.get('/players/:username/card/milestone/image.png', imageLimiter, asy
     if (!player) return
     const data = await getMilestoneCard(player, req.query.key, { preview: req.query.preview === '1' })
     if (!data) return res.status(404).end()
-    const png = await renderMilestoneCardPng(data)
+    const png = await renderMilestoneCardPng({ ...data, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)
@@ -131,7 +132,7 @@ cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req
     // The start slide shows the player's own uploaded picture, as the story does (a WebP upload falls back to the generated one).
     const avatar = slide === 'summary' ? await getAvatar(player.id) : null
     const photo = avatar && (avatar.type === 'image/jpeg' || avatar.type === 'image/png') ? `data:${avatar.type};base64,${Buffer.from(avatar.data).toString('base64')}` : null
-    const png = await renderWrappedCardPng({ ...data, photo }, slide)
+    const png = await renderWrappedCardPng({ ...data, photo, theme: await wornThemeOf(player.id) }, slide)
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-wrapped-${data.year}-${slide}.png"`)
@@ -148,7 +149,7 @@ cardsRouter.get('/players/:username/challenge/image.png', imageLimiter, async (r
     if (!player) return
     const data = await getWeeklyCardData(player.id, 'Overall', 'week')
     if (!data) return res.status(404).end()
-    const png = await renderChallengeCardPng(data)
+    const png = await renderChallengeCardPng({ ...data, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     res.send(png)
@@ -163,7 +164,7 @@ cardsRouter.get('/players/:username/card/weekly/image.png', imageLimiter, async 
     if (!player) return
     const data = await getWeeklyCardData(player.id, req.query.skill, req.query.period)
     if (!data) return res.status(404).end()
-    const png = await renderWeeklyCardPng(data)
+    const png = await renderWeeklyCardPng({ ...data, theme: await wornThemeOf(player.id) })
     res.set('Content-Type', 'image/png')
     // Never cache, this is the "live" card, so a reload after refreshing
     // hiscores (or just the data moving on) should always show current
