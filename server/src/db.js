@@ -9,3 +9,12 @@ export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 })
+
+// A database restart (the host's maintenance) drops every open connection. Node ends the process on an 'error' nobody listens for, so both places
+// one arrives are listened to: the pool, for idle connections, and each connection itself, for one a job is holding (the pool stops listening to
+// those). The pool throws the dead connection away and opens a new one on the next query. Only the message is logged: the error object carries the
+// connection's details.
+pool.on('error', (err) => console.error(`[db] idle connection lost: ${err.message}`))
+pool.on('connect', (client) => {
+  client.on('error', (err) => console.error(`[db] connection lost: ${err.message}`))
+})
