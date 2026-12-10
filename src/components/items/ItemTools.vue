@@ -39,7 +39,7 @@
       <ItemFlipCalc v-else-if="t.id === 'flip'" :item="item" />
       <ItemUses v-else-if="t.id === 'uses'" :item="item" :facts="facts" />
       <ItemAlert v-else-if="t.id === 'alert'" :item="item" />
-      <div v-else-if="t.id === 'alch'" class="gxt">
+      <div v-else-if="t.id === 'alch'" class="gxtool">
         <p class="gxt-answer">
           <span class="gxt-answer-label">High alchemy makes</span>
           <b :class="changeClass(item.alchProfit)">{{ signedGp(item.alchProfit) }} gp</b>

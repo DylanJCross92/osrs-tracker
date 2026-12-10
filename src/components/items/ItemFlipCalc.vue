@@ -1,5 +1,5 @@
 <template>
-  <div v-if="usable" class="gxt gxt-flip">
+  <div v-if="usable" class="gxtool gxt-flip">
     <div class="gxt-fields">
       <label class="gxt-field">
         <span>How many</span>

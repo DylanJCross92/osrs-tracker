@@ -1,5 +1,5 @@
 <template>
-  <div class="gxt gxa">
+  <div class="gxtool gxa">
     <p class="gxt-lead">Get a notice when {{ item.name }} reaches a price you choose. It is checked every few minutes against the price shown above.</p>
     <form class="gxa-form" @submit.prevent="submit">
       <div class="gxa-dir" role="group" aria-label="Tell me when the price goes">

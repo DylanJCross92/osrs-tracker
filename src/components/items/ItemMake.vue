@@ -1,5 +1,5 @@
 <template>
-  <div v-if="result" class="gxt gxm">
+  <div v-if="result" class="gxtool gxm">
     <p class="gxt-answer">
       <span class="gxt-answer-label">{{ recipe.method.name }}: making {{ result.made > 1 ? `${result.made}` : 'one' }} costs</span>
       <b>{{ gpText(result.cost) }} gp</b>

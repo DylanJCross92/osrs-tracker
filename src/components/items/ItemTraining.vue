@@ -1,5 +1,5 @@
 <template>
-  <div v-if="rows.length" class="gxt gxt-train">
+  <div v-if="rows.length" class="gxtool gxt-train">
     <div class="gxtr">
       <div class="gxtr-left">
         <div class="gxtr-player">
