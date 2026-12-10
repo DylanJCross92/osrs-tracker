@@ -898,6 +898,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .app-footer { max-width: 1180px; margin: 40px auto 0; padding: 24px 20px 40px; border-top: 1px solid var(--border); }
 .app-footer-brand { color: var(--gold-bright); }
 .app-footer-brand small { color: var(--muted); }
+.app-footer-snow { margin: 14px 0 0; font-size: 0.78rem; }
 .app-footer-note { margin: 14px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; opacity: 0.85; }
 .info-page { max-width: 760px; margin: 0 auto; line-height: 1.65; }
 .info-page h1 { margin-top: 0; }
@@ -1606,7 +1607,7 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .cz-field input:focus, .cz-field textarea:focus, .cz-link input:focus, .cz-link select:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
 .cz-add { margin-top: 2px; }
 /* Some frames size any <img> inside them for skill icons; an uploaded picture always fills its frame. */
-img.pavatar-photo, .profile-avatar img.pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
+.pavatar-photo, .profile-avatar .pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
 .pg-actions .btn { padding: 6px 14px; font-size: 0.85rem; }
 /* Notification menu: a panel with sections (needs you, then by day), a picture and kind badge on each line. */
 .bell-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: 380px; max-width: calc(100vw - 24px); border: 1px solid var(--border-strong); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-sm), 0 18px 40px rgba(0, 0, 0, 0.55); overflow: hidden; display: flex; flex-direction: column; }
@@ -3699,7 +3700,7 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 .mpb-who { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .mpb-av { flex: none; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); }
 /* a photo avatar is the <img> itself (it carries this class), and the rule that fills a photo to its box would otherwise make it as big as the bar */
-img.mpb-av.pavatar-photo { width: 32px !important; height: 32px !important; }
+.mpb-av.pavatar-photo { width: 32px !important; height: 32px !important; }
 .mpb-id { min-width: 0; line-height: 1.2; }
 .mpb-text { margin: 0; max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.82rem; }
 .mpb-text b { color: var(--text); font-size: 0.98rem; font-weight: 800; }

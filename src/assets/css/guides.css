@@ -271,7 +271,7 @@ a:hover > .gh-go i, a.gh-go:hover i, .gh-go:focus-visible i { transform: transla
 .gw { display: flex; flex: 1 1 420px; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 22px; min-width: 0; }
 .gw-av { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; border: 2px solid var(--gold); }
 .gw-av > * { width: 100%; height: 100%; display: block; }
-.gw-av img.pavatar-photo { width: 100% !important; height: 100% !important; }
+.gw-av .pavatar-photo { width: 100% !important; height: 100% !important; }
 .gw-id { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .gw-name { color: var(--text); font-weight: 800; font-size: 1.02rem; text-decoration: none; overflow-wrap: anywhere; }
 .gw-name:hover { color: var(--gold-bright); }

@@ -18,6 +18,7 @@
           <component :is="link.to ? 'RouterLink' : 'a'" v-for="link in col.links" :key="link.label" v-bind="link.to ? { to: link.to } : { href: link.href, target: '_blank', rel: 'noopener' }" @click="track('footer_link', { section: col.title, label: link.label })">{{ link.label }}</component>
         </nav>
       </div>
+      <p v-if="winterSeason" class="app-footer-snow"><button class="btn-text" type="button" @click="toggleSnow">{{ snowOff ? 'Turn snow on' : 'Turn snow off' }}</button></p>
       <p class="app-footer-note">TickGains is a fan-made tool and is not affiliated with or endorsed by Jagex Ltd. Old School RuneScape is a trademark of Jagex Ltd.</p>
     </footer>
     <GuestSaveBar @visible="(v) => (saveBar = v)" />
@@ -51,6 +52,7 @@ import QuickTools from '@/components/tools/QuickTools.vue'
 import GuestSaveBar from '@/components/guest/GuestSaveBar.vue'
 import SiteHeader from '@/components/nav/SiteHeader.vue'
 import EmailSignup from '@/components/EmailSignup.vue'
+import { useWinter } from '@/composables/useWinter'
 import { initAuth, useAuth } from '@/composables/useAuth'
 import { startVisitorPlans } from '@/utils/visitorPlans'
 import { initModalScrollLock } from '@/utils/modalScrollLock'
@@ -64,6 +66,7 @@ const saveBar = ref(false)
 // The item popup closes when the page changes underneath it.
 watch(() => route.fullPath, closeItemModal)
 const { loggedIn } = useAuth()
+const { season: winterSeason, off: snowOff, toggle: toggleSnow } = useWinter()
 // Find out right away whether this browser is signed in (the answer also restores saved settings).
 initAuth()
 

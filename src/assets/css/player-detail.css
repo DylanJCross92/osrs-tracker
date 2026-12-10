@@ -596,7 +596,7 @@
 .ph-avatar-col { display: flex; flex: none; flex-direction: column; align-items: center; width: 112px; }
 .ph-avatar-wrap { position: relative; flex: none; margin-bottom: 10px; }
 .ph-avatar { display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; overflow: hidden; border-radius: 28px; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 6px rgba(var(--gold-rgb), 0.1), 0 12px 30px rgba(0, 0, 0, 0.45); }
-.ph-avatar img.pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
+.ph-avatar .pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
 .ph-info { flex: 1; min-width: 260px; padding-top: 2px; }
 /* When the figures last moved, under the picture. The whole line is the refresh button; its arrow is green while they are fresh. */
 .ph-sync { display: flex; justify-content: center; width: 100%; margin: 4px 0 0; max-width: none; }
