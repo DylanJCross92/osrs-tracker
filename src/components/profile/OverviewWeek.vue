@@ -32,16 +32,12 @@
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.flame" :key="d" :d="d" /></svg>
           <span><b>{{ streak > 0 ? `${streak}-day streak` : 'No streak yet' }}</b><small>{{ streakNote }}</small></span>
         </div>
-        <!-- On the profile the second fact is the way to challenge a friend; everywhere else it is how many days were active -->
+        <!-- On the profile the second fact is the way to challenge a friend -->
         <button v-if="inviteInFacts" type="button" class="ov-fact ov-fact-challenge" @click="$emit('challenge')">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>
           <span><b>Challenge a friend</b><small>See who gained more</small></span>
           <span class="ov-fact-go" aria-hidden="true">→</span>
         </button>
-        <div v-else class="ov-fact">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.calendar" :key="d" :d="d" /></svg>
-          <span><b>{{ activeDays }} of {{ days.length }} days active</b><small>{{ activeDays === days.length ? 'Every single day' : 'Days with XP gained' }}</small></span>
-        </div>
         <div v-if="topSkill" class="ov-fact">
           <img :src="skillIconSrc(topSkill.skill)" alt="" width="26" height="26" />
           <span><b>{{ topSkill.skill }} led the week</b><small class="stat-gain">+{{ formatXp(topSkill.xp) }} XP</small></span>
