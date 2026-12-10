@@ -1566,17 +1566,28 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .fol { padding: 16px 18px 14px; }
 .fol-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
 .fol-head h2 { margin: 0; font-size: 1.15rem; }
+/* The tabs stay on the heading's line; its rule takes only what is left over. */
+.fol .fol-head > h2.sec-title:not(#sec) { flex: 1 1 0; min-width: max-content; gap: 10px; }
+.fol .fol-head > h2.sec-title:not(#sec)::after { flex-basis: 0; min-width: 0; }
+@media (max-width: 480px) { .fol .fol-head > h2.sec-title:not(#sec)::after { content: none; } }
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
 .fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
 /* The words run the full width; the celebrate button sits over the end of the second line, outside the link. */
-.fol-act { position: relative; }
-.fol-act .fol-sub { display: flex; align-items: center; min-height: 26px; padding-right: 60px; }
-.fol-act .fol-gz { position: absolute; right: 0; bottom: 6px; }
+.fol-act { position: relative; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 5px 0; transition: background-color 0.15s; }
+.fol-act:hover { background: rgba(255, 255, 255, 0.045); }
+.fol-act .fol-face, .fol-act .fol-gz { position: relative; z-index: 1; }
+.fol-act .fol-main { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.fol-act .fol-line { min-width: 0; color: var(--text); font-size: 0.86rem; text-decoration: none; }
+.fol-act .fol-line::after { content: ""; position: absolute; inset: 0; }
+.fol-act.has-sub .fol-line { flex-basis: 100%; }
+.fol-act .fol-sub { flex: 1 1 0; min-width: 0; }
+.fol-act .fol-gz { margin: 1px 0 -3px auto; }
+.fol-act:not(.has-sub) .fol-gz { margin-block: -2px; }
 .fol-line { font-size: 0.9rem; overflow-wrap: anywhere; }
 .fol-line b { color: var(--gold-bright); }
 .fol-sub { color: var(--muted); font-size: 0.78rem; }
-.fol-gz { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 26px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fol-gz { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 38px; min-height: 24px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .fol-gz:hover { border-color: var(--gold); }
 .fol-gz[aria-pressed='true'] { border-color: transparent; background: rgba(159, 212, 138, 0.14); color: var(--xp-green); cursor: default; }
 .fol-error { margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
