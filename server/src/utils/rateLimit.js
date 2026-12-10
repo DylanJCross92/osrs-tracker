@@ -1,3 +1,5 @@
+import { clientIp } from './clientIp.js'
+
 // Tiny in-memory per-IP sliding-window limiter (single instance, so no
 // shared store needed). Protects the endpoints that trigger Hiscores or
 // Wise Old Man lookups and the search box.
@@ -14,13 +16,14 @@ export function rateLimit({ windowMs, max, message = 'Too many requests, please 
 
   return (req, res, next) => {
     const now = Date.now()
-    const times = (hits.get(req.ip) || []).filter((t) => t > now - windowMs)
+    const ip = clientIp(req)
+    const times = (hits.get(ip) || []).filter((t) => t > now - windowMs)
     if (times.length >= max) {
       res.set('Retry-After', String(Math.ceil(windowMs / 1000)))
       return res.status(429).json({ error: message })
     }
     times.push(now)
-    hits.set(req.ip, times)
+    hits.set(ip, times)
     next()
   }
 }

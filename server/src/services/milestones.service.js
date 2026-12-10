@@ -1,3 +1,4 @@
+import { clientIp } from '../utils/clientIp.js'
 import { pool } from '../db.js'
 import crypto from 'node:crypto'
 import { SKILL_NAMES } from './osrsHiscores.service.js'
@@ -220,10 +221,9 @@ export function visitorHash(ip) {
 
 /**
  * Who is congratulating, as the hashes that count as "already did": their account when signed in, then their address. The first is the one stored.
- * The address is the one Cloudflare passes on; behind it, req.ip is one of Cloudflare's own and changes between requests, so one person looked like many.
  */
 export function cheerIds(req) {
-  const address = visitorHash(req.get('cf-connecting-ip') || req.ip)
+  const address = visitorHash(clientIp(req))
   return req.user?.id ? [visitorHash(`account:${req.user.id}`), address] : [address]
 }
 

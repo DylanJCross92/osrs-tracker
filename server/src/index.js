@@ -62,7 +62,7 @@ import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 
 const app = express()
-// Behind Render's proxy, needed so req.ip is the visitor (rate limiting).
+// Behind Render's proxy. For the visitor's own address use utils/clientIp.js, since Cloudflare is in front of that.
 app.set('trust proxy', 1)
 
 // First in line, so a request's whole time is counted: slow requests, freezes and busy spells are written to the log (see utils/loadWatch.js).

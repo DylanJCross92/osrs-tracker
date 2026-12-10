@@ -1,3 +1,4 @@
+import { clientIp } from '../utils/clientIp.js'
 import { Router } from 'express'
 import { CampfireError, getCampfires, getFire, getFireCard, getKept, getResult, sayAtFire, warmHands } from '../services/campfires.service.js'
 import { visitorHash } from '../services/milestones.service.js'
@@ -43,7 +44,7 @@ campfiresRouter.get(
   readLimiter,
   handle(async (req, res) => {
     res.set('Cache-Control', 'no-store')
-    res.json(await getFire(req.params.skill, { me: nameOf(req.query.me), visitor: visitorHash(req.ip) }))
+    res.json(await getFire(req.params.skill, { me: nameOf(req.query.me), visitor: visitorHash(clientIp(req)) }))
   }),
 )
 
@@ -92,7 +93,7 @@ campfiresRouter.post(
   '/campfires/:skill/warm',
   warmLimiter,
   handle(async (req, res) => {
-    res.json(await warmHands(req.params.skill, visitorHash(req.ip), req.body?.on !== false))
+    res.json(await warmHands(req.params.skill, visitorHash(clientIp(req)), req.body?.on !== false))
   }),
 )
 
@@ -101,6 +102,6 @@ campfiresRouter.post(
   sayLimiter,
   attachUser,
   handle(async (req, res) => {
-    res.json(await sayAtFire(req.params.skill, String(req.body?.phrase || ''), visitorHash(req.ip), req.user?.id ?? null))
+    res.json(await sayAtFire(req.params.skill, String(req.body?.phrase || ''), visitorHash(clientIp(req)), req.user?.id ?? null))
   }),
 )
