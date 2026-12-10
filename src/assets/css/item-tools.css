@@ -356,7 +356,7 @@
   .gxo { margin-top: 40px; }
 }
 .gxtr-tiles dd small { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 600; letter-spacing: 0; color: var(--muted); overflow-wrap: anywhere; }
-.gxo-tx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gxo-tx small { line-height: 1.35; }
 
 /* ---- Tidy-up: the player box, the training tiles and the flip answer ---- */
 .gxtr-player { display: grid; gap: 14px; }
@@ -451,4 +451,21 @@
   .gxtool .gxtr-tiles { gap: 12px; }
   .gxtool .gxtr-tiles > div { padding: 0; }
   .gxtool .gxtr-tiles > div + div { padding-top: 12px; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+}
+
+/* Five or more tools in a row are too narrow for icon, text and arrow side by side: the icon goes above, so the text has the whole width */
+@media (min-width: 641px) {
+  .gxo-tabs.is-many { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .gxo-tabs.is-many .gxo-tab { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 12px; }
+  .gxo-tabs.is-many .gxo-tx { flex: none; width: 100%; }
+  .gxo-tabs.is-many .gxo-go { display: none; }
+}
+/* Between phone and desktop the cards sit in even rows: three then two (or three and three), and four as two by two, never one left alone */
+@media (min-width: 641px) and (max-width: 919px) {
+  .gxo-tabs.is-many { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .gxo-tabs.is-many .gxo-tab { grid-column: span 2; }
+  .gxo-tabs.is-many .gxo-tab:nth-child(4):nth-last-child(2), .gxo-tabs.is-many .gxo-tab:nth-child(5):last-child { grid-column: span 3; }
+}
+@media (min-width: 641px) and (max-width: 999px) {
+  .gxo-tabs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

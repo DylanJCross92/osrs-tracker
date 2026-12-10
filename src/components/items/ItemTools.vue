@@ -1,7 +1,7 @@
 <template>
   <section v-if="tabs.length" id="gxo" class="gxo" aria-labelledby="gxo-h">
     <h2 id="gxo-h" class="gxo-h">Explore this item</h2>
-    <div class="gxo-tabs" role="tablist" aria-label="What would you like to do?">
+    <div class="gxo-tabs" :class="{ 'is-many': tabs.length > 4 }" role="tablist" aria-label="What would you like to do?">
       <button
         v-for="t in tabs"
         :id="`gxo-tab-${t.id}`"

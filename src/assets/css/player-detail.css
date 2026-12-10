@@ -1020,3 +1020,6 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .pg-zero-idea-main b { color: var(--text); font-size: 0.98rem; }
 .pg-zero-idea-main small { color: var(--muted); font-size: 0.82rem; }
 .pg-zero-idea-go { flex: none; color: var(--gold-bright); font-size: 0.86rem; font-weight: 700; white-space: nowrap; }
+
+/* a long goal name gives way on the narrowest phones instead of pushing the page sideways */
+@media (max-width: 360px) { .pp-goal b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
