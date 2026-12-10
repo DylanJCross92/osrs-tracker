@@ -67,6 +67,31 @@
       </div>
     </section>
 
+    <!-- What is inside -->
+    <section class="wl-sec" aria-labelledby="wl-in">
+      <p class="wl-kicker">What is inside</p>
+      <h2 id="wl-in">A year, one slide at a time</h2>
+      <WrappedExamples :year="year" />
+    </section>
+
+    <!-- The player types -->
+    <section class="wl-sec" aria-labelledby="wl-who">
+      <p class="wl-kicker">Who will you be?</p>
+      <h2 id="wl-who">Your year earns you a title</h2>
+      <p class="wl-lede">Your habits decide it. Do you grind every day, chase one skill, or fit it all in one huge session?</p>
+      <WrappedTitles />
+    </section>
+
+    <!-- Questions -->
+    <section class="wl-sec wl-faq" aria-labelledby="wl-q">
+      <p class="wl-kicker">Questions</p>
+      <h2 id="wl-q">Good to know</h2>
+      <details v-for="f in WRAPPED_FAQ" :key="f.q">
+        <summary>{{ f.q }}</summary>
+        <p>{{ f.a }}</p>
+      </details>
+    </section>
+
     <!-- How it works, and where the history comes from -->
     <section class="wl-sec" aria-labelledby="wl-how">
       <p class="wl-kicker">How it works</p>
@@ -104,31 +129,6 @@
         </div>
       </div>
       <p class="wl-nohist"><b>No history anywhere?</b> No problem. Wrapped counts from the day we start tracking you and says so on the first slide. It gets richer every day you play.</p>
-    </section>
-
-    <!-- What is inside -->
-    <section class="wl-sec" aria-labelledby="wl-in">
-      <p class="wl-kicker">What is inside</p>
-      <h2 id="wl-in">A year, one slide at a time</h2>
-      <WrappedExamples :year="year" />
-    </section>
-
-    <!-- The player types -->
-    <section class="wl-sec" aria-labelledby="wl-who">
-      <p class="wl-kicker">Who will you be?</p>
-      <h2 id="wl-who">Your year earns you a title</h2>
-      <p class="wl-lede">Your habits decide it. Do you grind every day, chase one skill, or fit it all in one huge session?</p>
-      <WrappedTitles />
-    </section>
-
-    <!-- Questions -->
-    <section class="wl-sec wl-faq" aria-labelledby="wl-q">
-      <p class="wl-kicker">Questions</p>
-      <h2 id="wl-q">Good to know</h2>
-      <details v-for="f in WRAPPED_FAQ" :key="f.q">
-        <summary>{{ f.q }}</summary>
-        <p>{{ f.a }}</p>
-      </details>
     </section>
 
     <!-- One more push -->
