@@ -42,9 +42,11 @@
         <div class="dash-main">
           <!-- Your week -->
           <template v-if="current">
+            <DashSince v-if="player && sinceAt" :since="sinceAt" :tracked="tracked" :latest="player.latest" :records="records" :timeline="profileData?.timeline || []" />
             <p v-if="!player" class="card dash-note">{{ current.displayName }} is not being tracked yet. Open the profile to start tracking.</p>
             <OverviewWeek v-else-if="weekDays.length" :days="weekDays" :streak-info="streak" :month-gain="monthGain" :usual="usual" hide-challenge @day="(d) => (recapDay = d)">
               <template #facts><CampfireFact :username="current.username" :today-xp="weekDays[weekDays.length - 1].xp" /></template>
+              <template #foot><DashPace :tracked="tracked" :latest="player.latest" /></template>
             </OverviewWeek>
             <DashSkeleton v-else-if="firstLoad" kind="week" />
             <DashWeekEmpty v-else :refreshing="refreshing" @refresh="refresh" />
@@ -182,6 +184,8 @@ import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
 import PlansPlayerFilter from '@/components/planner/PlansPlayerFilter.vue'
 import { planPlayers, plansFor } from '@/utils/planScope'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
+import DashPace from '@/components/dashboard/DashPace.vue'
+import DashSince from '@/components/dashboard/DashSince.vue'
 import DashNext from '@/components/dashboard/DashNext.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
 import OverviewWeek from '@/components/profile/OverviewWeek.vue'
@@ -208,6 +212,7 @@ import { formatRelative } from '@/utils/time'
 import DashWrapped from '@/components/dashboard/DashWrapped.vue'
 import { paceRates, paceSpanDays, weekDaysFrom } from '@/utils/weekDays'
 import { usualByNow } from '@/utils/usualPace'
+import { noteVisit } from '@/utils/sinceVisit'
 import { useHourNow } from '@/composables/useHourNow'
 
 setPageMeta({ title: 'Your dashboard', description: 'Your week, goals and plans on TickGains.', path: '/' })
@@ -246,6 +251,19 @@ const current = computed(() => choices.value.find((c) => sameName(c.username, me
 const player = computed(() => (current.value ? store.players.find((p) => sameName(p.username, current.value.username)) || null : null))
 // The quests and gear counted are the dashboard player's own: each character keeps a list of their own.
 watch(() => player.value?.displayName, (n) => n && setCharacter(n), { immediate: true })
+
+// When the visit this one is compared with began, for "Since you were last here". Noted once per player per page load.
+const sinceAt = ref(null)
+const noted = new Set()
+watch(
+  () => current.value?.username,
+  (name) => {
+    if (!name || noted.has(name.toLowerCase())) return
+    noted.add(name.toLowerCase())
+    sinceAt.value = noteVisit(name)
+  },
+  { immediate: true },
+)
 
 // This profile's history, streak and goals.
 const snaps = ref([])

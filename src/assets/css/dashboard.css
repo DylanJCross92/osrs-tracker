@@ -169,3 +169,22 @@
 .ov-fact-fire:hover { text-decoration: none; border-color: #e8963a; background-color: rgba(232, 150, 58, 0.08); }
 .ov-fact-fire .cf-art { flex: none; width: 26px; }
 .ov-fact-fire:hover .ov-fact-go { color: var(--gold-bright); transform: translateX(3px); }
+
+/* Since you were last here: one flat line above the week, no box */
+.dash-since { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 14px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.dash-since-text { margin: 0; flex: 1; min-width: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.7; overflow-wrap: anywhere; }
+.dash-since-text b { color: var(--text); font-weight: 700; }
+.dash-since-text b.stat-gain { color: var(--green, #7cb869); }
+.dash-since-ago { color: var(--muted); }
+.dash-since-bit::before { content: '·'; margin: 0 8px; color: var(--muted); }
+.dash-since-bit img { vertical-align: -3px; margin: 0 4px 0 0; image-rendering: pixelated; }
+.dash-since-x { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--muted); border-radius: 6px; cursor: pointer; }
+.dash-since-x:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+
+/* The week's pace, under the chart */
+.dash-pace { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.92rem; }
+.dash-pace b { color: var(--text); font-weight: 700; }
+.dash-pace-vs.is-up { color: var(--green, #7cb869); font-weight: 700; }
+.dash-pace-vs.is-down { color: #e08a78; font-weight: 700; }
+.dash-pace-next { display: inline-flex; align-items: center; gap: 6px; }
+.dash-pace-next img { image-rendering: pixelated; }

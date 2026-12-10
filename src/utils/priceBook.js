@@ -94,17 +94,28 @@ let wanted = new Set()
 let timer = null
 let inFlight = null
 let users = 0
+// Names asked for while a request was already on its way: they are fetched as soon as it lands rather than waiting for the next refresh.
+let again = false
 
 async function load() {
-  if (inFlight || !wanted.size) return inFlight
+  if (inFlight) {
+    again = true
+    return inFlight
+  }
+  if (!wanted.size) return inFlight
+  // The newest names are the ones a page has just asked for, so they are kept if there are more than the server takes at once.
   inFlight = geApi
-    .prices([...wanted].slice(0, MAX_NAMES))
+    .prices([...wanted].slice(-MAX_NAMES))
     .then((res) => setPrices(res.prices, res))
     .catch(() => {
       /* without prices the planners keep using the saved figures */
     })
     .finally(() => {
       inFlight = null
+      if (again) {
+        again = false
+        load()
+      }
     })
   return inFlight
 }

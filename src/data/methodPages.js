@@ -17,6 +17,8 @@ export const skillSlug = (skill) => calcSlug[skill] || slugOf(skill)
 // Hitpoints methods are only the third of the XP that comes with fighting, the same as the combat page they copy: no page of their own.
 const isByProduct = (m) => /^(Comes with the fighting|A third of)/.test(m.description || '')
 const pageMethods = () => TRAINING_METHODS.filter((m) => !isByProduct(m))
+/** Whether a method has a page of its own at methodPath(). */
+export const hasMethodPage = (m) => !isByProduct(m)
 
 export const methodPath = (m) => `${METHODS_PATH}/${skillSlug(m.skill)}/${m.id}`
 const lastLevel = (m) => (m.maxLevel == null ? 99 : Math.min(m.maxLevel, 99))

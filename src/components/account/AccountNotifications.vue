@@ -13,8 +13,8 @@
       <label class="hn-pref hn-email">
         <input type="checkbox" :checked="emailAlerts" :disabled="state === 'saving' || !user?.emailVerified" @change="toggleEmail($event.target.checked)" />
         <span>
-          <b>Email me about my goals and milestones</b>
-          <small v-if="user?.emailVerified">Sent to {{ user.email }} when you reach a goal or a milestone, like a new 99. At most a few a day. It follows the goals and milestones notice above.</small>
+          <b>Email me about my goals, milestones and price alerts</b>
+          <small v-if="user?.emailVerified">Sent to {{ user.email }} when you reach a goal or a milestone, like a new 99, or an item reaches your alert price. At most a few a day. It follows the notices switched on above.</small>
           <small v-else>Confirm your email address first, then you can turn this on.</small>
         </span>
       </label>
@@ -58,6 +58,7 @@ const { user } = useAuth()
 const GROUPS = [
   { id: 'records', label: 'My personal records', hint: 'One notice a day when you beat a record.' },
   { id: 'mine', label: 'My goals and milestones', hint: 'When you reach a goal you set, a milestone like a new 99, or unlock a profile theme.' },
+  { id: 'prices', label: 'Item price alerts', hint: 'When an item you set a price alert on reaches your price.' },
   { id: 'following', label: 'Players I follow', hint: 'When someone you follow reaches a goal or milestone.' },
   { id: 'social', label: 'Followers, challenges and congratulations', hint: 'When someone follows you, accepts your challenge or congratulates you.' },
 ]

@@ -59,6 +59,8 @@ function stateText(item) {
   if (req.kind === 'note') return req.free ? 'Nothing needed to get in' : 'Recommended'
   if (req.kind === 'skill') {
     const level = ctx?.value?.levels?.[req.skill]
+    // Without a level to show (no player loaded, or nothing providing levels) never print "level undefined".
+    if (level == null) return 'Load a player to check this'
     if (status === MET) return `You are level ${level}`
     if (status === PLANNED) return `You are level ${level}; your plan trains it`
     if (status === UNMET) return `You are level ${level}. Not met yet`

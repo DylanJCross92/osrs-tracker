@@ -204,6 +204,8 @@ const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
 // Skill guide maps (/guides/farming), written at build time too.
 const guidePages = readBuilt('guide-pages.json', [])
 const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
+// What is known about each Grand Exchange item beyond its price (uses, sources, related items), written at build time: lower case name -> page facts.
+const itemPages = readBuilt('item-pages.json', {})
 
 // Generated from the live player list rather than a static file, so newly
 // tracked (or removed) players show up without a redeploy.
@@ -1228,19 +1230,41 @@ if (distExists) {
       // One address per item: a capitalised copy of it goes to the lower-case one.
       if (wanted !== item.slug) return res.redirect(301, `/items/${item.slug}`)
       const pageUrl = `${SITE_URL}/items/${item.slug}`
-      const bits = [`${item.name} Grand Exchange price: ${gp(item.price)}${item.high != null && item.low != null ? ` (buy ${gp(item.high)}, sell ${gp(item.low)})` : ''}.`]
+      const extra = itemPages[String(item.name).toLowerCase()] || null
+      const hasFlip = item.high != null && item.low != null
+      const bits = [`${item.name} Grand Exchange price: ${gp(item.price)}${hasFlip ? ` (buy ${gp(item.high)}, sell ${gp(item.low)})` : ''}.`]
       if (item.limit) bits.push(`Buy limit ${item.limit.toLocaleString('en-US')}.`)
       if (item.change7 != null) bits.push(`${signed(item.change7)} in 7 days.`)
-      bits.push('Live OSRS price, history and flipping margin after tax.')
+      bits.push(extra?.uses ? 'Live OSRS price and history, a flip calculator after tax, and what it is used for in training.' : 'Live OSRS price, history and a flip calculator after tax.')
       const description = bits.join(' ')
+      // Related items link only when the item list knows their address, so no link is ever broken.
+      const index = extra?.related?.length ? await getItemIndex().catch(() => null) : null
+      const slugByName = new Map((index?.items || []).map((i) => [String(i.name).toLowerCase(), i.slug]))
+      const related = (extra?.related || []).map((n) => ({ name: n, slug: slugByName.get(n.toLowerCase()) })).filter((r) => r.slug && r.slug !== item.slug)
+      const list = (rows) => `<ul>${rows.join('')}</ul>`
+      const sections = [
+        `<h2>Flip calculator</h2><p>Work out profit on ${escapeHtml(item.name)} after the Grand Exchange tax: 2% of each sale, rounded down, at most 5,000,000 an item${hasFlip ? `, from today's buy price of ${gp(item.high)} and sell price of ${gp(item.low)}` : ''}. Offers may not fill, so profit is not guaranteed.</p>`,
+        extra?.lines?.length ? `<h2>Uses and sources</h2>${list(extra.lines.map((l) => `<li>${escapeHtml(l)}</li>`))}` : '',
+        extra?.links?.length ? `<h2>Training methods and maps</h2>${list(extra.links.map((l) => `<li><a href="${l.path}">${escapeHtml(l.text)}</a></li>`))}` : '',
+        related.length ? `<h2>Related items</h2>${list(related.map((r) => `<li><a href="/items/${r.slug}">${escapeHtml(r.name)}</a></li>`))}` : '',
+      ].join('')
+      const crumbs = [
+        { '@type': 'ListItem', position: 1, name: 'Grand Exchange', item: `${SITE_URL}/items` },
+        ...(extra?.category ? [{ '@type': 'ListItem', position: 2, name: extra.category }] : []),
+      ]
+      crumbs.push({ '@type': 'ListItem', position: crumbs.length + 1, name: item.name, item: pageUrl })
+      const body = pageBody(`${item.name} – OSRS Grand Exchange`, [description, item.examine].filter(Boolean), '/items').replace('<nav>', `${sections}<nav>`)
       res.send(
         injectCardMeta(indexHtmlTemplate, {
-          title: `${item.name} Price (OSRS GE): ${item.price != null ? Number(item.price).toLocaleString('en-US') : 'n/a'} gp | TickGains`,
+          title: `${item.name} OSRS GE Price${extra?.uses ? ', Uses' : ''}${hasFlip ? ' & Flip Calculator' : ' & History'} | TickGains`,
           description,
           imageUrl: `${SITE_URL}/og-default.png`,
           pageUrl,
-          jsonLd: { '@context': 'https://schema.org', '@type': 'WebPage', name: `${item.name} price on the OSRS Grand Exchange`, url: pageUrl, description, about: { '@type': 'Thing', name: item.name, description: item.examine || undefined } },
-          bodyHtml: pageBody(`${item.name} Grand Exchange price`, [description, item.examine].filter(Boolean), '/items'),
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'WebPage', name: `${item.name} price on the OSRS Grand Exchange`, url: pageUrl, description, about: { '@type': 'Thing', name: item.name, description: item.examine || undefined } },
+            { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs },
+          ],
+          bodyHtml: body,
         }),
       )
     } catch (err) {

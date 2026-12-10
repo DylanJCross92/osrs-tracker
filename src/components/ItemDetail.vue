@@ -4,71 +4,101 @@
     <p v-else-if="error" class="card empty-hint">{{ error }}</p>
     <PageSkeleton v-else-if="!item" kind="items" />
     <template v-else>
-      <header class="gxi-head">
-        <span class="gxi-icon"><img :src="itemImage(item.icon, item.name)" alt="" width="40" height="40" @error="hideImage" /></span>
-        <div class="gxi-title">
-          <component :is="variant === 'page' ? 'h1' : 'h2'" class="gxi-h">{{ item.name }}<small v-if="item.members" class="gx-badge" title="Members only">Members</small></component>
-          <p v-if="item.examine">{{ item.examine }}</p>
+      <header class="gxp">
+        <span class="gxp-icon"><img :src="itemImage(item.icon, item.name)" alt="" width="56" height="56" @error="hideImage" /></span>
+        <div class="gxp-name">
+          <component :is="variant === 'page' ? 'h1' : 'h2'" class="gxp-h">{{ item.name }}<span v-if="variant === 'page'" class="gxp-sub"> – OSRS Grand Exchange</span></component>
+          <p class="gxp-meta">
+            <span v-if="kindLabel">{{ kindLabel }}</span>
+            <span v-if="kindLabel" aria-hidden="true">·</span>
+            <span class="gxp-mem" :class="{ on: item.members }">{{ item.members ? 'Members' : 'Free to play' }}</span>
+          </p>
+          <p v-if="item.examine" class="gxp-examine">{{ item.examine }}</p>
         </div>
-        <div class="gxi-price">
-          <b>{{ gpText(item.price) }}<small> gp</small></b>
-          <span v-if="item.change1 != null" class="gxt-pill" :class="tone(item.change1)">{{ pctText(item.change1) }} today</span>
-          <span v-if="item.updatedAt" class="gx-updated">updated {{ ago(item.updatedAt) }}</span>
+        <div class="gxp-actions">
           <WatchButton :slug="slug" :name="item.name" :source="variant" />
+          <button v-if="variant === 'page' && hasAlert" type="button" class="gxp-btn" @click="openTool('alert')">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8.5 3 8.5H3S6 15 6 8" /><path d="M10.3 20a1.9 1.9 0 003.4 0" /></svg>
+            Set price alert
+          </button>
+          <details v-if="variant === 'page'" class="gxp-menu">
+            <summary aria-label="More">⋮</summary>
+            <div class="gxp-menu-body">
+              <a :href="wikiUrl" target="_blank" rel="noopener">OSRS Wiki page</a>
+              <button type="button" @click="copyLink">Copy link</button>
+            </div>
+          </details>
         </div>
       </header>
 
-      <p v-if="item.stale" class="gx-stale" role="status">Prices are a little behind right now. They update every few minutes.</p>
+      <p v-if="item.price == null" class="gx-stale" role="status">There are no recent trades for this item, so it has no price right now. It may be rarely traded.</p>
 
-      <div class="gxf" aria-label="Price details">
-        <dl class="gxf-group gxf-prices">
-          <div title="What you pay to buy right away"><dt>Buy</dt><dd>{{ gpText(item.high) }}</dd></div>
-          <div title="What you get selling right away"><dt>Sell</dt><dd>{{ gpText(item.low) }}</dd></div>
-          <div :title="item.flip ? `${item.flip.roi}% of the sell price, after the 2% Grand Exchange tax` : 'Needs both prices'"><dt>Flip</dt><dd :class="changeClass(item.flip?.margin)">{{ item.flip ? signedGp(item.flip.margin) : '-' }}</dd></div>
-        </dl>
-        <dl class="gxf-group gxf-meta">
-          <div title="How many you can buy every 4 hours"><dt>Limit</dt><dd>{{ item.limit ? (item.limit >= 1e5 ? gpAxis(item.limit) : gpText(item.limit)) : '-' }}</dd></div>
-          <div :title="item.volume ? `${item.volume.toLocaleString('en-US')} bought and sold yesterday` : 'How many were bought and sold yesterday'"><dt>Traded</dt><dd>{{ item.volume ? (item.volume >= 1e6 ? gpAxis(item.volume) : gpText(item.volume)) : '-' }}</dd></div>
-        </dl>
-        <ul class="gxf-changes" aria-label="Price change">
-          <li v-for="c in trend" :key="c.label" :class="c.tone" :title="c.tip"><span>{{ c.short }}</span><b>{{ pctText(c.value) }}</b></li>
-        </ul>
+      <div class="gxd">
+        <section class="gxd-card gxd-price" aria-label="Price">
+          <div class="gxd-top">
+            <div>
+              <p class="gxd-k">Current GE price</p>
+              <div class="gxd-now"><b>{{ gpText(item.price) }}<small> gp</small></b></div>
+              <ul v-if="trend.length" class="gxd-moves" aria-label="Price change">
+                <li v-for="c in trend" :key="c.label" :class="c.tone" :title="c.tip">
+                  <span>{{ c.short === '1d' ? 'Today' : c.short === '7d' ? 'Week' : 'Month' }}</span>
+                  <b>{{ c.value > 0 ? '↑' : c.value < 0 ? '↓' : '' }} {{ pctText(c.value) }}</b>
+                </li>
+              </ul>
+            </div>
+            <p class="gxd-live" :class="{ stale: item.stale }">
+              <span class="gxd-livetag"><span class="gxd-dot" aria-hidden="true" />{{ item.stale ? 'Prices a little behind' : 'Live market data' }}</span>
+              <small v-if="item.updatedAt">Updated {{ ago(item.updatedAt) }}</small>
+            </p>
+          </div>
+          <dl class="gxd-tiles">
+            <div title="What you pay to buy right away"><dt>Instant buy</dt><dd>{{ gpText(item.high) }} <small v-if="item.high != null">gp</small></dd></div>
+            <div title="What you get selling right away"><dt>Instant sell</dt><dd>{{ gpText(item.low) }} <small v-if="item.low != null">gp</small></dd></div>
+            <div :title="item.flip ? `${item.flip.roi}% of the sell price, after the 2% Grand Exchange tax` : 'Needs both prices'"><dt>Flip margin</dt><dd :class="changeClass(item.flip?.margin)">{{ item.flip ? signedGp(item.flip.margin) : '-' }} <small v-if="item.flip">gp</small></dd></div>
+            <div title="How many you can buy every 4 hours"><dt>Buy limit</dt><dd>{{ item.limit ? item.limit.toLocaleString('en-US') : '-' }}</dd></div>
+          </dl>
+          <div class="gxd-chart" :class="{ 'is-loading': historyLoading }">
+            <div class="gx-chart-head">
+              <h2 class="gxd-h">Price history</h2>
+              <div class="gx-seg gx-seg-sm" role="group" aria-label="Range">
+                <button v-for="r in ranges" :key="r.key" type="button" :class="{ on: range === r.key }" :aria-pressed="range === r.key" @click="range = r.key">{{ r.label }}</button>
+              </div>
+            </div>
+            <p v-if="historyError" class="empty-hint">{{ historyError }}</p>
+            <div v-else-if="!history" class="gx-chart-sk sk" aria-busy="true" aria-label="Loading the chart" />
+            <PriceLineChart v-else :points="history.points" :height="200" :show-time="range === '1d' || range === '1w'" :aria-label="`${item.name} price over the ${rangeLabel}`" />
+            <p v-if="verdict" class="gxn-verdict" :class="verdict.tone">{{ verdict.text }}</p>
+          </div>
+        </section>
+
+        <aside class="gxd-card gxd-side" aria-label="Item details">
+          <h2 class="gxd-h">Item details</h2>
+          <dl class="gxd-rows">
+            <div><dt>Buy limit</dt><dd>{{ item.limit ? item.limit.toLocaleString('en-US') : '-' }}</dd></div>
+            <div><dt>Members item</dt><dd>{{ item.members ? 'Yes' : 'No' }}</dd></div>
+            <div><dt>GE trade volume (24h)</dt><dd>{{ item.volume ? item.volume.toLocaleString('en-US') : '-' }}</dd></div>
+            <div v-if="usedSkills.length"><dt>Used in</dt><dd>{{ usedSkills.join(', ') }}</dd></div>
+            <div v-if="variant === 'page' && facts.has"><dt>Item sources</dt><dd><button type="button" class="btn-text" @click="openTool('uses')">View →</button></dd></div>
+          </dl>
+          <template v-if="insights.length">
+            <h3 class="gxd-h gxd-h2">Market summary ({{ ranges.find((r) => r.key === range)?.label }})</h3>
+            <dl class="gxd-rows">
+              <div v-for="i in insights" :key="i.label" :title="i.tip"><dt>{{ i.name }}</dt><dd :class="i.tone === 'up' ? 'planner-gain' : i.tone === 'down' ? 'planner-cost' : ''">{{ i.value }}</dd></div>
+              <div v-if="item.volume"><dt>Daily volume</dt><dd>{{ item.volume.toLocaleString('en-US') }}</dd></div>
+            </dl>
+          </template>
+        </aside>
       </div>
 
-      <section class="gxi-sec gxi-chart">
-        <div class="gx-chart-head">
-          <h2 class="sec-title">Price history</h2>
-          <div class="gx-seg" role="group" aria-label="Range">
-            <button v-for="r in ranges" :key="r.key" type="button" :class="{ on: range === r.key }" :aria-pressed="range === r.key" @click="range = r.key">{{ r.label }}</button>
-          </div>
-        </div>
-        <p v-if="historyError" class="empty-hint">{{ historyError }}</p>
-        <div v-else-if="!history" class="gx-chart-sk sk" aria-busy="true" aria-label="Loading the chart" />
-        <PriceLineChart v-else :points="history.points" :show-time="range === '1d' || range === '1w'" :aria-label="`${item.name} price over the ${rangeLabel}`" />
-      </section>
-
-      <section v-if="insights.length" class="gxi-sec gxn">
-        <h2 class="sec-title">Market insights</h2>
-        <dl class="gxn-grid">
-          <div v-for="i in insights" :key="i.label" :title="i.tip"><dt>{{ i.label }}</dt><dd :class="i.tone">{{ i.value }}</dd></div>
-        </dl>
-        <p v-if="verdict" class="gxn-verdict" :class="verdict.tone">{{ verdict.text }}</p>
-      </section>
-
-      <section v-if="showAlch || methods.length" class="gxi-sec gxu">
-        <h2 class="sec-title">Ways to use it</h2>
-        <div v-if="showAlch" class="gxu-row">
-          <h3 class="sec-title">High alchemy</h3>
-          <p v-if="item.alchProfit != null" class="gxu-big" :class="changeClass(item.alchProfit)">{{ signedGp(item.alchProfit) }} gp <small>each</small></p>
-          <p class="gxu-note">Casting it gives {{ gpText(item.highAlch) }} gp. Buying one costs {{ gpText(item.high) }} gp, plus a nature rune.</p>
-        </div>
-        <div v-if="methods.length" class="gxu-row">
-          <h3 class="sec-title">Used in training</h3>
-          <p class="gxu-note">These methods use {{ item.name }} up, so its price is part of what they cost.</p>
-          <ul class="gx-method-list">
-            <li v-for="m in methods" :key="m.id"><RouterLink :to="m.path" class="gxh-chip">{{ m.name }} <small>{{ m.skill }}</small></RouterLink></li>
-          </ul>
-        </div>
+      <template v-if="variant === 'page'">
+        <ItemTools v-model:active="tool" :item="item" :facts="facts" :show-alch="showAlch" />
+        <ItemRelated :item="item" :names="facts.related" />
+      </template>
+      <section v-else-if="methods.length" class="gxi-sec gxu">
+        <h2 class="sec-title">Used in training</h2>
+        <ul class="gx-method-list">
+          <li v-for="m in methods" :key="m.id"><RouterLink :to="m.path" class="gxh-chip">{{ m.name }} <small>{{ m.skill }}</small></RouterLink></li>
+        </ul>
       </section>
 
       <p class="st-note gx-note">Prices from the <a href="https://oldschool.runescape.wiki/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices</a>. A fan project, not affiliated with Jagex.</p>
@@ -78,7 +108,7 @@
 
 <script setup>
 import WatchButton from '@/components/WatchButton.vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import PriceLineChart from '@/components/PriceLineChart.vue'
 import { geApi } from '@/api/ge'
@@ -89,6 +119,9 @@ import { changeClass, gpAxis, gpText, itemImage, pctText, signedGp } from '@/uti
 import { MIN_PRICE } from '@/utils/geTrending'
 import { summarizeHistory } from '@/utils/geSummary'
 import { methodsUsingItem } from '@/utils/itemMethods'
+import { itemFacts } from '@/data/itemUses'
+import ItemTools from '@/components/items/ItemTools.vue'
+import ItemRelated from '@/components/items/ItemRelated.vue'
 
 // One item's details: its price, the numbers around it and its price history. The item page and the popup over the planner both show this.
 const props = defineProps({
@@ -112,6 +145,7 @@ const notFound = ref(false)
 const error = ref('')
 const history = ref(null)
 const historyError = ref('')
+const historyLoading = ref(false)
 // A move from 1 gp to 2 gp reads as "up 100%", so the note about where the price sits against its average only shows for items that cost something.
 const pricey = computed(() => (item.value?.price ?? 0) >= MIN_PRICE)
 const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat')
@@ -135,15 +169,28 @@ const trend = computed(() => {
 // The range's lowest, highest and average price, and where the price is now against that average.
 const summary = computed(() => (history.value?.points ? summarizeHistory(history.value.points, item.value?.price) : null))
 // The numbers under "Market insights": the range's low, high, average and change.
+const kindLabel = computed(() => category.value?.label || (usedSkills.value[0] ? `${usedSkills.value[0]} item` : ''))
+const usedSkills = computed(() => [...new Set([...facts.value.training.map((t) => t.skill), ...facts.value.makes.map((m) => m.method.skill), ...facts.value.usedIn.map((m) => m.method.skill)])])
+const hasAlert = computed(() => !!item.value && item.value.high != null && item.value.low != null)
+const wikiUrl = computed(() => `https://oldschool.runescape.wiki/w/${encodeURIComponent((item.value?.name || '').replace(/ /g, '_'))}`)
+function copyLink() {
+  navigator.clipboard?.writeText(window.location.href.split('#')[0]).catch(() => {})
+}
+// The tool under the price (training, flip, uses...) and a way for the short list of uses to open one.
+const tool = ref('')
+function openTool(id) {
+  tool.value = id
+  nextTick(() => document.getElementById('gxo')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+
 const insights = computed(() => {
   const out = []
   const sm = summary.value
-  const short = ranges.find((r) => r.key === range.value)?.label || ''
   if (sm) {
-    out.push({ label: `${short} low`, value: `${gpText(sm.low)} gp`, tip: `The lowest price in the last ${rangeLabel.value}` })
-    out.push({ label: `${short} high`, value: `${gpText(sm.high)} gp`, tip: `The highest price in the last ${rangeLabel.value}` })
-    out.push({ label: `${short} average`, value: `${gpText(sm.avg)} gp`, tip: `The average price over the last ${rangeLabel.value}` })
-    if (sm.change != null) out.push({ label: `${short} change`, value: pctText(sm.change), tone: tone(sm.change), tip: `From the first price to the last over the ${rangeLabel.value}` })
+    out.push({ label: 'low', name: 'Low', value: `${gpText(sm.low)} gp`, tip: `The lowest price in the last ${rangeLabel.value}` })
+    out.push({ label: 'high', name: 'High', value: `${gpText(sm.high)} gp`, tip: `The highest price in the last ${rangeLabel.value}` })
+    out.push({ label: 'average', name: 'Average price', value: `${gpText(sm.avg)} gp`, tip: `The average price over the last ${rangeLabel.value}` })
+    if (sm.change != null) out.push({ label: 'change', name: 'Change', value: pctText(sm.change), tone: tone(sm.change), tip: `From the first price to the last over the ${rangeLabel.value}` })
   }
   return out
 })
@@ -153,6 +200,9 @@ const verdict = computed(() => {
   return { tone: v < 0 ? 'good' : 'bad', text: `${Math.abs(v)}% ${v < 0 ? 'below' : 'above'} its ${rangeLabel.value} average right now` }
 })
 const methods = computed(() => (item.value ? methodsUsingItem(item.value.name) : []))
+// What the site's data says about the item beyond its price (data/itemUses.js); empty for an item it knows nothing about.
+const facts = computed(() => itemFacts(item.value?.name || ''))
+const category = computed(() => facts.value.category)
 let itemTicket = 0
 let historyTicket = 0
 
@@ -167,8 +217,8 @@ async function loadItem() {
     const res = await geApi.item(slug)
     if (mine !== itemTicket) return
     item.value = res
-    emit('loaded', res)
-    track('item_view', { has_methods: methodsUsingItem(res.name).length > 0, via: props.variant })
+    emit('loaded', { ...res, facts: itemFacts(res.name) })
+    track('item_view', { has_methods: methodsUsingItem(res.name).length > 0, via: props.variant, item_id: res.id, category: itemFacts(res.name).category?.id || '' })
     loadHistory()
   } catch (err) {
     if (mine !== itemTicket) return
@@ -181,12 +231,15 @@ async function loadHistory() {
   if (!item.value) return
   const mine = ++historyTicket
   historyError.value = ''
-  history.value = null
+  // The chart on screen stays (a little faded) until the new range arrives, so switching ranges never collapses and regrows the card.
+  historyLoading.value = true
   try {
     const res = await geApi.history(item.value.slug, range.value)
     if (mine === historyTicket) history.value = res
   } catch (err) {
     if (mine === historyTicket) historyError.value = err instanceof ApiError && err.status === 503 ? 'The price history is not available right now.' : 'Could not load the price history.'
+  } finally {
+    if (mine === historyTicket) historyLoading.value = false
   }
 }
 

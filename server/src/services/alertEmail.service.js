@@ -2,11 +2,11 @@ import { pool } from '../db.js'
 import { renderEmail } from '../utils/emailTemplate.js'
 import { mailConfigured, sendMail } from '../utils/mailer.js'
 
-// Email alerts: an account that has turned them on (the `emailAlerts` setting) gets an email when it reaches a goal or a milestone, the same
+// Email alerts: an account that has turned them on (the `emailAlerts` setting) gets an email when it reaches a goal or a milestone, or a price it set an alert on is reached, the same
 // moments that appear in its notification inbox. Opt-in, only to a confirmed address, and never more than a few a day. Nothing in here can
 // throw into the request that caused the notice: a failed email is logged and forgotten.
 
-export const ALERT_TYPES = ['goal_reached', 'milestone']
+export const ALERT_TYPES = ['goal_reached', 'milestone', 'price_alert']
 export const MAX_ALERTS_PER_DAY = 5
 const DAY_MS = 86_400_000
 const sent = new Map()
@@ -31,12 +31,12 @@ export const resetAlertCap = () => sent.clear()
 export function alertMessage(type, text, link = '') {
   const site = process.env.SITE_URL || 'https://tickgains.com'
   const path = typeof link === 'string' && link.startsWith('/') ? link : '/'
-  const title = type === 'goal_reached' ? 'You reached a goal' : 'You hit a milestone'
+  const title = type === 'goal_reached' ? 'You reached a goal' : type === 'price_alert' ? 'A price you watch has moved' : 'You hit a milestone'
   const message = renderEmail({
     preheader: text,
     title,
     paragraphs: [text],
-    button: { label: type === 'goal_reached' ? 'See your goals' : /[?&]share=/.test(path) ? 'Share your milestone' : 'See your profile', url: `${site}${path}` },
+    button: { label: type === 'price_alert' ? 'See the item' : type === 'goal_reached' ? 'See your goals' : /[?&]share=/.test(path) ? 'Share your milestone' : 'See your profile', url: `${site}${path}` },
     note: 'You get this because you turned on email alerts. You can turn them off any time in your account settings.',
   })
   return { subject: `TickGains: ${text}`.slice(0, 120), ...message }

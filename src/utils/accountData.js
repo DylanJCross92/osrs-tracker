@@ -18,6 +18,7 @@ export const KEYS = {
   dismissed: 'tickgains-congrats-dismissed',
   requirements: 'tickgains-planner-requirements-v1',
   watch: 'tickgains-ge-watch-v1',
+  geAlerts: 'tickgains-ge-alerts-v1',
   plannerProfile: 'tickgains-planner-profile-v1',
   plannerPrefs: 'tickgains-planner-prefs-v1',
   tools: 'tickgains-quick-tools-v1',

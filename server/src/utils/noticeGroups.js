@@ -3,6 +3,7 @@
 export const NOTICE_GROUPS = {
   records: ['record'],
   mine: ['goal_reached', 'milestone', 'hardcore_reset', 'theme_unlocked'],
+  prices: ['price_alert'],
   following: ['follow_goal', 'follow_milestone', 'follow_hardcore_reset'],
   social: ['new_follower', 'challenge_accepted', 'cheer'],
 }

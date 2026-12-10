@@ -4,6 +4,7 @@
       ref="svgRef"
       :viewBox="`0 0 ${W} ${H}`"
       class="xp-chart-svg"
+      :style="{ height: `${H}px` }"
       tabindex="0"
       role="img"
       :aria-label="ariaLabel"
@@ -62,15 +63,17 @@ const props = defineProps({
   ariaLabel: { type: String, default: 'Price over time' },
   // Short ranges show the time of day, long ones only the date.
   showTime: { type: Boolean, default: false },
+  // The drawn height in pixels; a smaller chart sits beside other things.
+  height: { type: Number, default: 300 },
 })
 
 const W = ref(760)
-const H = 300
+const H = props.height
 const padL = 2
 const padT = 16
 const padR = 2
 const padB = 24
-const VOL_H = 58
+const VOL_H = Math.min(58, Math.round(H * 0.2))
 
 const svgRef = ref(null)
 const containerRef = ref(null)

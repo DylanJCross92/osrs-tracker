@@ -7,6 +7,7 @@ export const MAX_PLANNER_BYTES = 60_000
 export const MAX_RECENTS = 10
 export const MAX_SET = 200
 export const MAX_WATCH = 100
+export const MAX_GE_ALERTS = 50
 const NAME_RE = /^[A-Za-z0-9 _-]{1,12}$/
 const ID_RE = /^[\w-]{1,40}$/
 
@@ -122,6 +123,23 @@ function cleanWatch(list) {
   return [...new Set(list.filter((v) => typeof v === 'string' && /^[a-z0-9-]{1,120}$/.test(v)))].slice(0, MAX_WATCH)
 }
 
+// Price alerts: { id, slug, dir: 'above' | 'below', price } for an item address, at most MAX_GE_ALERTS (see src/utils/priceAlerts.js).
+function cleanGeAlerts(list) {
+  if (!Array.isArray(list)) return null
+  const seen = new Set()
+  const out = []
+  for (const a of list) {
+    if (!isObj(a) || typeof a.id !== 'string' || !ID_RE.test(a.id) || seen.has(a.id)) continue
+    if (typeof a.slug !== 'string' || !/^[a-z0-9-]{1,120}$/.test(a.slug)) continue
+    if (a.dir !== 'above' && a.dir !== 'below') continue
+    const price = Number(a.price)
+    if (!Number.isInteger(price) || price < 1 || price > 2_147_483_647) continue
+    seen.add(a.id)
+    out.push({ id: a.id, slug: a.slug, dir: a.dir, price })
+  }
+  return out.slice(0, MAX_GE_ALERTS)
+}
+
 // The Quick tools panel: the tool last used, pinned pages and running timers (see src/utils/quickTools.js, which has the same limits).
 const TOOL_IDS = ['xp', 'combat', 'prices', 'quests', 'timers', 'players', 'pinned']
 export const MAX_PINS = 12
@@ -230,6 +248,7 @@ export function sanitizeUserData(input) {
   take('dismissed', cleanSet)
   take('requirements', cleanRequirements)
   take('watch', cleanWatch)
+  take('geAlerts', cleanGeAlerts)
   take('plannerProfile', cleanPlannerProfile)
   take('plannerPrefs', cleanPlannerPrefs)
   take('tools', cleanTools)

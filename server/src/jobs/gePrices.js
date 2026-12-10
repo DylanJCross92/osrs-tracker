@@ -1,5 +1,6 @@
 import cron from 'node-cron'
 import { pool } from '../db.js'
+import { checkPriceAlerts } from '../services/priceAlerts.service.js'
 import { backfillHistory, isEmpty, refreshHourly, refreshLatest, refreshMapping } from '../services/ge.service.js'
 
 // Keeps the Grand Exchange data up to date (see services/ge.service.js): latest prices every 5 minutes, the last hour of trades every hour,
@@ -35,7 +36,17 @@ function withLock(kind, label, fn) {
   })()
 }
 
-const latest = () => withLock('latest', 'latest prices', refreshLatest)
+// A price alert is checked right after each price refresh; a failure there is logged and never stops the refresh.
+const latest = () =>
+  withLock('latest', 'latest prices', async () => {
+    const result = await refreshLatest()
+    try {
+      return { ...result, alerts: await checkPriceAlerts() }
+    } catch (err) {
+      console.error(`[ge] price alert check failed: ${err.message}`)
+      return result
+    }
+  })
 const hourly = () => withLock('hourly', 'hourly trades', refreshHourly)
 const mapping = () => withLock('daily', 'item list', refreshMapping)
 const history = () => withLock('history', 'history fill', backfillHistory)
