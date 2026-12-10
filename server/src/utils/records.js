@@ -10,7 +10,7 @@ import { formatXp } from './format.js'
 export const WEEK_DAYS = 7
 export const MONTH_DAYS = 30
 // A record needs a little history behind it to mean something as a "record".
-const FRESH_MIN_TRACKED_DAYS = 5
+export const FRESH_MIN_TRACKED_DAYS = 5
 
 const shortXp = formatXp
 

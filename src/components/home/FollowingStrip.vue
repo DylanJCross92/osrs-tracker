@@ -11,11 +11,11 @@
 
     <p v-if="!players.length" class="fol-empty">None of the players you follow have data yet.</p>
 
-    <!-- What happened to them, a day at a time, with a Gz on every line. -->
+    <!-- What happened to them, a day at a time, with a 🎉 on every line. -->
     <template v-else-if="view === 'activity'">
       <p v-if="!activity.items.length" class="fol-empty">Nothing new from them this week.</p>
-      <!-- One column in the sidebar; across a wide page the days flow into more. -->
-      <div class="fol-acts">
+      <!-- The whole week, scrolled inside the card so a long list never pushes the page down. -->
+      <div v-else class="fol-acts" role="region" aria-label="Recent activity" tabindex="0">
       <template v-for="group in dayGroups" :key="group.day">
         <h3 class="fol-day">{{ group.label }}</h3>
         <ul class="fol-list">
@@ -27,8 +27,8 @@
                 <small v-if="subline(item)" class="fol-sub">{{ subline(item) }}</small>
               </span>
             </RouterLink>
-            <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="gzLabel(item)" @click="sayGz(item)">
-              {{ gzText(item) }}
+            <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="cheerLabel(item)" :title="item.cheered ? 'You celebrated this' : 'Celebrate'" @click="celebrate(item)">
+              <span aria-hidden="true">🎉</span><span v-if="item.cheers" class="fol-count">{{ item.cheers }}</span>
             </button>
           </li>
         </ul>
@@ -51,10 +51,9 @@
       </li>
     </ul>
 
-    <!-- Comparing belongs with the ranking, so the activity view ends at its last line unless there is more to show. -->
-    <footer v-if="view === 'xp' || hasMore" class="fol-foot">
-      <button v-if="hasMore" class="btn-text fol-toggle" type="button" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : view === 'activity' ? 'Show more' : `Show all ${players.length}` }}</button>
-      <RouterLink v-if="view === 'xp'" class="fol-more" :to="{ name: 'compare' }">Compare players →</RouterLink>
+    <footer v-if="view === 'xp' && players.length" class="fol-foot">
+      <button v-if="players.length > LIMIT" class="btn-text fol-toggle" type="button" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : `Show all ${players.length}` }}</button>
+      <RouterLink class="fol-more" :to="{ name: 'compare' }">Compare players →</RouterLink>
     </footer>
   </section>
 </template>
@@ -90,7 +89,6 @@ function pick(next) {
   picked.value = next
   showAll.value = false
 }
-const hasMore = computed(() => (view.value === 'activity' ? activity.value.items.length : players.value.length) > LIMIT)
 
 function dayLabel(day) {
   const { today } = activity.value
@@ -100,7 +98,7 @@ function dayLabel(day) {
 }
 const dayGroups = computed(() => {
   const groups = []
-  for (const item of showAll.value ? activity.value.items : activity.value.items.slice(0, LIMIT)) {
+  for (const item of activity.value.items) {
     if (groups.at(-1)?.day !== item.day) groups.push({ day: item.day, label: dayLabel(item.day), items: [] })
     groups.at(-1).items.push(item)
   }
@@ -115,10 +113,9 @@ function subline(item) {
   const hours = Math.floor(minutes / 60)
   return hours === 1 ? '1 hour ago' : `${hours} hours ago`
 }
-const gzLabel = (item) => `${item.cheered ? 'You said gz to' : 'Say gz to'} ${item.displayName}${item.cheers ? `, ${item.cheers} so far` : ''}`
-const gzText = (item) => `${item.cheered ? 'Gz’d' : 'Gz'}${item.cheers ? ` ${item.cheers}` : ''}`
+const cheerLabel = (item) => `${item.cheered ? 'You celebrated with' : 'Celebrate with'} ${item.displayName}${item.cheers ? `, ${item.cheers} so far` : ''}`
 const gzError = ref('')
-async function sayGz(item) {
+async function celebrate(item) {
   if (item.cheered) return
   const before = item.cheers
   Object.assign(item, { cheered: true, cheers: before + 1 })

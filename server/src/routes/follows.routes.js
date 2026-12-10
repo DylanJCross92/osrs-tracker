@@ -4,7 +4,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
 import { FollowError, followPlayer, getFollowingFeed, listFollows, setFollows, unfollowPlayer } from '../services/follows.service.js'
 import { addActivityCheer, getFollowingActivity } from '../services/followActivity.service.js'
-import { visitorHash } from '../services/milestones.service.js'
+import { cheerIds } from '../services/milestones.service.js'
 
 export const followsRouter = Router()
 
@@ -69,28 +69,29 @@ followsRouter.get(
   }),
 )
 
-// What happened to them lately. It says whether this visitor has already said Gz, so it is never cached for others.
+// What happened to them lately. It says whether this person has already celebrated each line, so it is never cached for others.
 followsRouter.get(
   '/following/activity',
   feedLimiter,
+  attachUser,
   handle(async (req, res) => {
     const names = String(req.query.names || '').split(',')
     res.set('Cache-Control', 'no-store')
-    res.json(await getFollowingActivity(names, visitorHash(req.ip)))
+    res.json(await getFollowingActivity(names, cheerIds(req)))
   }),
 )
 
-// Gz on one line of it. Anyone can, once per line; signed in with a profile of your own, the owner is told it was you.
+// A 🎉 on one line of it. Anyone can, once per line; signed in with a profile of your own, the owner is told it was you.
 followsRouter.post(
   '/following/gz',
   gzLimiter,
   attachUser,
   handle(async (req, res) => {
     const { username, type, skill, value } = req.body || {}
-    if (!GZ_TYPES.includes(type) || !Number.isFinite(Number(value))) return res.status(400).json({ error: 'There is nothing there to say gz to.' })
+    if (!GZ_TYPES.includes(type) || !Number.isFinite(Number(value))) return res.status(400).json({ error: 'There is nothing there to celebrate.' })
     const player = await getPlayerByUsername(String(username || ''))
     if (!player) return res.status(404).json({ error: 'Player not found.' })
-    const cheers = await addActivityCheer(player.id, { type, skill: typeof skill === 'string' ? skill : '', value: Number(value) }, visitorHash(req.ip), req.user)
+    const cheers = await addActivityCheer(player.id, { type, skill: typeof skill === 'string' ? skill : '', value: Number(value) }, cheerIds(req), req.user)
     if (cheers == null) return res.status(404).json({ error: 'That is no longer in the list.' })
     res.json({ cheers, cheered: true })
   }),

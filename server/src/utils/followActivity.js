@@ -3,11 +3,11 @@ import { goalTitle } from './goals.js'
 import { isBoss } from './wrappedActivities.js'
 
 // The Following card's activity list: things that happened to the players you follow, one line per player per day for each kind of thing, so one long
-// session never floods it. Every line has a `ref` (type, skill, value) naming it, which is what a "Gz" is stored against: a milestone uses its own, so
+// session never floods it. Every line has a `ref` (type, skill, value) naming it, which is what a 🎉 is stored against: a milestone uses its own, so
 // the count agrees with the congratulations on the profile.
 
 export const ACTIVITY_DAYS = 7
-export const ACTIVITY_MAX = 30
+export const ACTIVITY_MAX = 100
 
 export const refKey = (ref) => `${ref.type}|${ref.skill}|${ref.value}`
 // Hespori is a farming patch that is checked every couple of days, so its count is routine rather than news.

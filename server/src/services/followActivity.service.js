@@ -1,24 +1,15 @@
 import { pool } from '../db.js'
 import { listPlayers } from './players.service.js'
-import { getPlayerRecords } from './records.service.js'
-import { achievementDefinitions } from './milestones.service.js'
+import { recentBestDays } from './bestDays.service.js'
+import { achievementDefinitions, recordCheer } from './milestones.service.js'
 import { addNotification, ownerOfPlayer } from './inbox.service.js'
 import { followedIds } from './follows.service.js'
 import { ACTIVITY_DAYS, ACTIVITY_MAX, activityDays, bossDays, buildActivity, refKey } from '../utils/followActivity.js'
 import { localDay } from '../utils/dates.js'
-import { keptMap } from '../utils/keptMap.js'
 
 const TITLES = new Map(achievementDefinitions().map((d) => [`${d.type}|${d.skill}|${d.value}`, d.title]))
 
-// A biggest day means reading a player's whole history, so only the busiest few are looked at, and the answer is kept a while.
-const BEST_DAY_PLAYERS = 25
-const bestDayOf = keptMap(10 * 60_000, async (player) => {
-  const { records } = await getPlayerRecords(player)
-  const r = records.find((x) => x.key === 'best-day' && x.fresh)
-  return r ? { day: r.end, xp: r.value, skill: r.detail?.skill || null } : null
-})
-
-/** Everything that happened to these players lately, newest first, without the Gz counts. */
+/** Everything that happened to these players lately, newest first, without the 🎉 counts. */
 async function activityFor(ids) {
   if (!ids.length) return []
   const players = await listPlayers({ ids })
@@ -53,15 +44,8 @@ async function activityFor(ids) {
     ),
   ])
 
-  const busiest = players
-    .filter((p) => p.gains?.week?.xp > 0)
-    .sort((a, b) => b.gains.week.xp - a.gains.week.xp)
-    .slice(0, BEST_DAY_PLAYERS)
-  const bestDays = []
-  for (const p of busiest) {
-    const best = await bestDayOf(p.id, p)
-    if (best) bestDays.push({ playerId: p.id, ...best })
-  }
+  // Only someone who gained this week can have just had their biggest day.
+  const bestDays = await recentBestDays(players.filter((p) => p.gains?.week?.xp > 0).map((p) => p.id), today)
 
   return buildActivity({
     players,
@@ -76,14 +60,14 @@ async function activityFor(ids) {
   })
 }
 
-/** The Gz count on each of these items, and whether this visitor has already said it. */
+/** The 🎉 count on each of these items, and whether this person has already given one. */
 async function withCheers(items, visitor) {
   if (!items.length) return []
   const ids = [...new Set(items.map((i) => i.playerId))]
   const { rows } = await pool.query(
-    `SELECT player_id, milestone_type, skill, value, COUNT(*)::int AS n, bool_or(visitor_hash = $2) AS mine
+    `SELECT player_id, milestone_type, skill, value, COUNT(*)::int AS n, bool_or(visitor_hash = ANY($2::text[])) AS mine
      FROM milestone_cheers WHERE player_id = ANY($1::int[]) GROUP BY player_id, milestone_type, skill, value`,
-    [ids, visitor || ''],
+    [ids, [visitor || ''].flat()],
   )
   const counts = new Map(rows.map((r) => [`${r.player_id}|${refKey({ type: r.milestone_type, skill: r.skill, value: Number(r.value) })}`, r]))
   return items.map(({ playerId, praise, ...item }) => {
@@ -99,24 +83,19 @@ export async function getFollowingActivity(rawNames, visitor) {
 }
 
 /**
- * Says Gz to one line of the list. Returns the new count, or null if there is no such line (any more). One per visitor per line, and the owner of a
+ * Celebrates one line of the list. Returns the new count, or null if there is no such line (any more). One per person per line, and the owner of a
  * claimed profile is told the first time.
  */
 export async function addActivityCheer(playerId, ref, visitor, cheerer = null) {
   const item = (await activityFor([playerId])).find((i) => refKey(i.ref) === refKey(ref))
   if (!item) return null
-  const values = [playerId, item.ref.type, item.ref.skill, item.ref.value]
-  const { rowCount: isNew } = await pool.query(
-    `INSERT INTO milestone_cheers (player_id, milestone_type, skill, value, visitor_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-    [...values, visitor],
-  )
-  if (isNew) notifyGz(item, visitor, cheerer)
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM milestone_cheers WHERE player_id = $1 AND milestone_type = $2 AND skill = $3 AND value = $4', values)
-  return rows[0].n
+  const { isNew, count } = await recordCheer(playerId, item.ref, visitor)
+  if (isNew) notifyCheer(item, [visitor].flat()[0], cheerer)
+  return count
 }
 
 /** The same wording and privacy as a congratulation on a profile: named only by a profile of their own, otherwise "Someone". Never throws. */
-async function notifyGz(item, visitor, cheerer) {
+async function notifyCheer(item, visitor, cheerer) {
   try {
     const ownerId = await ownerOfPlayer(item.playerId)
     if (!ownerId || ownerId === cheerer?.id) return
@@ -128,12 +107,12 @@ async function notifyGz(item, visitor, cheerer) {
       : { rows: [] }
     await addNotification(ownerId, {
       type: 'cheer',
-      text: `${mine[0]?.display_name || 'Someone'} said gz on ${item.praise}`,
+      text: `${mine[0]?.display_name || 'Someone'} sent you 🎉 for ${item.praise}`,
       link: `/player/${encodeURIComponent(item.username)}`,
       dedupeKey: `cheer:${item.playerId}:${item.ref.type}:${item.ref.skill}:${item.ref.value}:${cheerer?.id ? `u${cheerer.id}` : visitor}`,
       subject: mine[0]?.username || null,
     })
   } catch (err) {
-    console.error('[following] could not notify the owner of a gz:', err.message)
+    console.error('[following] could not notify the owner of a celebration:', err.message)
   }
 }

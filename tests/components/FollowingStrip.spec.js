@@ -74,6 +74,13 @@ describe('Following list', () => {
     w.unmount()
   })
 
+  it('scrolls through the whole list, with no button for more', async () => {
+    const w = await open([player('mo', 5)], Array.from({ length: 12 }, (_, i) => line(`p${i}`)))
+    expect(w.findAll('.fol-act')).toHaveLength(12)
+    expect(w.find('.fol-toggle').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('opens on the ranking when the news is old, with the activity one press away', async () => {
     const w = await open([player('mo', 5)], [line('mo', { day: '2026-12-06' })])
     expect(w.find('.fol-gain').exists()).toBe(true)
@@ -82,27 +89,28 @@ describe('Following list', () => {
     w.unmount()
   })
 
-  it('says gz once, and shows the new count', async () => {
+  it('celebrates once, and shows the new count', async () => {
     gz.mockResolvedValue({ cheers: 3, cheered: true })
     const w = await open([player('mo', 5)], [line('mo', { cheers: 2 })])
     const button = w.find('.fol-gz')
-    expect(button.text()).toBe('Gz 2')
+    expect(button.text()).toBe('🎉2')
     await button.trigger('click')
     await flushPromises()
     await button.trigger('click')
     expect(gz).toHaveBeenCalledTimes(1)
     expect(gz).toHaveBeenCalledWith({ username: 'mo', type: 'skill_level', skill: 'Crafting', value: 70 })
-    expect(button.text()).toBe('Gz’d 3')
+    expect(button.text()).toBe('🎉3')
     expect(button.attributes('aria-pressed')).toBe('true')
     w.unmount()
   })
 
-  it('puts the button back if the gz does not go through', async () => {
+  it('puts the button back if it does not go through', async () => {
     gz.mockRejectedValue(new Error('That is a lot of congratulations, try again later.'))
     const w = await open([player('mo', 5)], [line('mo')])
     await w.find('.fol-gz').trigger('click')
     await flushPromises()
-    expect(w.find('.fol-gz').text()).toBe('Gz')
+    expect(w.find('.fol-gz').text()).toBe('🎉')
+    expect(w.find('.fol-gz').attributes('aria-pressed')).toBe('false')
     expect(w.find('.fol-error').text()).toContain('try again later')
     w.unmount()
   })

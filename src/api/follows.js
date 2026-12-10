@@ -10,7 +10,7 @@ export const followsApi = {
   unfollow: (name) => api.post(`/players/${enc(name)}/unfollow`),
   // Public: recent gains and milestones for a list of names (works for names saved in the browser too).
   feed: (names) => api.get(`/following/feed?names=${enc(names.join(','))}`),
-  // Public: what happened to them lately ({ today, items }), and a Gz on one line of it ({ username, type, skill, value }).
+  // Public: what happened to them lately ({ today, items }), and a 🎉 on one line of it ({ username, type, skill, value }).
   activity: (names) => api.get(`/following/activity?names=${enc(names.join(','))}`),
   gz: (line) => api.post('/following/gz', line),
 }

@@ -19,7 +19,7 @@ import {
 import { getHardcoreCharacter } from '../services/hardcore.service.js'
 import { getActivityStats } from '../services/activityStats.service.js'
 import { syncAllPlayers } from '../jobs/sync.js'
-import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, visitorHash } from '../services/milestones.service.js'
+import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, cheerIds } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
 import { checkAccountTypeSoon } from '../services/accountType.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
@@ -164,7 +164,7 @@ playersRouter.get('/:id/profile', attachUser, async (req, res, next) => {
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     const [profile, celebrations, streak, competitions] = await Promise.all([
       getProfileAchievements(player.id),
-      getCelebrations(player.id, visitorHash(req.ip), req.user?.id ?? null),
+      getCelebrations(player.id, cheerIds(req), req.user?.id ?? null),
       getStreak(player),
       // Never lets the competition record break the profile: it is left out if it cannot be worked out.
       getCompetitionRecord(player.id).catch((err) => {
@@ -228,7 +228,7 @@ playersRouter.post('/:id/cheer', cheerLimiter, attachUser, async (req, res, next
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     const { type, skill, value } = req.body || {}
     if (!['skill_level', 'skill_xp', 'total_level', 'total_xp'].includes(type) || !Number.isFinite(Number(value))) return res.status(400).json({ error: 'Invalid milestone.' })
-    const cheers = await addCheer(player.id, { type, skill: typeof skill === 'string' ? skill : '', value: Number(value) }, visitorHash(req.ip), req.user)
+    const cheers = await addCheer(player.id, { type, skill: typeof skill === 'string' ? skill : '', value: Number(value) }, cheerIds(req), req.user)
     if (cheers == null) return res.status(404).json({ error: 'That milestone is no longer being celebrated.' })
     res.json({ cheers, cheered: true })
   } catch (err) {

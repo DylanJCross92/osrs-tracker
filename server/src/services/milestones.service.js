@@ -218,17 +218,26 @@ export function visitorHash(ip) {
   return crypto.createHash('sha256').update(`${process.env.CHEER_SALT || 'tickgains-cheer'}|${ip || ''}`).digest('hex').slice(0, 32)
 }
 
+/**
+ * Who is congratulating, as the hashes that count as "already did": their account when signed in, then their address. The first is the one stored.
+ * The address is the one Cloudflare passes on; behind it, req.ip is one of Cloudflare's own and changes between requests, so one person looked like many.
+ */
+export function cheerIds(req) {
+  const address = visitorHash(req.get('cf-connecting-ip') || req.ip)
+  return req.user?.id ? [visitorHash(`account:${req.user.id}`), address] : [address]
+}
+
 /** Recent big milestones for a player, with congratulation counts and whether this visitor already clicked. */
 export async function getCelebrations(playerId, visitor, userId = null) {
   const { rows } = await pool.query(
     `SELECT m.milestone_type, m.skill, m.value, m.occurred_at,
             (SELECT COUNT(*)::int FROM milestone_cheers c WHERE c.player_id = m.player_id AND c.milestone_type = m.milestone_type AND c.skill = m.skill AND c.value = m.value) AS cheers,
-            EXISTS (SELECT 1 FROM milestone_cheers c WHERE c.player_id = m.player_id AND c.milestone_type = m.milestone_type AND c.skill = m.skill AND c.value = m.value AND c.visitor_hash = $2) AS cheered,
+            EXISTS (SELECT 1 FROM milestone_cheers c WHERE c.player_id = m.player_id AND c.milestone_type = m.milestone_type AND c.skill = m.skill AND c.value = m.value AND c.visitor_hash = ANY($2::text[])) AS cheered,
             ($3::int IS NOT NULL AND EXISTS (SELECT 1 FROM celebration_seen s WHERE s.user_id = $3 AND s.player_id = m.player_id AND s.milestone_type = m.milestone_type AND s.skill = m.skill AND s.value = m.value)) AS seen
      FROM player_milestones m
      WHERE m.player_id = $1 AND ${celebrationWhere}
      ORDER BY m.occurred_at DESC`,
-    [playerId, visitor || '', userId],
+    [playerId, [visitor || ''].flat(), userId],
   )
   const defs = achievementDefinitions()
   return rows.map((r) => {
@@ -267,18 +276,25 @@ export async function addCheer(playerId, { type, skill, value }, visitor, cheere
     [playerId, type, skill || '', value],
   )
   if (!rows.length) return null
-  const { rowCount: isNew } = await pool.query(
-    `INSERT INTO milestone_cheers (player_id, milestone_type, skill, value, visitor_hash) VALUES ($1, $2, $3, $4, $5)
+  const { isNew, count } = await recordCheer(playerId, { type, skill, value }, visitor)
+  // Only a first click counts, so one person can never notify the owner twice for the same milestone.
+  if (isNew) notifyCheer(playerId, { type, skill: skill || '', value }, [visitor].flat()[0], cheerer)
+  return count
+}
+
+/** Stores one congratulation unless this person (any of their hashes, see cheerIds) has given it already: { isNew, count }. */
+export async function recordCheer(playerId, { type, skill, value }, visitor) {
+  const ids = [visitor].flat()
+  const what = [playerId, type, skill || '', value]
+  const { rowCount } = await pool.query(
+    `INSERT INTO milestone_cheers (player_id, milestone_type, skill, value, visitor_hash)
+     SELECT $1, $2, $3, $4, $5
+     WHERE NOT EXISTS (SELECT 1 FROM milestone_cheers WHERE player_id = $1 AND milestone_type = $2 AND skill = $3 AND value = $4 AND visitor_hash = ANY($6::text[]))
      ON CONFLICT DO NOTHING`,
-    [playerId, type, skill || '', value, visitor],
+    [...what, ids[0], ids],
   )
-  // Only a first click counts, so one visitor can never notify the owner twice for the same milestone.
-  if (isNew) notifyCheer(playerId, { type, skill: skill || '', value }, visitor, cheerer)
-  const count = await pool.query(
-    `SELECT COUNT(*)::int AS n FROM milestone_cheers WHERE player_id = $1 AND milestone_type = $2 AND skill = $3 AND value = $4`,
-    [playerId, type, skill || '', value],
-  )
-  return count.rows[0].n
+  const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM milestone_cheers WHERE player_id = $1 AND milestone_type = $2 AND skill = $3 AND value = $4', what)
+  return { isNew: !!rowCount, count: rows[0].n }
 }
 
 /**

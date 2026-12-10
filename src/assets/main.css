@@ -1566,16 +1566,14 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .fol-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
 .fol-head h2 { margin: 0; font-size: 1.15rem; }
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
-.fol-acts { columns: 300px; column-gap: 28px; }
-.fol-acts .fol-list { display: block; }
-.fol-acts .fol-list li { break-inside: avoid; }
-.fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); break-after: avoid; }
+.fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
 .fol-act { display: flex; align-items: center; gap: 8px; }
 .fol-list .fol-act .fol-card { flex: 1; min-width: 0; margin-right: 0; }
 .fol-line { font-size: 0.9rem; overflow-wrap: anywhere; }
 .fol-line b { color: var(--gold-bright); }
 .fol-sub { color: var(--muted); font-size: 0.78rem; }
-.fol-gz { flex: none; min-width: 52px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fol-gz { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 46px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .fol-gz:hover { border-color: var(--gold); }
 .fol-gz[aria-pressed='true'] { border-color: transparent; background: rgba(159, 212, 138, 0.14); color: var(--xp-green); cursor: default; }
 .fol-error { margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
