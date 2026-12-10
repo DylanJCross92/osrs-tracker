@@ -95,7 +95,7 @@
   <section v-else-if="kind === 'following'" class="card fol dash-sk" aria-busy="true" aria-labelledby="dash-fol-sk">
     <header class="fol-head">
       <h2 id="dash-fol-sk" class="sec-title">Following</h2>
-      <span class="fol-period sk sk-w80">XP this week</span>
+      <div class="range-tabs fol-tabs" aria-hidden="true"><span v-for="l in ['Activity', 'XP this week']" :key="l" class="sk sk-pill">{{ l }}</span></div>
     </header>
     <ul class="fol-list" aria-hidden="true">
       <li v-for="n in 3" :key="n">
@@ -106,7 +106,6 @@
         </span>
       </li>
     </ul>
-    <div class="fol-foot" aria-hidden="true"><span class="fol-more sk sk-w120">Compare players</span></div>
   </section>
 
   <section v-else-if="kind === 'milestones'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-ms-sk">

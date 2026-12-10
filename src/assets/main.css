@@ -1563,9 +1563,22 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 .btn.is-following { border-color: var(--gold); color: var(--gold-bright); }
 .btn.is-following svg { fill: currentColor; }
 .fol { padding: 16px 18px 14px; }
-.fol-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fol-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
 .fol-head h2 { margin: 0; font-size: 1.15rem; }
-.fol-period { flex: none; font-size: 0.8rem; color: var(--muted); }
+.fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
+.fol-acts { columns: 300px; column-gap: 28px; }
+.fol-acts .fol-list { display: block; }
+.fol-acts .fol-list li { break-inside: avoid; }
+.fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); break-after: avoid; }
+.fol-act { display: flex; align-items: center; gap: 8px; }
+.fol-list .fol-act .fol-card { flex: 1; min-width: 0; margin-right: 0; }
+.fol-line { font-size: 0.9rem; overflow-wrap: anywhere; }
+.fol-line b { color: var(--gold-bright); }
+.fol-sub { color: var(--muted); font-size: 0.78rem; }
+.fol-gz { flex: none; min-width: 52px; min-height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fol-gz:hover { border-color: var(--gold); }
+.fol-gz[aria-pressed='true'] { border-color: transparent; background: rgba(159, 212, 138, 0.14); color: var(--xp-green); cursor: default; }
+.fol-error { margin: 6px 0; font-size: 0.8rem; color: var(--muted); }
 /* Flat rows with a hairline between them: one column beside the dashboard, more where there is the width. */
 .fol-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); column-gap: 28px; }
 .fol-list li { min-width: 0; border-top: 1px solid var(--border); }

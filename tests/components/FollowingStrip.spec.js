@@ -4,16 +4,22 @@ import { ref } from 'vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 
 const feed = vi.fn()
+const activity = vi.fn()
+const gz = vi.fn()
 const following = ref([])
-vi.mock('@/api/follows', () => ({ followsApi: { feed: (...a) => feed(...a) } }))
+vi.mock('@/api/follows', () => ({ followsApi: { feed: (...a) => feed(...a), activity: (...a) => activity(...a), gz: (...a) => gz(...a) } }))
 vi.mock('@/composables/useFollowing', () => ({ useFollowing: () => ({ following }) }))
 
 const daysAgo = (n) => new Date(Date.now() - n * 86_400_000).toISOString()
 const player = (name, weekGain, over = {}) => ({ username: name, displayName: name, weekGain, dayGain: 0, overallXp: 1, latest: null, ...over })
 
-const open = async (players) => {
+const TODAY = '2026-12-10'
+const line = (name, over = {}) => ({ username: name, displayName: name, day: TODAY, at: null, text: 'reached 70 Crafting', detail: '', ref: { type: 'skill_level', skill: 'Crafting', value: 70 }, cheers: 0, cheered: false, ...over })
+
+const open = async (players, items = []) => {
   following.value = players.map((p) => p.username)
   feed.mockResolvedValue({ players, events: [] })
+  activity.mockResolvedValue({ today: TODAY, items })
   const w = mount(FollowingStrip, { global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
   await flushPromises()
   return w
@@ -23,6 +29,8 @@ const names = (w) => w.findAll('.fol-who').map((n) => n.text())
 describe('Following list', () => {
   beforeEach(() => {
     feed.mockReset()
+    activity.mockReset()
+    gz.mockReset()
     sessionStorage.clear()
     localStorage.clear()
   })
@@ -50,6 +58,52 @@ describe('Following list', () => {
     await w.find('.fol-toggle').trigger('click')
     expect(names(w)).toHaveLength(8)
     expect(w.find('.fol-toggle').text()).toBe('Show fewer')
+    w.unmount()
+  })
+
+  it('opens on the activity when something happened lately, a day at a time', async () => {
+    const w = await open([player('mo', 5)], [line('mo', { detail: 'Also 80 Fishing' }), line('jake', { day: '2026-12-09', text: 'reached a goal' }), line('lyr', { day: '2026-12-07' })])
+    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Today', 'Yesterday', 'Monday'])
+    expect(w.findAll('.fol-line')[0].text()).toBe('mo reached 70 Crafting')
+    expect(w.find('.fol-sub').text()).toBe('Also 80 Fishing')
+    expect(w.find('.fol-gain').exists()).toBe(false)
+    // Comparing is offered with the ranking only.
+    expect(w.find('.fol-foot').exists()).toBe(false)
+    await w.findAll('.fol-tabs button')[1].trigger('click')
+    expect(w.find('.fol-more').text()).toContain('Compare players')
+    w.unmount()
+  })
+
+  it('opens on the ranking when the news is old, with the activity one press away', async () => {
+    const w = await open([player('mo', 5)], [line('mo', { day: '2026-12-06' })])
+    expect(w.find('.fol-gain').exists()).toBe(true)
+    await w.findAll('.fol-tabs button')[0].trigger('click')
+    expect(w.findAll('.fol-line')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('says gz once, and shows the new count', async () => {
+    gz.mockResolvedValue({ cheers: 3, cheered: true })
+    const w = await open([player('mo', 5)], [line('mo', { cheers: 2 })])
+    const button = w.find('.fol-gz')
+    expect(button.text()).toBe('Gz 2')
+    await button.trigger('click')
+    await flushPromises()
+    await button.trigger('click')
+    expect(gz).toHaveBeenCalledTimes(1)
+    expect(gz).toHaveBeenCalledWith({ username: 'mo', type: 'skill_level', skill: 'Crafting', value: 70 })
+    expect(button.text()).toBe('Gz’d 3')
+    expect(button.attributes('aria-pressed')).toBe('true')
+    w.unmount()
+  })
+
+  it('puts the button back if the gz does not go through', async () => {
+    gz.mockRejectedValue(new Error('That is a lot of congratulations, try again later.'))
+    const w = await open([player('mo', 5)], [line('mo')])
+    await w.find('.fol-gz').trigger('click')
+    await flushPromises()
+    expect(w.find('.fol-gz').text()).toBe('Gz')
+    expect(w.find('.fol-error').text()).toContain('try again later')
     w.unmount()
   })
 })

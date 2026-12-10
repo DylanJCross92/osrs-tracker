@@ -175,15 +175,20 @@ export async function setFollows(userId, names) {
 const TITLES = new Map(achievementDefinitions().map((d) => [`${d.type}|${d.skill}|${d.value}`, d.title]))
 const FEED_DAYS = 30
 
+/** The tracked players among the most recent FEED_MAX of these names. */
+export async function followedIds(rawNames) {
+  const names = [...new Set((Array.isArray(rawNames) ? rawNames : []).map((n) => String(n).trim()).filter((n) => NAME_RE.test(n)))].slice(-FEED_MAX)
+  if (!names.length) return []
+  const { rows } = await pool.query("SELECT DISTINCT ON (lower(username)) id FROM players WHERE lower(username) = ANY($1::text[]) ORDER BY lower(username), (mode = 'main') DESC", [names.map((n) => n.toLowerCase())])
+  return rows.map((r) => r.id)
+}
+
 /**
  * The Following strip: for the most recent FEED_MAX names, each player's recent gains and latest milestone, plus the newest
  * milestones across all of them. Public data only, so it works for visitors who follow players in their browser too.
  */
 export async function getFollowingFeed(rawNames) {
-  const names = [...new Set((Array.isArray(rawNames) ? rawNames : []).map((n) => String(n).trim()).filter((n) => NAME_RE.test(n)))].slice(-FEED_MAX)
-  if (!names.length) return { players: [], events: [] }
-  const found = await pool.query("SELECT DISTINCT ON (lower(username)) id FROM players WHERE lower(username) = ANY($1::text[]) ORDER BY lower(username), (mode = 'main') DESC", [names.map((n) => n.toLowerCase())])
-  const ids = found.rows.map((r) => r.id)
+  const ids = await followedIds(rawNames)
   if (!ids.length) return { players: [], events: [] }
 
   const [players, milestones] = await Promise.all([
@@ -215,8 +220,6 @@ export async function getFollowingFeed(rawNames) {
         claimed: p.claimed,
         overallLevel: p.latest?.overallLevel ?? null,
         combatLevel: combatLevelFromSkills(p.latest?.skills),
-        // Total XP now, so a returning visitor can be told what changed since they last looked.
-        overallXp: p.latest?.overallXp ?? null,
         dayGain: p.gains?.day?.xp > 0 ? p.gains.day.xp : 0,
         weekGain: p.gains?.week?.xp > 0 ? p.gains.week.xp : 0,
         topSkill: p.gains?.week?.topSkill ?? null,

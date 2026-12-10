@@ -1,0 +1,119 @@
+import { addDays, localDay } from './dates.js'
+import { goalTitle } from './goals.js'
+import { isBoss } from './wrappedActivities.js'
+
+// The Following card's activity list: things that happened to the players you follow, one line per player per day for each kind of thing, so one long
+// session never floods it. Every line has a `ref` (type, skill, value) naming it, which is what a "Gz" is stored against: a milestone uses its own, so
+// the count agrees with the congratulations on the profile.
+
+export const ACTIVITY_DAYS = 7
+export const ACTIVITY_MAX = 30
+
+export const refKey = (ref) => `${ref.type}|${ref.skill}|${ref.value}`
+// Hespori is a farming patch that is checked every couple of days, so its count is routine rather than news.
+const ROUTINE = new Set(['Hespori'])
+const dayNumber = (day) => Number(day.replaceAll('-', ''))
+
+const num = (n) => Number(n).toLocaleString('en-US')
+const shortXp = (v) => (v >= 1e9 ? `${+(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${+(v / 1e3).toFixed(1)}K` : String(v))
+
+// Which milestone leads a day with several: a 99 or maxing first, then big XP marks, total level, and ordinary levels.
+const RANK = { skill_level: 1, total_xp: 2, total_level: 3, skill_xp: 4 }
+function weight(m) {
+  if (m.type === 'skill_level' && m.value === 99) return 100e9
+  if (m.type === 'total_level') return RANK.total_level * 1e9 + m.value
+  return (RANK[m.type] || 0) * 1e9 + Math.min(m.value, 999_999_999)
+}
+
+const milestoneText = (m) => `${m.type.endsWith('_xp') ? 'passed' : 'reached'} ${m.title}`
+
+/** The days the list covers, newest first, as 'YYYY-MM-DD' game days ending `today`. */
+export const activityDays = (today) => Array.from({ length: ACTIVITY_DAYS }, (_, i) => addDays(today, -i))
+
+/**
+ * Boss kills per player per day from the activity change log. rows: { playerId, capturedAt, activities: { name: [score, rank] } }, oldest first for each
+ * player, including the last reading before the window. A boss that was not on the hiscores in the reading before is skipped: its first appearance
+ * is not a gain from nothing. Returns [{ playerId, day, at, bosses: [{ name, gained, total }] }], the most killed first.
+ */
+export function bossDays(rows, days) {
+  const wanted = new Set(days)
+  const last = new Map()
+  const out = new Map()
+  for (const row of rows) {
+    const before = last.get(row.playerId) || null
+    const now = { ...(before || {}), ...row.activities }
+    last.set(row.playerId, now)
+    if (!before) continue
+    const day = localDay(row.capturedAt)
+    if (!wanted.has(day)) continue
+    for (const [name, [score]] of Object.entries(row.activities)) {
+      const gained = before[name] ? score - before[name][0] : 0
+      if (gained <= 0 || ROUTINE.has(name) || !isBoss(name)) continue
+      const key = `${row.playerId}|${day}`
+      const entry = out.get(key) || { playerId: row.playerId, day, at: row.capturedAt, bosses: new Map() }
+      entry.at = row.capturedAt
+      const boss = entry.bosses.get(name) || { name, gained: 0, total: 0 }
+      boss.gained += gained
+      boss.total = score
+      entry.bosses.set(name, boss)
+      out.set(key, entry)
+    }
+  }
+  return [...out.values()].map((e) => ({ ...e, bosses: [...e.bosses.values()].sort((a, b) => b.gained - a.gained || a.name.localeCompare(b.name)) }))
+}
+
+/**
+ * The list itself, newest day first.
+ * players: [{ id, username, displayName, badge, claimed }]
+ * milestones: [{ playerId, type, skill, value, title, at }]
+ * goals: [{ playerId, id, skill, targetType, target, at }]
+ * bosses: what bossDays returns
+ * bestDays: [{ playerId, day, xp, skill }] for players whose biggest day is recent
+ */
+export function buildActivity({ players, milestones = [], goals = [], bosses = [], bestDays = [], today }) {
+  const days = new Set(activityDays(today))
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const items = []
+  const add = (playerId, day, at, ref, text, detail, praise) => {
+    const p = byId.get(playerId)
+    if (!p || !days.has(day)) return
+    items.push({ playerId, username: p.username, displayName: p.displayName, badge: p.badge, claimed: p.claimed, day, at: at ? new Date(at).toISOString() : null, ref, text, detail, praise })
+  }
+
+  // A reached goal says it better than the milestone for the same mark, so that milestone is left out.
+  const asGoals = new Set()
+  for (const g of goals) {
+    const title = goalTitle({ skill: g.skill, type: g.targetType, target: g.target })
+    const day = localDay(g.at)
+    asGoals.add(`${g.playerId}|${title}`)
+    add(g.playerId, day, g.at, { type: 'goal', skill: '', value: g.id }, 'reached a goal', title, `your goal ${title}`)
+  }
+
+  const grouped = new Map()
+  for (const m of milestones) {
+    if (asGoals.has(`${m.playerId}|${m.title}`)) continue
+    const key = `${m.playerId}|${localDay(m.at)}`
+    grouped.set(key, [...(grouped.get(key) || []), m])
+  }
+  for (const [key, list] of grouped) {
+    const day = key.split('|')[1]
+    const [top, ...rest] = list.sort((a, b) => weight(b) - weight(a))
+    const detail = rest.length > 1 ? `And ${rest.length} more milestones` : rest.length ? `Also ${milestoneText(rest[0])}` : ''
+    add(top.playerId, day, top.at, { type: top.type, skill: top.skill, value: top.value }, milestoneText(top), detail, top.title)
+  }
+
+  for (const b of bosses) {
+    const [top, ...rest] = b.bosses
+    const others = rest.length ? ` · plus ${rest.length} other ${rest.length === 1 ? 'boss' : 'bosses'}` : ''
+    add(b.playerId, b.day, b.at, { type: 'boss_day', skill: '', value: dayNumber(b.day) }, `added ${num(top.gained)} ${top.name} KC`, `${num(top.total)} in total${others}`, `your ${top.name} kills`)
+  }
+
+  for (const r of bestDays) {
+    const detail = `+${shortXp(r.xp)} XP${r.skill ? `, mostly ${r.skill}` : ''}`
+    add(r.playerId, r.day, null, { type: 'best_day', skill: '', value: dayNumber(r.day) }, 'had their biggest day yet', detail, 'your biggest day yet')
+  }
+
+  // Newest day first; within a day the latest first, with a biggest day (which has no single moment) at the top.
+  const when = (i) => (i.at ? Date.parse(i.at) : Number.MAX_SAFE_INTEGER)
+  return items.sort((a, b) => b.day.localeCompare(a.day) || when(b) - when(a) || a.username.localeCompare(b.username))
+}
