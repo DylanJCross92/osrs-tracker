@@ -1,6 +1,6 @@
 import { pool } from '../db.js'
 import { listPlayers } from './players.service.js'
-import { achievementDefinitions } from './milestones.service.js'
+import { achievementDefinitions, notifyCheer, recordCheer } from './milestones.service.js'
 import { buildInsights } from './discoverInsights.service.js'
 import { recordTopGainer, getTopGainerStats } from './topGainers.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
@@ -9,6 +9,27 @@ import { activityEvents, olderByKind } from '../utils/activityEvents.js'
 import { MAX_TOTAL_LEVEL } from './milestones.service.js'
 import { COUNTED_PLAYER } from './stats.service.js'
 import { keptCopy } from '../utils/keptCopy.js'
+import { localDay } from '../utils/dates.js'
+
+// Today's top three can be congratulated. The cheer is kept like a milestone's, with the game day (as 20261210) for its value.
+export const CHAMPION_CHEER = 'day_gain'
+const CHAMPIONS = 3
+const gameDayNumber = () => Number(localDay(Date.now()).replace(/-/g, ''))
+export const championsToday = (players) =>
+  players
+    .filter((p) => p.gains?.day?.xp > 0)
+    .sort((a, b) => b.gains.day.xp - a.gains.day.xp)
+    .slice(0, CHAMPIONS)
+
+/** Congratulates one of today's top three. Returns how many have, or null when that player is not one of them. */
+export async function cheerChampion(playerId, visitor, cheerer = null) {
+  const { players } = await getDiscover()
+  if (!championsToday(players).some((p) => p.id === playerId)) return null
+  const what = { type: CHAMPION_CHEER, skill: '', value: gameDayNumber() }
+  const { isNew, count } = await recordCheer(playerId, what, visitor)
+  if (isNew) notifyCheer(playerId, what, [visitor].flat()[0], cheerer, "being one of today's biggest XP gainers")
+  return count
+}
 
 function card(p, featured = null) {
   const skills = p.latest?.skills || {}
@@ -221,14 +242,20 @@ async function buildDiscover() {
     .sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at))
     .slice(0, 8)
     .map((r) => card(byId.get(r.player_id), { kind: 'milestone', skill: r.skill, text: `99 ${r.skill}`, at: r.occurred_at }))
+  // How many have congratulated each of those 99s.
+  const { rows: nineCheers } = await pool.query(
+    `SELECT player_id, skill, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = 'skill_level' AND value = 99 AND player_id = ANY($1::int[]) GROUP BY player_id, skill`,
+    [recent99.map((c) => c.id)],
+  )
+  for (const c of recent99) c.featured.cheers = nineCheers.find((r) => r.player_id === c.id && r.skill === c.featured.skill)?.n || 0
 
   // Keep the tally of "Top gainer today" days up to date, and note the leader's record
   // (a failure here must never break the page).
   let topGainer = null
   try {
     await recordTopGainer(players)
-    // The card on the page shows the leader of the last 24 hours (so it does not start over at 6 AM); the daily tally stays by game day.
-    const lead = pickTopGainer(players, 'h24')
+    // The first champion on the page is today's leader (the game day), the same one the daily tally counts.
+    const lead = pickTopGainer(players, 'day')
     if (lead) {
       const stats = await getTopGainerStats(lead.player)
       if (stats.days) topGainer = { username: lead.player.username, ...stats }
@@ -243,8 +270,15 @@ async function buildDiscover() {
   // Everyone tracked, by name: the normal characters (the lists here) plus names that only exist on Hardcore Worlds.
   const { rows: counted } = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${COUNTED_PLAYER}`)
 
+  const { rows: cheered } = await pool.query(
+    `SELECT player_id, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = $1 AND value = $2 AND player_id = ANY($3::int[]) GROUP BY player_id`,
+    [CHAMPION_CHEER, gameDayNumber(), championsToday(players).map((p) => p.id)],
+  )
+
   return {
     generatedAt: new Date().toISOString(),
+    championDay: gameDayNumber(),
+    championCheers: Object.fromEntries(cheered.map((r) => [r.player_id, r.n])),
     trackedTotal: counted[0].n,
     players: players.map(compact),
     activity,

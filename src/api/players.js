@@ -34,6 +34,9 @@ export const playersApi = {
     api.get(world === 'hardcore' ? '/discover?world=hardcore' : `/discover?slim=1${withTop ? '&top=1' : ''}`),
   // The few numbers and the top gainer at the top of Discover, small enough to arrive first.
   discoverHero: () => api.get('/discover?part=hero'),
+  // Where one player ranks in their best skill, and the standout years in review.
+  discoverRank: (name) => api.get(`/discover?rank=${encodeURIComponent(name)}`),
+  discoverWrapped: () => api.get('/discover/wrapped'),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.
   discoverFeed: () => api.get('/discover?part=feed'),
   // Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }.

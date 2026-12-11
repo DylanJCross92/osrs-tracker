@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { discoverFeed, discoverHero, discoverSkill, partBody, slimDiscover, slimWithTop } from '../../server/src/utils/discoverParts.js'
+import { discoverFeed, discoverHero, discoverRank, discoverSkill, partBody, skillChampions, slimDiscover, slimWithTop } from '../../server/src/utils/discoverParts.js'
 import { withSkills } from '@/composables/useDiscoverSkills'
 
 const gain = (xp) => (xp ? { xp, topSkill: 'Mining', topSkillXp: xp, topSkills: [{ skill: 'Mining', xp }] } : null)
@@ -23,15 +23,26 @@ const player = (id, week, extra = {}) => ({
 const full = { generatedAt: 'now', trackedTotal: 3, activity: [{ id: 'a' }], olderActivity: [{ id: 'b' }], recentlyTracked: [], insights: {}, players: [player(1, 500), player(2, 900), player(3, 0)] }
 
 describe('the parts of Discover', () => {
-  it('slim leaves out the per-skill figures, keeps top skills for the leader only, and names the busiest skill', () => {
-    const slim = slimDiscover(full)
+  it('slim leaves out the per-skill figures, keeps top skills for the top three only, and names the busiest skill', () => {
+    const slim = slimDiscover({ ...full, players: [player(1, 500), player(2, 900), player(3, 0), player(4, 700), player(5, 100)] })
     expect(slim.topSkillWeek).toBe('Mining')
     expect(slim.activity).toBe(full.activity)
     expect(slim.players[0]).not.toHaveProperty('skillLevels')
     expect(slim.players[0]).not.toHaveProperty('skillGains')
-    expect(slim.players[0].gains.week).toEqual({ xp: 500, topSkill: 'Mining', topSkillXp: 500 })
-    expect(slim.players[1].gains.week.topSkills).toHaveLength(1)
+    for (const i of [0, 1, 3]) expect(slim.players[i].gains.week.topSkills).toHaveLength(1)
+    expect(slim.players[4].gains.week).toEqual({ xp: 100, topSkill: 'Mining', topSkillXp: 100 })
     expect(slim.players[2].gains).toEqual({})
+  })
+
+  it('names the best gainer in each skill, and a player’s best skill rank', () => {
+    const two = (id, mining, cooking) => player(id, 0, { skillGains: { day: {}, week: { Overall: 9e9, Mining: mining, Cooking: cooking }, month: {} } })
+    const both = { players: [two(1, 500, 40), two(2, 900, 0), two(3, 100, 10)] }
+    expect(skillChampions(both.players).week).toEqual([['Mining', 2, 900], ['Cooking', 1, 40]])
+    expect(skillChampions(both.players).day).toEqual([])
+    expect(discoverRank(both, ' P1 ')).toEqual({ found: true, username: 'p1', best: { day: null, week: { skill: 'Cooking', rank: 1, of: 2, xp: 40 }, month: null } })
+    expect(discoverRank(both, 'p3').best.week).toEqual({ skill: 'Cooking', rank: 2, of: 2, xp: 10 })
+    expect(discoverRank(both, 'nobody')).toEqual({ found: false })
+    expect(discoverRank(both, '')).toEqual({ found: false })
   })
 
   it('slim with the top skill carries the busiest skill so no second request is needed', () => {
