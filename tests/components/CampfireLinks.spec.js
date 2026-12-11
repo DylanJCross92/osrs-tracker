@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import CampfireFact from '@/components/campfires/CampfireFact.vue'
-import CampfireTile from '@/components/campfires/CampfireTile.vue'
+import DiscoverCampfires from '@/components/discover/DiscoverCampfires.vue'
 import { campfiresApi } from '@/api/campfires'
 
 vi.mock('@/api/campfires', () => ({ campfiresApi: { peek: vi.fn() } }))
@@ -53,15 +53,16 @@ describe('the ways in to the campfires from other pages', () => {
     campfiresApi.peek.mockRejectedValue(new Error('down'))
     const fact = await make(CampfireFact, { username: 'zed' })
     expect(fact.text()).toContain('See what everyone is training')
-    const tile = await make(CampfireTile)
-    expect(tile.text()).toContain('Campfires')
-    expect(to(tile)).toEqual({ name: 'campfires' })
+    const section = await make(DiscoverCampfires)
+    expect(section.text()).toContain('Visit campfires')
+    expect(to(section)).toEqual({ name: 'campfires' })
   })
 
-  it('on Discover shows the biggest fire of the day', async () => {
-    campfiresApi.peek.mockResolvedValue({ fires, mine: {} })
-    const w = await make(CampfireTile)
-    expect(w.text()).toContain('Sailing')
-    expect(w.text()).toContain('biggest fire today')
+  it('on Discover shows today’s fires, each linking to its own', async () => {
+    campfiresApi.peek.mockResolvedValue({ fires, players: 5, yesterday: { fires: [{ skill: 'Mining', keeper: { username: 'amy', displayName: 'Amy' } }] } })
+    const w = await make(DiscoverCampfires)
+    expect(w.text()).toContain('Every XP gain contributes to your skill’s fire')
+    const links = w.findAllComponents(RouterLinkStub).map((l) => l.props('to'))
+    expect(links).toContainEqual({ name: 'campfires', params: { skill: 'sailing' } })
   })
 })

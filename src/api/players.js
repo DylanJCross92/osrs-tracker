@@ -15,6 +15,8 @@ export const playersApi = {
   // [{ id, womImportStatus, womImportedCount }] for players whose history import a page is waiting on.
   importStatus: (ids) => api.get(`/players/import-status?ids=${ids.join(',')}`),
   snapshots: (id) => api.get(`/players/${id}/snapshots`),
+  // One skill's climb to 99: { reachedAt, from, days, gained, bestDay, levels, points }.
+  journey: (id, skill) => api.get(`/players/${id}/journey?skill=${encodeURIComponent(skill)}`),
   refresh: (id) => api.post(`/players/${id}/refresh?one=1`),
   checkWomHistory: (id) => api.post(`/players/${id}/check-wom-history?one=1`),
   profile: (id) => api.get(`/players/${id}/profile`),
@@ -34,6 +36,9 @@ export const playersApi = {
     api.get(world === 'hardcore' ? '/discover?world=hardcore' : `/discover?slim=1${withTop ? '&top=1' : ''}`),
   // The few numbers and the top gainer at the top of Discover, small enough to arrive first.
   discoverHero: () => api.get('/discover?part=hero'),
+  // Where one player ranks in their best skill, and the standout years in review.
+  discoverRank: (name) => api.get(`/discover?rank=${encodeURIComponent(name)}`),
+  discoverWrapped: () => api.get('/discover/wrapped'),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.
   discoverFeed: () => api.get('/discover?part=feed'),
   // Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }.

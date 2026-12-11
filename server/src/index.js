@@ -40,7 +40,8 @@ import { startGePricesJob } from './jobs/gePrices.js'
 import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
-import { discoverFeed, discoverHero, discoverSkill, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
+import { discoverFeed, discoverHero, discoverRank, discoverSkill, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
+import { getWrappedHighlights } from './services/wrappedHighlights.service.js'
 import { getActivityBoard, listActivityBoards } from './services/leaderboard.service.js'
 import { SKILL_NAMES } from './services/osrsHiscores.service.js'
 import { getPlayerRecords } from './services/records.service.js'
@@ -125,7 +126,9 @@ app.get('/api/discover', async (req, res, next) => {
     // The pages ask for parts (utils/discoverParts.js): ?slim=1, ?part=hero, ?part=feed or ?skill=Mining. Without any it is everything, which pages
     // opened before the parts existed still expect.
     const full = await getDiscover()
-    const { skill, part, slim } = req.query
+    const { skill, part, slim, rank } = req.query
+    // ?rank=Name: where that player stands in their best skill.
+    if (rank !== undefined) return res.json(discoverRank(full, String(rank).slice(0, 12)))
     if (skill !== undefined && !SKILL_NAMES.includes(skill)) return res.status(400).json({ error: 'Unknown skill.' })
     const { json, etag } = skill
       ? partBody(full, `skill:${skill}`, (f) => discoverSkill(f, skill))
@@ -139,6 +142,15 @@ app.get('/api/discover', async (req, res, next) => {
               : partBody(full, 'slim', slimDiscover)
             : partBody(full, 'all', (f) => f)
     res.set('ETag', etag).type('application/json').send(json)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// The standout Wrappeds of the year, for Discover.
+app.get('/api/discover/wrapped', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=900').json(await getWrappedHighlights())
   } catch (err) {
     next(err)
   }

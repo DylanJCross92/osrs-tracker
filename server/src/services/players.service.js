@@ -641,6 +641,18 @@ export async function getSnapshots(playerId) {
   return result.rows.map(mapSnapshotRow)
 }
 
+/** One skill's saved XP and level over time, oldest first (the current life only, for a character that has started over). */
+export async function getSkillHistory(playerId, skill) {
+  const { rows } = await pool.query(
+    `SELECT captured_at, (skills->$2->>'xp')::bigint AS xp, (skills->$2->>'level')::int AS level
+     FROM snapshots
+     WHERE player_id = $1 AND skills ? $2 AND life IS NOT DISTINCT FROM (SELECT life FROM snapshots WHERE player_id = $1 ORDER BY captured_at DESC LIMIT 1)
+     ORDER BY captured_at ASC`,
+    [playerId, skill],
+  )
+  return rows.map((r) => ({ at: r.captured_at, xp: Number(r.xp), level: r.level }))
+}
+
 /** Just the most recent snapshot, for callers that don't need the full history. */
 export async function getLatestSnapshot(playerId) {
   const result = await pool.query(

@@ -772,13 +772,6 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .share-modal-period button.active { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: var(--gold-ink); }
 .share-modal-card.modal-card { max-width: 580px; }
 .planner-back { display: inline-block; margin-bottom: 10px; font-size: 0.9rem; }
-.disc-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: stretch; background: radial-gradient(ellipse at 0% 0%, rgba(var(--gold-bright-rgb), 0.12), transparent 60%), var(--panel); }
-@media (max-width: 860px) {
-.disc-hero { grid-template-columns: 1fr; }
-}
-.disc-search input { flex: 1; min-width: 200px; padding: 11px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg); color: var(--text); font-family: inherit; }
-.disc-search input:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
-.disc-search .btn { display: inline-flex; align-items: center; gap: 8px; }
 .disc-live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--xp-green); box-shadow: 0 0 0 0 rgba(124, 184, 105, 0.6); animation: discPulse 1.8s infinite; vertical-align: middle; }
 @keyframes discPulse { 70% { box-shadow: 0 0 0 8px rgba(124, 184, 105, 0); } 100% { box-shadow: 0 0 0 0 rgba(124, 184, 105, 0); } }
 .disc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
@@ -916,8 +909,6 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .home-preview-stats > div { min-width: 0; }
 .home-preview-stats .wide { grid-column: 1 / -1; }
 .home-preview-stats b { font-size: 1.2rem; overflow-wrap: anywhere; }
-.disc-search input { width: 100%; box-sizing: border-box; padding: 15px 18px 15px 46px; font-size: 1.02rem; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font-family: inherit; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
-.disc-search input:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.2), 0 8px 24px rgba(0, 0, 0, 0.3); }
 /* ---------- planner: preview, quests, compare, receipt ---------- */
 .planner-step { grid-template-columns: 74px 1fr auto 78px 64px; }
 .planner-step-gp { text-align: right; font-size: 0.82rem; }

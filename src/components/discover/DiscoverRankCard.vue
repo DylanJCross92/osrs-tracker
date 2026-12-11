@@ -1,0 +1,145 @@
+<template>
+  <!-- Where your own player, or one you looked up, stands among everyone tracked. -->
+  <section class="dsc-me" :class="{ 'dsc-sk': !ready }" aria-live="polite" :aria-busy="!ready">
+    <div class="dsc-me-top">
+      <div class="dsc-me-who">
+        <RouterLink class="dsc-me-av" :to="profileTo" :aria-label="`Open ${shownName}'s profile`" @click="visit"><PlayerAvatar :name="username" /></RouterLink>
+        <span class="dsc-me-names">
+          <RouterLink class="dsc-me-name" :to="profileTo" @click="visit">{{ shownName }}</RouterLink>
+          <span v-if="mine" class="dsc-me-tag">Your rank</span>
+          <button v-else type="button" class="dsc-textbtn" @click="$emit('close')">Close</button>
+        </span>
+      </div>
+      <dl v-if="standing" class="dsc-stats">
+        <div><dt>#{{ n(standing.rank) }}</dt><dd>Overall, of {{ n(standing.of) }} tracked</dd></div>
+        <div><dt>{{ best ? `#${n(best.rank)}` : '–' }}</dt><dd>{{ best ? `${best.skill}, of ${n(best.of)} tracked` : 'No skill rank yet' }}</dd></div>
+        <div><dt class="is-gain">+{{ formatXp(standing.xp) }}</dt><dd>XP {{ when.word }}</dd></div>
+      </dl>
+      <div v-else-if="ready" class="dsc-me-msg">
+        <b>{{ message.title }}</b>
+        <span>{{ message.text }}</span>
+      </div>
+    </div>
+
+    <div v-if="ready" class="dsc-me-foot">
+      <div v-if="standing" class="dsc-meter">
+        <p v-if="standing.goal"><b>{{ formatXp(standing.goal.need) }} more XP</b> {{ mine ? standing.goal.say : standing.goal.say.replace('you', 'them') }}</p>
+        <p v-else><b>{{ mine ? "You're" : "They're" }} in the top three.</b> {{ standing.crownGap ? `The crown is ${formatXp(standing.crownGap)} XP away.` : 'Hold the crown.' }}</p>
+        <span class="dsc-bar" aria-hidden="true"><i :style="{ width: `${standing.goal ? standing.goal.pct : 100}%` }" /></span>
+      </div>
+      <div class="dsc-me-actions">
+        <CopyButton v-if="standing" class="btn btn-primary" :action="share" done-label="Link copied">{{ mine ? 'Share my rank' : 'Share rank' }}</CopyButton>
+        <button v-else-if="player && period !== 'month'" type="button" class="btn btn-ghost" @click="$emit('period', 'month')">Show 30 days</button>
+        <button v-if="canClaim" type="button" class="btn btn-ghost" :disabled="claiming" @click="openClaim">Claim this profile</button>
+        <RouterLink class="btn btn-ghost" :to="profileTo" @click="visit">View profile</RouterLink>
+      </div>
+    </div>
+
+    <ClaimProfileModal v-if="claimState" :username="username" :display-name="shownName" :state="claimState" :logged-in="loggedIn" @update="(s) => (claimState = s)" @close="closeClaim" />
+  </section>
+</template>
+
+<script setup>
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import CopyButton from '@/components/CopyButton.vue'
+import { ApiError } from '@/api/client'
+import { claimsApi } from '@/api/claims'
+import { playersApi } from '@/api/players'
+import { refreshProfiles, useAuth } from '@/composables/useAuth'
+import { useToast } from '@/composables/useToast'
+import { findPlayer, periodOf, ranked, shareText, standingOf } from '@/utils/discoverBoard'
+import { formatXp } from '@/utils/osrsSkills'
+import { track } from '@/utils/analytics'
+
+const ClaimProfileModal = defineAsyncComponent(() => import('@/components/profile/ClaimProfileModal.vue'))
+
+const props = defineProps({
+  name: { type: String, required: true },
+  players: { type: Array, default: () => [] },
+  // False until everyone's numbers are in.
+  ready: { type: Boolean, default: false },
+  period: { type: String, default: 'day' },
+  mine: { type: Boolean, default: false },
+  // Whether to offer claiming this profile (not for other people once the visitor has their own).
+  claimable: { type: Boolean, default: false },
+  // The site has only just taken the name on.
+  added: { type: Boolean, default: false },
+  // Changes when the page has newer numbers, so the skill rank is read again.
+  stamp: { type: String, default: '' },
+})
+defineEmits(['close', 'period'])
+
+const { loggedIn } = useAuth()
+const { showToast } = useToast()
+const n = (v) => v.toLocaleString('en-US')
+
+const player = computed(() => findPlayer(props.players, props.name))
+const username = computed(() => player.value?.username || props.name)
+const shownName = computed(() => player.value?.displayName || props.name)
+const profileTo = computed(() => ({ name: 'playerDetail', params: { username: username.value } }))
+const visit = () => track('discover_profile_visit', { section: 'rank_card' })
+
+const when = computed(() => periodOf(props.period))
+const standing = computed(() => (player.value ? standingOf(ranked(props.players, props.period), player.value) : null))
+const message = computed(() => {
+  if (!player.value) {
+    return props.added
+      ? { title: 'Just added. No rank yet.', text: `A rank needs two saves to measure XP gained. ${props.mine ? 'Yours' : 'Theirs'} appears after the next one.` }
+      : { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
+  }
+  return { title: `No XP gained ${when.value.word} yet.`, text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
+})
+
+const ranks = ref(null)
+let asked = 0
+watch(
+  [() => props.name, () => props.stamp],
+  async ([name], before) => {
+    if (before?.[0] !== name) ranks.value = null
+    const turn = ++asked
+    try {
+      const res = await playersApi.discoverRank(name)
+      if (turn === asked) ranks.value = res
+    } catch {
+      /* the other figures stand without it */
+    }
+  },
+  { immediate: true },
+)
+const best = computed(() => ranks.value?.best?.[props.period] || null)
+
+async function share() {
+  const url = `${window.location.origin}/discover?player=${encodeURIComponent(username.value)}`
+  try {
+    await navigator.clipboard.writeText(shareText(shownName.value, standing.value, props.period, url))
+  } catch {
+    showToast('Could not copy. Your browser did not allow it.')
+    return false
+  }
+  track('discover_rank_share', { period: props.period, item: username.value })
+  return true
+}
+
+const canClaim = computed(() => props.claimable && !!player.value && !player.value.claimed)
+const claiming = ref(false)
+const claimState = ref(null)
+async function openClaim() {
+  if (claiming.value) return
+  claiming.value = true
+  track('discover_claim_click', { signed_in: loggedIn.value })
+  try {
+    const fresh = await claimsApi.get(username.value)
+    if (fresh.claimed && fresh.mine !== 'owner') showToast(`${shownName.value} has already been claimed by another account.`)
+    else claimState.value = fresh
+  } catch (err) {
+    showToast(err instanceof ApiError ? err.message : 'Could not start the claim. Please try again.')
+  } finally {
+    claiming.value = false
+  }
+}
+function closeClaim() {
+  claimState.value = null
+  refreshProfiles()
+}
+</script>

@@ -1,5 +1,6 @@
 import { Router } from 'express'
-import { PlayerNotFoundError } from '../services/osrsHiscores.service.js'
+import { PlayerNotFoundError, SKILL_NAMES } from '../services/osrsHiscores.service.js'
+import { buildJourney } from '../utils/journey.js'
 import {
   listPlayers,
   getPlayerListBody,
@@ -12,6 +13,7 @@ import {
   addPlayer,
   getPlayer,
   getSnapshots,
+  getSkillHistory,
   refreshPlayer,
   startWomImport,
   ensureHardcoreRow,
@@ -20,7 +22,7 @@ import { getHardcoreCharacter } from '../services/hardcore.service.js'
 import { getActivityStats } from '../services/activityStats.service.js'
 import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, cheerIds } from '../services/milestones.service.js'
-import { searchPlayers, invalidateDiscoverCache } from '../services/discover.service.js'
+import { searchPlayers, invalidateDiscoverCache, cheerChampion, CHAMPION_CHEER } from '../services/discover.service.js'
 import { checkAccountTypeSoon } from '../services/accountType.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
 import { invalidateCampfires } from '../services/campfires.service.js'
@@ -227,6 +229,12 @@ playersRouter.post('/:id/cheer', cheerLimiter, attachUser, async (req, res, next
     const player = await getPlayer(req.params.id)
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     const { type, skill, value } = req.body || {}
+    // One of today's top three on Discover: nothing to name but who.
+    if (type === CHAMPION_CHEER) {
+      const cheers = await cheerChampion(player.id, cheerIds(req), req.user)
+      if (cheers == null) return res.status(404).json({ error: 'They are not in today’s top three any more.' })
+      return res.json({ cheers, cheered: true })
+    }
     if (!['skill_level', 'skill_xp', 'total_level', 'total_xp'].includes(type) || !Number.isFinite(Number(value))) return res.status(400).json({ error: 'Invalid milestone.' })
     const cheers = await addCheer(player.id, { type, skill: typeof skill === 'string' ? skill : '', value: Number(value) }, cheerIds(req), req.user)
     if (cheers == null) return res.status(404).json({ error: 'That milestone is no longer being celebrated.' })
@@ -253,6 +261,20 @@ playersRouter.get('/:id/activities', async (req, res, next) => {
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     res.set('Cache-Control', 'no-store')
     res.json(await getActivityStats(player.id))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One skill's climb to 99 (Discover's "journey to 99").
+playersRouter.get('/:id/journey', async (req, res, next) => {
+  try {
+    const skill = String(req.query.skill || '')
+    if (!SKILL_NAMES.includes(skill)) return res.status(400).json({ error: 'Unknown skill.' })
+    const player = await getPlayer(req.params.id)
+    if (!player) return res.status(404).json({ error: 'Player not found.' })
+    res.set('Cache-Control', 'public, max-age=300')
+    res.json(buildJourney(await getSkillHistory(player.id, skill)))
   } catch (err) {
     next(err)
   }

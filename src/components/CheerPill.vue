@@ -1,6 +1,6 @@
 <template>
-  <button class="cheer-pill" type="button" :class="{ done: cheered }" :disabled="cheered || busy || inert" :tabindex="inert ? -1 : 0" :title="cheered ? 'You congratulated them' : 'Congratulate'" @click.prevent.stop="cheer">
-    {{ cheered ? 'Congratulated' : 'Congratulate' }}<span v-if="total" class="cheer-pill-count">{{ total.toLocaleString('en-US') }}</span>
+  <button class="cheer-pill" type="button" :class="{ done: cheered, compact }" :disabled="cheered || busy || inert" :tabindex="inert ? -1 : 0" :title="cheered ? 'You congratulated them' : 'Congratulate'" :aria-label="compact ? (cheered ? `You congratulated ${about}` : `Congratulate ${about}`) : undefined" @click.prevent.stop="cheer">
+    <template v-if="compact"><span aria-hidden="true">{{ cheered ? '✓' : '🎉' }}</span></template><template v-else>{{ cheered ? 'Congratulated' : 'Congratulate' }}</template><span v-if="total" class="cheer-pill-count">{{ total.toLocaleString('en-US') }}</span>
   </button>
 </template>
 
@@ -17,6 +17,10 @@ const props = defineProps({
   value: { type: Number, required: true },
   count: { type: Number, default: 0 },
   inert: { type: Boolean, default: false },
+  // Only the party popper, for tight cards. `about` says who and what, for screen readers.
+  compact: { type: Boolean, default: false },
+  about: { type: String, default: 'them' },
+  source: { type: String, default: 'feed' },
 })
 
 const CHEERED_KEY = 'tickgains-congrats-cheered'
@@ -47,7 +51,7 @@ async function cheer() {
     } catch {
       /* storage unavailable */
     }
-    track('congratulate', { skill: props.skill || 'xp', source: 'feed' })
+    track('congratulate', { skill: props.skill || 'xp', source: props.source })
   } catch {
     /* rate limited or expired: leave the pill as it was */
   } finally {

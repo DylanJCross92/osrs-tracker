@@ -80,7 +80,8 @@ async function warmCounts(day) {
   return new Map(rows.map((r) => [r.skill, r.n]))
 }
 
-const fireRow = (f, warms) => ({ skill: f.skill, xp: f.xp, count: f.campers.length, stage: stageOf(f.xp), warms: warms.get(f.skill) || 0 })
+// `faces`: the few who have added most, biggest first, for the pictures gathered round a fire.
+const fireRow = (f, warms) => ({ skill: f.skill, xp: f.xp, count: f.campers.length, stage: stageOf(f.xp), warms: warms.get(f.skill) || 0, faces: f.campers.slice(0, 4).map((c) => ({ username: c.username, displayName: c.displayName, gain: c.gain })) })
 
 // --- Finished days: the Firekeepers --------------------------------------------
 

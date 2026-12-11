@@ -8,11 +8,62 @@ import { createHash } from 'node:crypto'
  *  - one skill: everyone's level, XP and gains in it, asked for when a skill is looked at.
  */
 const PERIODS = ['h24', 'day', 'week', 'month']
+// The periods the page's champions, skill champions and rank card can show.
+const BOARD_PERIODS = ['day', 'week', 'month']
+// How many places at the top of a board are shown with their skill icons.
+const PODIUM = 3
+
+const normName = (s) => String(s ?? '').toLowerCase().replace(/[\s_-]+/g, ' ').trim()
+
+/** The best gainer in each skill, per period: { day: [[skill, playerId, xp]], week, month }, biggest gain first. */
+export function skillChampions(players) {
+  return Object.fromEntries(
+    BOARD_PERIODS.map((k) => {
+      const top = new Map()
+      for (const p of players) {
+        for (const [skill, xp] of Object.entries(p.skillGains?.[k] || {})) {
+          if (skill !== 'Overall' && xp > (top.get(skill)?.[2] || 0)) top.set(skill, [skill, p.id, xp])
+        }
+      }
+      return [k, [...top.values()].sort((a, b) => b[2] - a[2])]
+    }),
+  )
+}
+
+/**
+ * Where one player stands in the skill they rank best in, per period: { found, username, best: { day: { skill, rank, of, xp } | null, ... } }.
+ * Ranked among everyone tracked who gained XP in that skill. (Their overall rank the page works out from the players it already has.)
+ */
+export function discoverRank(full, name) {
+  const players = full.players || []
+  const key = normName(name)
+  const me = key ? players.find((p) => normName(p.username) === key || normName(p.displayName) === key) : null
+  if (!me) return { found: false }
+  const best = {}
+  for (const k of BOARD_PERIODS) {
+    let top = null
+    for (const [skill, xp] of Object.entries(me.skillGains?.[k] || {})) {
+      if (skill === 'Overall' || !(xp > 0)) continue
+      let ahead = 0
+      let of = 0
+      for (const p of players) {
+        const theirs = p.skillGains?.[k]?.[skill] || 0
+        if (theirs > 0) of++
+        if (theirs > xp) ahead++
+      }
+      const row = { skill, rank: ahead + 1, of, xp }
+      // Two skills at the same place: the one with more people in it says more.
+      if (!top || row.rank < top.rank || (row.rank === top.rank && row.of > top.of)) top = row
+    }
+    best[k] = top
+  }
+  return { found: true, username: me.username, best }
+}
 
 export function slimDiscover(full) {
   const players = full.players || []
-  // The hero card also lists the leader's top skills; only whoever leads a period needs them.
-  const best = Object.fromEntries(PERIODS.map((k) => [k, Math.max(0, ...players.map((p) => p.gains?.[k]?.xp || 0))]))
+  // The champions' cards list their top skills; only the top few of a period need them.
+  const cut = Object.fromEntries(PERIODS.map((k) => [k, players.map((p) => p.gains?.[k]?.xp || 0).sort((a, b) => b - a)[PODIUM - 1] || 0]))
   const weekBySkill = new Map()
   const slim = players.map((p) => {
     for (const [skill, xp] of Object.entries(p.skillGains?.week || {})) weekBySkill.set(skill, (weekBySkill.get(skill) || 0) + xp)
@@ -20,7 +71,7 @@ export function slimDiscover(full) {
     for (const k of PERIODS) {
       const g = p.gains?.[k]
       if (!(g?.xp > 0)) continue
-      gains[k] = { xp: g.xp, topSkill: g.topSkill, topSkillXp: g.topSkillXp, ...(g.xp === best[k] ? { topSkills: g.topSkills } : {}) }
+      gains[k] = { xp: g.xp, topSkill: g.topSkill, topSkillXp: g.topSkillXp, ...(g.xp >= cut[k] ? { topSkills: g.topSkills } : {}) }
     }
     return {
       id: p.id,
@@ -41,7 +92,7 @@ export function slimDiscover(full) {
   })
   // The skill with the most XP this week, where "Explore by skill" starts.
   const topSkillWeek = [...weekBySkill].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
-  return { ...full, players: slim, topSkillWeek }
+  return { ...full, players: slim, topSkillWeek, skillChampions: skillChampions(players) }
 }
 
 /** The slim players together with the busiest skill's figures, so a page that starts on that skill needs no second request. */

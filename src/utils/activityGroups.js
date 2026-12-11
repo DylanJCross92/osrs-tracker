@@ -37,3 +37,12 @@ export function groupActivity(events) {
     }
   })
 }
+
+// The words for the levels in a grouped line: "Magic level 45" for one, "5 new levels in 3 skills" for several, "level 99 Magic" for a single 99.
+export function levelsText(g) {
+  if (g.levels.length === 1) return g.maxes.length ? `level 99 ${g.levels[0].skill}` : `${g.levels[0].skill} level ${g.levels[0].to}`
+  if (g.maxes.length === g.levels.length) return `level 99 in ${g.maxes.length} skills`
+  const plural = `${g.totalLevels} new levels in ${g.levels.length} skills`
+  // A 99 among the others is worth saying
+  return g.maxes.length ? `${plural}, including level 99 ${g.maxes[0].skill}${g.maxes.length > 1 ? ` and ${g.maxes.length - 1} more` : ''}` : plural
+}

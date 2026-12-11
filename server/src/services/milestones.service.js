@@ -301,7 +301,7 @@ export async function recordCheer(playerId, { type, skill, value }, visitor) {
  * Tells the account that owns the profile that someone congratulated them. The person is named only when they are signed
  * in and own a profile themselves (that name is public); anyone else is "Someone", never an email. Never throws.
  */
-async function notifyCheer(playerId, { type, skill, value }, visitor, cheerer) {
+export async function notifyCheer(playerId, { type, skill, value }, visitor, cheerer, what = '') {
   try {
     const ownerId = await ownerOfPlayer(playerId)
     if (!ownerId || ownerId === cheerer?.id) return
@@ -312,7 +312,7 @@ async function notifyCheer(playerId, { type, skill, value }, visitor, cheerer) {
         )
       : { rows: [] }
     const { rows: theirs } = await pool.query('SELECT username FROM players WHERE id = $1', [playerId])
-    const title = achievementDefinitions().find((d) => d.type === type && d.skill === skill && d.value === Number(value))?.title || 'your milestone'
+    const title = what || achievementDefinitions().find((d) => d.type === type && d.skill === skill && d.value === Number(value))?.title || 'your milestone'
     await addNotification(ownerId, {
       type: 'cheer',
       text: `${mine[0]?.display_name || 'Someone'} congratulated you on ${title}`,
