@@ -54,11 +54,9 @@ describe('the rank card on Discover', () => {
 
   it('says why there is no rank: nothing gained, or not on the boards', async () => {
     const quiet = await card({ name: 'p5' })
-    expect(quiet.text()).toContain('No XP gained today yet.')
+    expect(quiet.text()).toContain('No XP gained in the last 30 days.')
     // Claimed already, so no offer to claim it.
     expect(quiet.text()).not.toContain('Claim this profile')
-    await quiet.findAll('button').find((b) => b.text() === 'Show 30 days').trigger('click')
-    expect(quiet.emitted('period')).toEqual([['month']])
     expect((await card({ name: 'new' })).text()).toContain('Not on the boards yet.')
   })
 
@@ -124,4 +122,17 @@ describe('you, beside the title', () => {
     playersApi.discoverCard.mockResolvedValue({ found: true, username: 'p5', displayName: 'P5', standing: { month: { rank: 81, of: 900, xp: 5 } }, best: {} })
     expect((await card({ name: 'p5b', mine: true, compact: true })).find('.dsc-chip-rank').text()).toBe('#81 this month')
   })
+
+  it('shows the week in full when there is nothing today yet, and says so', async () => {
+    playersApi.discoverCard.mockResolvedValue({ found: true, username: 'p6', displayName: 'P6', standing: { week: { rank: 381, of: 1400, xp: 2_300_000 }, month: { rank: 81, of: 1441, xp: 9_800_000 } }, best: { week: { skill: 'Mining', rank: 3, of: 90 } } })
+    const w = await card({ name: 'p6', mine: true, compact: true })
+    const text = w.find('.dsc-me').text()
+    expect(text).toContain('Your rank this week')
+    expect(text).toContain('#381')
+    expect(text).toContain('Mining, of 90 tracked')
+    expect(text).toContain('No XP gained today yet. Showing this week.')
+    expect(text).toContain('Share my rank')
+    expect(w.find('.dsc-chip-rank').text()).toBe('#381 this week')
+  })
 })
+

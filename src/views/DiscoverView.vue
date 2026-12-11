@@ -4,7 +4,6 @@
     <header class="dsc-top">
       <div class="dsc-title">
         <h1>Discover</h1>
-        <p class="dsc-updated"><span class="disc-live-dot" /> Live<template v-if="data.generatedAt || top?.generatedAt"> · updated {{ ago(data.generatedAt || top.generatedAt) }}</template></p>
       </div>
       <DiscoverRankCard
         v-if="cardName"
@@ -15,7 +14,6 @@
         :name="cardName"
         :period="period"
         :stamp="data.generatedAt || ''"
-        @period="period = $event"
       />
       <!-- The site's two big numbers. The XP opens its breakdown for anyone; the player count opens the newest players for admins. -->
       <div class="dsc-figures">
@@ -52,7 +50,6 @@
       :period="period"
       :stamp="data.generatedAt || ''"
       @close="viewing = ''"
-      @period="period = $event"
     />
 
     <DiscoverLive v-if="!error" :events="data.activity?.length ? data.activity : top?.activity || []" :ago="ago" @all="goTo('live-activity')" />

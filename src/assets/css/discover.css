@@ -176,6 +176,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-pop .dsc-me-top > .dsc-me-tag { flex-basis: 100%; margin-bottom: -4px; }
 .dsc-pop .dsc-stats > div:first-child { padding-left: 0; border-left: 0; }
 .dsc-pop .dsc-me-msg { flex-basis: 100%; }
+.dsc-me-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.8rem; }
 /* Not wide enough for everything on one line: the figures go under the title and you. */
 @media (max-width: 1100px) {
 .dsc-top:has(.dsc-rank) { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title me' 'figures figures'; }
@@ -190,19 +191,13 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-top .dsc-bars { gap: 2px; }
 .dsc-top .dsc-bars i { width: 5px; }
 @media (max-width: 760px) {
-.dsc-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title me' 'updated updated' 'figures figures'; column-gap: 12px; }
-/* You sit beside the word itself; the "updated" line, which is wider, goes under both. */
-.dsc-top:has(.dsc-rank) { grid-template-areas: 'title me' 'updated updated' 'figures figures'; }
-.dsc-top .dsc-title { display: contents; }
-.dsc-title h1 { grid-area: title; }
-.dsc-title .dsc-updated { grid-area: updated; }
+.dsc-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title me' 'figures figures'; column-gap: 12px; }
 .dsc-top .dsc-figures { gap: 24px; margin: 12px -8px 0; }
 /* On a phone the card spans the page under the header line, wherever the name sits. */
 .dsc-top .dsc-rank { justify-self: end; }
 .dsc-rank.is-chip { position: static; }
 .dsc-me.dsc-pop { right: 0; width: auto; }
 }
-.dsc-updated { margin: 6px 0 0; color: var(--muted); font-size: 0.82rem; }
 .dsc-figures { display: flex; flex-wrap: wrap; gap: 10px; }
 .dsc-figure { display: flex; align-items: center; gap: 14px; min-width: 0; margin: 0; padding: 6px 18px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; }
 .dsc-figure b { font-size: 2.3rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -21,7 +21,7 @@
     </button>
     <section v-show="!compact || open" :id="panelId" class="dsc-me" :class="{ 'dsc-sk': !ready, 'dsc-pop': compact }" :aria-label="mine ? 'Your rank' : `${shownName}'s rank`" aria-live="polite" :aria-busy="!ready">
       <div class="dsc-me-top">
-        <span v-if="compact" class="dsc-me-tag">Your rank</span>
+        <span v-if="compact" class="dsc-me-tag">Your rank {{ when.word }}</span>
         <div v-else class="dsc-me-who">
           <RouterLink class="dsc-me-av" :to="profileTo" :aria-label="`Open ${shownName}'s profile`" @click="visit"><PlayerAvatar :name="username" /></RouterLink>
           <span class="dsc-me-names">
@@ -35,7 +35,8 @@
           <div><dt>{{ best ? `#${n(best.rank)}` : '–' }}</dt><dd>{{ best ? `${best.skill}, of ${n(best.of)} tracked` : 'No skill rank yet' }}</dd></div>
           <div><dt class="is-gain">+{{ formatXp(standing.xp) }}</dt><dd>XP {{ when.word }}</dd></div>
         </dl>
-        <div v-else-if="ready" class="dsc-me-msg">
+        <p v-if="standing && stoodIn" class="dsc-me-note">No XP gained {{ asked.word }} yet. Showing {{ when.word }}.</p>
+        <div v-else-if="!standing && ready" class="dsc-me-msg">
           <b>{{ message.title }}</b>
           <span>{{ message.text }}</span>
         </div>
@@ -49,8 +50,7 @@
         </div>
         <div class="dsc-me-actions">
           <CopyButton v-if="standing" class="btn btn-primary" :action="share" done-label="Link copied">{{ mine ? 'Share my rank' : 'Share rank' }}</CopyButton>
-          <button v-else-if="player && period !== 'month'" type="button" class="btn btn-ghost" @click="$emit('period', 'month')">Show 30 days</button>
-          <button v-if="canClaim" type="button" class="btn btn-ghost" :disabled="claiming" @click="openClaim">Claim this profile</button>
+            <button v-if="canClaim" type="button" class="btn btn-ghost" :disabled="claiming" @click="openClaim">Claim this profile</button>
           <RouterLink class="btn btn-ghost" :to="profileTo" @click="visit">View profile</RouterLink>
         </div>
       </div>
@@ -87,7 +87,7 @@ const props = defineProps({
   stamp: { type: String, default: '' },
   compact: { type: Boolean, default: false },
 })
-defineEmits(['close', 'period'])
+defineEmits(['close'])
 
 const { loggedIn } = useAuth()
 const { showToast } = useToast()
@@ -100,23 +100,23 @@ const savedCard = (name) => {
 }
 const card = ref(savedCard(props.name))
 const failed = ref(false)
-let asked = 0
+let latest = 0
 watch(
   [() => props.name, () => props.stamp],
   async ([name], before) => {
     // The page's first stamp is only its numbers arriving, which this card was already read from.
     if (before && before[0] === name && !before[1]) return
     if (before && before[0] !== name) card.value = savedCard(name)
-    const turn = ++asked
+    const turn = ++latest
     try {
       const res = await playersApi.discoverCard(name)
-      if (turn !== asked) return
+      if (turn !== latest) return
       card.value = res
       failed.value = false
       if (props.mine) saveTop({ card: { ...res, for: name } })
     } catch {
       // What is already shown stands; with nothing to show, the page reads fine without the card.
-      if (turn === asked) failed.value = !card.value
+      if (turn === latest) failed.value = !card.value
     }
   },
   { immediate: true },
@@ -129,18 +129,21 @@ const shownName = computed(() => player.value?.displayName || props.name)
 const profileTo = computed(() => ({ name: 'playerDetail', params: { username: username.value } }))
 const visit = () => track('discover_profile_visit', { section: 'rank_card' })
 
-const when = computed(() => periodOf(props.period))
-const standing = computed(() => player.value?.standing?.[props.period] || null)
-const best = computed(() => player.value?.best?.[props.period] || null)
-// Beside the name there is always a rank if there is one: with nothing gained yet in the time picked, the week's or the month's, named as such.
-const chipRank = computed(() => {
-  if (standing.value) return { rank: standing.value.rank, word: 'overall' }
-  const longer = ['week', 'month'].find((p) => player.value?.standing?.[p])
-  return longer ? { rank: player.value.standing[longer].rank, word: periodOf(longer).word } : null
+// With nothing gained yet in the time picked, the week's or the month's rank stands in, named as such.
+const shownPeriod = computed(() => {
+  const longer = ['day', 'week', 'month'].slice(['day', 'week', 'month'].indexOf(props.period))
+  return longer.find((p) => player.value?.standing?.[p]) || props.period
 })
+const stoodIn = computed(() => shownPeriod.value !== props.period)
+const asked = computed(() => periodOf(props.period))
+const when = computed(() => periodOf(shownPeriod.value))
+const standing = computed(() => player.value?.standing?.[shownPeriod.value] || null)
+const best = computed(() => player.value?.best?.[shownPeriod.value] || null)
+const chipRank = computed(() => (standing.value ? { rank: standing.value.rank, word: stoodIn.value ? when.value.word : 'overall' } : null))
 const message = computed(() => {
   if (!player.value) return { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
-  return { title: `No XP gained ${when.value.word} yet.`, text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
+  // Nothing in the time picked or any longer one, so nothing in the last 30 days.
+  return { title: 'No XP gained in the last 30 days.', text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
 })
 
 // The compact one: pressed (it stays) or only hovered (it goes when the mouse does).
@@ -190,12 +193,12 @@ onBeforeUnmount(() => {
 async function share() {
   const url = `${window.location.origin}/discover?player=${encodeURIComponent(username.value)}`
   try {
-    await navigator.clipboard.writeText(shareText(shownName.value, standing.value, props.period, url))
+    await navigator.clipboard.writeText(shareText(shownName.value, standing.value, shownPeriod.value, url))
   } catch {
     showToast('Could not copy. Your browser did not allow it.')
     return false
   }
-  track('discover_rank_share', { period: props.period, item: username.value })
+  track('discover_rank_share', { period: shownPeriod.value, item: username.value })
   return true
 }
 
