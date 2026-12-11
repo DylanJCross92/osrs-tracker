@@ -4,7 +4,7 @@ import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
 import { audience } from '../services/audience.service.js'
-import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, recordEvents, visitors } from '../services/events.service.js'
+import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
@@ -137,6 +137,15 @@ statsRouter.get('/admin/stats/themes', ...adminOnly, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await themeStats(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: visits to each page, day by day. `day` ranks one day of the range, `q` finds pages by their address.
+statsRouter.get('/admin/stats/pages', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await pageVisits(askedDays(req), { day: String(req.query.day || '').slice(0, 13), q: String(req.query.q || '').slice(0, 60) }))
   } catch (err) {
     next(err)
   }

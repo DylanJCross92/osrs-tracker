@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures } from '../utils/events.js'
+import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures, summarizePages } from '../utils/events.js'
 import { fillDailyActive } from '../utils/dailyActive.js'
 import { ANON_GAP_MINUTES, ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
@@ -223,6 +223,24 @@ export async function featureUsage(days) {
     [days],
   )
   return { days, ...summarizeFeatures(rows, days, today()) }
+}
+
+/**
+ * Visits to each page, day by day (see summarizePages). A page is its address without anything after ? or #, whatever its capitals. A visitor is an
+ * account, or else a browser's id; a browser that asked not to be tracked has views but is not counted among the visitors.
+ */
+export async function pageVisits(days, options) {
+  const { rows } = await pool.query(
+    `SELECT path, bucket AS day, count(*)::int AS n, count(DISTINCT who)::int AS people
+     FROM (SELECT lower(regexp_replace(split_part(split_part(e.props->>'page_path', '?', 1), '#', 1), '(.)/+$', '\\1')) AS path,
+                  ${sqlBucket(days, 'e.at', 'e.day')} AS bucket,
+                  COALESCE('a:' || ${PERSON}, 'v:' || e.visitor_id) AS who
+           FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
+           WHERE e.name = 'spa_page_view' AND e.props->>'page_path' LIKE '/%' AND ${sqlSince(days, 'e.at', 'e.day')}) t
+     GROUP BY GROUPING SETS ((path, bucket), (path))`,
+    [days],
+  )
+  return { days, ...summarizePages(rows, days, today(), options) }
 }
 
 /** One event in detail: its days, plus the most common values of each detail it carries. */

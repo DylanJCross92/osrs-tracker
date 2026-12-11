@@ -132,3 +132,50 @@ export function summarizeFeatures(rows, days, today) {
   }
   return { labels, features: [...byArea.values()].sort((a, b) => b.total - a.total || a.key.localeCompare(b.key)) }
 }
+
+const readable = (path) => {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    // An address cut short in the middle of a character is shown as it is.
+    return path
+  }
+}
+
+export const MAX_PAGES = 200
+
+/**
+ * Visits to each page, day by day. `rows`: [{ path, day, n, people }], one per page and day, plus one per page with day null for the whole range
+ * (visitors cannot be added up across days: one person on two days is still one). `day` ranks and counts a single day instead of the range, and
+ * `q` keeps only the addresses holding that text. Returns { labels, day, count, views, pages: [{ path, views, people, daily, dailyPeople }] },
+ * most viewed first: `count` and `views` are over every page that matches, `pages` the first `limit` of them.
+ */
+export function summarizePages(rows, days, today, { day = '', q = '', limit = MAX_PAGES } = {}) {
+  const labels = bucketLabels(days, today)
+  const index = new Map(labels.map((d, i) => [d, i]))
+  const picked = index.has(day) ? day : ''
+  const find = String(q || '').trim().toLowerCase()
+  const byPath = new Map()
+  for (const r of rows) {
+    let page = byPath.get(r.path)
+    if (!page) byPath.set(r.path, (page = { path: readable(r.path), views: 0, people: 0, daily: labels.map(() => 0), dailyPeople: labels.map(() => 0) }))
+    if (r.day == null) {
+      if (!picked) {
+        page.views = Number(r.n) || 0
+        page.people = Number(r.people) || 0
+      }
+      continue
+    }
+    const i = index.get(r.day)
+    if (i == null) continue
+    page.daily[i] = Number(r.n) || 0
+    page.dailyPeople[i] = Number(r.people) || 0
+    if (r.day === picked) {
+      page.views = page.daily[i]
+      page.people = page.dailyPeople[i]
+    }
+  }
+  const matching = [...byPath.values()].filter((p) => p.views > 0 && (!find || p.path.includes(find)))
+  matching.sort((a, b) => b.views - a.views || b.people - a.people || a.path.localeCompare(b.path))
+  return { labels, day: picked, count: matching.length, views: matching.reduce((sum, p) => sum + p.views, 0), pages: matching.slice(0, limit) }
+}

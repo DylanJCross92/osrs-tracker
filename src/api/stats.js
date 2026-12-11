@@ -24,6 +24,9 @@ export const statsApi = {
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
   features: (days = 90) => api.get(`/admin/stats/features?days=${days}`),
+  // Site owner only: { days, labels, day, count, views, pages: [{ path, views, people, daily, dailyPeople }] }: visits to each page, day by day.
+  // `day` (one of the labels) ranks that day alone; `q` finds pages by their address.
+  pages: (days = 30, { day = '', q = '' } = {}) => api.get(`/admin/stats/pages?${new URLSearchParams({ days, ...(day && { day }), ...(q && { q }) })}`),
   // Site owner only: { days, account, people, visits, areas: [{ key, views, people, ms, avgMs }], actions: [{ name, count, people }] }: what signed-up accounts use and where their time goes.
   accountUsage: (days = 30, account = null) => api.get(`/admin/stats/account-usage?days=${days}${account ? `&account=${account}` : ''}`),
   // Site owner only: { total, players: [{ username, displayName, badge, claimed, trackedAt, level, xp }] }, newest first.

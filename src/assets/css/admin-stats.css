@@ -446,3 +446,27 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .mf-nums b { color: var(--gold-bright); font-size: 1.15rem; line-height: 1.2; }
 .mf-nums small { color: var(--muted); font-size: 0.76rem; }
 .mf-nums small.is-up { color: var(--xp-green); }
+
+/* Visits to each page. A long address wraps rather than pushing the table sideways, and a phone leaves the bars out. */
+.stp-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.stp-day select, .stp-find { padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--panel-alt); color: var(--text); font: inherit; font-size: 0.88rem; }
+.stp-find { flex: 1 1 200px; min-width: 0; }
+.stp-sum { margin: 0 0 6px; color: var(--muted); font-size: 0.86rem; }
+.stp-sum b { color: var(--text); font-variant-numeric: tabular-nums; }
+.stp-table tbody th { width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.stp-page { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.stp-page:hover, .stp-page[aria-expanded='true'] { color: var(--gold-bright); }
+.stp-table .st-spark { width: 200px; }
+.stp-table .st-spark i { background: var(--st-a); max-width: 10px; }
+.stp-table .st-spark i.on { background: var(--gold-bright); opacity: 1; }
+.stp-detail td { text-align: left; white-space: normal; }
+.stp-detail ul { max-height: 260px; margin: 0 0 8px; padding: 0; overflow-y: auto; list-style: none; }
+.stp-detail li { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 3px 0; }
+.stp-detail li span { min-width: 110px; color: var(--muted); }
+.stp-detail li small { color: var(--muted); font-size: 0.8rem; }
+.stp-more { margin-top: 10px; }
+@media (max-width: 700px) {
+.stp-table .stp-bars { display: none; }
+.stp-table th, .stp-table td { padding-inline: 4px; }
+}
+
