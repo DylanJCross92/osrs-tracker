@@ -1572,9 +1572,14 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 @container (max-width: 420px) { .fol .fol-head > h2.sec-title:not(#sec)::after { content: none; } }
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
 .fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 12px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-.fol-day { margin: 0; padding: 8px 0 4px; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+/* A day is a divider across the card with its name in the middle, so it never reads as a row's own text. No row draws a line directly under it. */
+.fol-day { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 0 2px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
+.fol-day::before, .fol-day::after { content: ""; flex: 1; border-top: 1px solid var(--border-strong); }
+.fol-day:first-child { padding-top: 4px; }
+.fol-acts .fol-list { clip-path: inset(2px -4px -4px); }
 /* Words on the left, the celebrate button centred on the right of every row. The title's press area is the whole row. */
-.fol-act { position: relative; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 0; transition: background-color 0.15s; }
+.fol-act { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 0; transition: background-color 0.15s; }
+.fol-act .fol-main { gap: 2px; }
 .fol-act:hover { background: rgba(255, 255, 255, 0.045); }
 .fol-act .fol-face, .fol-act .fol-gz { position: relative; z-index: 1; }
 .fol-act .fol-line { color: var(--text); font-size: 0.83rem; text-decoration: none; }
@@ -2629,7 +2634,13 @@ html.modal-open { padding-right: var(--scrollbar-gap, 0px); }
 .wl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .wl-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; color: var(--gold-bright); }
 .wl-head h2 small { padding: 1px 9px; border-radius: 999px; background: var(--panel-alt); color: var(--muted); font-size: 0.74rem; font-weight: 800; }
-.wl-more { font-size: 0.84rem; color: var(--gold-bright); }
+/* The way on from a dashboard card ("Browse GE prices", "All achievements"): a soft button across its foot. */
+.card-foot-btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; margin-top: 10px; border-radius: 10px; background: rgba(var(--gold-bright-rgb), 0.1); color: var(--gold-bright); font-size: 0.84rem; font-weight: 700; transition: background-color 0.15s; }
+.card-foot-btn:hover { background: rgba(var(--gold-bright-rgb), 0.18); text-decoration: none; }
+/* In a narrow row the graph shrinks, then goes, so the item's name and price stay readable. */
+.wl-list li { container-type: inline-size; }
+@container (max-width: 340px) { .wl-list .wl-item { gap: 8px; padding-left: 10px; } .wl-list .wl-spark { width: 40px; margin-right: 0; } }
+@container (max-width: 279px) { .wl-list .wl-spark { display: none; } }
 .wl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .wl-list li { position: relative; display: flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
 .wl-list li:hover { border-color: var(--gold); }
@@ -3470,13 +3481,13 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 @keyframes wr-nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
 @keyframes wr-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1.2); } }
 /* ---------- Wrapped landing page (/wrapped) ---------- */
-.wl { display: grid; gap: 64px; padding-bottom: 24px; }
+.wland { display: grid; gap: 64px; padding-bottom: 24px; }
 @keyframes wl-sheen { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
 @keyframes wl-pulse { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
 @keyframes wl-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 @keyframes wl-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1.2); } }
 @media (max-width: 900px) {
-.wl { gap: 48px; }
+.wland { gap: 48px; }
 }
 @keyframes wr-orbit { 0%, 100% { transform: translateY(0); opacity: 0.35; } 50% { transform: translateY(-9px); opacity: 1; } }
 /* ---------- copy and download buttons: the moment it works (see CopyButton) ---------- */

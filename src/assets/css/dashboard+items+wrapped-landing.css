@@ -34,12 +34,12 @@
 .wl-card.is-3 { right: -14px; top: 96px; width: 210px; padding-left: 74px; transform: rotate(8deg); z-index: 2; animation: wl-bob 6s ease-in-out 2s infinite; }
 .wl-card.is-2 b { font-size: 6rem; text-shadow: 0 0 40px rgba(var(--gold-bright-rgb), 0.55); }
 .wl-eg { position: absolute; right: 8px; bottom: 0; z-index: 4; margin: 0; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.wl-spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 14px 4px rgba(var(--gold-bright-rgb), 0.6); opacity: 0; animation: wl-twinkle 4s ease-in-out infinite; pointer-events: none; }
-.wl-spark.is-a { top: 12%; left: 46%; animation-delay: 0.2s; }
-.wl-spark.is-b { top: 70%; left: 52%; animation-delay: 1.4s; width: 4px; height: 4px; }
-.wl-spark.is-c { top: 20%; right: 6%; animation-delay: 2.2s; }
-.wl-spark.is-d { bottom: 10%; right: 20%; animation-delay: 0.9s; width: 4px; height: 4px; }
-.wl-spark.is-e { top: 8%; left: 6%; animation-delay: 3s; width: 4px; height: 4px; }
+.wl-twink { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 14px 4px rgba(var(--gold-bright-rgb), 0.6); opacity: 0; animation: wl-twinkle 4s ease-in-out infinite; pointer-events: none; }
+.wl-twink.is-a { top: 12%; left: 46%; animation-delay: 0.2s; }
+.wl-twink.is-b { top: 70%; left: 52%; animation-delay: 1.4s; width: 4px; height: 4px; }
+.wl-twink.is-c { top: 20%; right: 6%; animation-delay: 2.2s; }
+.wl-twink.is-d { bottom: 10%; right: 20%; animation-delay: 0.9s; width: 4px; height: 4px; }
+.wl-twink.is-e { top: 8%; left: 6%; animation-delay: 3s; width: 4px; height: 4px; }
 .wl-sec { display: grid; gap: 14px; }
 .wl-kicker { margin: 0; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
 .wl-sec h2, .wl-end h2 { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.3rem); line-height: 1.12; letter-spacing: -0.015em; }
@@ -92,6 +92,6 @@
 .wl-card.is-2 b { font-size: 4.8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-.wl-shine, .wl-card, .wl-spark, .wl-dot { animation: none; }
-.wl-spark { opacity: 0.6; }
+.wl-shine, .wl-card, .wl-twink, .wl-dot { animation: none; }
+.wl-twink { opacity: 0.6; }
 }

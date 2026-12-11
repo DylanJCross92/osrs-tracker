@@ -1,8 +1,8 @@
 <template>
-  <div class="wl">
+  <div class="wland">
     <!-- The pitch and the name box -->
     <section class="wl-hero" aria-labelledby="wl-h">
-      <span class="wl-spark is-a" aria-hidden="true" /><span class="wl-spark is-b" aria-hidden="true" /><span class="wl-spark is-c" aria-hidden="true" /><span class="wl-spark is-d" aria-hidden="true" /><span class="wl-spark is-e" aria-hidden="true" />
+      <span class="wl-twink is-a" aria-hidden="true" /><span class="wl-twink is-b" aria-hidden="true" /><span class="wl-twink is-c" aria-hidden="true" /><span class="wl-twink is-d" aria-hidden="true" /><span class="wl-twink is-e" aria-hidden="true" />
 
       <div class="wl-copy">
         <p class="wl-pill"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" /></svg>TickGains Wrapped {{ year }}</p>

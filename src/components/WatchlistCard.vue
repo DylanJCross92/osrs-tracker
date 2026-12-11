@@ -2,7 +2,6 @@
   <section class="wl" :aria-labelledby="`wl-${variant}`">
     <header class="wl-head">
       <h2 :id="`wl-${variant}`" class="sec-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ rows.length }}</small></h2>
-      <RouterLink v-if="variant === 'dash'" class="wl-more" :to="{ name: 'items' }">GE prices →</RouterLink>
     </header>
     <ul class="wl-list">
       <li v-for="r in rows" :key="r.id">
@@ -16,6 +15,7 @@
       </li>
     </ul>
     <p v-if="!loggedIn" class="wl-note">Saved in this browser. <RouterLink :to="{ name: 'login', query: { next: '/' } }">Log in</RouterLink> to keep it on every device.</p>
+    <RouterLink v-if="variant === 'dash'" class="card-foot-btn" :to="{ name: 'items' }">Browse GE prices <span aria-hidden="true">→</span></RouterLink>
   </section>
 </template>
 

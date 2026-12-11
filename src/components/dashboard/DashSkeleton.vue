@@ -76,7 +76,7 @@
   <section v-else-if="kind === 'next'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-next-sk">
     <header class="dash-card-head">
       <h2 id="dash-next-sk" class="sec-title">What's next</h2>
-      <span class="dash-hint sk sk-w180">today: a usual day of what you're training · later: your 7-day average</span>
+      <span class="dash-hint sk sk-w180">Based on what you've been training</span>
     </header>
     <ol class="dtl" aria-hidden="true">
       <li v-for="n in 2" :key="n" class="dtl-stop">
@@ -111,7 +111,6 @@
   <section v-else-if="kind === 'milestones'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-ms-sk">
     <header class="dash-card-head">
       <h2 id="dash-ms-sk" class="sec-title">Recent milestones</h2>
-      <span class="dash-more sk sk-w120">All achievements</span>
     </header>
     <ul class="dm-list" aria-hidden="true">
       <li v-for="n in 3" :key="n" class="dm-item">
@@ -119,6 +118,7 @@
         <span class="dm-text"><b class="sk sk-w180">Reached level 00</b><small class="sk sk-w120">Skill · 0 days ago</small></span>
       </li>
     </ul>
+    <span class="card-foot-btn sk">All achievements →</span>
   </section>
 
   <section v-else-if="kind === 'goals'" class="card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-goals-sk">
@@ -142,7 +142,6 @@
   <section v-else-if="kind === 'watchlist'" class="wl card dash-card dash-sk" aria-busy="true" aria-labelledby="dash-wl-sk">
     <header class="wl-head">
       <h2 id="dash-wl-sk" class="sec-title"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" /></svg>Your watchlist<small>{{ count }}</small></h2>
-      <span class="wl-more sk sk-w80">GE prices →</span>
     </header>
     <ul class="wl-list" aria-hidden="true">
       <li v-for="n in count" :key="n">
@@ -155,6 +154,7 @@
     </ul>
     <!-- The same line the loaded card ends with when signed out (it is plain text, so it can show as it is) -->
     <p v-if="note" class="wl-note">Saved in this browser. <span class="wl-fake-link">Log in</span> to keep it on every device.</p>
+    <span class="card-foot-btn sk">Browse GE prices →</span>
   </section>
 </template>
 
