@@ -5729,9 +5729,7 @@ export const QUEST_DATA = [
    "Farming": 65,
    "Herblore": 65,
    "Hunter": 62,
-   "Firemaking": 49,
-   "Attack": 99,
-   "Strength": 99
+   "Firemaking": 49
   },
   "qpReq": 180,
   "qp": 5,

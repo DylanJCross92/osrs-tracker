@@ -36,6 +36,8 @@ const OVERRIDES = {
   'temple-of-the-eye': { rewards: { Runecraft: 9210 }, suggest: true },
   // The Runecraft opening: short quests that together open Guardians of the Rift early.
   'rune-mysteries': { suggest: true },
+  // Entering the Warriors' Guild: Attack and Strength of 130 between them, or 99 in either. Not a level of its own, so not in reqs.
+  'while-guthix-sleeps': { note: "Needs Attack and Strength of 130 together (or 99 in either) to enter the Warriors' Guild." },
   'enter-the-abyss': { suggest: true },
 }
 

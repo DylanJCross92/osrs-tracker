@@ -34,6 +34,14 @@ describe('quest presets', () => {
     expect(plan.add).toBeGreaterThanOrEqual(quests.length)
   })
 
+  it('every quest and miniquest ticks the whole list, and covers the quest cape', () => {
+    const plan = presetPlan('quests-everything')
+    expect(plan.total).toBe(QUEST_LIST.length)
+    for (const q of QUEST_LIST) expect(plan.patch[questId(q.name)]).toBe('have')
+    for (const id of Object.keys(presetPlan('quests-all').patch)) expect(plan.patch[id]).toBe('have')
+    expect(plan.add).toBeGreaterThan(presetPlan('quests-all').add)
+  })
+
   it('brings what each quest needs first', () => {
     // Desert Treasure II needs Desert Treasure I, so the two always go together.
     const plan = presetPlan('quests-all')

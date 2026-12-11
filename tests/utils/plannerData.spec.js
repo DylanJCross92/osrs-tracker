@@ -16,6 +16,13 @@ describe('quest data', () => {
     expect(new Set(QUEST_DATA.map((q) => q.name)).size).toBe(QUEST_DATA.length)
   })
 
+  it('does not ask for 99 Attack or Strength for While Guthix Sleeps (the Wiki asks for 130 between them, or 99 in either)', () => {
+    const wgs = getQuest('while-guthix-sleeps')
+    expect(wgs.reqs.Attack).toBeUndefined()
+    expect(wgs.reqs.Strength).toBeUndefined()
+    expect(wgs.note).toContain('130')
+  })
+
   it('has sensible numbers on every quest', () => {
     for (const q of ALL_QUESTS) {
       expect(q.minutes, q.name).toBeGreaterThan(0)

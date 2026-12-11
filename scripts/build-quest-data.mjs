@@ -174,7 +174,10 @@ function parseDetails(text) {
   const req = f.requirements || ''
   const reqs = {}
   let qpReq = null
-  for (const m of req.matchAll(/\{\{SCP\|([A-Za-z ]+)\|(\d+)([^}]*)\}\}(\s*\{\{Boostable\|yes\}\})?/g)) {
+  // A line that gives a choice of ways in, such as "the sum of your Attack and Strength must be 130, OR 99 Attack, OR 99 Strength" (While Guthix
+  // Sleeps), is not a skill level the quest asks for, so it is left out. quests.js notes it.
+  const plainReq = req.split('\n').filter((line) => !/the sum of your/i.test(line)).join('\n')
+  for (const m of plainReq.matchAll(/\{\{SCP\|([A-Za-z ]+)\|(\d+)([^}]*)\}\}(\s*\{\{Boostable\|yes\}\})?/g)) {
     const skill = m[1].trim()
     if (skill === 'Quest') qpReq = Number(m[2])
     else if (SKILLS.includes(skill)) reqs[skill] = Math.max(reqs[skill] || 0, Number(m[2]))

@@ -35,6 +35,8 @@ export const PRESET_GROUPS = [
       { id: 'quests-experienced', label: 'Up to Experienced', kind: 'quest', pick: () => QUESTS_ONLY.filter(upTo(RANK.Experienced)) },
       { id: 'quests-master', label: 'Up to Master', kind: 'quest', pick: () => QUESTS_ONLY.filter(upTo(RANK.Master)) },
       { id: 'quests-all', label: 'Every quest (quest cape)', kind: 'quest', pick: () => QUESTS_ONLY },
+      // The quest cape asks for no miniquest, so this one is the whole list the tracker counts.
+      { id: 'quests-everything', label: 'Every quest and miniquest', kind: 'quest', pick: () => QUEST_LIST },
     ],
   },
   {
