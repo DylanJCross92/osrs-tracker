@@ -11,45 +11,36 @@
       <div v-for="i in 3" :key="i" class="dsc-champ" :class="`p${i}`" />
     </div>
     <p v-else-if="!list.length" class="dsc-empty">Nobody has gained XP {{ word }} yet. Train now and the top spot is yours.</p>
-    <template v-else>
-      <div class="dsc-top3">
-        <article v-for="(r, i) in list.slice(0, 3)" :key="r.p.id" class="dsc-champ" :class="`p${i + 1}`">
-          <span class="dsc-place" aria-hidden="true">{{ i + 1 }}</span>
+    <!-- A podium: the winner stands tallest in the middle (the page's order stays 1, 2, 3 for reading). -->
+    <div v-else class="dsc-top3">
+      <article v-for="(r, i) in list.slice(0, 3)" :key="r.p.id" class="dsc-champ" :class="`p${i + 1}`">
+        <span class="dsc-champ-hero">
+          <template v-if="i === 0">
+            <svg class="dsc-crowned" viewBox="0 0 40 26" role="img" aria-label="Champion"><path d="M2 6l10 8L20 1l8 13 10-8-4 19H6z" /></svg>
+            <svg class="dsc-laurel" viewBox="0 0 120 120" aria-hidden="true">
+              <g v-for="side in [1, -1]" :key="side" :transform="side < 0 ? 'matrix(-1 0 0 1 120 0)' : undefined">
+                <ellipse v-for="leaf in LEAVES" :key="leaf.key" :cx="leaf.x" :cy="leaf.y" rx="7.5" ry="3" :transform="`rotate(${leaf.turn} ${leaf.x} ${leaf.y})`" />
+              </g>
+            </svg>
+          </template>
           <span class="dsc-champ-av"><PlayerAvatar :name="r.p.username" /></span>
-          <span class="dsc-champ-who">
-            <span class="dsc-champ-name">
-              <svg v-if="i === 0" viewBox="0 0 40 26" role="img" aria-label="Champion"><path d="M2 6l10 8L20 1l8 13 10-8-4 19H6z" /></svg>
-              <RouterLink class="dsc-cover" :to="profileTo(r.p)" @click="visit">{{ r.p.displayName }}</RouterLink>
-              <PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" />
-            </span>
-            <span class="dsc-champ-xp">+{{ i === 0 ? r.xp.toLocaleString('en-US') : formatXp(r.xp) }}<span class="sr-only"> XP</span></span>
-            <span class="dsc-champ-skills">
-              <img v-for="s in r.p.gains[period].topSkills || []" :key="s.skill" :src="skillIconSrc(s.skill)" :alt="s.skill" :title="`${s.skill} +${formatXp(s.xp)}`" width="16" height="16" />
-            </span>
-            <span v-if="i === 0 && record" class="dsc-champ-record">{{ record }}</span>
-          </span>
-          <CheerPill v-if="period === 'day' && day" :key="`${r.p.id}:${day}`" compact source="champions" :player-id="r.p.id" type="day_gain" :value="day" :count="cheers[r.p.id] || 0" :about="`${r.p.displayName} on today's gains`" />
-        </article>
-      </div>
-      <ol class="dsc-chase" start="4">
-        <li v-for="(r, i) in list.slice(3, 10)" :key="r.p.id">
-          <span class="dsc-chase-rank">{{ i + 4 }}</span>
+          <span class="dsc-place" aria-hidden="true">{{ i + 1 }}</span>
+        </span>
+        <span class="dsc-champ-name">
           <RouterLink class="dsc-cover" :to="profileTo(r.p)" @click="visit">{{ r.p.displayName }}</RouterLink>
-          <span class="dsc-up">+{{ formatXp(r.xp) }}</span>
-        </li>
-        <!-- Your own place when it is further down; without a player, the way in. -->
-        <li v-if="mine >= 10" class="dsc-chase-you">
-          <span class="dsc-chase-rank">{{ mine + 1 }}</span>
-          <RouterLink class="dsc-cover" :to="profileTo(list[mine].p)" @click="visit">You</RouterLink>
-          <span class="dsc-up">+{{ formatXp(list[mine].xp) }}</span>
-        </li>
-        <li v-else-if="!me && list.length >= 10" class="dsc-chase-you">
-          <span class="dsc-chase-rank">?</span>
-          <button type="button" class="dsc-cover" @click="$emit('spot')">Your spot?</button>
-          <span class="dsc-up" title="XP needed to enter the top 10">{{ formatXp(list[9].xp) }}</span>
-        </li>
-      </ol>
-    </template>
+          <PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" />
+        </span>
+        <span class="dsc-champ-xp">+{{ i === 0 ? r.xp.toLocaleString('en-US') : formatXp(r.xp) }} <small>XP</small></span>
+        <span class="dsc-champ-skills">
+          <span v-for="s in r.p.gains[period].topSkills || []" :key="s.skill" :title="`${s.skill} +${formatXp(s.xp)}`">
+            <img :src="skillIconSrc(s.skill)" :alt="s.skill" width="16" height="16" />+{{ formatXp(s.xp) }}
+          </span>
+        </span>
+        <span v-if="i === 0 && record" class="dsc-champ-record">{{ record }}</span>
+        <span v-else-if="i > 0 && list[0].xp > r.xp" class="dsc-champ-record">{{ formatXp(list[0].xp - r.xp) }} behind first</span>
+        <CheerPill v-if="period === 'day' && day" :key="`${r.p.id}:${day}`" compact source="champions" :player-id="r.p.id" type="day_gain" :value="day" :count="cheers[r.p.id] || 0" :about="`${r.p.displayName} on today's gains`" />
+      </article>
+    </div>
     <p class="dsc-note">
       Ranked among OSRS accounts tracked by TickGains.
       <RouterLink :to="{ name: 'leaderboard', query: { mode: 'gains', period, skill: 'Overall' } }">Full leaderboard →</RouterLink>
@@ -62,7 +53,7 @@ import { computed } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import CheerPill from '@/components/CheerPill.vue'
-import { BOARD_PERIODS, findPlayer, periodOf, ranked } from '@/utils/discoverBoard'
+import { BOARD_PERIODS, periodOf, ranked } from '@/utils/discoverBoard'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
 
@@ -75,17 +66,19 @@ const props = defineProps({
   // Congratulations given to today's top three: { playerId: count }, and the game day they are for.
   cheers: { type: Object, default: () => ({}) },
   day: { type: Number, default: 0 },
-  // The visitor's own player, when the site knows it.
-  me: { type: String, default: '' },
 })
-defineEmits(['update:period', 'spot'])
+defineEmits(['update:period'])
+
+// The winner's laurel: pairs of leaves up one side of the picture (the other side is its mirror image).
+const LEAVES = [128, 148, 168, 188, 208, 228].flatMap((deg) =>
+  [-1, 1].map((out) => {
+    const rad = (deg * Math.PI) / 180
+    const r = 52 + out * 4
+    return { key: `${deg}:${out}`, x: +(60 + r * Math.cos(rad)).toFixed(1), y: +(60 + r * Math.sin(rad)).toFixed(1), turn: deg + 90 + out * 28 }
+  }),
+)
 
 const list = computed(() => ranked(props.players, props.period))
-// Where the visitor is on this list (0 is first), or -1.
-const mine = computed(() => {
-  const p = findPlayer(props.players, props.me)
-  return p ? list.value.findIndex((r) => r.p.id === p.id) : -1
-})
 const title = computed(() => periodOf(props.period).title)
 const word = computed(() => periodOf(props.period).word)
 const profileTo = (p) => ({ name: 'playerDetail', params: { username: p.username } })

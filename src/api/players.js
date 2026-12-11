@@ -15,6 +15,8 @@ export const playersApi = {
   // [{ id, womImportStatus, womImportedCount }] for players whose history import a page is waiting on.
   importStatus: (ids) => api.get(`/players/import-status?ids=${ids.join(',')}`),
   snapshots: (id) => api.get(`/players/${id}/snapshots`),
+  // One skill's climb to 99: { reachedAt, from, days, gained, bestDay, levels, points }.
+  journey: (id, skill) => api.get(`/players/${id}/journey?skill=${encodeURIComponent(skill)}`),
   refresh: (id) => api.post(`/players/${id}/refresh?one=1`),
   checkWomHistory: (id) => api.post(`/players/${id}/check-wom-history?one=1`),
   profile: (id) => api.get(`/players/${id}/profile`),

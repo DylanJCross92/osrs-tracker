@@ -2,8 +2,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import DiscoverRankCard from '@/components/discover/DiscoverRankCard.vue'
-import DiscoverSearch from '@/components/discover/DiscoverSearch.vue'
-import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import { playersApi } from '@/api/players'
 
 const store = { players: [], addPlayer: vi.fn() }
@@ -62,31 +60,5 @@ describe('the rank card on Discover', () => {
     expect(quiet.emitted('period')).toEqual([['month']])
     expect((await card({ name: 'new', added: true })).text()).toContain('Just added. No rank yet.')
     expect((await card({ name: 'new' })).text()).toContain('Not on the boards yet.')
-  })
-
-  it('the search answers a known name at once and adds an unknown one in the same step', async () => {
-    const w = mount(DiscoverSearch, { props: { players }, global: { stubs: { PlannerPlayerBox: true } } })
-    const box = w.findComponent(PlannerPlayerBox)
-    expect(box.props('button')).toBe('Find my rank')
-    await w.setProps({ other: true })
-    expect([box.props('button'), box.props('placeholder')]).toEqual(['Look up', 'Find a player'])
-    const search = async (name) => {
-      box.vm.$emit('update:username', name)
-      await flushPromises()
-      box.vm.$emit('submit')
-      await flushPromises()
-    }
-    await search('P2')
-    expect(store.addPlayer).not.toHaveBeenCalled()
-    expect(w.emitted('pick')[0]).toEqual([players[1], { added: false }])
-    store.addPlayer.mockImplementation(async (name) => store.players.push({ username: name, displayName: 'New Guy' }))
-    await search('new guy')
-    expect(store.addPlayer).toHaveBeenCalledWith('new guy')
-    expect(w.emitted('pick')[1]).toEqual([{ username: 'new guy', displayName: 'New Guy' }, { added: true }])
-    // A Hardcore Worlds character is not on these boards: its own page opens.
-    box.vm.$emit('pick', { username: 'hc', mode: 'hardcore' })
-    expect(push).toHaveBeenCalled()
-    expect(w.emitted('pick')).toHaveLength(2)
-    w.unmount()
   })
 })

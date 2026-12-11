@@ -984,7 +984,7 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 @media (prefers-reduced-motion: reduce) {
 .ov-rec-tag.is-open { animation: none; }
 }
-.cf-keeper { position: relative; display: inline-flex; }
+.cf-kept { position: relative; display: inline-flex; }
 .cf-keeper-pop { position: fixed; z-index: 200; width: max-content; max-width: min(300px, calc(100vw - 32px)); padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow-md); }
 .cf-keeper-pop p { margin: 0 0 8px; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 .cf-keeper-pop ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

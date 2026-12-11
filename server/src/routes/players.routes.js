@@ -1,5 +1,6 @@
 import { Router } from 'express'
-import { PlayerNotFoundError } from '../services/osrsHiscores.service.js'
+import { PlayerNotFoundError, SKILL_NAMES } from '../services/osrsHiscores.service.js'
+import { buildJourney } from '../utils/journey.js'
 import {
   listPlayers,
   getPlayerListBody,
@@ -12,6 +13,7 @@ import {
   addPlayer,
   getPlayer,
   getSnapshots,
+  getSkillHistory,
   refreshPlayer,
   startWomImport,
   ensureHardcoreRow,
@@ -259,6 +261,20 @@ playersRouter.get('/:id/activities', async (req, res, next) => {
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     res.set('Cache-Control', 'no-store')
     res.json(await getActivityStats(player.id))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One skill's climb to 99 (Discover's "journey to 99").
+playersRouter.get('/:id/journey', async (req, res, next) => {
+  try {
+    const skill = String(req.query.skill || '')
+    if (!SKILL_NAMES.includes(skill)) return res.status(400).json({ error: 'Unknown skill.' })
+    const player = await getPlayer(req.params.id)
+    if (!player) return res.status(404).json({ error: 'Player not found.' })
+    res.set('Cache-Control', 'public, max-age=300')
+    res.json(buildJourney(await getSkillHistory(player.id, skill)))
   } catch (err) {
     next(err)
   }

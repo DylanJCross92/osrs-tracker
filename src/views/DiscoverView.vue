@@ -1,16 +1,11 @@
 <template>
   <div class="disc">
-    <!--
-      The top of the page. Once the site knows who you are, the search (for everyone else) sits top right and the site's figures drop down beside
-      your rank. Until then the figures are top right and the search runs the full width. (Changing who you are is the bar under the header, or the
-      account menu.)
-    -->
-    <header class="dsc-top" :class="{ 'is-known': ownName }">
+    <!-- The top of the page: the title, the site's two figures, and your rank under them once the site knows you. -->
+    <header class="dsc-top">
       <div class="dsc-title">
         <h1>Discover</h1>
         <p class="dsc-updated"><span class="disc-live-dot" /> Live<template v-if="data.generatedAt || hero?.generatedAt"> · updated {{ ago(data.generatedAt || hero.generatedAt) }}</template></p>
       </div>
-      <DiscoverSearch ref="search" :players="players" :other="!!ownName" @pick="onPick" />
       <DiscoverRankCard
         v-if="ownName"
         :key="ownName"
@@ -20,21 +15,27 @@
         :players="players"
         :ready="!loading && !error"
         :period="period"
-        :added="sameName(addedName, ownName)"
         :stamp="data.generatedAt || ''"
         @period="period = $event"
       />
       <!-- The site's two big numbers. The XP opens its breakdown for anyone; the player count opens the newest players for admins. -->
       <div class="dsc-figures">
-        <component :is="isAdmin ? 'button' : 'div'" class="dsc-figure" :class="{ 'is-action': isAdmin }" :type="isAdmin ? 'button' : undefined" :aria-label="isAdmin ? 'Show the most recently tracked players' : undefined" @click="isAdmin && (recentOpen = true)">
+        <component :is="isAdmin ? 'button' : 'div'" class="dsc-figure" :class="{ 'is-action': isAdmin }" :type="isAdmin ? 'button' : undefined" :aria-label="isAdmin ? 'Show the most recently tracked players' : undefined" :title="playersTip" @click="isAdmin && (recentOpen = true)">
           <b v-if="players.length || hero">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em></b>
           <b v-else class="dsc-sk-text">0,000</b>
-          <small>tracked players <span>active · {{ activePlayers.label }}</span></small>
+          <span class="sr-only">{{ playersTip }}</span>
+          <!-- Who has been training, the biggest gainers first. -->
+          <span v-if="activeFaces.length" class="dsc-faces" aria-hidden="true">
+            <i v-for="p in activeFaces" :key="p.id"><PlayerAvatar :name="p.username" /></i>
+            <em v-if="activePlayers.count > activeFaces.length">+{{ (activePlayers.count - activeFaces.length).toLocaleString('en-US') }}</em>
+          </span>
         </component>
-        <button type="button" class="dsc-figure is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" @click="openXp">
-          <b v-if="players.length || hero" class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}</b>
+        <button type="button" class="dsc-figure is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" :title="xpTip" @click="openXp">
+          <b v-if="players.length || hero" class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}<em> XP</em></b>
           <b v-else class="dsc-sk-text">+000M</b>
-          <small>XP gained <span><i>· </i>{{ totalToday ? '24 hours' : '7 days' }}</span></small>
+          <span v-if="dailyBars.length" class="dsc-bars" aria-hidden="true">
+            <i v-for="d in dailyBars" :key="d.day" :style="{ height: `${d.height}%` }" :title="d.title" />
+          </span>
         </button>
       </div>
     </header>
@@ -52,21 +53,18 @@
       :players="players"
       :ready="!loading && !error"
       :period="period"
-      :added="sameName(addedName, other)"
       :stamp="data.generatedAt || ''"
       @close="viewing = ''"
       @period="period = $event"
     />
 
-    <nav ref="jump" class="dsc-jump" aria-label="Sections">
-      <button v-for="s in SECTIONS" :key="s.id" type="button" :aria-current="onScreen === s.id ? 'true' : undefined" @click="goTo(s.id)">{{ s.label }}</button>
-    </nav>
+    <DiscoverLive v-if="!error" :events="data.activity" :ago="ago" @all="goTo('live-activity')" />
 
     <p v-if="error" class="dsc-problem" role="alert">{{ error }} <button type="button" class="btn btn-ghost" @click="retry">Try again</button></p>
-    <DiscoverChampions v-else v-model:period="period" :players="players" :loading="loading" :top-gainer="data.topGainer || hero?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" :me="ownName" @spot="search?.focus()" />
+    <DiscoverChampions v-else v-model:period="period" :players="players" :loading="loading" :top-gainer="data.topGainer || hero?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
+    <DiscoverWrapped :username="wrappedName" />
     <DiscoverNines v-if="!error" :list="data.recent99 || []" :loading="loading" />
     <DiscoverCampfires />
-    <DiscoverWrapped :username="wrappedName" />
     <DiscoverSkillChampions v-if="!error" :champions="data.skillChampions" :players="players" :period="period" :loading="loading" />
 
     <template v-if="!error">
@@ -141,190 +139,13 @@
       </section>
     </div>
 
-    <template v-if="!loading">
-    <div class="dsc-two dsc-extra">
-      <section class="card">
-        <div class="disc-head"><h2 class="sec-title">Trending players</h2><span class="disc-updated">updated {{ ago(insights.computedAt) }}</span></div>
-        <ol v-if="trendingList.length" class="disc-rank-list">
-          <li v-for="(t, i) in trendingList" :key="t.id"><RouterLink :to="profileTo(t.username)">
-            <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
-            <span class="disc-board-main"><span class="disc-board-name">{{ t.displayName }}<PlayerBadge :label="t.badge" :claimed="t.claimed" /></span><small>{{ t.reason }}</small></span>
-          </RouterLink></li>
-        </ol>
-        <p v-else class="empty-hint">Nothing is trending yet, players show up here with fresh gains or milestones.</p>
-      </section>
-
-      <section class="card disc-near">
-        <div class="disc-head">
-          <h2 class="sec-title">Closing in on a milestone</h2>
-          <button v-if="nearAll.length > 5" class="btn-text" @click="nearOpen = !nearOpen">{{ nearOpen ? 'Show less' : `View all (${nearAll.length})` }}</button>
-        </div>
-        <ul v-if="nearList.length" class="disc-near-list">
-          <li v-for="n in nearList" :key="n.id + n.milestone + n.skill">
-            <RouterLink :to="profileTo(n.username)">
-              <span class="disc-near-avatar" aria-hidden="true"><PlayerAvatar :name="n.username" /></span>
-              <span class="disc-near-main">
-                <span class="disc-near-top"><b>{{ n.displayName }}</b><span>{{ n.milestone }}<template v-if="n.skill"> · {{ n.skill }}</template></span></span>
-                <span class="disc-bar gold"><span :style="{ width: `${n.progress}%` }" /></span>
-                <small>{{ n.progress }}% · {{ n.remainingXp != null ? `${formatXp(n.remainingXp)} XP to go` : `${n.remainingLevels} levels to go` }}</small>
-              </span>
-            </RouterLink>
-          </li>
-        </ul>
-        <p v-else class="empty-hint">Nobody is within reach of a milestone yet, as players level up, the closest ones show here.</p>
-      </section>
-    </div>
-
-    <section class="card disc-spotlight-card">
-        <div class="disc-head">
-          <h2 class="sec-title">Player spotlight</h2>
-          <span class="disc-updated">today and this week</span>
-        </div>
-        <div class="disc-spotlights">
-          <RouterLink v-for="sp in spotlights" :key="sp.period" :to="profileTo(sp.p.username)" class="disc-spotlight">
-            <span class="disc-spotlight-reason">{{ sp.label }}</span>
-            <span class="disc-spotlight-name"><span class="cb-wrap"><span class="disc-spotlight-avatar" aria-hidden="true"><PlayerAvatar :name="sp.p.username" /></span><CombatBadge :level="sp.p.combatLevel || 0" size="sm" /></span>{{ sp.p.displayName }}<PlayerBadge :label="sp.p.badge" :claimed="sp.p.claimed" /></span>
-            <span class="disc-spotlight-headline">
-              +{{ sp.xp.toLocaleString('en-US') }} XP {{ sp.period === 'day' ? 'today' : 'this week' }}
-            </span>
-            <span class="disc-spotlight-stats">
-              <span v-if="sp.topSkill"><small>Top skill</small><b>{{ sp.topSkill }} (+{{ formatXp(sp.topSkillXp) }})</b></span>
-              <span><small>Overall</small><b>{{ sp.p.overallLevel?.toLocaleString('en-US') ?? '-' }}</b></span>
-            </span>
-          </RouterLink>
-          <p v-if="!spotlights.length" class="empty-hint">Spotlights appear once someone has gained XP.</p>
-        </div>
-      </section>
-
-
-    <!-- Explore by skill -->
-    <section class="card disc-explore">
-      <div class="disc-head"><h2 class="sec-title">Explore by skill</h2></div>
-      <div class="disc-explore-controls">
-        <label class="period-select"><span class="period-select-label">Skill</span>
-          <select v-model="exSkill"><option v-for="s in SKILL_NAMES" :key="s" :value="s">{{ s }}</option></select>
-        </label>
-        <div class="range-tabs">
-          <button v-for="p in periods" :key="p.key" :class="{ active: exPeriod === p.key }" @click="exPeriod = p.key">{{ p.label }}</button>
-        </div>
-        <label class="period-select"><span class="period-select-label">Sort</span>
-          <select v-model="exSort">
-            <option value="gained">XP gained</option>
-            <option value="total">Total XP</option>
-            <option value="milestone">Closest milestone</option>
-            <option value="n99">Closest to 99</option>
-          </select>
-        </label>
-      </div>
-      <p v-if="!skillReady(exSkill)" class="empty-hint">Loading {{ exSkill }}…</p>
-      <ol v-else-if="exRows.length" class="disc-board-list">
-        <li v-for="(r, i) in exRows" :key="r.p.id + exSkill" :style="{ '--i': i }">
-          <RouterLink :to="profileTo(r.p.username)">
-            <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
-            <span class="disc-board-main">
-              <span class="disc-board-name"><span class="disc-board-avatar" aria-hidden="true"><PlayerAvatar :name="r.p.username" /></span>{{ r.p.displayName }}<PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" /></span>
-              <span class="disc-bar gold"><span :style="{ width: `${r.progress}%` }" /></span>
-              <small class="disc-explore-meta">Level {{ r.level }} · {{ formatXp(r.xp) }} XP · next: {{ r.nextLabel }} ({{ r.progress }}%)</small>
-            </span>
-            <span class="disc-board-xp" :class="{ dim: !r.gained }">{{ r.gained ? `+${formatXp(r.gained)}` : '-' }}</span>
-          </RouterLink>
-        </li>
-      </ol>
-      <p v-else class="empty-hint">No tracked players have {{ exSkill }} data yet.</p>
-      <div v-if="skillAchievements.length" class="disc-skill-ach">
-        <h3 class="sec-title">Recent {{ exSkill }} achievements</h3>
-        <ul class="disc-ach-list compact">
-          <li v-for="a in skillAchievements" :key="a.key"><RouterLink :to="profileTo(a.username)"><b>{{ a.displayName }}</b> {{ a.title }} <small>{{ achievedWhen(a) }}</small></RouterLink></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Recent achievements -->
-    <section class="card disc-achievements">
-      <div class="disc-head">
-        <h2 class="sec-title">Recent achievements</h2>
-        <span class="disc-updated">as detected by TickGains</span>
-      </div>
-      <ul v-if="achievements.length" class="disc-ach-list">
-        <li v-for="a in achievements.slice(0, achShown)" :key="a.key">
-          <RouterLink :to="profileTo(a.username)">
-            <span class="disc-event-icon"><img v-if="a.skill" :src="skillIconSrc(a.skill)" :alt="a.skill" width="24" height="24" /><span v-else class="disc-glyph">★</span></span>
-            <span class="disc-event-text"><b>{{ a.displayName }}</b> <em class="gold">{{ a.title }}</em><small>{{ a.description }}</small></span>
-            <span class="disc-event-time">{{ achievedWhen(a) }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-      <p v-else class="empty-hint">No major achievements detected yet, 99s, 100M+ XP and big total-level milestones land here.</p>
-      <div v-if="achievements.length > ACH_STEP" class="disc-more">
-        <button v-if="achievements.length > achShown" class="disc-more-btn" type="button" @click="achShown += ACH_STEP">
-          Show {{ Math.min(ACH_STEP, achievements.length - achShown) }} more
-          <small>{{ achievements.length - achShown }} left</small>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-        </button>
-        <button v-else class="disc-more-btn" type="button" @click="achShown = ACH_STEP">
-          Show fewer
-          <svg class="up" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-        </button>
-      </div>
-      <p class="profile-note">"Detected" is when TickGains first saw the achievement in a saved snapshot. Only achievements TickGains saw happen are listed, not ones already there when a player was first tracked.</p>
-    </section>
-
-    <!-- Curated rails -->
-    <section v-for="rail in rails" v-show="data[rail.key]?.length" :key="rail.key" class="disc-rail-section">
-      <h2 class="sec-title">{{ rail.title }}</h2>
-      <div v-auto-scroll class="disc-rail">
-        <div class="disc-rail-track">
-          <div class="disc-rail-list">
-        <RouterLink v-for="p in data[rail.key]" :key="`a${p.id}`" :to="profileTo(p.username)" class="card discover-card">
-          <span class="discover-card-name">{{ p.displayName }}<PlayerBadge :label="p.badge" :claimed="p.claimed" /></span>
-          <span class="discover-card-stats">
-            <span><OverallLevel :level="p.overallLevel" /></span>
-            <span>{{ formatXp(p.overallXp) }} XP</span>
-            <span v-if="p.overallRank > 0">Rank {{ p.overallRank.toLocaleString('en-US') }}</span>
-          </span>
-          <span v-if="p.featured" :class="['discover-card-featured', p.featured.kind === 'gain' ? '' : 'neutral']">
-            <img v-if="p.featured.skill" :src="skillIconSrc(p.featured.skill)" :alt="p.featured.skill" width="16" height="16" />
-            {{ p.featured.text }}
-          </span>
-          <span v-if="p.trackedAt" class="discover-card-tracked">{{ trackedLabel(p.trackedAt) }}</span>
-        </RouterLink>
-          </div>
-          <!-- Second copy makes the slow scroll loop seamlessly. -->
-          <div class="disc-rail-list" aria-hidden="true">
-        <RouterLink v-for="p in data[rail.key]" :key="`b${p.id}`" :to="profileTo(p.username)" class="card discover-card" tabindex="-1">
-          <span class="discover-card-name">{{ p.displayName }}<PlayerBadge :label="p.badge" :claimed="p.claimed" /></span>
-          <span class="discover-card-stats">
-            <span><OverallLevel :level="p.overallLevel" /></span>
-            <span>{{ formatXp(p.overallXp) }} XP</span>
-            <span v-if="p.overallRank > 0">Rank {{ p.overallRank.toLocaleString('en-US') }}</span>
-          </span>
-          <span v-if="p.featured" :class="['discover-card-featured', p.featured.kind === 'gain' ? '' : 'neutral']">
-            <img v-if="p.featured.skill" :src="skillIconSrc(p.featured.skill)" :alt="p.featured.skill" width="16" height="16" />
-            {{ p.featured.text }}
-          </span>
-          <span v-if="p.trackedAt" class="discover-card-tracked">{{ trackedLabel(p.trackedAt) }}</span>
-        </RouterLink>
-          </div>
-        </div>
-      </div>
-    </section>
     </template>
-    </template>
-
-    <section class="dsc-end">
-      <div>
-        <h2>Your next achievement belongs here</h2>
-        <p>{{ ownName ? 'Train as normal and watch your rank climb.' : 'Look yourself up and train as normal. Tracking is free, with no sign-up.' }}</p>
-      </div>
-      <RouterLink v-if="ownName" class="btn btn-primary" :to="profileTo(wrappedName)">View my profile</RouterLink>
-      <button v-else type="button" class="btn btn-primary" @click="search?.focus()">Find my RuneScape profile</button>
-    </section>
   </div>
 </template>
 
 <script setup>
 import '@/assets/css/discover.css'
-import DiscoverSearch from '@/components/discover/DiscoverSearch.vue'
+import DiscoverLive from '@/components/discover/DiscoverLive.vue'
 import DiscoverRankCard from '@/components/discover/DiscoverRankCard.vue'
 import DiscoverChampions from '@/components/discover/DiscoverChampions.vue'
 import DiscoverNines from '@/components/discover/DiscoverNines.vue'
@@ -335,25 +156,21 @@ import AdminRecentPlayersModal from '@/components/admin/AdminRecentPlayersModal.
 import SiteXpModal from '@/components/SiteXpModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import PageSkeleton from '@/components/PageSkeleton.vue'
-import CombatBadge from '@/components/CombatBadge.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import OverallLevel from '@/components/OverallLevel.vue'
+import { statsApi } from '@/api/stats'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLivePoll } from '@/composables/useLivePoll'
-import { useDiscoverSkills } from '@/composables/useDiscoverSkills'
-import { groupActivity } from '@/utils/activityGroups'
+import { groupActivity, levelsText as groupLevelsText } from '@/utils/activityGroups'
 import { useRoute } from 'vue-router'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import { useMyPlayer } from '@/composables/useMyPlayer'
 import CheerPill from '@/components/CheerPill.vue'
 import { playersApi } from '@/api/players'
 import { setPageMeta } from '@/utils/pageMeta'
-import { skillIconSrc, formatXp, SKILL_NAMES } from '@/utils/osrsSkills'
-import { xpAtLevel } from '@/utils/planner'
+import { skillIconSrc, formatXp } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 import { track } from '@/utils/analytics'
-import { BOARD_PERIODS, findPlayer } from '@/utils/discoverBoard'
-import { sameName } from '@/utils/sameName'
+import { findPlayer } from '@/utils/discoverBoard'
 
 setPageMeta({
   title: 'Discover OSRS Players',
@@ -362,7 +179,7 @@ setPageMeta({
 })
 
 const route = useRoute()
-const { adoptFirst, ownName, isMine } = useMyPlayer()
+const { ownName, isMine } = useMyPlayer()
 const data = ref({ players: [], activity: [] })
 // `loading` is the player list (the champions and most of what is below them); the top numbers and the activity arrive on their own, usually sooner.
 const loading = ref(true)
@@ -370,8 +187,7 @@ const feedReady = ref(false)
 const hero = ref(null)
 const error = ref('')
 
-// Per-skill figures are fetched for the skills on screen (see useDiscoverSkills).
-const { players, ready: skillReady, need: needSkill, refresh: refreshSkills, seed: seedSkill } = useDiscoverSkills(data)
+const players = computed(() => data.value.players || [])
 const events = computed(() => {
   const list = data.value.activity || []
   const f = feedFilter.value
@@ -396,16 +212,13 @@ function noteNew(activity) {
 }
 async function load(initial = false) {
   try {
-    // The first time it also brings the skill "Explore by skill" starts on.
-    const fresh = await playersApi.discover('main', { withTop: initial })
+    const fresh = await playersApi.discover('main')
     // The activity that came first has already set what counts as new.
     if (!(initial && seenIds)) noteNew(fresh.activity)
-    seedSkill(fresh.topSkill)
     data.value = fresh
     feedReady.value = true
     fullAt = Date.now()
     error.value = ''
-    if (!initial) refreshSkills([exSkill.value])
   } catch {
     if (initial) error.value = 'Could not load discovery right now.'
   } finally {
@@ -417,8 +230,6 @@ async function loadFeed() {
     const feed = await playersApi.discoverFeed()
     noteNew(feed.activity)
     data.value = { ...data.value, ...feed }
-    // A skill that could not be fetched is tried again.
-    needSkill(exSkill.value)
   } catch {
     /* the next one will do */
   }
@@ -462,21 +273,12 @@ const shownEvents = ref(12)
 watch(feedFilter, () => (shownEvents.value = 12))
 // One line per player per update (see utils/activityGroups.js)
 const visibleEvents = computed(() => groupActivity(events.value))
-// The words for the levels in a grouped line: "Magic level 45" for one, "5 new levels" for several, "level 99 Magic" for a single 99.
-const groupLevelsText = (g) => {
-  if (g.levels.length === 1) return g.maxes.length ? `level 99 ${g.levels[0].skill}` : `${g.levels[0].skill} level ${g.levels[0].to}`
-  if (g.maxes.length === g.levels.length) return `level 99 in ${g.maxes.length} skills`
-  const plural = `${g.totalLevels} new levels in ${g.levels.length} skills`
-  // A 99 among the others is worth saying
-  return g.maxes.length ? `${plural}, including level 99 ${g.maxes[0].skill}${g.maxes.length > 1 ? ` and ${g.maxes.length - 1} more` : ''}` : plural
-}
 const groupLevelList = (g) => {
   const shown = g.levels.slice(0, 6).map((e) => `${e.skill} ${e.to}`)
   return shown.join(' · ') + (g.levels.length > 6 ? ` · +${g.levels.length - 6} more` : '')
 }
 
 // --- champions ---
-const periods = BOARD_PERIODS
 const period = ref('day')
 let periodAutoPicked = false
 // If nobody has gained anything yet today, start on the 7-day view instead of an empty board.
@@ -511,199 +313,45 @@ const activePlayers = computed(() => {
   if (day) return { count: day, label: '24 hours' }
   return { count: players.value.filter((p) => p.gains?.week?.xp > 0).length, label: '7 days' }
 })
-// Two spotlights: highest XP gain today and highest XP gain this week.
-const spotlights = computed(() =>
-  [
-    { period: 'day', label: 'Highest daily XP gain' },
-    { period: 'week', label: 'Highest weekly XP gain' },
-  ]
-    .map(({ period, label }) => {
-      const top = [...players.value].filter((p) => p.gains?.[period]?.xp > 0).sort((a, b) => b.gains[period].xp - a.gains[period].xp)[0]
-      return top ? { period, label, p: top, xp: top.gains[period].xp, topSkill: top.gains[period].topSkill, topSkillXp: top.gains[period].topSkillXp } : null
-    })
-    .filter(Boolean),
-)
+// The pictures beside the figures: the biggest gainers' faces, and the XP of each of the last 14 days (today so far, last).
+const activeFaces = computed(() => {
+  const key = players.value.some((p) => p.gains?.h24?.xp > 0) ? 'h24' : 'week'
+  return players.value.filter((p) => p.gains?.[key]?.xp > 0).sort((a, b) => b.gains[key].xp - a.gains[key].xp).slice(0, 5)
+})
+const daily = ref([])
+onMounted(() => statsApi.dailyXp(14).then((res) => (daily.value = res.days || []), () => {}))
+const dailyBars = computed(() => {
+  const max = Math.max(0, ...daily.value.map((d) => d.xp))
+  if (!max) return []
+  return daily.value.map((d, i) => ({
+    day: d.day,
+    height: Math.max(8, Math.round((d.xp / max) * 100)),
+    title: `${i === daily.value.length - 1 ? 'Today so far' : new Date(`${d.day}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}: +${formatXp(d.xp)}`,
+  }))
+})
+
+// The figures carry no labels on screen; hovering says what each one is.
+const playersTip = computed(() => `${activePlayers.value.count.toLocaleString('en-US')} of ${trackedTotal.value.toLocaleString('en-US')} tracked players active in the last ${activePlayers.value.label}`)
+const xpTip = computed(() => `XP gained on TickGains in the last ${totalToday.value ? '24 hours' : '7 days'}`)
 
 // --- whose rank is shown ---
-// Yours, once the site knows you, and under the search anyone else: a shared link's player (?player=) or whoever is looked up.
-const search = ref(null)
+// Yours, once the site knows you, and under the header a shared link's player (?player=).
 const viewing = ref(String(route.query.player || '').slice(0, 12))
-const addedName = ref('')
 const other = computed(() => (viewing.value && !isMine(viewing.value) ? viewing.value : ''))
 const wrappedName = computed(() => {
   const name = ownName.value || viewing.value
   return findPlayer(players.value, name)?.username || name
 })
-function onPick(player, { added = false } = {}) {
-  // The first name looked up is taken to be the visitor's own.
-  adoptFirst(player)
-  const name = player.displayName || player.username
-  viewing.value = name
-  addedName.value = added ? name : ''
-  track('discover_rank_lookup', { added })
-  if (added) load()
-}
 function retry() {
   error.value = ''
   loading.value = true
   load(true)
 }
 
-// --- section links ---
-const SECTIONS = [
-  { id: 'champions', label: 'Champions' },
-  { id: 'fresh-99s', label: 'Fresh 99s' },
-  { id: 'campfires', label: 'Campfires' },
-  { id: 'wrapped', label: 'Wrapped' },
-  { id: 'skill-champions', label: 'Skill champions' },
-  { id: 'live-activity', label: 'Activity' },
-]
-const onScreen = ref(SECTIONS[0].id)
+// The "Just happened" line's way down to the full feed.
 const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-// The link of the section being read is marked.
-function markSection() {
-  let current = SECTIONS[0].id
-  for (const s of SECTIONS) {
-    const el = document.getElementById(s.id)
-    if (el && el.getBoundingClientRect().top < 170) current = s.id
-  }
-  onScreen.value = current
-}
-// On a phone the links run off the side, so the row slides along to keep the marked one in sight.
-const jump = ref(null)
-watch(
-  onScreen,
-  () => {
-    const row = jump.value
-    const link = row?.querySelector('[aria-current]')
-    if (link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2
-  },
-  { flush: 'post' },
-)
-onMounted(() => window.addEventListener('scroll', markSection, { passive: true }))
-onBeforeUnmount(() => window.removeEventListener('scroll', markSection))
 
 // --- insights (cached server-side; see discoverInsights.service.js) ---
 const insights = computed(() => data.value.insights || {})
-const shortDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-const fullDate = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-const achievedWhen = (a) => `detected ${fullDate(a.detectedAt)}`
-const achievements = computed(() => insights.value.achievements || [])
-const ACH_STEP = 6
-const achShown = ref(ACH_STEP)
-
-// Don't repeat the weekly spotlight player in neighbouring sections when there are alternatives.
-const spotId = computed(() => insights.value.spotlight?.id)
-const without = (list, min) => {
-  const filtered = list.filter((x) => x.id !== spotId.value)
-  return filtered.length >= min ? filtered : list
-}
-const nearAll = computed(() => without(insights.value.nearMilestones || [], 5))
-const nearOpen = ref(false)
-const nearList = computed(() => (nearOpen.value ? nearAll.value : nearAll.value.slice(0, 5)))
-const trendingList = computed(() => without(insights.value.trending || [], 3))
 const improvedList = computed(() => insights.value.improved || [])
-
-// --- explore by skill ---
-const exSkill = ref('Agility')
-const exPeriod = ref('week')
-const exSort = ref('gained')
-let exAutoPicked = false
-watch(players, (list) => {
-  if (exAutoPicked || !list.length) return
-  exAutoPicked = true
-  // Start on whichever skill saw the most XP this week.
-  if (data.value.topSkillWeek) exSkill.value = data.value.topSkillWeek
-  needSkill(exSkill.value)
-})
-watch(exSkill, (s) => needSkill(s))
-const SKILL_XP_STEPS = [10_000_000, 50_000_000, 100_000_000, 200_000_000]
-const XP99 = xpAtLevel(99)
-const XP90 = xpAtLevel(90)
-function nextMilestone(level, xp) {
-  const steps = [
-    { label: 'Level 90', xp: XP90 },
-    { label: 'Level 99', xp: XP99 },
-    ...SKILL_XP_STEPS.map((x) => ({ label: `${formatXp(x)} XP`, xp: x })),
-  ].filter((s) => xp < s.xp)
-  const next = steps[0]
-  return next ? { label: next.label, progress: Math.min(Math.round((xp / next.xp) * 1000) / 10, 99.9) } : { label: 'Maxed', progress: 100 }
-}
-const exRows = computed(() => {
-  const rows = players.value
-    .map((p) => {
-      const sk = p.skillLevels?.[exSkill.value]
-      if (!sk) return null
-      const next = nextMilestone(sk.level, sk.xp)
-      const to99 = sk.level >= 99 ? 100 : Math.round((sk.xp / XP99) * 1000) / 10
-      return { p, level: sk.level, xp: sk.xp, gained: p.skillGains?.[exPeriod.value]?.[exSkill.value] || 0, nextLabel: next.label, progress: exSort.value === 'n99' ? to99 : next.progress, to99 }
-    })
-    .filter(Boolean)
-  if (exSort.value === 'gained') rows.sort((a, b) => b.gained - a.gained || b.xp - a.xp)
-  else if (exSort.value === 'total') rows.sort((a, b) => b.xp - a.xp)
-  else if (exSort.value === 'n99') return rows.filter((r) => r.level < 99).sort((a, b) => b.to99 - a.to99).slice(0, 10).map((r) => ({ ...r, nextLabel: 'Level 99' }))
-  else rows.sort((a, b) => b.progress - a.progress)
-  return rows.slice(0, 10)
-})
-const skillAchievements = computed(() => achievements.value.filter((a) => a.skill === exSkill.value).slice(0, 3))
-watch([exSkill, exPeriod, exSort], () => track('discover_explore', { skill: exSkill.value, period: exPeriod.value, sort: exSort.value }))
-
-// "Tracked 6d ago" for the first week, then "Tracked since January 5th".
-const trackedLabel = (iso) => {
-  const rel = formatRelative(iso)
-  if (rel === 'Just now') return 'Started tracking just now'
-  return /^\d+[mhd]$/.test(rel) ? `Started tracking ${rel} ago` : `Tracked since ${rel}`
-}
-const rails = [{ key: 'recentlyTracked', title: 'Recently tracked' }]
-
-// Slow auto-scroll that still scrolls by hand: a rAF loop nudges scrollLeft,
-// pauses while the pointer is over the rail or for a few seconds after any
-// manual scroll/touch, and wraps at the halfway point (the content is doubled).
-const vAutoScroll = {
-  mounted(el) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const SPEED = 18 // px per second
-    let pos = el.scrollLeft
-    let last = 0
-    let pausedUntil = 0
-    let hovering = false
-    let raf = 0
-    const pause = (ms = 3000) => (pausedUntil = performance.now() + ms)
-    const half = () => el.scrollWidth / 2
-    const tick = (t) => {
-      const dt = last ? Math.min(t - last, 250) : 0
-      last = t
-      // The user moved it (wheel, drag, trackpad, touch): adopt their position.
-      if (Math.abs(el.scrollLeft - pos) > 1.5) {
-        pos = el.scrollLeft
-        pause()
-      }
-      if (!hovering && t > pausedUntil && !document.hidden) {
-        pos += (SPEED * dt) / 1000
-        if (pos >= half()) pos -= half()
-        el.scrollLeft = pos
-      }
-      raf = requestAnimationFrame(tick)
-    }
-    // Scrolling back past the start jumps to the matching spot in the second copy.
-    el.addEventListener('scroll', () => {
-      if (el.scrollLeft <= 0 && half() > 0 && pausedUntil > performance.now()) {
-        el.scrollLeft = half() - 1
-        pos = el.scrollLeft
-      }
-    })
-    el.addEventListener('mouseenter', () => (hovering = true))
-    el.addEventListener('mouseleave', () => {
-      hovering = false
-      pause(1500)
-    })
-    el.addEventListener('touchstart', () => pause(5000), { passive: true })
-    el.addEventListener('wheel', () => pause(), { passive: true })
-    el._stopAutoScroll = () => cancelAnimationFrame(raf)
-    raf = requestAnimationFrame(tick)
-  },
-  unmounted(el) {
-    el._stopAutoScroll?.()
-  },
-}
 </script>

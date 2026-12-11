@@ -241,7 +241,12 @@ async function buildDiscover() {
     .filter((r) => byId.has(r.player_id))
     .sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at))
     .slice(0, 8)
-    .map((r) => card(byId.get(r.player_id), { kind: 'milestone', skill: r.skill, text: `99 ${r.skill}`, at: r.occurred_at }))
+    .map((r) => {
+      const p = byId.get(r.player_id)
+      // How many 99s they have: with only the one, the cape is untrimmed.
+      const nines = Object.entries(p.latest.skills).filter(([name, s]) => name !== 'Overall' && s.level >= 99).length
+      return card(p, { kind: 'milestone', skill: r.skill, text: `99 ${r.skill}`, at: r.occurred_at, nines })
+    })
   // How many have congratulated each of those 99s.
   const { rows: nineCheers } = await pool.query(
     `SELECT player_id, skill, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = 'skill_level' AND value = 99 AND player_id = ANY($1::int[]) GROUP BY player_id, skill`,
