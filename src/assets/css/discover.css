@@ -216,39 +216,69 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-bar i { display: block; height: 100%; background: var(--gold-bright); }
 .dsc-me-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 
-/* "Just happened": the newest three, in one line between hairlines. */
-.dsc-now { display: flex; align-items: center; gap: 18px; min-width: 0; padding: 7px 0; border-block: 1px solid var(--border); }
+/* "Just happened": three players in one line between hairlines; each arrival drops in at the front. A player's picture is ringed in the colour of
+   what happened (green for XP, bright gold for a 99). */
+.dsc-now { display: flex; align-items: center; gap: 20px; min-width: 0; padding: 9px 0; border-block: 1px solid var(--border); }
 .dsc-now h2 { display: flex; flex: none; align-items: center; margin: 0; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap; }
-.dsc-now ul { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.dsc-now li { min-width: 0; }
-.dsc-now li + li { padding-left: 18px; border-left: 1px solid var(--border); }
-.dsc-now a { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; color: var(--muted); font-size: 0.82rem; text-decoration: none; }
-.dsc-now img, .dsc-now-glyph { flex: none; width: 20px; height: 20px; object-fit: contain; }
-.dsc-now-glyph { color: var(--xp-green); font-size: 0.8rem; line-height: 20px; text-align: center; }
+.dsc-now h2 .disc-live-dot { animation: dsc-ping 2.2s ease-out infinite; }
+.dsc-now ul { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.dsc-now li { --accent: rgba(var(--gold-bright-rgb), 0.5); min-width: 0; }
+.dsc-now li.gain { --accent: var(--xp-green); }
+.dsc-now li.max { --accent: var(--gold-bright); }
+.dsc-now li + li { padding-left: 20px; border-left: 1px solid var(--border); }
+.dsc-now a { display: flex; align-items: center; gap: 14px; min-width: 0; margin: -2px -8px; padding: 2px 8px; border-radius: 12px; color: var(--muted); text-decoration: none; }
+.dsc-now-pic { position: relative; flex: none; width: 38px; height: 38px; }
+.dsc-now-face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 11px; box-shadow: 0 0 0 1.5px var(--accent); transition: transform 0.15s; }
+.dsc-now-face .pavatar { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dsc-now li.max .dsc-now-face { box-shadow: 0 0 0 2px var(--accent), 0 0 12px rgba(var(--gold-bright-rgb), 0.45); }
+.dsc-now-icon { position: absolute; right: -7px; bottom: -5px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--accent); border-radius: 50%; background: var(--bg); }
+.dsc-now-icon img { width: 15px; height: 15px; object-fit: contain; }
+.dsc-now-glyph { color: var(--xp-green); font-size: 0.65rem; line-height: 1; }
 .dsc-now-glyph.milestone { color: var(--gold-bright); }
-.dsc-now-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsc-now-text b { color: var(--text); }
+.dsc-now-body { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.4; }
+.dsc-now-who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dsc-now-who b { min-width: 0; overflow: hidden; color: var(--text); font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
+.dsc-now time { flex: none; font-size: 0.7rem; }
+.dsc-now-text { overflow: hidden; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
 .dsc-now-text em { color: var(--text); font-style: normal; font-weight: 700; }
 .dsc-now-text em.gold { color: var(--gold-bright); }
 .dsc-now-text em.stat-gain { color: var(--xp-green); }
-.dsc-now time { flex: none; font-size: 0.74rem; }
+.dsc-now a:hover { background-color: rgba(var(--gold-bright-rgb), 0.07); }
 .dsc-now a:hover b { color: var(--gold-bright); }
+.dsc-now a:hover .dsc-now-face { transform: scale(1.08); }
 .dsc-now-all { flex: none; padding: 4px 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.dsc-now-enter-active { transition: opacity 0.4s ease, transform 0.4s ease; }
-.dsc-now-enter-from { opacity: 0; transform: translateY(8px); }
+/* The arrival: it drops into place, a gold light passes over it, the picture pops and a ring bursts from it, while the others slide along. */
+.dsc-now-move { transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.dsc-now-leave-active { display: none; }
+.dsc-now-enter-active { animation: dsc-drop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.dsc-now li.arrived a { background-image: linear-gradient(100deg, transparent 35%, rgba(var(--gold-bright-rgb), 0.22) 50%, transparent 65%); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: dsc-sweep 1.4s ease-out 0.15s both; }
+.dsc-now li.arrived .dsc-now-pic { animation: dsc-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both; }
+.dsc-now li.arrived .dsc-now-pic::after { content: ''; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 13px; opacity: 0; pointer-events: none; animation: dsc-ring 0.9s ease-out 0.35s; }
+.dsc-now li.arrived .dsc-now-icon { animation: dsc-pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) 0.4s both; }
+.dsc-now li.arrived.max a { background-image: linear-gradient(100deg, transparent 30%, rgba(var(--gold-bright-rgb), 0.45) 50%, transparent 70%); animation-duration: 2s; }
+.dsc-now li.arrived.max .dsc-now-pic::after { animation: dsc-ring 0.9s ease-out 0.35s 3; }
+.dsc-now li.arrived.max .dsc-now-pic::before { content: '✦'; position: absolute; top: -6px; left: -7px; z-index: 1; color: var(--gold-bright); font-size: 0.8rem; opacity: 0; pointer-events: none; animation: dsc-spark 1.2s ease-out 0.4s 3; }
+.dsc-now li.fresh time { color: var(--gold-bright); font-weight: 800; }
+@keyframes dsc-drop { from { opacity: 0; transform: translateY(-18px) scale(0.94); } }
+@keyframes dsc-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes dsc-pop { from { transform: scale(0.3) rotate(-18deg); } }
+@keyframes dsc-ring { from { opacity: 0.9; transform: scale(0.8); } to { opacity: 0; transform: scale(1.55); } }
+@keyframes dsc-spark { 30% { opacity: 1; } to { opacity: 0; transform: translateY(-9px) rotate(90deg); } }
+@keyframes dsc-ping { from { box-shadow: 0 0 0 0 rgba(122, 190, 110, 0.7); } 70%, to { box-shadow: 0 0 0 8px rgba(122, 190, 110, 0); } }
 @media (max-width: 1040px) {
 .dsc-now ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dsc-now li:nth-child(3) { display: none; }
 }
-/* On narrower screens the two newest sit under the heading, and a long line may wrap. */
+/* On narrower screens the two newest sit under the heading. */
 @media (max-width: 760px) {
-.dsc-now { flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
-.dsc-now ul { order: 3; flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.dsc-now { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
+.dsc-now ul { order: 3; flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 0; }
 .dsc-now li + li { padding-left: 0; border-left: 0; }
-.dsc-now-text { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
-.dsc-now-enter-active { transition: none; }
+.dsc-now-move { transition: none; }
+.dsc-now-enter-active, .dsc-now h2 .disc-live-dot, .dsc-now li.arrived a, .dsc-now li.arrived .dsc-now-pic, .dsc-now li.arrived .dsc-now-pic::before, .dsc-now li.arrived .dsc-now-pic::after, .dsc-now li.arrived .dsc-now-icon { animation: none; }
+.dsc-now li.arrived a { background-image: none; }
 }
 
 
