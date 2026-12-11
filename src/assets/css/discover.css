@@ -269,7 +269,8 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-up { color: var(--xp-green); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A card opens the player's profile wherever it is pressed; the buttons on it stay their own. */
 .dsc-champ, .dsc-nine, .dsc-crown { position: relative; }
-.dsc-cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+/* A plain rectangle: taking the link's own rounding (a pill's) would leave the card's corners unclickable. */
+.dsc-cover::after { content: ''; position: absolute; inset: 0; }
 .dsc-nine .cheer-pill, .dsc-champ-skills > span { position: relative; z-index: 2; }
 .cheer-pill.compact { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 36px; padding: 5px 9px; }
 .cheer-pill.compact .cheer-pill-count { margin-left: 0; }
