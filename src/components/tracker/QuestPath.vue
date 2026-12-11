@@ -4,6 +4,7 @@
     <div v-if="!path" class="qp-pick">
       <span class="qp-pick-text"><QuestScrollIcon :size="22" /><span><b>Plan a route to a quest</b><small>The quests and levels to do first, in order.</small></span></span>
       <TrackerSearch v-model="search" :items="items" placeholder="Pick the quest you want" aria-label="Pick the quest you want to plan a route to" @pick="choose" />
+      <button v-if="capeLeft" type="button" class="btn-text qp-cape" @click="choose({ value: QUEST_CAPE })">Or plan the whole quest cape</button>
     </div>
 
     <template v-else>
@@ -100,6 +101,7 @@ import { useRequirements } from '@/composables/useRequirements'
 import { useQuestRows } from '@/composables/useQuestRows'
 import { useQuestPath } from '@/composables/useQuestPath'
 import { QUEST_TYPES } from '@/data/questList'
+import { QUEST_CAPE } from '@/data/quests'
 import { useQuestPathState } from '@/composables/useQuestPathState'
 import { formatTimeRange } from '@/utils/questPath'
 import { questRequirements } from '@/utils/requirementPlan'
@@ -130,11 +132,13 @@ const req = computed(() => questRequirements(target.value, confirmations.value))
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0)
 
 // Any quest that has something to do first is worth a route; one with nothing before it is not.
-const items = computed(() =>
-  rows.value
+const capeLeft = computed(() => rows.value.some((r) => !r.done && r.type !== 'MQ'))
+const items = computed(() => [
+  ...(capeLeft.value ? [{ label: 'Quest cape', value: QUEST_CAPE, sub: 'Every quest' }] : []),
+  ...rows.value
     .filter((r) => !r.done && r.info && (r.prereq.length || Object.keys(r.info.reqs || {}).length))
     .map((r) => ({ label: r.name, value: r.slug, sub: [QUEST_TYPES[r.type], r.info?.difficulty].filter(Boolean).join(' · ') })),
-)
+])
 
 function choose(item) {
   setTarget(item.value)

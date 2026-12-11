@@ -55,4 +55,19 @@ describe('goals for levels', () => {
     expect(back.username).toBe('Zezima')
     expect(back.goals.map((g) => [g.skill, g.currentXp, g.targetXp])).toEqual(goals.map((g) => [g.skill, g.currentXp, g.targetXp]))
   })
+
+  it('the quest cape needs the highest level any quest asks for, and every full quest', () => {
+    const r = questRequirements('quest-cape', {})
+    expect(r.skills.Magic).toBe(75)
+    expect(r.skills.Firemaking).toBe(75)
+    // While Guthix Sleeps asks for Attack and Strength of 130 together (not 99 in each), so the goals reach that between them.
+    expect(r.skills.Attack + r.skills.Strength).toBeGreaterThanOrEqual(130)
+    expect(r.skills.Attack).toBeLessThan(99)
+    expect(r.skills.Strength).toBeLessThan(99)
+    expect(r.quests.length).toBeGreaterThanOrEqual(190)
+    expect(r.quests).not.toContain('Quest cape')
+    expect(r.qp).toBe(200)
+    const some = questRequirements('quest-cape', { 'quest:dragon-slayer-ii': 'have' })
+    expect(some.quests).not.toContain('Dragon Slayer II')
+  })
 })

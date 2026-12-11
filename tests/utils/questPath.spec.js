@@ -117,4 +117,20 @@ describe('rounded totals', () => {
     expect(formatTimeRange({ fast: 605, avg: 1205 }, { round: true })).toBe('10–20 h')
     expect(formatTimeRange({ fast: 20, avg: 40 }, { round: true })).toBe('20–40 min')
   })
+
+  it('the quest cape route is every full quest, easiest first, each once, with no step for the cape itself', () => {
+    const p = buildQuestPath('quest-cape')
+    const names = p.steps.map((s) => s.name)
+    expect(p.name).toBe('Quest cape')
+    expect(p.target).toBe('quest-cape')
+    expect(names).not.toContain('Quest cape')
+    expect(new Set(names).size).toBe(names.length)
+    expect(names.length).toBeGreaterThanOrEqual(190)
+    expect(names.indexOf('Cook\'s Assistant')).toBeLessThan(names.indexOf('Dragon Slayer II'))
+    // A quest never comes before one it needs.
+    expect(names.indexOf('Desert Treasure I')).toBeLessThan(names.indexOf('Desert Treasure II - The Fallen Empire'))
+    expect(p.complete).toBe(false)
+    const all = buildQuestPath('quest-cape', { done: new Set(p.steps.map((s) => s.slug)) })
+    expect(all.complete).toBe(true)
+  })
 })

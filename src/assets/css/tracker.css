@@ -315,6 +315,7 @@
 .qp-pick-text b { color: var(--text); }
 .qp-pick-text small { color: var(--muted); font-size: 0.82rem; }
 .qp-pick .trk-search-wrap { flex: 1 1 260px; max-width: 380px; }
+.qp-cape { flex-basis: 100%; justify-self: start; text-align: left; }
 .qp-eyebrow { color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .qp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .qp-act { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }

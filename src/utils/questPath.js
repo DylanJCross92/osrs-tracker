@@ -1,6 +1,6 @@
 // A route to one quest: the quests to finish first in the order they can be done, and for each the levels to train before it.
 // Pure, so the ordering and the counts are tested without a page.
-import { getQuest, questChain } from '@/data/quests'
+import { QUEST_CAPE, getQuest, questChain } from '@/data/quests'
 import { questSlug } from '@/utils/questSlug'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 
@@ -15,7 +15,8 @@ export function buildQuestPath(target, { done = new Set(), levels = null, ticked
   if (!goal) return null
   const high = {}
   let blocked = false
-  const steps = questChain(goal.id).map((id) => {
+  // The quest cape is every quest, so it has no step of its own: the route is the quests.
+  const steps = questChain(goal.id).filter((id) => id !== QUEST_CAPE).map((id) => {
     const q = getQuest(id)
     const slug = questSlug(q.name)
     const isDone = done.has(slug)
@@ -91,7 +92,7 @@ export function pathSuggestion(path) {
   if (!step) return null
   const todo = step.needs.filter((n) => !n.met)
   const at = path.steps.indexOf(step) + 1
-  const last = step === path.steps[path.steps.length - 1]
+  const last = step === path.steps[path.steps.length - 1] && path.target !== QUEST_CAPE
   return {
     kind: 'quest',
     key: `path:${step.slug}`,

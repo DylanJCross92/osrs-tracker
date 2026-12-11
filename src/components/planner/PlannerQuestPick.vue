@@ -36,7 +36,8 @@
       <template v-if="rows.length">
         <p class="pqp-lead">
           <span class="pqp-req">Requirements</span>
-          To start it you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}<template v-if="req.quests.length">, with what {{ req.quests.length === 1 ? 'one quest' : `${req.quests.length} quests` }} first {{ req.quests.length === 1 ? 'asks' : 'ask' }} included</template>:
+          <template v-if="isCape">To finish every quest you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}:</template>
+          <template v-else>To start it you still need {{ rows.length === 1 ? 'this level' : `these ${rows.length} levels` }}<template v-if="req.quests.length">, with what {{ req.quests.length === 1 ? 'one quest' : `${req.quests.length} quests` }} first {{ req.quests.length === 1 ? 'asks' : 'ask' }} included</template>:</template>
         </p>
         <ul class="pqp-rows">
           <li v-for="r in rows" :key="r.skill" :title="r.have != null ? `You are level ${r.have}` : ''">
@@ -48,8 +49,9 @@
         </ul>
       </template>
       <p v-else class="pqp-lead pqp-clear"><span aria-hidden="true">✓</span> You already have every level this needs<template v-if="!hasPlayer"> (or it needs none).</template><template v-else>.</template></p>
-      <p v-if="req.quests.length" class="pqp-first"><b>Quests first:</b> {{ req.quests.join(', ') }}.</p>
-      <p v-if="req.qp" class="pqp-first">Needs {{ req.qp }} quest points to start.</p>
+      <p v-if="isCape && req.quests.length" class="pqp-first"><b>{{ req.quests.length }} quests</b> still to do. The route to them is in the quest tracker.</p>
+      <p v-else-if="req.quests.length" class="pqp-first"><b>Quests first:</b> {{ req.quests.join(', ') }}.</p>
+      <p v-if="req.qp && !isCape" class="pqp-first">Needs {{ req.qp }} quest points to start.</p>
       <p v-if="!hasPlayer && rows.length" class="pqp-hint">No player loaded, so every level is counted from level 1. Add your name for your own numbers.</p>
       <div class="pqp-actions">
         <button class="btn btn-primary" type="button" :disabled="!rows.length" @click="$emit('plan', picked.slug)">{{ actionLabel }}</button>
@@ -62,8 +64,8 @@
 <script setup>
 import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
 import { computed, ref } from 'vue'
-import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
-import { getQuest } from '@/data/quests'
+import { QUEST_LIST, QUEST_TYPES as QUEST_KINDS } from '@/data/questList'
+import { QUEST_CAPE, getQuest } from '@/data/quests'
 import { useRequirements } from '@/composables/useRequirements'
 import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import { levelAtXp } from '@/utils/planner'
@@ -84,11 +86,15 @@ const query = ref('')
 const focused = ref(false)
 const picked = ref(null)
 const hasPlayer = computed(() => !!props.skills)
+const isCape = computed(() => picked.value?.slug === QUEST_CAPE)
 
 // Only quests the Wiki data covers, and only the free ones on a free-to-play account.
-const pool = computed(() => QUEST_LIST.filter((q) => getQuest(q.slug) && (props.members || q.type === 'F')))
+const QUEST_TYPES = { ...QUEST_KINDS, C: 'Every quest' }
+// Every quest at once, first in the list: the quest cape needs members.
+const CAPE = { name: 'Quest cape', type: 'C', slug: QUEST_CAPE }
+const pool = computed(() => [...(props.members ? [CAPE] : []), ...QUEST_LIST.filter((q) => getQuest(q.slug) && (props.members || q.type === 'F'))])
 const POPULAR = ['Dragon Slayer II', 'Song of the Elves', 'Monkey Madness II', 'Recipe for Disaster', 'Desert Treasure II - The Fallen Empire', 'Dragon Slayer I']
-const quick = computed(() => POPULAR.map((n) => pool.value.find((q) => q.name === n)).filter(Boolean).slice(0, 4))
+const quick = computed(() => [...(props.members ? [CAPE] : []), ...POPULAR.map((n) => pool.value.find((q) => q.name === n)).filter(Boolean)].slice(0, 4))
 // "18 levels" to train for a quest, from level 1 or from the player's own levels.
 function levelCount(q) {
   const n = goalsForLevels(questRequirements(q.slug, confirmations.value).skills, xp.value).length

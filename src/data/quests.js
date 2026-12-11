@@ -16,6 +16,7 @@
 import { questId, questSlug } from '@/utils/questSlug'
 import { QUEST_DATA } from '@/data/questData.generated'
 import { levelAtXp } from '@/utils/xpLevels'
+import { QUEST_LIST } from '@/data/questList'
 
 /**
  * Minutes for a first run by the Wiki's length class. The Wiki's classes describe an average player who knows the quest; someone doing it
@@ -86,6 +87,43 @@ export const ALL_QUESTS = QUEST_DATA.map(build)
 const BY_ID = new Map(ALL_QUESTS.map((q) => [q.id, q]))
 // The same quest answers to the id from its name too ("eadgar's-ruse"), for anything that built an id from the name.
 for (const q of ALL_QUESTS) BY_ID.set(questSlug(q.name), q)
+
+/**
+ * The quest cape as a goal of its own: a quest that needs every full quest (not the miniquests), so a route or a set of level goals to it covers
+ * them all. It is not in ALL_QUESTS, so it never shows in a list of quests; getQuest and questChain know it by its id.
+ */
+export const QUEST_CAPE = 'quest-cape'
+const DIFFICULTY_ORDER = ['Novice', 'Intermediate', 'Experienced', 'Master', 'Grandmaster', 'Special']
+const capeQuests = QUEST_LIST.filter((q) => q.type !== 'MQ')
+  .map((q) => BY_ID.get(q.slug))
+  .filter(Boolean)
+  // Easiest and shortest first, so the route starts gently and the big ones come last.
+  .sort((a, b) => DIFFICULTY_ORDER.indexOf(a.difficulty) - DIFFICULTY_ORDER.indexOf(b.difficulty) || a.minutes - b.minutes || a.name.localeCompare(b.name))
+BY_ID.set(QUEST_CAPE, {
+  id: QUEST_CAPE,
+  name: 'Quest cape',
+  rewards: {},
+  // While Guthix Sleeps wants Attack and Strength of 130 between them (to enter the Warriors' Guild), which no single quest level says: 60 and 70 is
+  // one way to get there, and the cape's goals carry it.
+  reqs: { Attack: 60, Strength: 70 },
+  needs: 'Every quest',
+  requires: capeQuests.map((q) => q.id),
+  minutes: 0,
+  combat: 0,
+  combatGuess: false,
+  suggest: false,
+  members: true,
+  miniquest: false,
+  difficulty: 'Special',
+  length: null,
+  qpReq: 0,
+  qp: 0,
+  lamps: [],
+  support: true,
+  incomplete: true,
+  note: 'Worn once every quest is done (the miniquests are not needed).',
+  url: 'https://oldschool.runescape.wiki/w/Quest_point_cape',
+})
 
 /** The quests that give set experience, which the planner can use as shortcuts. */
 export const QUESTS = ALL_QUESTS.filter((q) => !q.support && !q.incomplete && Object.keys(q.rewards).length > 0)
