@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { RETENTION_DAYS, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures, summarizePages } from '../utils/events.js'
+import { RETENTION_DAYS, PASSIVE_EVENTS, addPageUse, askedNotToTrack, summarizeBreakdown, summarizeEvents, summarizeFeatures, summarizePages } from '../utils/events.js'
 import { fillDailyActive } from '../utils/dailyActive.js'
 import { ANON_GAP_MINUTES, ANON_KEY, INTERACTION_EVENT, buildJourney, parsePersonKey, silentVisitor } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
@@ -225,14 +225,72 @@ export async function featureUsage(days) {
   return { days, ...summarizeFeatures(rows, days, today()) }
 }
 
+// A page is its address without anything after ? or #, whatever its capitals.
+const PAGE_ADDRESS = `lower(regexp_replace(split_part(split_part(e.props->>'page_path', '?', 1), '#', 1), '(.)/+$', '\\1'))`
+// Alike pages as one: every player's profile is '/player/…' (their Wrapped '/player/…/wrapped'), every item '/items/…' and so on.
+const GROUPED_ADDRESS = `(SELECT CASE
+    WHEN a ~ '^/player/[^/]+/[^/]+' THEN '/player/…/' || split_part(a, '/', 4)
+    WHEN a ~ '^/[^/]+/.' THEN '/' || split_part(a, '/', 2) || '/…'
+    ELSE a END FROM (SELECT ${PAGE_ADDRESS} AS a) one)`
+// Steps this far apart belong to different visits, and a view is never credited more than this much time (an open tab is not reading).
+const VISIT_GAP = `interval '30 minutes'`
+const MOST_MS = 5 * 60_000
+
 /**
- * Visits to each page, day by day (see summarizePages). A page is its address without anything after ? or #, whatever its capitals. A visitor is an
- * account, or else a browser's id; a browser that asked not to be tracked has views but is not counted among the visitors.
+ * What happened on the listed pages. Each browser's events are read in order: everything between one page view and the next was done on that
+ * page. One query, so the events are only read once. `bucket` keeps to the views of one day (or hour).
  */
-export async function pageVisits(days, options) {
+async function pageUse(days, address, pages, bucket) {
+  const { rows } = await pool.query(
+    `WITH ev AS (
+       SELECT e.visitor_id AS who, e.id, e.at, e.day, e.name, ${sqlBucket(days, 'e.at', 'e.day')} AS bucket,
+              CASE WHEN e.name = 'spa_page_view' THEN ${address} END AS page
+       FROM events e
+       WHERE e.visitor_id IS NOT NULL AND e.at IS NOT NULL AND ${sqlSince(days, 'e.at', 'e.day')}
+         AND (e.name <> 'spa_page_view' OR e.props->>'page_path' LIKE '/%')
+     ), numbered AS (
+       SELECT *, count(page) OVER (PARTITION BY who ORDER BY at, id) AS step,
+              name <> ALL($2::text[]) AND name !~ '_(view|viewed|shown)$' AS action
+       FROM ev
+     ), seen AS (
+       SELECT who, step, min(page) AS page, min(at) AS opened, max(at) AS last, min(day) FILTER (WHERE page IS NOT NULL) AS day,
+              min(bucket) FILTER (WHERE page IS NOT NULL) AS bucket, bool_or(action) AS acted, max(at) FILTER (WHERE action) AS used
+       FROM numbered WHERE step > 0 GROUP BY who, step
+     ), onward AS (
+       SELECT *, lead(page) OVER w AS next_page, lead(opened) OVER w AS next_opened FROM seen WINDOW w AS (PARTITION BY who ORDER BY step)
+     ), views AS (
+       SELECT who, step, page, day, acted,
+              CASE WHEN next_opened - last <= ${VISIT_GAP} THEN next_page END AS went_to,
+              CASE WHEN next_opened - last <= ${VISIT_GAP} THEN next_opened ELSE used END - opened AS stayed
+       FROM onward WHERE page = ANY($3::text[]) AND ($4 = '' OR bucket = $4)
+     ), came_back AS (
+       SELECT page, count(*) FILTER (WHERE d > 1) AS returned, count(*) AS people
+       FROM (SELECT page, who, count(DISTINCT day) AS d FROM views GROUP BY page, who) t GROUP BY page
+     )
+     SELECT 'page' AS kind, v.page, NULL AS name, 0 AS n, count(*)::int AS views, count(*) FILTER (WHERE v.acted)::int AS acted,
+            count(v.went_to)::int AS went_on,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY LEAST(EXTRACT(EPOCH FROM v.stayed) * 1000, ${MOST_MS})) FILTER (WHERE v.stayed >= interval '1 second') AS ms,
+            max(r.people)::int AS people, max(r.returned)::int AS returned
+     FROM views v JOIN came_back r ON r.page = v.page GROUP BY v.page
+     UNION ALL
+     SELECT 'action', v.page, n.name, count(*)::int, NULL, NULL, NULL, NULL, NULL, NULL
+     FROM views v JOIN numbered n ON n.who = v.who AND n.step = v.step AND n.action GROUP BY v.page, n.name
+     UNION ALL
+     SELECT 'next', page, went_to, count(*)::int, NULL, NULL, NULL, NULL, NULL, NULL FROM views GROUP BY page, went_to`,
+    [days, PASSIVE_EVENTS, pages, bucket],
+  )
+  return rows
+}
+
+/**
+ * Visits to each page, day by day, and what people did there (see summarizePages and addPageUse). `group` counts alike pages as one. A visitor
+ * is an account, or else a browser's id; a browser that asked not to be tracked has views but is not counted among the visitors.
+ */
+export async function pageVisits(days, { group = false, ...options } = {}) {
+  const address = group ? GROUPED_ADDRESS : PAGE_ADDRESS
   const { rows } = await pool.query(
     `SELECT path, bucket AS day, count(*)::int AS n, count(DISTINCT who)::int AS people
-     FROM (SELECT lower(regexp_replace(split_part(split_part(e.props->>'page_path', '?', 1), '#', 1), '(.)/+$', '\\1')) AS path,
+     FROM (SELECT ${address} AS path,
                   ${sqlBucket(days, 'e.at', 'e.day')} AS bucket,
                   COALESCE('a:' || ${PERSON}, 'v:' || e.visitor_id) AS who
            FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
@@ -240,7 +298,9 @@ export async function pageVisits(days, options) {
      GROUP BY GROUPING SETS ((path, bucket), (path))`,
     [days],
   )
-  return { days, ...summarizePages(rows, days, today(), options) }
+  const summary = summarizePages(rows, days, today(), options)
+  const use = summary.pages.length ? await pageUse(days, address, summary.pages.map((p) => p.key), summary.day) : []
+  return { days, group, ...summary, pages: addPageUse(summary.pages, use, { oneDay: isHourly(days) || !!summary.day }) }
 }
 
 /** One event in detail: its days, plus the most common values of each detail it carries. */

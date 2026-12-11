@@ -158,7 +158,7 @@ export function summarizePages(rows, days, today, { day = '', q = '', limit = MA
   const byPath = new Map()
   for (const r of rows) {
     let page = byPath.get(r.path)
-    if (!page) byPath.set(r.path, (page = { path: readable(r.path), views: 0, people: 0, daily: labels.map(() => 0), dailyPeople: labels.map(() => 0) }))
+    if (!page) byPath.set(r.path, (page = { key: r.path, path: readable(r.path), views: 0, people: 0, daily: labels.map(() => 0), dailyPeople: labels.map(() => 0) }))
     if (r.day == null) {
       if (!picked) {
         page.views = Number(r.n) || 0
@@ -179,3 +179,50 @@ export function summarizePages(rows, days, today, { day = '', q = '', limit = MA
   matching.sort((a, b) => b.views - a.views || b.people - a.people || a.path.localeCompare(b.path))
   return { labels, day: picked, count: matching.length, views: matching.reduce((sum, p) => sum + p.views, 0), pages: matching.slice(0, limit) }
 }
+
+// Events that happen by themselves when a page loads or shows something, so they are not something a person did there. So is any name ending
+// in _view, _viewed or _shown.
+export const PASSIVE_EVENTS = ['spa_page_view', 'page_interacted', 'login', 'session_resumed', 'campfires_open', 'guide_open', 'clan_invite_open', 'level_99_celebration', 'quick_tools_announce',
+  'planner_share_link_opened', 'session_link_restore', 'planner_template_personalized', 'planner_recommended_personalized', 'smart_planner_personalized']
+
+const share = (part, whole) => (whole ? part / whole : 0)
+
+/**
+ * Adds what people did on each page to summarizePages' pages. `rows` (see pageVisits): one 'page' row per page { views, acted, went_on, ms,
+ * people, returned }, 'action' rows { name, n } and 'next' rows { name: the page opened next, or null for leaving, n }. Only views that can be
+ * followed are in them (a browser that asked not to be tracked has no id). `oneDay` leaves out who came back, which one day cannot show.
+ * Each page gets `use`: { followed, acted, wentOn, ms, cameBack, actions: [{ name, n }], next: [{ path, share }], left } or null.
+ */
+export function addPageUse(pages, rows, { oneDay = false, actions = 6, next = 5 } = {}) {
+  const by = new Map()
+  const of = (page) => {
+    let u = by.get(page)
+    if (!u) by.set(page, (u = { page: null, actions: [], next: [] }))
+    return u
+  }
+  for (const r of rows) {
+    if (r.kind === 'page') of(r.page).page = r
+    else if (r.kind === 'action') of(r.page).actions.push({ name: r.name, n: Number(r.n) || 0 })
+    else of(r.page).next.push({ path: r.name == null ? null : readable(r.name), n: Number(r.n) || 0 })
+  }
+  const most = (a, b) => b.n - a.n
+  return pages.map(({ key, ...p }) => {
+    const u = by.get(key)
+    if (!u?.page) return { ...p, use: null }
+    const followed = Number(u.page.views) || 0
+    return {
+      ...p,
+      use: {
+        followed,
+        acted: share(Number(u.page.acted) || 0, followed),
+        wentOn: share(Number(u.page.went_on) || 0, followed),
+        ms: u.page.ms == null ? null : Math.round(Number(u.page.ms)),
+        cameBack: oneDay ? null : share(Number(u.page.returned) || 0, Number(u.page.people) || 0),
+        actions: u.actions.sort(most).slice(0, actions),
+        next: u.next.filter((x) => x.path != null).sort(most).slice(0, next).map((x) => ({ path: x.path, share: share(x.n, followed) })),
+        left: share(u.next.find((x) => x.path == null)?.n || 0, followed),
+      },
+    }
+  })
+}
+

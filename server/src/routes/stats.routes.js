@@ -141,11 +141,12 @@ statsRouter.get('/admin/stats/themes', ...adminOnly, async (req, res, next) => {
     next(err)
   }
 })
-// For the site owner: visits to each page, day by day. `day` ranks one day of the range, `q` finds pages by their address.
+// For the site owner: visits to each page, day by day, and what people did there. `day` ranks one day of the range, `q` finds pages by their
+// address, `group=1` counts alike pages (every profile, every item) as one.
 statsRouter.get('/admin/stats/pages', ...adminOnly, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store')
-    res.json(await pageVisits(askedDays(req), { day: String(req.query.day || '').slice(0, 13), q: String(req.query.q || '').slice(0, 60) }))
+    res.json(await pageVisits(askedDays(req), { day: String(req.query.day || '').slice(0, 13), q: String(req.query.q || '').slice(0, 60), group: req.query.group === '1' }))
   } catch (err) {
     next(err)
   }

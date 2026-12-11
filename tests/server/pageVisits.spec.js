@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { summarizePages } from '../../server/src/utils/events.js'
+import { addPageUse, summarizePages } from '../../server/src/utils/events.js'
 
 const today = '2026-12-11'
 const rows = [
@@ -31,3 +31,37 @@ describe('visits to each page', () => {
     expect(summarizePages(rows, 7, today, { limit: 1 })).toMatchObject({ count: 2, views: 16, pages: [expect.anything()] })
   })
 })
+
+describe('what people did on a page', () => {
+  const pages = summarizePages(rows, 7, today).pages
+  const use = [
+    { kind: 'page', page: '/discover', views: 20, acted: 5, went_on: 12, ms: 41000.4, people: 8, returned: 2 },
+    { kind: 'action', page: '/discover', name: 'footer_link', n: 1 },
+    { kind: 'action', page: '/discover', name: 'discover_journey_open', n: 6 },
+    { kind: 'next', page: '/discover', name: '/player/oo%20jake', n: 12 },
+    { kind: 'next', page: '/discover', name: null, n: 8 },
+  ]
+
+  it('shares out the views, with the most used things and the next pages first', () => {
+    const discover = addPageUse(pages, use).find((p) => p.path === '/discover')
+    expect(discover.use).toEqual({
+      followed: 20,
+      acted: 0.25,
+      wentOn: 0.6,
+      ms: 41000,
+      cameBack: 0.25,
+      actions: [{ name: 'discover_journey_open', n: 6 }, { name: 'footer_link', n: 1 }],
+      next: [{ path: '/player/oo jake', share: 0.6 }],
+      left: 0.4,
+    })
+    // The address as stored is only for matching; it is not sent on.
+    expect(discover.key).toBeUndefined()
+  })
+
+  it('says nothing about a page nobody could be followed on, or who came back within one day', () => {
+    const out = addPageUse(pages, use, { oneDay: true })
+    expect(out.find((p) => p.path === '/discover').use.cameBack).toBeNull()
+    expect(out.find((p) => p.path === '/player/oo jake').use).toBeNull()
+  })
+})
+
