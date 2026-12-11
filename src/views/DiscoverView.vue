@@ -1,6 +1,6 @@
 <template>
   <div class="disc">
-    <!-- The top of the page: the title, the site's two figures, and your rank under them once the site knows you. -->
+    <!-- The top of the page: the title, you beside it (once the site knows you; press or hover for your rank) and the site's two figures. -->
     <header class="dsc-top">
       <div class="dsc-title">
         <h1>Discover</h1>
@@ -10,6 +10,7 @@
         v-if="cardName"
         :key="cardName"
         mine
+        compact
         claimable
         :name="cardName"
         :period="period"

@@ -1,46 +1,67 @@
 <template>
-  <!-- Where your own player, or one you looked up, stands among everyone tracked. -->
-  <section v-if="!failed" class="dsc-me" :class="{ 'dsc-sk': !ready }" aria-live="polite" :aria-busy="!ready">
-    <div class="dsc-me-top">
-      <div class="dsc-me-who">
-        <RouterLink class="dsc-me-av" :to="profileTo" :aria-label="`Open ${shownName}'s profile`" @click="visit"><PlayerAvatar :name="username" /></RouterLink>
-        <span class="dsc-me-names">
-          <RouterLink class="dsc-me-name" :to="profileTo" @click="visit">{{ shownName }}</RouterLink>
-          <span v-if="mine" class="dsc-me-tag">Your rank</span>
-          <button v-else type="button" class="dsc-textbtn" @click="$emit('close')">Close</button>
-        </span>
+  <!-- Where your own player, or one you looked up, stands among everyone tracked. `compact` is a picture and name that opens the same on
+       hover (a mouse) or a press, and stays open once pressed. -->
+  <div
+    v-if="!failed"
+    ref="root"
+    class="dsc-rank"
+    :class="{ 'is-chip': compact }"
+    @pointerenter="hover($event, true)"
+    @pointerleave="hover($event, false)"
+    @focusout="focusLeft"
+    @keydown.esc="escape"
+  >
+    <button v-if="compact" ref="chip" type="button" class="dsc-chip" :aria-expanded="open" :aria-controls="panelId" @click="press">
+      <span class="dsc-chip-av" aria-hidden="true"><PlayerAvatar :name="username" /></span>
+      <span class="dsc-chip-text">
+        <span class="dsc-chip-name">{{ shownName }}</span>
+        <span v-if="standing" class="dsc-chip-rank">#{{ n(standing.rank) }} overall</span>
+      </span>
+      <svg class="dsc-chip-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    <section v-show="!compact || open" :id="panelId" class="dsc-me" :class="{ 'dsc-sk': !ready, 'dsc-pop': compact }" :aria-label="mine ? 'Your rank' : `${shownName}'s rank`" aria-live="polite" :aria-busy="!ready">
+      <div class="dsc-me-top">
+        <span v-if="compact" class="dsc-me-tag">Your rank</span>
+        <div v-else class="dsc-me-who">
+          <RouterLink class="dsc-me-av" :to="profileTo" :aria-label="`Open ${shownName}'s profile`" @click="visit"><PlayerAvatar :name="username" /></RouterLink>
+          <span class="dsc-me-names">
+            <RouterLink class="dsc-me-name" :to="profileTo" @click="visit">{{ shownName }}</RouterLink>
+            <span v-if="mine" class="dsc-me-tag">Your rank</span>
+            <button v-else type="button" class="dsc-textbtn" @click="$emit('close')">Close</button>
+          </span>
+        </div>
+        <dl v-if="standing" class="dsc-stats">
+          <div><dt>#{{ n(standing.rank) }}</dt><dd>Overall, of {{ n(standing.of) }} tracked</dd></div>
+          <div><dt>{{ best ? `#${n(best.rank)}` : '–' }}</dt><dd>{{ best ? `${best.skill}, of ${n(best.of)} tracked` : 'No skill rank yet' }}</dd></div>
+          <div><dt class="is-gain">+{{ formatXp(standing.xp) }}</dt><dd>XP {{ when.word }}</dd></div>
+        </dl>
+        <div v-else-if="ready" class="dsc-me-msg">
+          <b>{{ message.title }}</b>
+          <span>{{ message.text }}</span>
+        </div>
       </div>
-      <dl v-if="standing" class="dsc-stats">
-        <div><dt>#{{ n(standing.rank) }}</dt><dd>Overall, of {{ n(standing.of) }} tracked</dd></div>
-        <div><dt>{{ best ? `#${n(best.rank)}` : '–' }}</dt><dd>{{ best ? `${best.skill}, of ${n(best.of)} tracked` : 'No skill rank yet' }}</dd></div>
-        <div><dt class="is-gain">+{{ formatXp(standing.xp) }}</dt><dd>XP {{ when.word }}</dd></div>
-      </dl>
-      <div v-else-if="ready" class="dsc-me-msg">
-        <b>{{ message.title }}</b>
-        <span>{{ message.text }}</span>
-      </div>
-    </div>
 
-    <div v-if="ready" class="dsc-me-foot">
-      <div v-if="standing" class="dsc-meter">
-        <p v-if="standing.goal"><b>{{ formatXp(standing.goal.need) }} more XP</b> {{ mine ? standing.goal.say : standing.goal.say.replace('you', 'them') }}</p>
-        <p v-else><b>{{ mine ? "You're" : "They're" }} in the top three.</b> {{ standing.crownGap ? `The crown is ${formatXp(standing.crownGap)} XP away.` : 'Hold the crown.' }}</p>
-        <span class="dsc-bar" aria-hidden="true"><i :style="{ width: `${standing.goal ? standing.goal.pct : 100}%` }" /></span>
+      <div v-if="ready" class="dsc-me-foot">
+        <div v-if="standing" class="dsc-meter">
+          <p v-if="standing.goal"><b>{{ formatXp(standing.goal.need) }} more XP</b> {{ mine ? standing.goal.say : standing.goal.say.replace('you', 'them') }}</p>
+          <p v-else><b>{{ mine ? "You're" : "They're" }} in the top three.</b> {{ standing.crownGap ? `The crown is ${formatXp(standing.crownGap)} XP away.` : 'Hold the crown.' }}</p>
+          <span class="dsc-bar" aria-hidden="true"><i :style="{ width: `${standing.goal ? standing.goal.pct : 100}%` }" /></span>
+        </div>
+        <div class="dsc-me-actions">
+          <CopyButton v-if="standing" class="btn btn-primary" :action="share" done-label="Link copied">{{ mine ? 'Share my rank' : 'Share rank' }}</CopyButton>
+          <button v-else-if="player && period !== 'month'" type="button" class="btn btn-ghost" @click="$emit('period', 'month')">Show 30 days</button>
+          <button v-if="canClaim" type="button" class="btn btn-ghost" :disabled="claiming" @click="openClaim">Claim this profile</button>
+          <RouterLink class="btn btn-ghost" :to="profileTo" @click="visit">View profile</RouterLink>
+        </div>
       </div>
-      <div class="dsc-me-actions">
-        <CopyButton v-if="standing" class="btn btn-primary" :action="share" done-label="Link copied">{{ mine ? 'Share my rank' : 'Share rank' }}</CopyButton>
-        <button v-else-if="player && period !== 'month'" type="button" class="btn btn-ghost" @click="$emit('period', 'month')">Show 30 days</button>
-        <button v-if="canClaim" type="button" class="btn btn-ghost" :disabled="claiming" @click="openClaim">Claim this profile</button>
-        <RouterLink class="btn btn-ghost" :to="profileTo" @click="visit">View profile</RouterLink>
-      </div>
-    </div>
+    </section>
 
     <ClaimProfileModal v-if="claimState" :username="username" :display-name="shownName" :state="claimState" :logged-in="loggedIn" @update="(s) => (claimState = s)" @close="closeClaim" />
-  </section>
+  </div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import { ApiError } from '@/api/client'
@@ -64,6 +85,7 @@ const props = defineProps({
   claimable: { type: Boolean, default: false },
   // Changes when the page has newer numbers, so the card is read again.
   stamp: { type: String, default: '' },
+  compact: { type: Boolean, default: false },
 })
 defineEmits(['close', 'period'])
 
@@ -113,6 +135,50 @@ const best = computed(() => player.value?.best?.[props.period] || null)
 const message = computed(() => {
   if (!player.value) return { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
   return { title: `No XP gained ${when.value.word} yet.`, text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
+})
+
+// The compact one: pressed (it stays) or only hovered (it goes when the mouse does).
+const HOVER_IN_MS = 80
+const HOVER_OUT_MS = 220
+const root = ref(null)
+const chip = ref(null)
+const pinned = ref(false)
+const hovered = ref(false)
+const open = computed(() => pinned.value || hovered.value)
+const panelId = computed(() => `dsc-rank-${props.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)
+let hoverTimer = null
+function hover(e, on) {
+  if (!props.compact || e.pointerType === 'touch') return
+  clearTimeout(hoverTimer)
+  hoverTimer = setTimeout(() => (hovered.value = on), on ? HOVER_IN_MS : HOVER_OUT_MS)
+}
+function shut() {
+  clearTimeout(hoverTimer)
+  pinned.value = false
+  hovered.value = false
+}
+function press() {
+  if (pinned.value) return shut()
+  pinned.value = true
+}
+function escape() {
+  if (!props.compact || !open.value || claimState.value) return
+  shut()
+  chip.value?.focus()
+}
+const focusLeft = (e) => {
+  if (e.relatedTarget && !root.value?.contains(e.relatedTarget) && !claimState.value) shut()
+}
+const pressedElsewhere = (e) => {
+  if (!root.value?.contains(e.target)) shut()
+}
+watch(open, (on) => {
+  if (on) document.addEventListener('pointerdown', pressedElsewhere)
+  else document.removeEventListener('pointerdown', pressedElsewhere)
+})
+onBeforeUnmount(() => {
+  clearTimeout(hoverTimer)
+  document.removeEventListener('pointerdown', pressedElsewhere)
 })
 
 async function share() {

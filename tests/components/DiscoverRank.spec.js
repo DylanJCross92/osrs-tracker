@@ -70,3 +70,52 @@ describe('the rank card on Discover', () => {
     expect((await card({ name: 'p2' })).text()).not.toContain('tracked')
   })
 })
+
+describe('you, beside the title', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    playersApi.discoverCard.mockImplementation(async (name) => discoverCard({ players: players.map((p) => ({ ...p, skillGains: {} })) }, name))
+  })
+  const chip = () => card({ name: 'p4', mine: true, compact: true, claimable: true })
+  const shown = (w) => w.find('.dsc-me').element.style.display !== 'none'
+  const mouse = (w, type) => w.find('.dsc-rank').trigger(type, { pointerType: 'mouse' })
+
+  it('is a name until pressed, and Escape or a press elsewhere closes it', async () => {
+    const w = await card({ name: 'p4', mine: true, compact: true })
+    expect(w.find('.dsc-chip').text()).toContain('P4')
+    expect(w.find('.dsc-chip').text()).toContain('#4 overall')
+    expect(shown(w)).toBe(false)
+    await w.find('.dsc-chip').trigger('click')
+    expect(shown(w)).toBe(true)
+    expect(w.find('.dsc-chip').attributes('aria-expanded')).toBe('true')
+    expect(w.text()).toContain('Overall, of 4 tracked')
+    await w.find('.dsc-rank').trigger('keydown', { key: 'Escape' })
+    expect(shown(w)).toBe(false)
+    await w.find('.dsc-chip').trigger('click')
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await w.vm.$nextTick()
+    expect(shown(w)).toBe(false)
+    w.unmount()
+  })
+
+  it('opens under the mouse and goes with it, but stays once pressed', async () => {
+    const w = await chip()
+    vi.useFakeTimers()
+    await mouse(w, 'pointerenter')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(shown(w)).toBe(true)
+    await mouse(w, 'pointerleave')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(shown(w)).toBe(false)
+    await mouse(w, 'pointerenter')
+    await vi.advanceTimersByTimeAsync(100)
+    await w.find('.dsc-chip').trigger('click')
+    await mouse(w, 'pointerleave')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(shown(w)).toBe(true)
+    vi.useRealTimers()
+    w.unmount()
+  })
+})
+

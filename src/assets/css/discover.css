@@ -155,12 +155,32 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .disc-wrapped { display: inline-block; margin-top: 12px; color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }
 /* ---------- discover v3: header, search, rank card and the sections ---------- */
 .disc { --muted: #c6b897; gap: 24px; }
-/* The top: the title, the site's two figures at the far end, and your rank (once known) full width under them. */
-.dsc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title figures' 'card card'; column-gap: 22px; align-items: center; }
+/* The top: the title, you beside it (once known) and the site's two figures at the far end. */
+.dsc-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title me figures'; column-gap: 22px; align-items: center; }
 .dsc-title { grid-area: title; min-width: 0; }
 .dsc-title h1 { margin: 0; font-size: 2.1rem; line-height: 1.1; color: var(--gold-bright); }
 .dsc-top .dsc-figures { grid-area: figures; flex-wrap: nowrap; align-items: center; gap: 36px; min-width: 0; }
-.dsc-top .dsc-me { grid-area: card; margin-top: 16px; }
+.dsc-top .dsc-rank { grid-area: me; justify-self: start; min-width: 0; max-width: 100%; }
+/* You: a picture and name. Its rank card floats under it. */
+.dsc-rank.is-chip { position: relative; }
+.dsc-chip { display: flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0; padding: 5px 12px 5px 5px; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); border-radius: 999px; background: rgba(var(--gold-bright-rgb), 0.07); color: var(--text); font: inherit; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.dsc-chip:hover, .dsc-chip[aria-expanded='true'] { border-color: var(--gold); background: rgba(var(--gold-bright-rgb), 0.15); }
+.dsc-chip-av { flex: none; width: 34px; height: 34px; overflow: hidden; border: 2px solid var(--gold); border-radius: 50%; }
+.dsc-chip-av .pavatar { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dsc-chip-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; text-align: left; }
+.dsc-chip-name { overflow: hidden; font-size: 0.95rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.dsc-chip-rank { overflow: hidden; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.dsc-chip-caret { flex: none; margin-left: 2px; color: var(--gold-bright); transition: transform 0.2s; }
+.dsc-chip[aria-expanded='true'] .dsc-chip-caret { transform: rotate(180deg); }
+.dsc-me.dsc-pop { position: absolute; left: 0; z-index: 30; width: min(560px, calc(100vw - 32px)); margin-top: 8px; border-color: var(--gold); background: linear-gradient(100deg, rgba(var(--gold-bright-rgb), 0.13), rgba(var(--gold-bright-rgb), 0.03)), var(--bg); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6); }
+.dsc-pop .dsc-me-top > .dsc-me-tag { flex-basis: 100%; margin-bottom: -4px; }
+.dsc-pop .dsc-stats > div:first-child { padding-left: 0; border-left: 0; }
+.dsc-pop .dsc-me-msg { flex-basis: 100%; }
+/* Not wide enough for everything on one line: the figures go under the title and you. */
+@media (max-width: 1100px) {
+.dsc-top:has(.dsc-rank) { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title me' 'figures figures'; }
+.dsc-top:has(.dsc-rank) .dsc-figures { justify-self: start; margin: 10px -8px 0; }
+}
 .dsc-top .dsc-figure { gap: 10px; padding: 4px 8px; }
 .dsc-top .dsc-figure b { font-size: 1.7rem; }
 .dsc-top .dsc-figure b em { font-size: 0.9rem; }
@@ -170,8 +190,17 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-top .dsc-bars { gap: 2px; }
 .dsc-top .dsc-bars i { width: 5px; }
 @media (max-width: 760px) {
-.dsc-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'figures' 'card'; }
+.dsc-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'title me' 'updated updated' 'figures figures'; column-gap: 12px; }
+/* You sit beside the word itself; the "updated" line, which is wider, goes under both. */
+.dsc-top:has(.dsc-rank) { grid-template-areas: 'title me' 'updated updated' 'figures figures'; }
+.dsc-top .dsc-title { display: contents; }
+.dsc-title h1 { grid-area: title; }
+.dsc-title .dsc-updated { grid-area: updated; }
 .dsc-top .dsc-figures { gap: 24px; margin: 12px -8px 0; }
+/* On a phone the card spans the page under the header line, wherever the name sits. */
+.dsc-top .dsc-rank { justify-self: end; }
+.dsc-rank.is-chip { position: static; }
+.dsc-me.dsc-pop { right: 0; width: auto; }
 }
 .dsc-updated { margin: 6px 0 0; color: var(--muted); font-size: 0.82rem; }
 .dsc-figures { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -249,16 +278,17 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-now a:hover .dsc-now-face { transform: scale(1.08); }
 .dsc-now-all { flex: none; padding: 4px 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 /* The arrival: it drops into place, a gold light passes over it, the picture pops and a ring bursts from it, while the others slide along. */
-.dsc-now-move { transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.dsc-now-move { transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .dsc-now-leave-active { display: none; }
-.dsc-now-enter-active { animation: dsc-drop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-.dsc-now li.arrived a { background-image: linear-gradient(100deg, transparent 35%, rgba(var(--gold-bright-rgb), 0.22) 50%, transparent 65%); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: dsc-sweep 1.4s ease-out 0.15s both; }
-.dsc-now li.arrived .dsc-now-pic { animation: dsc-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.1s both; }
-.dsc-now li.arrived .dsc-now-pic::after { content: ''; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 13px; opacity: 0; pointer-events: none; animation: dsc-ring 0.9s ease-out 0.35s; }
-.dsc-now li.arrived .dsc-now-icon { animation: dsc-pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) 0.4s both; }
+/* It waits, unseen, until the others have moved out of its way. */
+.dsc-now-enter-active { animation: dsc-drop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both; }
+.dsc-now li.arrived a { background-image: linear-gradient(100deg, transparent 35%, rgba(var(--gold-bright-rgb), 0.22) 50%, transparent 65%); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: dsc-sweep 1.4s ease-out 0.45s both; }
+.dsc-now li.arrived .dsc-now-pic { animation: dsc-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.4s both; }
+.dsc-now li.arrived .dsc-now-pic::after { content: ''; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 13px; opacity: 0; pointer-events: none; animation: dsc-ring 0.9s ease-out 0.65s; }
+.dsc-now li.arrived .dsc-now-icon { animation: dsc-pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) 0.7s both; }
 .dsc-now li.arrived.max a { background-image: linear-gradient(100deg, transparent 30%, rgba(var(--gold-bright-rgb), 0.45) 50%, transparent 70%); animation-duration: 2s; }
-.dsc-now li.arrived.max .dsc-now-pic::after { animation: dsc-ring 0.9s ease-out 0.35s 3; }
-.dsc-now li.arrived.max .dsc-now-pic::before { content: '✦'; position: absolute; top: -6px; left: -7px; z-index: 1; color: var(--gold-bright); font-size: 0.8rem; opacity: 0; pointer-events: none; animation: dsc-spark 1.2s ease-out 0.4s 3; }
+.dsc-now li.arrived.max .dsc-now-pic::after { animation: dsc-ring 0.9s ease-out 0.65s 3; }
+.dsc-now li.arrived.max .dsc-now-pic::before { content: '✦'; position: absolute; top: -6px; left: -7px; z-index: 1; color: var(--gold-bright); font-size: 0.8rem; opacity: 0; pointer-events: none; animation: dsc-spark 1.2s ease-out 0.7s 3; }
 .dsc-now li.fresh time { color: var(--gold-bright); font-weight: 800; }
 @keyframes dsc-drop { from { opacity: 0; transform: translateY(-18px) scale(0.94); } }
 @keyframes dsc-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -525,6 +555,11 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 /* The narrowest phones: both figures still sit side by side. */
 @media (max-width: 360px) {
 .dsc-top .dsc-figure { padding-inline: 4px; }
+.dsc-title h1 { font-size: 1.8rem; }
+.dsc-chip { gap: 7px; padding-right: 9px; }
+.dsc-chip-av { width: 30px; height: 30px; }
+.dsc-chip-name { font-size: 0.86rem; }
+.dsc-chip-caret { width: 13px; margin-left: 0; }
 .dsc-top .dsc-figure b { font-size: 1.38rem; }
 .dsc-top .dsc-figure b .dsc-new { margin-left: 5px; font-size: 0.75rem; }
 }
