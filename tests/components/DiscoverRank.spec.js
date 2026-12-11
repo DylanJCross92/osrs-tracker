@@ -117,5 +117,11 @@ describe('you, beside the title', () => {
     vi.useRealTimers()
     w.unmount()
   })
-})
 
+  it('keeps a rank beside the name before anything is gained today', async () => {
+    const w = await card({ name: 'p5', mine: true, compact: true })
+    expect(w.find('.dsc-chip-rank').exists()).toBe(false)
+    playersApi.discoverCard.mockResolvedValue({ found: true, username: 'p5', displayName: 'P5', standing: { month: { rank: 81, of: 900, xp: 5 } }, best: {} })
+    expect((await card({ name: 'p5b', mine: true, compact: true })).find('.dsc-chip-rank').text()).toBe('#81 this month')
+  })
+})

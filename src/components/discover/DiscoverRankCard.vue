@@ -15,7 +15,7 @@
       <span class="dsc-chip-av" aria-hidden="true"><PlayerAvatar :name="username" /></span>
       <span class="dsc-chip-text">
         <span class="dsc-chip-name">{{ shownName }}</span>
-        <span v-if="standing" class="dsc-chip-rank">#{{ n(standing.rank) }} overall</span>
+        <span v-if="chipRank" class="dsc-chip-rank">#{{ n(chipRank.rank) }} {{ chipRank.word }}</span>
       </span>
       <svg class="dsc-chip-caret" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
@@ -132,6 +132,12 @@ const visit = () => track('discover_profile_visit', { section: 'rank_card' })
 const when = computed(() => periodOf(props.period))
 const standing = computed(() => player.value?.standing?.[props.period] || null)
 const best = computed(() => player.value?.best?.[props.period] || null)
+// Beside the name there is always a rank if there is one: with nothing gained yet in the time picked, the week's or the month's, named as such.
+const chipRank = computed(() => {
+  if (standing.value) return { rank: standing.value.rank, word: 'overall' }
+  const longer = ['week', 'month'].find((p) => player.value?.standing?.[p])
+  return longer ? { rank: player.value.standing[longer].rank, word: periodOf(longer).word } : null
+})
 const message = computed(() => {
   if (!player.value) return { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
   return { title: `No XP gained ${when.value.word} yet.`, text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
