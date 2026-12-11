@@ -475,6 +475,13 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-journey-levels .is-before b { opacity: 0.5; }
 .dsc-journey-note { margin: 10px 0 0; color: var(--muted); font-size: 0.76rem; }
 .dsc-journey-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.dsc-journey-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
+.dsc-journey-share { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* On a phone the two buttons take the popup's width, side by side when they fit and one under the other when not. */
+@media (max-width: 480px) {
+.dsc-journey-acts { width: 100%; }
+.dsc-journey-acts > .btn { flex: 1 1 130px; text-align: center; }
+}
 /* On a phone each figure stacks, the number over its picture. */
 @media (max-width: 700px) {
 .dsc-top .dsc-figures { flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 4px; }

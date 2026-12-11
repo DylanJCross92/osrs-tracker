@@ -1,5 +1,5 @@
 import { SKILL_NAMES } from '@/utils/osrsSkills'
-import { levelAtXp } from '@/utils/planner'
+import { levelAtXp } from '@/utils/xpLevels'
 
 export const MAX_TOTAL_LEVEL = SKILL_NAMES.length * 99
 

@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { CHAR_KEY, CONFIRM_KEY, RESPECT_KEY, characterKey, charactersIn, cleanConfirmations, inheritOlderAnswers, prettyCharacter, viewFor, withView } from '@/utils/requirements'
 import { SYNCED_EVENT } from '@/utils/accountData'
-import { doneShortcutIds, questStats } from '@/utils/questProgress'
+import { questStats } from '@/utils/questCounts'
 import { questId } from '@/utils/questSlug'
 import { diaryPatch, diaryStats } from '@/utils/diaryProgress'
 import { activeBoostIds } from '@/data/xpBoosts'
@@ -65,7 +65,6 @@ function setCharacter(name) {
 // The XP boosts among the answers (gear worn, diary perks) are handed to the planner, which scales the rates they apply to.
 watch(confirmations, (c) => setActiveBoosts(activeBoostIds(c)), { immediate: true })
 
-const doneQuestIds = computed(() => doneShortcutIds(confirmations.value))
 const stats = computed(() => questStats(confirmations.value))
 const diaries = computed(() => diaryStats(confirmations.value))
 
@@ -119,5 +118,5 @@ export function useRequirements() {
   const questState = (name) => confirmations.value[questId(name)] || null
   /** Mark a quest finished (or not). Saved with the rest of the answers, so it follows a signed-in player everywhere. */
   const setQuestDone = (name, done) => setAnswer(questId(name), done ? 'have' : null)
-  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, doneQuestIds, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
+  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
 }

@@ -122,6 +122,7 @@ import { materialsForPlan } from '@/utils/plannerTools'
 import { getQuest, questsForSkill, withPrerequisites, withoutQuest, withoutUnreachable } from '@/data/quests'
 import { track } from '@/utils/analytics'
 import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { formatHours, formatNum, levelAtXp } from '@/utils/planner'
 import { hoursForXp } from '@/utils/methodRates'
 import { activeBoostIds, boostsForSkill, outfitPct, piecesOf } from '@/data/xpBoosts'
@@ -148,7 +149,8 @@ const mats = computed(() => materialsForPlan(props.plan))
 const matsListed = computed(() => !!(mats.value.rows.length || mats.value.untracked.length || mats.value.supplies.length))
 // A route with nothing to buy, no quests and no requirements has nothing to open.
 // The quests that give free xp in this skill: what is in the plan, what could be added, and what is already finished.
-const { doneQuestIds, setQuestDone, confirmations, setAnswer, setMany } = useRequirements()
+const { setQuestDone, confirmations, setAnswer, setMany } = useRequirements()
+const doneQuestIds = useDoneQuests()
 const quests = computed(() => {
   const skill = props.goal.skill
   const all = questsForSkill(skill)

@@ -288,6 +288,7 @@ import { goalsApi } from '@/api/goals'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { dropProfilePlan, useProfilePlan } from '@/composables/useProfilePlan'
 import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { blockedMethodIds, methodAvailability } from '@/utils/requirements'
 import { TRAINING_METHODS } from '@/data/trainingMethods'
@@ -779,7 +780,8 @@ const tracking = computed(() => !!player.value?.latest && !!statsAt.value)
 const liveGoals = computed(() => goals.value.map((g) => (tracking.value ? liveGoalFor(g, playerXp(g.skill)) : g)))
 // Quest, gear and level requirements. Methods with a confirmed missing requirement are left out of the planner's own
 // recommendations (a method the player picks by hand is always used), unless the player turns that off.
-const { respect, confirmations, doneQuestIds, setCharacter } = useRequirements()
+const { respect, confirmations, setCharacter } = useRequirements()
+const doneQuestIds = useDoneQuests()
 // The quests and gear counted are the loaded player's own: each character keeps a list of their own.
 watch(() => player.value?.displayName, (n) => n && setCharacter(n), { immediate: true })
 const reqCtx = computed(() => {

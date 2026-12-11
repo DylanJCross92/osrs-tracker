@@ -10,8 +10,11 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
-import AuthView from '@/views/AuthView.vue'
+import { lazyView } from '@/utils/lazyView'
 import { authModal, closeAuthModal } from '@/composables/useAuthModal'
+
+// Fetched the first time the window is opened, not by every visitor.
+const AuthView = lazyView(() => import('@/views/AuthView.vue'), { waiting: 'Loading…' })
 
 const close = closeAuthModal
 const onKey = (e) => e.key === 'Escape' && authModal.open && closeAuthModal()

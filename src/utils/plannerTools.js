@@ -12,6 +12,7 @@ import { cleanProfile } from '@/utils/smartProfile'
 import { cleanRuns, planIdleDays } from '@/utils/farmingRuns'
 import { cleanBuild, cleanIronKind, cleanWorld } from '@/data/builds'
 import { startOfGameDay } from '@/utils/gameDay'
+import { SAVED_KEY, readSaved } from '@/utils/savedPlans'
 import {
   MAX_XP,
   AUTO_FAST,
@@ -550,18 +551,8 @@ export function profilePlanPayload(saved) {
 
 // --- Saved plans (browser storage only, no accounts) -------------------------
 
-const SAVED_KEY = 'tickgains-saved-plans-v1'
 export const PLAN_FORMAT = 'tickgains-plan'
 export const PLAN_VERSION = 1
-
-function readSaved() {
-  try {
-    const list = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]')
-    return Array.isArray(list) ? list : []
-  } catch {
-    return []
-  }
-}
 
 function writeSaved(list) {
   try {

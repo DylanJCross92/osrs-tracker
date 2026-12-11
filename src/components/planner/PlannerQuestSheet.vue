@@ -79,6 +79,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
 import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { questFitsBuild } from '@/utils/builds'
 import { getQuest, questChain, questsForSkill, withPrerequisites, withoutQuest, withoutUnreachable } from '@/data/quests'
 import { formatHours, formatNum, levelAtXp } from '@/utils/planner'
@@ -102,7 +103,8 @@ const emit = defineEmits(['update', 'close'])
 const LIMIT = 8
 const all = ref(false)
 const closeBtn = ref(null)
-const { doneQuestIds, setQuestDone } = useRequirements()
+const { setQuestDone } = useRequirements()
+const doneQuestIds = useDoneQuests()
 const account = inject(plannerAccountContext, null)
 const done = computed(() => new Set(doneQuestIds.value))
 const doneList = computed(() => questsForSkill(props.skill).filter((q) => done.value.has(q.id)))

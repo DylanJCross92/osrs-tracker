@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { SYNCED_EVENT } from '@/utils/accountData'
-import { listSavedPlans } from '@/utils/plannerTools'
+import { readSaved } from '@/utils/savedPlans'
 import { useRequirements } from '@/composables/useRequirements'
 import { useFollowing } from '@/composables/useFollowing'
 import { useWatchlist } from '@/composables/useWatchlist'
@@ -17,7 +17,7 @@ export function useKeepData() {
   const inProgress = ref(false)
   const read = () => {
     try {
-      plans.value = listSavedPlans().length
+      plans.value = readSaved().length
       // A plan being worked on that was never saved.
       inProgress.value = (JSON.parse(localStorage.getItem('tickgains-planner-v1') || 'null')?.goals?.length || 0) > 0
     } catch {

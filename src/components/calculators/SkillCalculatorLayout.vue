@@ -243,7 +243,7 @@ import { track } from '@/utils/analytics'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { getMethod, methodsForSkill } from '@/data/trainingMethods'
 import { questsForSkill } from '@/data/quests'
-import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { SKILL_INFO } from '@/data/skillInfo'
 import { rateLabel } from '@/utils/methodRates'
 import { goalsForSkill } from '@/data/calculatorGoals'
@@ -313,7 +313,7 @@ const strategy = ref(ironPref() ? ironStrategy(AUTO_FAST) : AUTO_FAST)
 const methodChoice = ref('strategy')
 const customXp = ref(intParam(q.rate, 1, 10_000_000) ?? 50000)
 const customGp = ref(intParam(q.gp, 0, 1_000_000_000))
-const { doneQuestIds } = useRequirements()
+const doneQuestIds = useDoneQuests()
 const quests = ref([])
 // Methods the user switched off, so routes only use the rest. Stored as the ones to skip.
 const allSkillMethods = methodsForSkill(skill)

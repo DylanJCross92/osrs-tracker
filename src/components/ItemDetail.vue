@@ -107,6 +107,9 @@
 </template>
 
 <script setup>
+import '@/assets/css/shared-item+planner+4more.css'
+import '@/assets/css/item.css'
+import '@/assets/css/item-tools.css'
 import WatchButton from '@/components/WatchButton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'

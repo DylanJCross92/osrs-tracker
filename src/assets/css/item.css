@@ -1,4 +1,4 @@
-/* Used by: views/ItemView.vue */
+/* Used by: views/ItemView.vue, components/ItemDetail.vue (so the item popup has them) */
 .gxi-back { display: block; color: var(--muted); font-size: 0.85rem; text-decoration: none; }
 .gxi-back:hover { color: var(--gold-bright); }
 .gxi-back { display: inline-block; margin-bottom: 12px; }

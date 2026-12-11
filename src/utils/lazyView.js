@@ -1,4 +1,4 @@
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, h } from 'vue'
 import LoadFailed from '@/components/LoadFailed.vue'
 import { markUpdateAvailable } from '@/composables/useNewVersion'
 import { isStaleChunkError, reloadForNewVersion } from '@/utils/staleDeploy'
@@ -9,7 +9,7 @@ import { isStaleChunkError, reloadForNewVersion } from '@/utils/staleDeploy'
  * short "Updating" line instead of an empty space. Only if a reload was just done and the file is still missing does it explain itself and offer a
  * reload button. A file that failed for another reason, like a dropped connection, is tried again twice first.
  */
-export function lazyView(loader, { beforeReload = null } = {}) {
+export function lazyView(loader, { beforeReload = null, waiting = 'Updating TickGains…' } = {}) {
   return defineAsyncComponent({
     loader: () =>
       loader().catch((err) => {
@@ -24,7 +24,8 @@ export function lazyView(loader, { beforeReload = null } = {}) {
         if (reloadForNewVersion()) return new Promise(() => {})
         throw err
       }),
-    loadingComponent: { template: '<p class="lf-updating" role="status">Updating TickGains…</p>' },
+    // A render function: the built site has no template compiler, so a template string here would show nothing.
+    loadingComponent: { render: () => h('p', { class: 'lf-updating', role: 'status' }, waiting) },
     errorComponent: LoadFailed,
     delay: 150,
     onError(err, retry, fail, attempts) {

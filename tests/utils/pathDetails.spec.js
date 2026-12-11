@@ -7,7 +7,8 @@ const setQuestDone = vi.fn()
 const confirmations = ref({})
 const setAnswer = vi.fn((id, answer) => (confirmations.value = { ...confirmations.value, [id]: answer || 'unknown' }))
 const setMany = vi.fn((patch) => (confirmations.value = { ...confirmations.value, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v || 'unknown'])) }))
-vi.mock('@/composables/useRequirements', () => ({ useRequirements: () => ({ doneQuestIds: ref(['knights-sword']), setQuestDone, confirmations, setAnswer, setMany }) }))
+vi.mock('@/composables/useDoneQuests', () => ({ useDoneQuests: () => ref(['knights-sword']) }))
+vi.mock('@/composables/useRequirements', () => ({ useRequirements: () => ({ setQuestDone, confirmations, setAnswer, setMany }) }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
 import PlannerPathDetails from '@/components/planner/PlannerPathDetails.vue'

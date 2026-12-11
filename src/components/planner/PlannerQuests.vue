@@ -41,6 +41,7 @@ import { questFitsBuild } from '@/utils/builds'
 import NewTag from '@/components/NewTag.vue'
 import { useAuth } from '@/composables/useAuth'
 import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { getQuest, questChain, questOrder, questsForSkill, withPrerequisites, withoutQuest, withoutUnreachable } from '@/data/quests'
 import { AUTO_FAST, planGoal, levelAtXp, formatNum, formatHours } from '@/utils/planner'
 
@@ -54,7 +55,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 const { loggedIn } = useAuth()
-const { doneQuestIds, setQuestDone } = useRequirements()
+const { setQuestDone } = useRequirements()
+const doneQuestIds = useDoneQuests()
 // Quests that would break the account's build (a fight for a skiller, Defence experience for a pure) are not offered.
 const account = inject(plannerAccountContext, null)
 

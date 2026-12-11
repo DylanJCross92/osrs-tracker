@@ -1,6 +1,8 @@
 <!-- One player's climb to 99 in one skill, opened from a cape in Fresh 99s. -->
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
+  <!-- Sharing takes the popup's place: closing the share window comes back to the journey. -->
+  <MilestoneShareModal v-if="sharing" :username="nine.username" :display-name="nine.displayName" :items="[milestone]" :mine="isMine(nine.username)" @close="sharing = false" />
+  <div v-else class="modal-overlay" @click.self="$emit('close')">
     <div class="modal-card dsc-journey" role="dialog" aria-modal="true" aria-labelledby="dsc-journey-h">
       <header class="share-modal-header">
         <div class="dsc-journey-who">
@@ -35,7 +37,10 @@
 
       <footer class="dsc-journey-foot">
         <CheerPill source="journey" :player-id="nine.id" :skill="skill" type="skill_level" :value="99" :count="nine.featured.cheers || 0" />
-        <RouterLink class="btn btn-ghost" :to="{ name: 'playerDetail', params: { username: nine.username } }" @click="$emit('close')">View profile →</RouterLink>
+        <span class="dsc-journey-acts">
+          <button class="btn btn-primary dsc-journey-share" type="button" @click="share"><ShareIcon name="share" />Share this 99</button>
+          <RouterLink class="btn btn-ghost" :to="{ name: 'playerDetail', params: { username: nine.username } }" @click="$emit('close')">View profile →</RouterLink>
+        </span>
       </footer>
     </div>
   </div>
@@ -45,8 +50,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CheerPill from '@/components/CheerPill.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
+import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
 import XpLineChart from '@/components/XpLineChart.vue'
 import { playersApi } from '@/api/players'
+import { useMyPlayer } from '@/composables/useMyPlayer'
+import { track } from '@/utils/analytics'
 import { capeImage } from '@/utils/capeImage'
 import { formatXp } from '@/utils/osrsSkills'
 import { withYearIfNotCurrent } from '@/utils/time'
@@ -56,6 +65,14 @@ const props = defineProps({
 })
 const emit = defineEmits(['close'])
 const skill = props.nine.featured.skill
+
+const { isMine } = useMyPlayer()
+const sharing = ref(false)
+const milestone = { type: 'skill_level', skill, value: 99, occurredAt: props.nine.featured.at }
+function share() {
+  sharing.value = true
+  track('discover_journey_share', { skill })
+}
 
 const journey = ref(null)
 const failed = ref(false)
@@ -67,7 +84,8 @@ const day = (at) => {
 
 const closer = ref(null)
 let opener = null
-const onKey = (e) => e.key === 'Escape' && emit('close')
+// While the share window is up, Escape is its to take.
+const onKey = (e) => e.key === 'Escape' && !sharing.value && emit('close')
 onMounted(async () => {
   opener = document.activeElement
   closer.value?.focus()

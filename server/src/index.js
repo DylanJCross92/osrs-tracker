@@ -62,7 +62,6 @@ import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } fr
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 import { wornThemeOf } from './services/wornThemes.service.js'
-import { isWinter } from './utils/winter.js'
 
 const app = express()
 // Behind Render's proxy. For the visitor's own address use utils/clientIp.js, since Cloudflare is in front of that.
@@ -400,9 +399,9 @@ if (distExists) {
 
       const pageUrl = `${SITE_URL}/player/${encodeURIComponent(player.username)}${worldQuery}`
       // The preview picture is drawn per player (see services/profileCard.service.js). The ?v= changes with every new
-      // snapshot, picture and theme (and with winter's snow), so Discord and X fetch a fresh one instead of showing an old copy.
+      // snapshot, picture and theme, so Discord and X fetch a fresh one instead of showing an old copy.
       const theme = latest ? await wornThemeOf(player.id) : null
-      const version = latest ? `${new Date(latest.capturedAt).getTime()}${theme ? `-${theme.key.replace(':', '-')}` : ''}${isWinter() ? '-snow' : ''}` : ''
+      const version = latest ? `${new Date(latest.capturedAt).getTime()}${theme ? `-${theme.key.replace(':', '-')}` : ''}` : ''
       const imageUrl = latest
         ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/card/profile/image.png?v=${version}${hw ? '&mode=hardcore' : ''}`
         : `${SITE_URL}/og-default.png`

@@ -13,7 +13,6 @@ import { formatDays, formatGp, formatHours, formatXp } from '../utils/format.js'
 import { capeIcon } from './capeIcon.service.js'
 import { dressCard } from '../utils/cardTheme.js'
 import { themeColours } from '../utils/themeColours.js'
-import { isWinter, snowed } from '../utils/winter.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const fontsDir = path.join(__dirname, '../assets/fonts')
@@ -403,12 +402,10 @@ async function buildWeeklyCardTree(data) {
   )
 }
 
-// What a player's picture is drawn in: their theme (`worn` is { key, trimmed }, see wornThemes.service.js; nothing for the usual colours), and
-// in winter some snow. `size` is the card's, for the ones that are not the usual shape.
-async function wear(tree, worn, size) {
+// What a player's picture is drawn in: their theme (`worn` is { key, trimmed }, see wornThemes.service.js; nothing for the usual colours).
+async function wear(tree, worn) {
   const colours = themeColours(worn)
-  const dressed = colours ? dressCard(tree, colours, colours.cape ? await capeIcon(colours.cape) : null) : tree
-  return isWinter() ? snowed(dressed, size) : dressed
+  return colours ? dressCard(tree, colours, colours.cape ? await capeIcon(colours.cape) : null) : tree
 }
 
 // Drawing an image takes a lot of memory, so they are drawn one at a time (a burst waits in line), and an identical card is not drawn
@@ -1545,7 +1542,7 @@ async function buildWrappedStoryTree(data, slide) {
 
 /** data: see services/wrapped.service.js (plus `photo`, a data URI, for an uploaded picture); slide: one of data.slides -> PNG Buffer. */
 export async function renderWrappedCardPng(data, slide = 'summary') {
-  return renderPng(await wear(await buildWrappedStoryTree(data, slide), data.theme, STORY), STORY)
+  return renderPng(await wear(await buildWrappedStoryTree(data, slide), data.theme), STORY)
 }
 
 // --- Campfire card: today's fire for one skill, in the same story shape as a Wrapped slide ---------------------------------------------

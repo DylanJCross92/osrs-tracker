@@ -22,7 +22,10 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import GePriceBadge from '@/components/GePriceBadge.vue'
-import ItemDetail from '@/components/ItemDetail.vue'
+import { lazyView } from '@/utils/lazyView'
+
+// The item's page is large, so it is fetched the first time a popup is opened; the popup itself opens at once.
+const ItemDetail = lazyView(() => import('@/components/ItemDetail.vue'), { waiting: 'Loading prices…' })
 
 defineProps({ slug: { type: String, required: true } })
 const emit = defineEmits(['close'])

@@ -159,7 +159,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePlannerProfile } from '@/composables/usePlannerProfile'
-import { useRequirements } from '@/composables/useRequirements'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { EXPERIENCE, GOALS, GP_LEVELS, recommend } from '@/utils/smartPlanner'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import CoinStack from '@/components/planner/CoinStack.vue'
@@ -218,7 +218,7 @@ const gpLabel = computed(() => GP_LEVELS.find((g) => g.key === profile.value.gp)
 
 // Worked out as soon as anything changes; the plan step shows it after a short beat so a change reads as the plan being worked out.
 // Quests marked finished (in the planner's quest tracker) are left out of the steps.
-const { doneQuestIds } = useRequirements()
+const doneQuestIds = useDoneQuests()
 const live = computed(() => recommend(profile.value, props.skills, { done: new Set(doneQuestIds.value) }))
 const teaser = computed(() => {
   const p = live.value.phases.find((x) => !x.later)
