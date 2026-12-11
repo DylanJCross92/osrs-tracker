@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { listPlayers } from './players.service.js'
+import { BASELINE_CUTOFF_SQL, listPlayers } from './players.service.js'
 import { achievementDefinitions, notifyCheer, recordCheer } from './milestones.service.js'
 import { buildInsights } from './discoverInsights.service.js'
 import { recordTopGainer, getTopGainerStats } from './topGainers.service.js'
@@ -9,7 +9,7 @@ import { activityEvents, olderByKind } from '../utils/activityEvents.js'
 import { MAX_TOTAL_LEVEL } from './milestones.service.js'
 import { COUNTED_PLAYER } from './stats.service.js'
 import { keptCopy } from '../utils/keptCopy.js'
-import { localDay } from '../utils/dates.js'
+import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 
 // Today's top three can be congratulated. The cheer is kept like a milestone's, with the game day (as 20261210) for its value.
 export const CHAMPION_CHEER = 'day_gain'
@@ -273,7 +273,11 @@ async function buildDiscover() {
   const insights = await insightsCopy.get(() => buildInsights({ players, activity, byId }))
 
   // Everyone tracked, by name: the normal characters (the lists here) plus names that only exist on Hardcore Worlds.
-  const { rows: counted } = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${COUNTED_PLAYER}`)
+  // Added today is measured like every other "today" on the page: since 6 AM.
+  const { rows: counted } = await pool.query(
+    `SELECT count(*)::int AS n, (count(*) FILTER (WHERE p.created_at >= ${BASELINE_CUTOFF_SQL.day}))::int AS today FROM players p WHERE ${COUNTED_PLAYER}`,
+    [APP_TIMEZONE],
+  )
 
   const { rows: cheered } = await pool.query(
     `SELECT player_id, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = $1 AND value = $2 AND player_id = ANY($3::int[]) GROUP BY player_id`,
@@ -285,6 +289,7 @@ async function buildDiscover() {
     championDay: gameDayNumber(),
     championCheers: Object.fromEntries(cheered.map((r) => [r.player_id, r.n])),
     trackedTotal: counted[0].n,
+    trackedToday: counted[0].today,
     players: players.map(compact),
     activity,
     olderActivity,

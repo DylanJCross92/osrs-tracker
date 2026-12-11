@@ -53,7 +53,7 @@ describe('the parts of Discover', () => {
   })
 
   it('the feed is only what an open page asks for again', () => {
-    expect(Object.keys(discoverFeed(full))).toEqual(['generatedAt', 'trackedTotal', 'activity', 'olderActivity', 'recentlyTracked'])
+    expect(Object.keys(discoverFeed(full))).toEqual(['generatedAt', 'trackedTotal', 'trackedToday', 'activity', 'olderActivity', 'recentlyTracked'])
   })
 
   it('the hero is the top numbers and the top gainer, and falls back to a longer stretch on a quiet day', () => {

@@ -19,7 +19,7 @@
       <!-- The site's two big numbers. The XP opens its breakdown for anyone; the player count opens the newest players for admins. -->
       <div class="dsc-figures">
         <component :is="isAdmin ? 'button' : 'div'" class="dsc-figure" :class="{ 'is-action': isAdmin }" :type="isAdmin ? 'button' : undefined" :aria-label="isAdmin ? 'Show the most recently tracked players' : undefined" :title="playersTip" @click="isAdmin && (recentOpen = true)">
-          <b v-if="players.length || top">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em></b>
+          <b v-if="players.length || top">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em><small v-if="trackedToday" class="dsc-new" aria-hidden="true">▲{{ trackedToday.toLocaleString('en-US') }}</small></b>
           <b v-else class="dsc-sk-text">0,000</b>
           <span class="sr-only">{{ playersTip }}</span>
           <!-- Who has been training, the biggest gainers first. -->
@@ -317,6 +317,8 @@ const xpOpen = ref(false)
 const totalToday = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.h24?.xp || 0, 0), 0) : top.value?.totalToday || 0))
 const totalWeek = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.week?.xp || 0, 0), 0) : top.value?.totalWeek || 0))
 const trackedTotal = computed(() => data.value.trackedTotal ?? top.value?.trackedTotal ?? players.value.length)
+// Players added since 6 AM, shown beside the total.
+const trackedToday = computed(() => data.value.trackedToday ?? top.value?.trackedToday ?? 0)
 // The XP breakdown reads every player, so it opens once they are in.
 function openXp() {
   if (!players.value.length) return
@@ -357,7 +359,7 @@ const dailyBars = computed(() => {
 })
 
 // The figures carry no labels on screen; hovering says what each one is.
-const playersTip = computed(() => `${activePlayers.value.count.toLocaleString('en-US')} of ${trackedTotal.value.toLocaleString('en-US')} tracked players active in the last ${activePlayers.value.label}`)
+const playersTip = computed(() => `${activePlayers.value.count.toLocaleString('en-US')} of ${trackedTotal.value.toLocaleString('en-US')} tracked players active in the last ${activePlayers.value.label}${trackedToday.value ? ` · ${trackedToday.value.toLocaleString('en-US')} added today` : ''}`)
 const xpTip = computed(() => `XP gained on TickGains in the last ${totalToday.value ? '24 hours' : '7 days'}`)
 
 // --- whose rank is shown ---

@@ -127,6 +127,7 @@ export function discoverHero(full) {
   return {
     generatedAt: full.generatedAt,
     trackedTotal: full.trackedTotal,
+    trackedToday: full.trackedToday,
     totalToday: total('h24'),
     totalWeek: total('week'),
     active: active('h24') ? { count: active('h24'), label: '24 hours' } : { count: active('week'), label: '7 days' },
@@ -141,7 +142,7 @@ const TOP_EVENTS = 30
 /** Discover's header: the figures, the faces of the biggest gainers and the newest activity. */
 export function discoverTop(full) {
   const players = full.players || []
-  const { generatedAt, trackedTotal, totalToday, totalWeek, active, topGainer } = discoverHero(full)
+  const { generatedAt, trackedTotal, trackedToday, totalToday, totalWeek, active, topGainer } = discoverHero(full)
   const key = players.some((p) => p.gains?.h24?.xp > 0) ? 'h24' : 'week'
   const faces = players
     .filter((p) => p.gains?.[key]?.xp > 0)
@@ -150,7 +151,7 @@ export function discoverTop(full) {
     .map((p) => ({ id: p.id, username: p.username, displayName: p.displayName }))
   // Nobody has gained anything yet today: the page starts on the 7-day view instead of an empty board.
   const quietDay = !players.some((p) => p.gains?.day?.xp > 0)
-  return { generatedAt, trackedTotal, totalToday, totalWeek, active, topGainer, faces, quietDay, activity: (full.activity || []).slice(0, TOP_EVENTS) }
+  return { generatedAt, trackedTotal, trackedToday, totalToday, totalWeek, active, topGainer, faces, quietDay, activity: (full.activity || []).slice(0, TOP_EVENTS) }
 }
 
 // The places worth aiming for, the highest first. The top three have none, only how far first place is (`crownGap`, 0 for the leader).
@@ -195,8 +196,8 @@ export function discoverCard(full, name) {
 }
 
 export function discoverFeed(full) {
-  const { generatedAt, trackedTotal, activity, olderActivity, recentlyTracked } = full
-  return { generatedAt, trackedTotal, activity, olderActivity, recentlyTracked }
+  const { generatedAt, trackedTotal, trackedToday, activity, olderActivity, recentlyTracked } = full
+  return { generatedAt, trackedTotal, trackedToday, activity, olderActivity, recentlyTracked }
 }
 
 /** Everyone in one skill: { skill, players: { id: [level, xp, gained in 24h, today, 7 days, 30 days] } }. */
