@@ -34,10 +34,10 @@ export const playersApi = {
   // `withTop`: also the busiest skill's figures ({ topSkill: { skill, players } }), for a page that starts on it.
   discover: (world = 'main', { withTop = false } = {}) =>
     api.get(world === 'hardcore' ? '/discover?world=hardcore' : `/discover?slim=1${withTop ? '&top=1' : ''}`),
-  // The few numbers and the top gainer at the top of Discover, small enough to arrive first.
-  discoverHero: () => api.get('/discover?part=hero'),
-  // Where one player ranks in their best skill, and the standout years in review.
-  discoverRank: (name) => api.get(`/discover?rank=${encodeURIComponent(name)}`),
+  // The top of Discover: its figures, faces and latest activity, then one player's rank card.
+  discoverTop: () => api.get('/discover?part=top'),
+  discoverCard: (name) => api.get(`/discover?part=card&name=${encodeURIComponent(name)}`),
+  // The standout years in review.
   discoverWrapped: () => api.get('/discover/wrapped'),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.
   discoverFeed: () => api.get('/discover?part=feed'),

@@ -1,7 +1,8 @@
 import { sameName } from '@/utils/sameName'
 import { formatXp } from '@/utils/osrsSkills'
 
-// The sums behind Discover's champions and rank card. Pure, so they can be tested without the page.
+// The sums behind Discover's champions, and the words of a shared rank. Pure, so they can be tested without the page. (The rank card's own
+// figures are worked out by the server: discoverCard in server/src/utils/discoverParts.js.)
 
 // "Today" is the game day (it starts at 6 AM Eastern), the same one the skill champions and campfires use.
 export const BOARD_PERIODS = [
@@ -22,33 +23,6 @@ export function ranked(players, period) {
 }
 
 export const findPlayer = (players, name) => (name ? players.find((p) => sameName(p.username, name) || sameName(p.displayName, name)) || null : null)
-
-// The places worth aiming for, nearest first for whoever is asked about.
-const GOALS = [
-  { place: 3, from: 4, say: 'puts you in the top three' },
-  { place: 10, from: 11, say: 'gets you into the top 10' },
-  { place: 100, from: 101, say: 'puts you in the top 100' },
-]
-
-/**
- * Where a player stands on a ranked list: { rank, of, xp, goal: { need, pct, say } | null, crownGap }, or null when they gained nothing.
- * `goal` is the next place up worth naming; the top three have none, only how far the first place is (`crownGap`, 0 for the leader).
- */
-export function standingOf(list, player) {
-  const i = list.findIndex((r) => r.p.id === player?.id)
-  if (i < 0) return null
-  const rank = i + 1
-  const { xp } = list[i]
-  const target = rank <= 3 ? null : [...GOALS].reverse().find((g) => rank >= g.from)
-  const mark = target ? list[target.place - 1].xp : 0
-  return {
-    rank,
-    of: list.length,
-    xp,
-    goal: target ? { need: mark - xp + 1, pct: Math.min(100, Math.round((xp / mark) * 100)), say: target.say } : null,
-    crownGap: rank === 1 ? 0 : list[0].xp - xp + 1,
-  }
-}
 
 /** The words a shared rank is copied as. */
 export const shareText = (displayName, standing, period, url) =>

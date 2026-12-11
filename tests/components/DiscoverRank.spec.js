@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import DiscoverRankCard from '@/components/discover/DiscoverRankCard.vue'
 import { playersApi } from '@/api/players'
+import { discoverCard } from '../../server/src/utils/discoverParts.js'
 
 const store = { players: [], addPlayer: vi.fn() }
 const push = vi.fn()
@@ -11,14 +12,14 @@ vi.mock('@/stores/players', () => ({ usePlayersStore: () => store }))
 vi.mock('@/composables/useRecentPlayers', () => ({ recordRecent: vi.fn(), useRecentPlayers: () => ({ recents: { value: [] } }) }))
 vi.mock('@/composables/useMyPlayer', () => ({ useMyPlayer: () => ({ ownName: { value: '' } }) }))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ loggedIn: { value: false } }), refreshProfiles: vi.fn() }))
-vi.mock('@/api/players', () => ({ playersApi: { search: vi.fn(), discoverRank: vi.fn() } }))
+vi.mock('@/api/players', () => ({ playersApi: { discoverCard: vi.fn() } }))
 vi.mock('@/api/claims', () => ({ claimsApi: { get: vi.fn() } }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
 const player = (id, xp, extra = {}) => ({ id, username: `p${id}`, displayName: `P${id}`, claimed: false, overallXp: 1, gains: xp ? { day: { xp }, month: { xp } } : {}, ...extra })
 const players = [player(1, 900), player(2, 800), player(3, 700), player(4, 100), player(5, 0, { claimed: true })]
 const card = async (props) => {
-  const w = mount(DiscoverRankCard, { props: { players, ready: true, ...props }, global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
+  const w = mount(DiscoverRankCard, { props, global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true } } })
   await flushPromises()
   return w
 }
@@ -26,9 +27,9 @@ const card = async (props) => {
 describe('the rank card on Discover', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    store.players = []
-    playersApi.discoverRank.mockResolvedValue({ found: true, best: { day: { skill: 'Mining', rank: 2, of: 9, xp: 5 } } })
-    playersApi.search.mockResolvedValue([])
+    localStorage.clear()
+    // The card as the server works it out.
+    playersApi.discoverCard.mockImplementation(async (name) => discoverCard({ players: players.map((p) => ({ ...p, skillGains: p.id === 4 ? { day: { Mining: 5 } } : {} })) }, name))
   })
 
   it('shows the overall and best skill rank among tracked players, and what is next', async () => {
@@ -36,7 +37,7 @@ describe('the rank card on Discover', () => {
     expect(w.text()).toContain('Your rank')
     expect(w.text()).toContain('#4')
     expect(w.text()).toContain('Overall, of 4 tracked')
-    expect(w.text()).toContain('Mining, of 9 tracked')
+    expect(w.text()).toContain('Mining, of 1 tracked')
     expect(w.text()).toContain('601 more XP puts you in the top three')
     expect(w.text()).toContain('Claim this profile')
   })
@@ -51,14 +52,21 @@ describe('the rank card on Discover', () => {
     expect((await card({ name: 'p2' })).text()).toContain("They're in the top three.")
   })
 
-  it('says why there is no rank: nothing gained, just added, or not on the boards', async () => {
+  it('says why there is no rank: nothing gained, or not on the boards', async () => {
     const quiet = await card({ name: 'p5' })
     expect(quiet.text()).toContain('No XP gained today yet.')
     // Claimed already, so no offer to claim it.
     expect(quiet.text()).not.toContain('Claim this profile')
     await quiet.findAll('button').find((b) => b.text() === 'Show 30 days').trigger('click')
     expect(quiet.emitted('period')).toEqual([['month']])
-    expect((await card({ name: 'new', added: true })).text()).toContain('Just added. No rank yet.')
     expect((await card({ name: 'new' })).text()).toContain('Not on the boards yet.')
+  })
+
+  it('shows your own card as last seen while the fresh one is on its way', async () => {
+    await card({ name: 'p4', mine: true })
+    playersApi.discoverCard.mockReturnValue(new Promise(() => {}))
+    expect((await card({ name: 'p4', mine: true })).text()).toContain('Overall, of 4 tracked')
+    // Someone else's is not kept.
+    expect((await card({ name: 'p2' })).text()).not.toContain('tracked')
   })
 })

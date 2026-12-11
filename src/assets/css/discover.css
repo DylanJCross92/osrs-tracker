@@ -410,6 +410,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-top3 { grid-template-columns: 1fr 1fr; }
 .dsc-champ.p1 { grid-column: 1 / -1; order: 0; }
 .dsc-two { grid-template-columns: minmax(0, 1fr); }
+.dsc-wraps, .dsc-crowns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
 .disc { gap: 20px; }
@@ -445,6 +446,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 /* Room for the whole "Enter your OSRS name". */
 }
 @media (max-width: 360px) {
+.dsc-watch { padding-inline: 2px; font-size: 0.72rem; white-space: nowrap; }
 .dsc-stats > div { padding: 0 6px; }
 .dsc-stats dt { font-size: 1rem; }
 }

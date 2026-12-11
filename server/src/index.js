@@ -40,7 +40,7 @@ import { startGePricesJob } from './jobs/gePrices.js'
 import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
-import { discoverFeed, discoverHero, discoverRank, discoverSkill, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
+import { discoverCard, discoverFeed, discoverHero, discoverRank, discoverSkill, discoverTop, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
 import { getWrappedHighlights } from './services/wrappedHighlights.service.js'
 import { getActivityBoard, listActivityBoards } from './services/leaderboard.service.js'
 import { SKILL_NAMES } from './services/osrsHiscores.service.js'
@@ -129,10 +129,14 @@ app.get('/api/discover', async (req, res, next) => {
     const { skill, part, slim, rank } = req.query
     // ?rank=Name: where that player stands in their best skill.
     if (rank !== undefined) return res.json(discoverRank(full, String(rank).slice(0, 12)))
+    // ?part=card&name=Name: that player's rank card at the top of Discover.
+    if (part === 'card') return res.json(discoverCard(full, String(req.query.name || '').slice(0, 12)))
     if (skill !== undefined && !SKILL_NAMES.includes(skill)) return res.status(400).json({ error: 'Unknown skill.' })
     const { json, etag } = skill
       ? partBody(full, `skill:${skill}`, (f) => discoverSkill(f, skill))
-      : part === 'feed'
+      : part === 'top'
+        ? partBody(full, 'top', discoverTop)
+        : part === 'feed'
         ? partBody(full, 'feed', discoverFeed)
         : part === 'hero'
           ? partBody(full, 'hero', discoverHero)
@@ -1394,7 +1398,8 @@ if (distExists) {
         description: 'Discover tracked Old School RuneScape players: recent 99s, top XP gains this week and month, and players closing in on max.',
         imageUrl: `${SITE_URL}/og-default.png`,
         pageUrl: `${SITE_URL}/discover`,
-        preloadData: ['/api/discover?part=hero', '/api/discover?part=feed', '/api/discover?slim=1&top=1'],
+        // Only the top of the page: the player list is far bigger, and waits until the top is on screen.
+        preloadData: ['/api/discover?part=top', '/api/stats/daily-xp?days=14'],
         jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Discover OSRS Players', url: `${SITE_URL}/discover`, description: 'Tracked Old School RuneScape players: recent 99s, top XP gains and players closing in on max.', isPartOf: { '@type': 'WebSite', name: 'TickGains', url: `${SITE_URL}/` } },
         bodyHtml: pageBody(
           'Discover OSRS Players',
@@ -1575,8 +1580,12 @@ startEventsPurgeJob()
 startClaimReminderJob()
 startClaimNudgeJob()
 startGePricesJob()
-// Warm the cached homepage/Discover data so the first visitor doesn't pay for it.
-getHome().catch(() => {})
+// Warm the cached homepage/Discover data so the first visitor doesn't pay for it. Discover's standout years read everyone's year, so they
+// are built after it rather than beside it.
+getHome()
+  .catch(() => {})
+  .then(() => getWrappedHighlights())
+  .catch(() => {})
 // A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing". Not straight
 // away: during a deploy the old server is still importing for a minute or two.
 setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 3 * 60_000).unref()

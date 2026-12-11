@@ -1,6 +1,6 @@
 <template>
   <!-- Where your own player, or one you looked up, stands among everyone tracked. -->
-  <section class="dsc-me" :class="{ 'dsc-sk': !ready }" aria-live="polite" :aria-busy="!ready">
+  <section v-if="!failed" class="dsc-me" :class="{ 'dsc-sk': !ready }" aria-live="polite" :aria-busy="!ready">
     <div class="dsc-me-top">
       <div class="dsc-me-who">
         <RouterLink class="dsc-me-av" :to="profileTo" :aria-label="`Open ${shownName}'s profile`" @click="visit"><PlayerAvatar :name="username" /></RouterLink>
@@ -48,7 +48,9 @@ import { claimsApi } from '@/api/claims'
 import { playersApi } from '@/api/players'
 import { refreshProfiles, useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
-import { findPlayer, periodOf, ranked, shareText, standingOf } from '@/utils/discoverBoard'
+import { periodOf, shareText } from '@/utils/discoverBoard'
+import { readTop, saveTop } from '@/utils/discoverSnapshot'
+import { sameName } from '@/utils/sameName'
 import { formatXp } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
 
@@ -56,16 +58,11 @@ const ClaimProfileModal = defineAsyncComponent(() => import('@/components/profil
 
 const props = defineProps({
   name: { type: String, required: true },
-  players: { type: Array, default: () => [] },
-  // False until everyone's numbers are in.
-  ready: { type: Boolean, default: false },
   period: { type: String, default: 'day' },
   mine: { type: Boolean, default: false },
   // Whether to offer claiming this profile (not for other people once the visitor has their own).
   claimable: { type: Boolean, default: false },
-  // The site has only just taken the name on.
-  added: { type: Boolean, default: false },
-  // Changes when the page has newer numbers, so the skill rank is read again.
+  // Changes when the page has newer numbers, so the card is read again.
   stamp: { type: String, default: '' },
 })
 defineEmits(['close', 'period'])
@@ -74,40 +71,49 @@ const { loggedIn } = useAuth()
 const { showToast } = useToast()
 const n = (v) => v.toLocaleString('en-US')
 
-const player = computed(() => findPlayer(props.players, props.name))
+// The card is one small request of its own, so it never waits for the list of everyone. Your own starts as it was last seen.
+const savedCard = (name) => {
+  const saved = props.mine ? readTop().card : null
+  return saved && sameName(saved.for, name) ? saved : null
+}
+const card = ref(savedCard(props.name))
+const failed = ref(false)
+let asked = 0
+watch(
+  [() => props.name, () => props.stamp],
+  async ([name], before) => {
+    // The page's first stamp is only its numbers arriving, which this card was already read from.
+    if (before && before[0] === name && !before[1]) return
+    if (before && before[0] !== name) card.value = savedCard(name)
+    const turn = ++asked
+    try {
+      const res = await playersApi.discoverCard(name)
+      if (turn !== asked) return
+      card.value = res
+      failed.value = false
+      if (props.mine) saveTop({ card: { ...res, for: name } })
+    } catch {
+      // What is already shown stands; with nothing to show, the page reads fine without the card.
+      if (turn === asked) failed.value = !card.value
+    }
+  },
+  { immediate: true },
+)
+
+const ready = computed(() => !!card.value)
+const player = computed(() => (card.value?.found ? card.value : null))
 const username = computed(() => player.value?.username || props.name)
 const shownName = computed(() => player.value?.displayName || props.name)
 const profileTo = computed(() => ({ name: 'playerDetail', params: { username: username.value } }))
 const visit = () => track('discover_profile_visit', { section: 'rank_card' })
 
 const when = computed(() => periodOf(props.period))
-const standing = computed(() => (player.value ? standingOf(ranked(props.players, props.period), player.value) : null))
+const standing = computed(() => player.value?.standing?.[props.period] || null)
+const best = computed(() => player.value?.best?.[props.period] || null)
 const message = computed(() => {
-  if (!player.value) {
-    return props.added
-      ? { title: 'Just added. No rank yet.', text: `A rank needs two saves to measure XP gained. ${props.mine ? 'Yours' : 'Theirs'} appears after the next one.` }
-      : { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
-  }
+  if (!player.value) return { title: 'Not on the boards yet.', text: 'A rank shows once their XP has been saved twice.' }
   return { title: `No XP gained ${when.value.word} yet.`, text: props.mine ? 'Train and a rank appears after the next save.' : 'A rank appears once they train and are saved again.' }
 })
-
-const ranks = ref(null)
-let asked = 0
-watch(
-  [() => props.name, () => props.stamp],
-  async ([name], before) => {
-    if (before?.[0] !== name) ranks.value = null
-    const turn = ++asked
-    try {
-      const res = await playersApi.discoverRank(name)
-      if (turn === asked) ranks.value = res
-    } catch {
-      /* the other figures stand without it */
-    }
-  },
-  { immediate: true },
-)
-const best = computed(() => ranks.value?.best?.[props.period] || null)
 
 async function share() {
   const url = `${window.location.origin}/discover?player=${encodeURIComponent(username.value)}`

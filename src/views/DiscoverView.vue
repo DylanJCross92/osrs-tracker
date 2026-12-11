@@ -4,16 +4,14 @@
     <header class="dsc-top">
       <div class="dsc-title">
         <h1>Discover</h1>
-        <p class="dsc-updated"><span class="disc-live-dot" /> Live<template v-if="data.generatedAt || hero?.generatedAt"> · updated {{ ago(data.generatedAt || hero.generatedAt) }}</template></p>
+        <p class="dsc-updated"><span class="disc-live-dot" /> Live<template v-if="data.generatedAt || top?.generatedAt"> · updated {{ ago(data.generatedAt || top.generatedAt) }}</template></p>
       </div>
       <DiscoverRankCard
-        v-if="ownName"
-        :key="ownName"
+        v-if="cardName"
+        :key="cardName"
         mine
         claimable
-        :name="ownName"
-        :players="players"
-        :ready="!loading && !error"
+        :name="cardName"
         :period="period"
         :stamp="data.generatedAt || ''"
         @period="period = $event"
@@ -21,7 +19,7 @@
       <!-- The site's two big numbers. The XP opens its breakdown for anyone; the player count opens the newest players for admins. -->
       <div class="dsc-figures">
         <component :is="isAdmin ? 'button' : 'div'" class="dsc-figure" :class="{ 'is-action': isAdmin }" :type="isAdmin ? 'button' : undefined" :aria-label="isAdmin ? 'Show the most recently tracked players' : undefined" :title="playersTip" @click="isAdmin && (recentOpen = true)">
-          <b v-if="players.length || hero">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em></b>
+          <b v-if="players.length || top">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em></b>
           <b v-else class="dsc-sk-text">0,000</b>
           <span class="sr-only">{{ playersTip }}</span>
           <!-- Who has been training, the biggest gainers first. -->
@@ -31,7 +29,7 @@
           </span>
         </component>
         <button type="button" class="dsc-figure is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" :title="xpTip" @click="openXp">
-          <b v-if="players.length || hero" class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}<em> XP</em></b>
+          <b v-if="players.length || top" class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}<em> XP</em></b>
           <b v-else class="dsc-sk-text">+000M</b>
           <span v-if="dailyBars.length" class="dsc-bars" aria-hidden="true">
             <i v-for="d in dailyBars" :key="d.day" :style="{ height: `${d.height}%` }" :title="d.title" />
@@ -50,21 +48,19 @@
       :key="other"
       :claimable="!ownName"
       :name="other"
-      :players="players"
-      :ready="!loading && !error"
       :period="period"
       :stamp="data.generatedAt || ''"
       @close="viewing = ''"
       @period="period = $event"
     />
 
-    <DiscoverLive v-if="!error" :events="data.activity" :ago="ago" @all="goTo('live-activity')" />
+    <DiscoverLive v-if="!error" :events="data.activity?.length ? data.activity : top?.activity || []" :ago="ago" @all="goTo('live-activity')" />
 
     <p v-if="error" class="dsc-problem" role="alert">{{ error }} <button type="button" class="btn btn-ghost" @click="retry">Try again</button></p>
-    <DiscoverChampions v-else v-model:period="period" :players="players" :loading="loading" :top-gainer="data.topGainer || hero?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
-    <DiscoverWrapped :username="wrappedName" />
+    <DiscoverChampions v-else v-model:period="period" :players="players" :loading="loading" :top-gainer="data.topGainer || top?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
+    <DiscoverWrapped v-if="rest" :username="wrappedName" />
     <DiscoverNines v-if="!error" :list="data.recent99 || []" :loading="loading" />
-    <DiscoverCampfires />
+    <DiscoverCampfires v-if="rest" />
     <DiscoverSkillChampions v-if="!error" :champions="data.skillChampions" :players="players" :period="period" :loading="loading" />
 
     <template v-if="!error">
@@ -171,6 +167,7 @@ import { skillIconSrc, formatXp } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 import { track } from '@/utils/analytics'
 import { findPlayer } from '@/utils/discoverBoard'
+import { readTop, saveTop } from '@/utils/discoverSnapshot'
 
 setPageMeta({
   title: 'Discover OSRS Players',
@@ -181,10 +178,12 @@ setPageMeta({
 const route = useRoute()
 const { ownName, isMine } = useMyPlayer()
 const data = ref({ players: [], activity: [] })
-// `loading` is the player list (the champions and most of what is below them); the top numbers and the activity arrive on their own, usually sooner.
+// `loading` is the player list (the champions and most of what is below them); the top of the page arrives on its own, long before it.
 const loading = ref(true)
 const feedReady = ref(false)
-const hero = ref(null)
+// The top of the page starts as this browser last saw it, and is replaced by a request of a few KB.
+const saved = readTop()
+const top = ref(saved.top || null)
 const error = ref('')
 
 const players = computed(() => data.value.players || [])
@@ -234,27 +233,45 @@ async function loadFeed() {
     /* the next one will do */
   }
 }
-// The first look asks for the top numbers, the activity and the players at once, and each shows when it arrives.
-function loadEarly() {
-  playersApi.discoverHero().then((h) => (hero.value ||= h), () => {})
-  playersApi.discoverFeed().then(
-    (feed) => {
-      if (!loading.value) return
-      noteNew(feed.activity)
-      data.value = { ...data.value, ...feed }
-      feedReady.value = true
-    },
-    () => {},
-  )
+// The top of the page is fetched first and alone. The player list and the sections below start once it is in, so on a slow connection they
+// do not share the line with it; if it is slow to come, they stop waiting.
+const TOP_HEAD_START_MS = 1500
+const rest = ref(false)
+let restTimer = null
+// Set once the page is left, so a late answer starts nothing more.
+let gone = false
+function startRest() {
+  if (rest.value || gone) return
+  rest.value = true
+  clearTimeout(restTimer)
+  load(true)
+}
+function loadTop() {
+  playersApi
+    .discoverTop()
+    .then((t) => {
+      top.value = t
+      saveTop({ top: t })
+      if (!periodAutoPicked) {
+        periodAutoPicked = true
+        period.value = t.quietDay ? 'week' : 'day'
+      }
+    })
+    .catch(() => {})
+    .finally(startRest)
 }
 onMounted(() => {
-  loadEarly()
-  load(true)
+  restTimer = setTimeout(startRest, TOP_HEAD_START_MS)
+  loadTop()
   tickTimer = setInterval(() => (now.value = Date.now()), 30_000)
 })
 // While the tab is in view (and when it comes back into view): the live activity, and now and then everything.
 useLivePoll(() => (Date.now() - fullAt < FULL_EVERY_MS ? loadFeed() : load()), 30_000)
-onBeforeUnmount(() => clearInterval(tickTimer))
+onBeforeUnmount(() => {
+  clearInterval(tickTimer)
+  clearTimeout(restTimer)
+  gone = true
+})
 const ago = (iso) => {
   void now.value // re-evaluate as time passes
   return iso ? formatRelative(iso) : ''
@@ -279,7 +296,7 @@ const groupLevelList = (g) => {
 }
 
 // --- champions ---
-const period = ref('day')
+const period = ref(saved.top?.quietDay ? 'week' : 'day')
 let periodAutoPicked = false
 // If nobody has gained anything yet today, start on the 7-day view instead of an empty board.
 watch(players, (list) => {
@@ -292,14 +309,14 @@ watch(period, () => track('discover_leaderboard', { period: period.value, skill:
 
 // --- the header figures ---
 // Admins can open the player count; anyone can open the XP total.
-const { isAdmin } = useAuth()
+const { isAdmin, ready: authReady, profilesReady } = useAuth()
 const recentOpen = ref(false)
 const xpOpen = ref(false)
 // These are for the last 24 hours (a rolling window), so they do not start over at 6 AM.
 // Until the players are in, they come from the small top-of-page request.
-const totalToday = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.h24?.xp || 0, 0), 0) : hero.value?.totalToday || 0))
-const totalWeek = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.week?.xp || 0, 0), 0) : hero.value?.totalWeek || 0))
-const trackedTotal = computed(() => data.value.trackedTotal ?? hero.value?.trackedTotal ?? players.value.length)
+const totalToday = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.h24?.xp || 0, 0), 0) : top.value?.totalToday || 0))
+const totalWeek = computed(() => (players.value.length ? players.value.reduce((s, p) => s + Math.max(p.gains?.week?.xp || 0, 0), 0) : top.value?.totalWeek || 0))
+const trackedTotal = computed(() => data.value.trackedTotal ?? top.value?.trackedTotal ?? players.value.length)
 // The XP breakdown reads every player, so it opens once they are in.
 function openXp() {
   if (!players.value.length) return
@@ -308,18 +325,27 @@ function openXp() {
 }
 // Players who gained XP: in the last 24 hours, or over 7 days on a quiet day (like the XP figure).
 const activePlayers = computed(() => {
-  if (!players.value.length) return hero.value?.active || { count: 0, label: '24 hours' }
+  if (!players.value.length) return top.value?.active || { count: 0, label: '24 hours' }
   const day = players.value.filter((p) => p.gains?.h24?.xp > 0).length
   if (day) return { count: day, label: '24 hours' }
   return { count: players.value.filter((p) => p.gains?.week?.xp > 0).length, label: '7 days' }
 })
 // The pictures beside the figures: the biggest gainers' faces, and the XP of each of the last 14 days (today so far, last).
 const activeFaces = computed(() => {
+  if (!players.value.length) return top.value?.faces || []
   const key = players.value.some((p) => p.gains?.h24?.xp > 0) ? 'h24' : 'week'
   return players.value.filter((p) => p.gains?.[key]?.xp > 0).sort((a, b) => b.gains[key].xp - a.gains[key].xp).slice(0, 5)
 })
-const daily = ref([])
-onMounted(() => statsApi.dailyXp(14).then((res) => (daily.value = res.days || []), () => {}))
+const daily = ref(saved.daily || [])
+onMounted(() =>
+  statsApi.dailyXp(14).then(
+    (res) => {
+      daily.value = res.days || []
+      saveTop({ daily: daily.value })
+    },
+    () => {},
+  ),
+)
 const dailyBars = computed(() => {
   const max = Math.max(0, ...daily.value.map((d) => d.xp))
   if (!max) return []
@@ -338,6 +364,10 @@ const xpTip = computed(() => `XP gained on TickGains in the last ${totalToday.va
 // Yours, once the site knows you, and under the header a shared link's player (?player=).
 const viewing = ref(String(route.query.player || '').slice(0, 12))
 const other = computed(() => (viewing.value && !isMine(viewing.value) ? viewing.value : ''))
+// A signed-in player's name is only known once their account has been read; until then, the card shown last time stays.
+const accountKnown = computed(() => authReady.value && profilesReady.value)
+const cardName = computed(() => (accountKnown.value ? ownName.value : saved.name || ownName.value))
+watch([accountKnown, ownName], () => accountKnown.value && saveTop({ name: ownName.value }), { immediate: true })
 const wrappedName = computed(() => {
   const name = ownName.value || viewing.value
   return findPlayer(players.value, name)?.username || name

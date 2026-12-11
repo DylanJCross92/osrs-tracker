@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 /*
  * What the Discover and Leaderboard pages download, cut from the one kept Discover payload so neither takes more than it shows:
  *  - hero: the few numbers and the top gainer the top of the page shows, small enough to arrive well before the player list;
+ *  - top and card: everything above Discover's champions (the figures, faces and latest activity, and one player's rank), a few KB in all so
+ *    it is on screen long before the player list;
  *  - slim: everyone's name and overall numbers, without per-skill figures;
  *  - feed: the live activity, which is all an open Discover page asks for again every 30 seconds;
  *  - one skill: everyone's level, XP and gains in it, asked for when a skill is looked at.
@@ -130,6 +132,65 @@ export function discoverHero(full) {
     active: active('h24') ? { count: active('h24'), label: '24 hours' } : { count: active('week'), label: '7 days' },
     spotlight,
     topGainer: full.topGainer ?? null,
+  }
+}
+
+// How far back the "Just happened" line can reach: it shows three players' newest, so a busy player does not leave it short.
+const TOP_EVENTS = 30
+
+/** Discover's header: the figures, the faces of the biggest gainers and the newest activity. */
+export function discoverTop(full) {
+  const players = full.players || []
+  const { generatedAt, trackedTotal, totalToday, totalWeek, active, topGainer } = discoverHero(full)
+  const key = players.some((p) => p.gains?.h24?.xp > 0) ? 'h24' : 'week'
+  const faces = players
+    .filter((p) => p.gains?.[key]?.xp > 0)
+    .sort((a, b) => b.gains[key].xp - a.gains[key].xp)
+    .slice(0, 5)
+    .map((p) => ({ id: p.id, username: p.username, displayName: p.displayName }))
+  // Nobody has gained anything yet today: the page starts on the 7-day view instead of an empty board.
+  const quietDay = !players.some((p) => p.gains?.day?.xp > 0)
+  return { generatedAt, trackedTotal, totalToday, totalWeek, active, topGainer, faces, quietDay, activity: (full.activity || []).slice(0, TOP_EVENTS) }
+}
+
+// The places worth aiming for, the highest first. The top three have none, only how far first place is (`crownGap`, 0 for the leader).
+const GOALS = [
+  { place: 100, from: 101, say: 'puts you in the top 100' },
+  { place: 10, from: 11, say: 'gets you into the top 10' },
+  { place: 3, from: 4, say: 'puts you in the top three' },
+]
+
+function standing(players, me, period) {
+  const gained = (p) => p.gains?.[period]?.xp || 0
+  const xp = gained(me)
+  if (!(xp > 0)) return null
+  const list = players.filter((p) => gained(p) > 0).sort((a, b) => gained(b) - gained(a) || (b.overallXp || 0) - (a.overallXp || 0))
+  const rank = list.findIndex((p) => p.id === me.id) + 1
+  const target = rank <= 3 ? null : GOALS.find((g) => rank >= g.from)
+  const mark = target ? gained(list[target.place - 1]) : 0
+  return {
+    rank,
+    of: list.length,
+    xp,
+    goal: target ? { need: mark - xp + 1, pct: Math.min(100, Math.round((xp / mark) * 100)), say: target.say } : null,
+    crownGap: rank === 1 ? 0 : gained(list[0]) - xp + 1,
+  }
+}
+
+/** One player's rank card: where they stand overall and in their best skill, per period. */
+export function discoverCard(full, name) {
+  const players = full.players || []
+  const { found, best } = discoverRank(full, name)
+  if (!found) return { found: false }
+  const key = normName(name)
+  const me = players.find((p) => normName(p.username) === key || normName(p.displayName) === key)
+  return {
+    found: true,
+    username: me.username,
+    displayName: me.displayName,
+    claimed: !!me.claimed,
+    standing: Object.fromEntries(BOARD_PERIODS.map((k) => [k, standing(players, me, k)])),
+    best,
   }
 }
 
