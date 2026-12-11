@@ -6,6 +6,7 @@
 .dr-hero b { font-size: 2.1rem; font-variant-numeric: tabular-nums; line-height: 1; }
 .dr-hero span { color: var(--muted); }
 .dr-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dr-facts.is-one { grid-template-columns: 1fr; }
 .dr-fact { padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .dr-fact small { color: var(--muted); font-size: 0.72rem; }
 .dr-fact b { font-size: 0.98rem; }

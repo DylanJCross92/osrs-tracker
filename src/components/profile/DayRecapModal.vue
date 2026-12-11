@@ -61,7 +61,17 @@
         </ul>
       </template>
 
-      <p v-else class="empty-hint dr-empty">No XP gained on this day.</p>
+      <template v-else>
+        <p class="empty-hint dr-empty">{{ isToday ? 'No XP gained yet today. It shows here after the next save.' : 'No XP gained on this day.' }}</p>
+        <!-- The same comparison the hover on today's bar gives: what a usual day has by now, so an empty morning still says something. -->
+        <div v-if="day.usual" class="dr-facts is-one">
+          <div class="dr-fact dr-usual" :class="`is-${day.usual.status}`">
+            <small>Versus usual by now</small>
+            <b>{{ day.usual.short }}</b>
+            <small class="dr-usual-note"><i class="ov-usual-sw" aria-hidden="true" />Usual {{ day.usual.dayType }}: {{ formatXp(day.usual.expected) }} XP<template v-if="day.usual.samples">, from {{ day.usual.samples }} {{ day.usual.dayType }}s</template></small>
+          </div>
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -70,7 +80,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { recordsApi } from '@/api/records'
 import { skillIconSrc, formatXp } from '@/utils/osrsSkills'
-import { formatGameDay } from '@/utils/gameDay'
+import { formatGameDay, gameDay } from '@/utils/gameDay'
 import { track } from '@/utils/analytics'
 
 const props = defineProps({
@@ -82,6 +92,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'records'])
 
+const isToday = computed(() => props.day.key === gameDay(Date.now()))
 const title = computed(() => formatGameDay(props.day.key, { weekday: 'long', month: 'short', day: 'numeric' }))
 
 const ordinal = (n) => {
