@@ -16,7 +16,7 @@
     <template v-else>
       <form class="mpp-find" autocomplete="off" @submit.prevent="submit">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-        <input ref="input" v-model="query" type="search" name="osrs-my-player" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Your OSRS name" autocomplete="off" maxlength="12" :disabled="busy" aria-label="Your OSRS name" data-1p-ignore data-lpignore="true" />
+        <input ref="input" v-model="query" v-tab-complete="list" type="search" name="osrs-my-player" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Your OSRS name" autocomplete="off" maxlength="12" :disabled="busy" aria-label="Your OSRS name" data-1p-ignore data-lpignore="true" />
       </form>
       <ul v-if="list.length" class="mpp-list">
         <li v-for="o in list" :key="characterKey(o)"><button type="button" class="mpp-row is-find" @click="pickRow(o)"><PlayerSuggestRow :player="o" /></button></li>
@@ -41,6 +41,7 @@ import { useMyPlayer } from '@/composables/useMyPlayer'
 import { usePlayersStore } from '@/stores/players'
 import { characterKey } from '@/utils/characters'
 import { track } from '@/utils/analytics'
+import { vTabComplete } from '@/directives/tabComplete'
 
 // The one place to say who "you" are: the Change button on any player card, and the player chip in the header, both open this. Choosing a player
 // makes them the visitor's own across the whole site and tells the page ('pick', with the player), so it can load them. "Look up someone else"

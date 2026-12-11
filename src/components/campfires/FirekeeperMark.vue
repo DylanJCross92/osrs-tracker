@@ -1,6 +1,7 @@
 <template>
   <!-- On a profile: the fires this player kept yesterday, theirs until the day now going ends. Pressing it lists them, each linking to its fire. -->
-  <span v-if="fires.length" ref="root" class="cf-keeper">
+  <!-- Its own name: the campfire page has a boxed "cf-keeper" row, whose styles must not land here. -->
+  <span v-if="fires.length" ref="root" class="cf-kept">
     <button class="cf-keeper-mark" type="button" :aria-expanded="open" aria-haspopup="true" @click="toggle">
       <CampFire :size="22" />
       <img v-if="fires.length === 1" :src="skillIconSrc(fires[0].skill)" alt="" width="18" height="18" />

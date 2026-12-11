@@ -12,6 +12,7 @@
           <input
             ref="searchInput"
             v-model="newUsername"
+            v-tab-complete="suggestions"
             type="search"
             placeholder="Your OSRS name"
             :disabled="adding"
@@ -242,6 +243,7 @@ import { track } from '@/utils/analytics'
 import { characterKey, profileLocation } from '@/utils/characters'
 import CheerPill from '@/components/CheerPill.vue'
 import HomePreview from '@/components/home/HomePreview.vue'
+import { vTabComplete } from '@/directives/tabComplete'
 
 const router = useRouter()
 const { adoptFirst } = useMyPlayer()

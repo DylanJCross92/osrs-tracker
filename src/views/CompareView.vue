@@ -10,7 +10,7 @@
       <form class="cmp-form" @submit.prevent="submit">
         <label class="cmp-field cmp-field-a">
           <i class="cmp-key cmp-key-a" aria-hidden="true" />
-          <input ref="elA" v-model="inputA" type="search" maxlength="12" placeholder="Player one" aria-label="First player" autocomplete="off" name="rsn-one" role="combobox" aria-autocomplete="list" :aria-expanded="focused === 'a' && options.length > 0" @focus="openList('a')" @blur="closeList('a')" @input="typed.a = true; modeA = 'main'" @keydown="onKey('a', $event)" />
+          <input ref="elA" v-model="inputA" v-tab-complete="focused === 'a' ? options : []" type="search" maxlength="12" placeholder="Player one" aria-label="First player" autocomplete="off" name="rsn-one" role="combobox" aria-autocomplete="list" :aria-expanded="focused === 'a' && options.length > 0" @focus="openList('a')" @blur="closeList('a')" @input="typed.a = true; modeA = 'main'" @keydown="onKey('a', $event)" @tabcomplete="modeA = $event.detail.mode === 'hardcore' ? 'hardcore' : 'main'" />
           <HardcoreTag v-if="shownMode('a') === 'hardcore'" short />
           <CompareSuggest v-if="focused === 'a' && (options.length || newNameFor('a'))" :options="options" :heading="heading" :active="hi" :new-name="newNameFor('a')" :adding="adding" :error="failed.k === 'a' ? failed.message : ''" @pick="pick('a', $event)" @hover="hi = $event" @remove="removeRecentPlayer" @track="trackNew('a')" />
         </label>
@@ -20,7 +20,7 @@
         </button>
         <label class="cmp-field cmp-field-b">
           <i class="cmp-key cmp-key-b" aria-hidden="true" />
-          <input ref="elB" v-model="inputB" type="search" maxlength="12" placeholder="Player two" aria-label="Second player" autocomplete="off" name="rsn-two" role="combobox" :aria-expanded="focused === 'b' && options.length > 0" @focus="openList('b')" @blur="closeList('b')" @input="typed.b = true; modeB = 'main'" @keydown="onKey('b', $event)" />
+          <input ref="elB" v-model="inputB" v-tab-complete="focused === 'b' ? options : []" type="search" maxlength="12" placeholder="Player two" aria-label="Second player" autocomplete="off" name="rsn-two" role="combobox" :aria-expanded="focused === 'b' && options.length > 0" @focus="openList('b')" @blur="closeList('b')" @input="typed.b = true; modeB = 'main'" @keydown="onKey('b', $event)" @tabcomplete="modeB = $event.detail.mode === 'hardcore' ? 'hardcore' : 'main'" />
           <HardcoreTag v-if="shownMode('b') === 'hardcore'" short />
           <CompareSuggest v-if="focused === 'b' && (options.length || newNameFor('b'))" :options="options" :heading="heading" :active="hi" :new-name="newNameFor('b')" :adding="adding" :error="failed.k === 'b' ? failed.message : ''" class="cmp-suggest-right" @pick="pick('b', $event)" @hover="hi = $event" @remove="removeRecentPlayer" @track="trackNew('b')" />
         </label>
@@ -147,6 +147,7 @@ import CompareHighlights from '@/components/compare/CompareHighlights.vue'
 import CompareSkills from '@/components/compare/CompareSkills.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import { findCharacter, sameCharacter } from '@/utils/characters'
+import { vTabComplete } from '@/directives/tabComplete'
 
 const route = useRoute()
 const router = useRouter()

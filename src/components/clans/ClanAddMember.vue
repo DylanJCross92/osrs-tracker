@@ -5,6 +5,7 @@
       <input
         ref="inputEl"
         v-model="text"
+        v-tab-complete="options"
         type="search"
         maxlength="12"
         placeholder="Add a member by RuneScape name"
@@ -47,6 +48,7 @@ import { clansApi } from '@/api/clans'
 import { playersApi } from '@/api/players'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
+import { vTabComplete } from '@/directives/tabComplete'
 
 // Owner and moderator only: adds a player to the clan straight away, no request. Typing searches the players the site already
 // tracks (nothing is suggested while the box is empty). A valid name nobody tracks yet can be added too, and that adds it to the site.

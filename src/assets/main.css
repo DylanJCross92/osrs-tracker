@@ -3757,3 +3757,13 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 560px) {
 .qp { padding: 14px 12px; }
 }
+
+/* Tab-to-fill in player name boxes (directives/tabComplete.js): the rest of a name, in grey, over the input. */
+tab-ghost { position: absolute; z-index: 2; display: flex; align-items: center; box-sizing: border-box; overflow: hidden; white-space: pre; pointer-events: none; line-height: 1.2; }
+tg-typed { visibility: hidden; }
+tg-rest { color: var(--muted); opacity: 0.75; }
+tg-key { margin-left: 8px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--muted); font-size: 11px; font-weight: 700; line-height: 16px; letter-spacing: 0; text-transform: none; }
+/* Phones have no Tab key; the list under the box is there to tap. */
+@media (hover: none) and (pointer: coarse) {
+tab-ghost { display: none; }
+}

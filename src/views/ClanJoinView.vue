@@ -35,7 +35,7 @@
       <form v-else class="clan-form" novalidate @submit.prevent="join">
         <label class="clan-field">
           <span>Your RuneScape name</span>
-          <input v-model="rsn" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. Zezima" data-1p-ignore :disabled="busy" />
+          <input v-model="rsn" v-tab-complete="matches" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. Zezima" data-1p-ignore :disabled="busy" />
         </label>
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
         <button class="btn btn-primary clan-submit" type="submit" :disabled="busy || !rsn.trim()">{{ busy ? 'Sending…' : 'Request to join' }}</button>
@@ -47,15 +47,17 @@
 
 <script setup>
 import '@/assets/css/clan-join.css'
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
+import { playersApi } from '@/api/players'
 import { useAuth } from '@/composables/useAuth'
 import { useRivals } from '@/composables/useRivals'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
 import { setPageMeta } from '@/utils/pageMeta'
+import { vTabComplete } from '@/directives/tabComplete'
 
 setPageMeta({ title: 'Join a clan', description: 'Join a clan on TickGains.', path: '/join', noindex: true })
 
@@ -72,6 +74,24 @@ const error = ref('')
 const busy = ref(false)
 // Set once a request has gone in: { slug, name, player, alreadyRequested }.
 const sent = ref(null)
+
+// Names the site already knows that start like what is typed, to Tab-fill.
+const matches = ref([])
+let matchTimer = null
+watch(rsn, (value) => {
+  clearTimeout(matchTimer)
+  const term = value.trim()
+  if (term.length < 2) return (matches.value = [])
+  matchTimer = setTimeout(async () => {
+    try {
+      const rows = await playersApi.search(term)
+      if (rsn.value.trim() === term) matches.value = rows
+    } catch {
+      matches.value = []
+    }
+  }, 250)
+})
+onBeforeUnmount(() => clearTimeout(matchTimer))
 
 onMounted(async () => {
   try {

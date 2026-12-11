@@ -5,6 +5,7 @@
       <input
         ref="inputEl"
         v-model="query"
+        v-tab-complete="suggestions"
         type="search"
         :placeholder="hero ? 'Type your RuneScape name' : 'Search players'"
         :aria-label="hero ? 'Find your player' : 'Search players'"
@@ -58,6 +59,7 @@ import { ApiError } from '@/api/client'
 import { usePlayersStore } from '@/stores/players'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
+import { vTabComplete } from '@/directives/tabComplete'
 
 // hero: the big version inside a page, for claiming a player: no "/" shortcut (that belongs to the top bar) and it emits `claim`.
 const props = defineProps({ hero: { type: Boolean, default: false }, busy: { type: Boolean, default: false } })
