@@ -18,12 +18,13 @@
     <!-- Nothing picked yet: a few of the big ones to try (they stay while typing, under the dropdown), with what each asks for -->
     <div v-if="!picked && quick.length" class="pqp-quick">
       <p class="pqp-quick-h">Popular quests</p>
-      <ul class="pqp-pop">
+      <ul class="pqp-pop" :style="{ '--pqp-n': Math.min(quick.length, 4) }">
         <li v-for="q in quick" :key="q.slug">
           <button type="button" @click="choose(q)">
             <span class="pqp-scroll" aria-hidden="true"><QuestScrollIcon :size="18" /></span>
             <b>{{ q.name }}</b>
-            <small>{{ QUEST_TYPES[q.type] }} · {{ levelCount(q) }}</small>
+            <small>{{ QUEST_TYPES[q.type] }}</small>
+            <small class="pqp-count">{{ levelCount(q) }}</small>
             <span class="pqp-go" aria-hidden="true">→</span>
           </button>
         </li>

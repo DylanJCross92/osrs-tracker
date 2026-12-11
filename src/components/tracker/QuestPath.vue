@@ -4,7 +4,15 @@
     <div v-if="!path" class="qp-pick">
       <span class="qp-pick-text"><QuestScrollIcon :size="22" /><span><b>Plan a route to a quest</b><small>The quests and levels to do first, in order.</small></span></span>
       <TrackerSearch v-model="search" :items="items" placeholder="Pick the quest you want" aria-label="Pick the quest you want to plan a route to" @pick="choose" />
-      <button v-if="capeLeft" type="button" class="btn-text qp-cape" @click="choose({ value: QUEST_CAPE })">Or plan the whole quest cape</button>
+      <!-- Or the whole cape: every quest in one route. A hairline sets it apart; no second box. -->
+      <div v-if="capeLeft && cape" class="qp-cape">
+        <span class="qp-cape-icon" aria-hidden="true"><QuestScrollIcon :size="22" /></span>
+        <span class="qp-cape-text">
+          <b>Or plan the whole quest cape</b>
+          <small>Every quest in one route, easiest first · {{ cape.questsTotal - cape.questsDone }} {{ cape.questsDone ? 'to go' : 'quests' }} · about {{ formatTimeRange(cape.timeLeft, { round: true }) }}</small>
+        </span>
+        <button type="button" class="btn btn-ghost qp-cape-go" @click="choose({ value: QUEST_CAPE })">Plan the cape<span aria-hidden="true">→</span></button>
+      </div>
     </div>
 
     <template v-else>
@@ -103,7 +111,7 @@ import { useQuestPath } from '@/composables/useQuestPath'
 import { QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE } from '@/data/quests'
 import { useQuestPathState } from '@/composables/useQuestPathState'
-import { formatTimeRange } from '@/utils/questPath'
+import { buildQuestPath, formatTimeRange } from '@/utils/questPath'
 import { questRequirements } from '@/utils/requirementPlan'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
@@ -132,6 +140,8 @@ const req = computed(() => questRequirements(target.value, confirmations.value))
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0)
 
 // Any quest that has something to do first is worth a route; one with nothing before it is not.
+// The whole cape as a route, for its size and time in the box above. Only worked out while no route is chosen.
+const cape = computed(() => (path.value ? null : buildQuestPath(QUEST_CAPE, { done: new Set(rows.value.filter((r) => r.done).map((r) => r.slug)) })))
 const capeLeft = computed(() => rows.value.some((r) => !r.done && r.type !== 'MQ'))
 const items = computed(() => [
   ...(capeLeft.value ? [{ label: 'Quest cape', value: QUEST_CAPE, sub: 'Every quest' }] : []),

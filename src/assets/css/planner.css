@@ -1177,11 +1177,17 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .pqp-search input[type="search"]:focus-visible { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.22); }
 .pqp-quick { display: grid; gap: 8px; }
 .pqp-quick-h { margin: 0; max-width: none; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-.pqp-pop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
-.pqp-pop button { position: relative; display: grid; gap: 2px; width: 100%; padding: 12px 34px 12px 54px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.12s, background 0.12s, transform 0.12s; }
+.pqp-pop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--pqp-n, 4), minmax(0, 1fr)); gap: 8px; }
+/* Every card the same size: the same columns, the same height in a row, and the same three lines inside (name, kind, levels) centred. */
+.pqp-pop li { display: flex; }
+.pqp-pop button { position: relative; display: grid; align-content: center; gap: 2px; width: 100%; min-height: 84px; padding: 12px 34px 12px 54px; border: 1px solid var(--border); border-radius: 12px; background: rgba(0, 0, 0, 0.22); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.12s, background 0.12s, transform 0.12s; }
 .pqp-scroll { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); }
 .pqp-pop button b { font-size: 0.95rem; overflow-wrap: anywhere; }
 .pqp-pop button small { color: var(--muted); font-size: 0.78rem; }
+.pqp-pop button small.pqp-count { color: var(--gold-bright); font-weight: 700; }
+@media (max-width: 860px) {
+.pqp-pop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .pqp-go { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 1.1rem; transition: transform 0.12s; }
 .pqp-pop button:hover, .pqp-pop button:focus-visible { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); transform: translateY(-1px); outline: none; }
 .pqp-pop button:hover .pqp-go { transform: translate(3px, -50%); }
