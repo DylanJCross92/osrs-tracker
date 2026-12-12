@@ -13,6 +13,13 @@
       <div v-else-if="!chartFailed" class="dxc dash-sk" aria-busy="true" aria-label="Loading the daily chart"><div class="dxc-read"><b class="sk sk-w100">Mon, Jan 1</b></div><div class="sk dxc-sk" /></div>
 
       <ul class="adm-xp">
+        <li v-if="totals" class="adm-xp-row is-alltime">
+          <div class="adm-xp-label"><b>Since tracking started</b><small v-if="since">{{ since }}</small></div>
+          <div class="adm-xp-num">
+            <b class="stat-gain">+{{ totals.xp.toLocaleString('en-US') }}</b>
+            <small>{{ totals.levels.toLocaleString('en-US') }} {{ totals.levels === 1 ? 'level' : 'levels' }} gained · {{ totals.players.toLocaleString('en-US') }} {{ totals.players === 1 ? 'player' : 'players' }}</small>
+          </div>
+        </li>
         <li v-for="r in rows" :key="r.key" class="adm-xp-row">
           <div class="adm-xp-label"><b>{{ r.label }}</b><small>{{ r.note }}</small></div>
           <div class="adm-xp-num">
@@ -34,7 +41,8 @@ import { formatXp } from '@/utils/osrsSkills'
 
 // For everyone: the XP gained across the whole site over the last day, 7 days and 30 days (from the players Discover already has),
 // with a bar for each of the last 30 days above them.
-const props = defineProps({ players: { type: Array, required: true } })
+const props = defineProps({ players: { type: Array, required: true }, totals: { type: Object, default: null } })
+const since = computed(() => (props.totals?.since ? new Date(props.totals.since).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''))
 const emit = defineEmits(['close'])
 
 const PERIODS = [

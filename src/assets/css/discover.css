@@ -158,6 +158,11 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 /* The top: the title, you beside it (once known) and the site's two figures at the far end. */
 .dsc-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title me figures'; column-gap: 22px; align-items: center; }
 .dsc-title { grid-area: title; min-width: 0; }
+/* Everything tracked since the start: one quiet line under the header */
+.dsc-alltime { margin: -14px 0 0; max-width: none; color: var(--muted); font-size: 0.9rem; }
+.dsc-alltime button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dsc-alltime b { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+.dsc-alltime button:hover, .dsc-alltime button:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .dsc-title h1 { margin: 0; font-size: 2.1rem; line-height: 1.1; color: var(--gold-bright); }
 .dsc-top .dsc-figures { grid-area: figures; flex-wrap: nowrap; align-items: center; gap: 36px; min-width: 0; }
 .dsc-top .dsc-rank { grid-area: me; justify-self: start; min-width: 0; max-width: 100%; }

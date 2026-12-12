@@ -6,6 +6,7 @@ import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../util
 import { audience } from '../services/audience.service.js'
 import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
+import { siteTotals } from '../services/siteTotals.service.js'
 import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
@@ -306,6 +307,16 @@ statsRouter.get('/admin/stats/recent-players', ...adminOnly, async (req, res, ne
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await recentPlayers(req.query.limit))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Everything tracked since TickGains started: XP and levels across every player. Public, a site-wide total.
+statsRouter.get('/stats/tracked-totals', rateLimit({ windowMs: 60_000, max: 30 }), async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=600')
+    res.json(await siteTotals())
   } catch (err) {
     next(err)
   }

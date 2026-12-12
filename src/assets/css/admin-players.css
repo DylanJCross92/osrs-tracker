@@ -20,6 +20,8 @@
 .ap-kicker { color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .ap-title { margin: 0 0 4px; color: var(--gold-bright); font-size: 1.3rem; overflow-wrap: anywhere; }
 .ap-lead { margin: 0 0 6px; color: var(--muted); font-size: 0.9rem; }
+/* The window scrolls, so a floating list of names would be cut off at its edge: here it takes its own room and the window grows with it. */
+.ap-card .suggest-wrap .search-suggest { position: static; max-height: min(300px, 40vh); overflow-y: auto; box-shadow: none; }
 .ap-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .ap-sides.is-one { grid-template-columns: minmax(0, 1fr); }
 .ap-side { padding: 12px 0; min-width: 0; }

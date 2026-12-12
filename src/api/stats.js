@@ -34,6 +34,8 @@ export const statsApi = {
   recentPlayers: (limit = 25) => api.get(`/admin/stats/recent-players?limit=${limit}`),
   // Site owner only: { days: [{ day, xp, players }] }, oldest first, ending with today so far.
   dailyXp: (days = 30) => api.get(`/stats/daily-xp?days=${days}`),
+  // Everything tracked since TickGains started: { since, xp, levels, players }.
+  trackedTotals: () => api.get('/stats/tracked-totals'),
   // Site owner only: { days: [{ day, total, added }] }, oldest first, ending today.
   dailyPlayers: (days = 30) => api.get(`/admin/stats/daily-players?days=${days}`),
   // Site owner only: { days: [{ day, active, logins, resumed }] }.
