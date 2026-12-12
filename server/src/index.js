@@ -1,3 +1,4 @@
+import { breadcrumbList } from './utils/breadcrumbs.js'
 import 'dotenv/config'
 import path from 'node:path'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -1270,11 +1271,11 @@ if (distExists) {
         extra?.links?.length ? `<h2>Training methods and maps</h2>${list(extra.links.map((l) => `<li><a href="${l.path}">${escapeHtml(l.text)}</a></li>`))}` : '',
         related.length ? `<h2>Related items</h2>${list(related.map((r) => `<li><a href="/items/${r.slug}">${escapeHtml(r.name)}</a></li>`))}` : '',
       ].join('')
-      const crumbs = [
-        { '@type': 'ListItem', position: 1, name: 'Grand Exchange', item: `${SITE_URL}/items` },
-        ...(extra?.category ? [{ '@type': 'ListItem', position: 2, name: extra.category }] : []),
-      ]
-      crumbs.push({ '@type': 'ListItem', position: crumbs.length + 1, name: item.name, item: pageUrl })
+      // The category is only a label (it has no page of its own), so it is not a crumb: Google needs an address for every crumb but the last.
+      const crumbs = breadcrumbList([
+        { name: 'Grand Exchange', url: `${SITE_URL}/items` },
+        { name: item.name, url: pageUrl },
+      ])
       const body = pageBody(`${item.name} – OSRS Grand Exchange`, [description, item.examine].filter(Boolean), '/items').replace('<nav>', `${sections}<nav>`)
       res.send(
         injectCardMeta(indexHtmlTemplate, {
@@ -1284,7 +1285,7 @@ if (distExists) {
           pageUrl,
           jsonLd: [
             { '@context': 'https://schema.org', '@type': 'WebPage', name: `${item.name} price on the OSRS Grand Exchange`, url: pageUrl, description, about: { '@type': 'Thing', name: item.name, description: item.examine || undefined } },
-            { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs },
+            crumbs,
           ],
           bodyHtml: body,
         }),
