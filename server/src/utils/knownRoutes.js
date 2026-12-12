@@ -33,6 +33,7 @@ export const KNOWN_ROUTES = [
   '/admin/claims',
   '/admin/plans/view/:ref',
   '/admin/plans',
+  '/admin/players',
   '/admin/users',
   '/admin/stats',
   '/clans',

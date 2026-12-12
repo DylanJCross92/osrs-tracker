@@ -216,6 +216,11 @@ function byDayGain(a, b) {
 const keepList = (mode) => listCache({ build: () => listPlayers({ mode }), sort: byDayGain, onError: (err) => console.error(`[players] could not rebuild the ${mode} list: ${err.message}`) })
 const lists = { main: keepList('main'), hardcore: keepList('hardcore') }
 
+/** Takes players that no longer exist out of the kept lists. `rows` is [{ id, mode }]. */
+export function dropFromList(rows) {
+  for (const mode of ['main', 'hardcore']) lists[mode].remove(rows.filter((r) => cleanMode(r.mode) === mode).map((r) => r.id))
+}
+
 /** The whole list (up to about a minute old, except for players changed since). */
 export const getPlayerList = (mode = 'main') => lists[cleanMode(mode)].get()
 

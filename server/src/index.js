@@ -1,4 +1,5 @@
 import { breadcrumbList } from './utils/breadcrumbs.js'
+import { adminPlayersRouter } from './routes/adminPlayers.routes.js'
 import 'dotenv/config'
 import path from 'node:path'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -93,6 +94,7 @@ app.use('/api', feedbackRouter)
 app.use('/api/newsletter', subscribersRouter)
 app.use('/api/auth', authRouter)
 app.use('/api', claimsRouter)
+app.use('/api', adminPlayersRouter)
 app.use('/api', notificationsRouter)
 app.use('/api', challengesRouter)
 app.use('/api', followsRouter)

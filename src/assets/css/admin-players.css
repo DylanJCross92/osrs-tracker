@@ -1,0 +1,49 @@
+/* AdminPlayersView and components/admin/players: Player Management. A flat list: space and hairlines, no boxes around rows. */
+.ap-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ap-search { flex: 1 1 220px; max-width: 380px; }
+.ap-count { margin-left: auto; color: var(--muted); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+
+.ap-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.ap-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 84px 84px 76px 104px auto; align-items: center; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.ap-list li > :first-child { width: 36px; height: 36px; }
+.ap-who { display: flex; flex-direction: column; min-width: 0; }
+.ap-who small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.ap-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; overflow-wrap: anywhere; }
+.ap-stat { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.ap-stat b { font-size: 0.92rem; white-space: nowrap; }
+.ap-stat small { color: var(--muted); font-size: 0.72rem; }
+.ap-change { white-space: nowrap; }
+.ap-pages { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; color: var(--muted); font-size: 0.86rem; }
+
+.ap-overlay { z-index: 85; }
+.ap-card { max-width: 620px; max-height: 90vh; overflow-y: auto; }
+.ap-kicker { color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.ap-title { margin: 0 0 4px; color: var(--gold-bright); font-size: 1.3rem; overflow-wrap: anywhere; }
+.ap-lead { margin: 0 0 6px; color: var(--muted); font-size: 0.9rem; }
+.ap-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.ap-sides.is-one { grid-template-columns: minmax(0, 1fr); }
+.ap-side { padding: 12px 0; min-width: 0; }
+.ap-side + .ap-side { padding-left: 18px; border-left: 1px solid var(--border); }
+.ap-side:first-child:not(:last-child) { padding-right: 18px; }
+.ap-side h4 { margin: 0; color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ap-side-name { display: block; margin: 2px 0 8px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.ap-side dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; margin: 0; font-size: 0.84rem; }
+.ap-side dt { color: var(--muted); }
+.ap-side dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ap-result { margin: 14px 0 6px; font-size: 0.92rem; }
+.ap-note { margin: 6px 0; color: var(--muted); font-size: 0.82rem; }
+.ap-warnings { margin: 8px 0; padding-left: 18px; color: var(--gold-bright); font-size: 0.88rem; }
+.ap-force { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; }
+.ap-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+@media (max-width: 760px) {
+.ap-list li { grid-template-columns: 36px minmax(0, 1fr) auto auto; row-gap: 8px; }
+.ap-more { display: none; }
+.ap-change { grid-column: 2 / -1; justify-self: start; }
+}
+@media (max-width: 520px) {
+.ap-count { margin-left: 0; }
+.ap-sides { grid-template-columns: minmax(0, 1fr); }
+.ap-side + .ap-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--border); }
+.ap-side:first-child:not(:last-child) { padding-right: 0; }
+}

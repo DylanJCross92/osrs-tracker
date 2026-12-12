@@ -65,8 +65,19 @@ export function listCache({ build, sort, ttl = 60_000, maxStale = 5 * 60_000, no
     }
   }
 
+  /** Takes rows out straight away (a player merged into another). A build already running may have read them; the next one will not. */
+  function remove(ids) {
+    const gone = new Set(ids)
+    if (!gone.size) return
+    if (during) for (const id of gone) during.delete(id)
+    if (list) {
+      list = list.filter((r) => !gone.has(r.id))
+      ready = null
+    }
+  }
+
   /** True once there is (or is about to be) a list that a changed row would need to go into. */
   const inUse = () => Boolean(list || building)
 
-  return { get, body, patch, inUse }
+  return { get, body, patch, remove, inUse }
 }
