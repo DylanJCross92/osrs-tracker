@@ -15,16 +15,16 @@
         <option value="xp">Most XP</option>
         <option value="checked">Recently checked</option>
       </select>
-      <span v-if="data" class="ap-count">{{ data.total.toLocaleString('en-US') }} {{ data.total === 1 ? 'player' : 'players' }}</span>
+      <span v-if="total != null" class="ap-count">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'player' : 'players' }}</span>
     </div>
 
     <p v-if="notice" class="cl-banner" role="status">{{ notice }}</p>
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
-    <p v-if="!data && !error" class="st-empty">Loading…</p>
-    <p v-else-if="data && !data.players.length" class="st-empty">No player matches that.</p>
+    <p v-if="total == null && !error" class="st-empty">Loading…</p>
+    <p v-else-if="total === 0" class="st-empty">No player matches that.</p>
 
-    <ul v-else-if="data" class="ap-list">
-      <li v-for="p in data.players" :key="p.id">
+    <ul v-else-if="total != null" class="ap-list">
+      <li v-for="p in rows" :key="p.id">
         <PlayerAvatar :name="p.username" />
         <span class="ap-who">
           <span class="ap-name">
@@ -47,11 +47,11 @@
       </li>
     </ul>
 
-    <nav v-if="pages > 1" class="ap-pages" aria-label="Pages">
-      <button class="btn btn-ghost" type="button" :disabled="page <= 1" @click="page--">Previous</button>
-      <span>Page {{ page }} of {{ pages }}</span>
-      <button class="btn btn-ghost" type="button" :disabled="page >= pages" @click="page++">Next</button>
-    </nav>
+    <!-- Coming near this brings in the next players. The button is for when that could not be done. -->
+    <div ref="end" class="ap-end">
+      <span v-if="busy && total != null" role="status">Loading more…</span>
+      <button v-else-if="hasMore && (failed || !watches)" class="btn btn-ghost" type="button" @click="more">Load more</button>
+    </div>
 
     <ChangeNameDialog v-if="changing" :player="changing" @close="changing = null" @done="done" />
   </div>
@@ -61,7 +61,7 @@
 import '@/assets/css/admin-stats+admin-users.css'
 import '@/assets/css/admin-users.css'
 import '@/assets/css/admin-players.css'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import ChangeNameDialog from '@/components/admin/players/ChangeNameDialog.vue'
@@ -74,12 +74,16 @@ setPageMeta({ title: 'Player Management', description: 'Every player on the site
 
 const query = ref('')
 const sort = ref('newest')
-const page = ref(1)
-const data = ref(null)
+const rows = ref([])
+const total = ref(null) // null until the first answer
+const busy = ref(false)
+const failed = ref(false)
 const error = ref('')
 const notice = ref('')
 const changing = ref(null)
-const pages = computed(() => (data.value ? Math.max(1, Math.ceil(data.value.total / data.value.pageSize)) : 1))
+const pagesRead = ref(0)
+const pageSize = ref(50)
+const hasMore = computed(() => total.value != null && pagesRead.value * pageSize.value < total.value)
 const day = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 // When the hiscores were last read: "5m ago", or the date once it is a week or more back.
@@ -88,33 +92,80 @@ function ago(at) {
   return /^\d+[mhd]$/.test(text) ? `${text} ago` : text
 }
 
-// Only the answer to the latest question is shown: a slow one for an earlier search must not replace a newer one.
+// A player added while the list is being read moves the others down a place, so one can come back twice.
+const unique = (list) => [...new Map(list.map((p) => [p.id, p])).values()]
+
+// Only the answer to the latest question is used: a slow one for an earlier search must not replace a newer one.
 let asked = 0
-async function load() {
+// The search and order of the players on screen, which is what "more" must carry on from.
+let shown = { q: '', sort: 'newest' }
+
+// Reads `count` pages from page `from`: from the top for a new search or order, or to refresh what is on screen after a change.
+async function read(wanted, from, count) {
   const mine = ++asked
+  busy.value = true
+  failed.value = false
   try {
-    const result = await adminPlayersApi.list({ q: query.value.trim(), sort: sort.value, page: page.value })
-    if (mine !== asked) return
-    data.value = result
+    const found = []
+    let answer
+    let page = from
+    do {
+      answer = await adminPlayersApi.list({ ...wanted, page })
+      if (mine !== asked) return
+      found.push(...answer.players)
+    } while (++page < from + count && (page - 1) * answer.pageSize < answer.total)
+    rows.value = unique(from === 1 ? found : [...rows.value, ...found])
+    total.value = answer.total
+    pageSize.value = answer.pageSize
+    pagesRead.value = page - 1
+    shown = wanted
     error.value = ''
   } catch (err) {
-    if (mine === asked) error.value = err.message
+    if (mine !== asked) return
+    failed.value = true
+    error.value = err.message
   }
+  busy.value = false
+  // The end of the list may still be in view (a tall screen), which the observer only says again if asked again.
+  if (!failed.value) {
+    await nextTick()
+    look()
+  }
+}
+const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value }, 1, count)
+const more = () => {
+  if (!busy.value && hasMore.value) read(shown, pagesRead.value + 1, 1)
+}
+
+const end = ref(null)
+const watches = typeof IntersectionObserver !== 'undefined'
+let observer = null
+function look() {
+  if (!observer || !end.value) return
+  observer.unobserve(end.value)
+  observer.observe(end.value)
 }
 
 let timer = null
 watch(query, () => {
   clearTimeout(timer)
-  timer = setTimeout(() => (page.value === 1 ? load() : (page.value = 1)), 250)
+  timer = setTimeout(() => load(), 250)
 })
-watch(sort, () => (page.value === 1 ? load() : (page.value = 1)))
-watch(page, load)
-onMounted(load)
-onBeforeUnmount(() => clearTimeout(timer))
+watch(sort, () => load())
+onMounted(() => {
+  // Started a good way before the end is reached, so scrolling does not stop to wait.
+  if (watches) observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), { rootMargin: '600px 0px' })
+  load()
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  observer?.disconnect()
+})
 
 function done(message) {
   changing.value = null
   notice.value = message
-  load()
+  // As far down as was already read, so the place in the list is kept.
+  load(Math.max(1, pagesRead.value))
 }
 </script>
