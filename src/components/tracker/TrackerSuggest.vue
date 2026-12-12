@@ -37,18 +37,21 @@
     <ol v-else-if="list.length" class="trk-picks">
       <li v-for="(s, i) in list" :key="s.key" class="trk-pick" :class="[`is-${s.status}`, { first: i === 0 }]" :style="{ '--i': i }">
         <p class="trk-pick-title">
-          <b>{{ s.name }}</b>
+          <button type="button" class="trk-pick-open" :aria-label="`${s.name}: open the details`" @click="open(s)"><b>{{ s.name }}</b></button>
           <i class="trk-kind" :class="[`is-${s.kind}`, { 'is-path': s.onPath }]">{{ s.onPath ? 'On your route' : s.kind === 'diary' ? 'Diary' : 'Quest' }}</i>
         </p>
         <p class="trk-pick-why"><template v-for="(part, n) in highlightParts(s.why, s.bold)" :key="n"><b v-if="part.b">{{ part.t }}</b><template v-else>{{ part.t }}</template></template></p>
         <p class="trk-pick-note"><span aria-hidden="true">{{ s.status === 'ready' ? '✓' : s.status === 'almost' ? '↗' : '•' }}</span> <template v-for="(part, n) in highlightParts(s.note, s.noteBold)" :key="n"><b v-if="part.b">{{ part.t }}</b><template v-else>{{ part.t }}</template></template></p>
         <div class="trk-pick-actions">
           <button class="btn" :class="{ 'btn-primary': i === 0 }" type="button" :title="`Mark ${s.name} as done`" @click="done(s)">I have done this</button>
-          <button class="btn-text" type="button" @click="$emit('focus', s)">Details</button>
+          <button class="btn-text trk-pick-more" type="button" @click="open(s)">Details <span aria-hidden="true">→</span></button>
         </div>
       </li>
     </ol>
     <p v-else class="trk-picks-none">Nothing more to suggest right now. {{ levels ? 'What is left needs more levels first.' : 'Everything you can start is ticked off.' }}</p>
+
+    <!-- A quest's details over the page, from its card -->
+    <QuestDetailModal v-if="detail" :r="detail" @close="detailName = ''" @toggle="(v) => setQuestDone(detail.name, v)" />
   </section>
 </template>
 
@@ -63,11 +66,13 @@ import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { highlightParts, suggestNext } from '@/utils/trackerSuggestions'
 import { pathSuggestion } from '@/utils/questPath'
 import { useQuestPathState } from '@/composables/useQuestPathState'
+import { useQuestRows } from '@/composables/useQuestRows'
+import QuestDetailModal from '@/components/tracker/QuestDetailModal.vue'
 import { track } from '@/utils/analytics'
 
 // The tracker's "smart" part: the next few things worth doing, picked from what is left (see utils/trackerSuggestions.js), each with a sentence
 // saying why. With a player it checks their levels; without one it still ranks, and says it cannot check levels.
-defineEmits(['focus'])
+const emit = defineEmits(['focus'])
 const props = defineProps({ tab: { type: String, default: 'next' } })
 const { confirmations, setQuestDone, setDiaryDone } = useRequirements()
 const { player, levels, loading, error, load, clear } = useTrackerPlayer()
@@ -137,6 +142,15 @@ onBeforeUnmount(() => {
   clearTimeout(suggestTimer)
 })
 
+// A quest opens in a modal over this page; a diary tier goes to its place in the Diaries tab, as before.
+const { rows } = useQuestRows()
+const detailName = ref('')
+const detail = computed(() => (detailName.value ? rows.value.find((r) => r.name === detailName.value) || null : null))
+function open(s) {
+  if (s.kind === 'diary' || !rows.value.some((r) => r.name === s.name)) return emit('focus', s)
+  track('tracker_suggestion_details', { kind: s.kind })
+  detailName.value = s.name
+}
 function done(s) {
   if (s.kind === 'diary') setDiaryDone(s.id, true)
   else setQuestDone(s.name, true)

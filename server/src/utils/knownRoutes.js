@@ -6,6 +6,7 @@ export const KNOWN_ROUTES = [
   '/about',
   '/restore',
   '/quests',
+  '/quests/route/:slug',
   '/release-notes',
   '/privacy',
   '/contact',

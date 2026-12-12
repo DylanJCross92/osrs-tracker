@@ -16,7 +16,7 @@ async function load(prefs, tab = 'next') {
   const { default: TrackerPanel } = await import('@/components/tracker/TrackerPanel.vue')
   return mount(TrackerPanel, {
     props: { tab },
-    global: { stubs: { Teleport: true, TrackerSuggest: true, QuestPath: true, QuestsTab: { template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, RouterLink: { template: '<a><slot /></a>' } } },
+    global: { stubs: { Teleport: true, TrackerSuggest: true, QuestGoals: true, QuestsTab: { template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, RouterLink: { template: '<a><slot /></a>' } } },
   })
 }
 

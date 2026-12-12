@@ -16,7 +16,7 @@ async function load(members) {
   const type = await import('@/composables/useAccountType')
   const w = mount(TrackerPanel, {
     props: { tab: 'quests' },
-    global: { stubs: { TrackerSuggest: true, QuestPath: true, QuestsTab: { name: 'QuestsTab', template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, RouterLink: { template: '<a><slot /></a>' } } },
+    global: { stubs: { TrackerSuggest: true, QuestGoals: true, QuestsTab: { name: 'QuestsTab', template: '<div class="quests-real" />' }, DiariesTab: { template: '<div class="diaries-real" />' }, RouterLink: { template: '<a><slot /></a>' } } },
   })
   return { w, type }
 }

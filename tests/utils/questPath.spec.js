@@ -134,3 +134,17 @@ describe('rounded totals', () => {
     expect(all.complete).toBe(true)
   })
 })
+
+describe('the levels a route still asks for', () => {
+  it('lists each skill once at its highest unmet level, and drops what is met or done', async () => {
+    const { buildQuestPath, outstandingLevels } = await import('@/utils/questPath')
+    const path = buildQuestPath('monkey-madness-ii', { done: new Set(), levels: { Slayer: 69, Crafting: 10 } })
+    const out = outstandingLevels(path)
+    expect(new Set(out.map((n) => n.skill)).size).toBe(out.length)
+    expect(out.find((n) => n.skill === 'Slayer')).toBeUndefined()
+    const crafting = out.find((n) => n.skill === 'Crafting')
+    expect(crafting.have).toBe(10)
+    expect(crafting.level).toBeGreaterThan(10)
+    expect(outstandingLevels(null)).toEqual([])
+  })
+})

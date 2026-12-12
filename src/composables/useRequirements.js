@@ -3,6 +3,8 @@ import { CHAR_KEY, CONFIRM_KEY, RESPECT_KEY, characterKey, charactersIn, cleanCo
 import { SYNCED_EVENT } from '@/utils/accountData'
 import { questStats } from '@/utils/questCounts'
 import { questId } from '@/utils/questSlug'
+import { questDonePatch, questUndonePatch } from '@/utils/questProgress'
+import { useToast } from '@/composables/useToast'
 import { diaryPatch, diaryStats } from '@/utils/diaryProgress'
 import { activeBoostIds } from '@/data/xpBoosts'
 import { setActiveBoosts } from '@/utils/xpBoostContext'
@@ -68,6 +70,9 @@ watch(confirmations, (c) => setActiveBoosts(activeBoostIds(c)), { immediate: tru
 const stats = computed(() => questStats(confirmations.value))
 const diaries = computed(() => diaryStats(confirmations.value))
 
+// "A", "A and B", "A, B and C", "A, B and 2 more".
+const nameList = (names) => (names.length <= 3 ? names.join(', ').replace(/, ([^,]*)$/, ' and $1') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`)
+
 export function useRequirements() {
   /** Copy another character's answers over the active one's (for a second account that has done the same quests). */
   function copyAnswersFrom(other) {
@@ -116,7 +121,20 @@ export function useRequirements() {
   /** Mark a diary tier done (or not), with the tiers below or above it that have to follow. */
   const setDiaryDone = (id, done) => setMany(diaryPatch(id, done, confirmations.value))
   const questState = (name) => confirmations.value[questId(name)] || null
-  /** Mark a quest finished (or not). Saved with the rest of the answers, so it follows a signed-in player everywhere. */
-  const setQuestDone = (name, done) => setAnswer(questId(name), done ? 'have' : null)
+  /**
+   * Mark a quest finished (or not). Saved with the rest of the answers, so it follows a signed-in player everywhere. Finishing a quest means every quest
+   * it needs first is finished too, so those are marked with it (and the person is told); and un-marking one clears every quest that needs it, the same way.
+   */
+  const setQuestDone = (name, done) => {
+    if (!done) {
+      const { patch, extra } = questUndonePatch(name, confirmations.value)
+      setMany(patch)
+      if (extra.length) useToast().showToast(`Also marked ${nameList(extra)} as not done, since ${extra.length === 1 ? 'it needs' : 'they need'} it.`, 3600)
+      return
+    }
+    const { patch, extra } = questDonePatch(name, confirmations.value)
+    setMany(patch)
+    if (extra.length) useToast().showToast(`Also marked ${extra.length === 1 ? extra[0] : `${extra.length} quests it needs first`} as done.`, 3600)
+  }
   return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
 }

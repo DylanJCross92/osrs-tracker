@@ -6,8 +6,9 @@
         <span v-if="stats.cape">All 12 Elite diaries are done.</span>
         <span v-else>Needs all 12 Elite diaries.</span>
       </div>
-      <ol class="trk-cape-dots" :aria-label="`${stats.elites} of 12 Elite diaries done`">
-        <li v-for="d in DIARIES" :key="d.slug" :class="{ on: tierDone(d.tiers[3].id, confirmations) }" :title="`${d.name} Elite`" />
+      <!-- One circle for each region: it fills as its tiers are done (a quarter for each), and is solid once the Elite tier is. -->
+      <ol class="trk-cape-dots" :aria-label="`${stats.elites} of 12 Elite diaries done, ${started} more regions started`">
+        <li v-for="d in dots" :key="d.slug" :class="{ on: d.elite, part: d.done > 0 && !d.elite }" :style="{ '--p': d.done / 4 }" :title="`${d.name}: ${d.done} of 4 tiers done`" />
       </ol>
     </div>
     <p class="trk-hint">Tick the tiers you have finished. Ticking Hard also ticks Easy and Medium.</p>
@@ -36,6 +37,9 @@ import DiaryRegion from '@/components/tracker/DiaryRegion.vue'
 defineProps({ focus: { type: Object, default: null } })
 const emit = defineEmits(['focused'])
 const { diaryStats: stats, setMany, confirmations } = useRequirements()
+// Each region for the cape's circles: how many of its four tiers are done, and whether the Elite one is.
+const dots = computed(() => DIARIES.map((d) => ({ slug: d.slug, name: d.name, done: d.tiers.filter((t) => tierDone(t.id, confirmations.value)).length, elite: tierDone(d.tiers[3].id, confirmations.value) })))
+const started = computed(() => dots.value.filter((d) => d.done > 0 && !d.elite).length)
 
 const { levels } = useTrackerPlayer()
 const search = ref('')

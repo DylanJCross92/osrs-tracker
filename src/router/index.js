@@ -20,6 +20,7 @@ const routes = [
   { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue') },
   { path: '/restore', name: 'restore', component: () => import('@/views/RestoreView.vue') },
   { path: '/quests', name: 'quests', component: () => import('@/views/TrackerView.vue') },
+  { path: '/quests/route/:slug', name: 'questRoute', component: () => import('@/views/QuestRouteView.vue') },
   { path: '/release-notes', name: 'releaseNotes', component: () => import('@/views/ReleaseNotesView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
   { path: '/contact', name: 'contact', component: () => import('@/views/ContactView.vue') },

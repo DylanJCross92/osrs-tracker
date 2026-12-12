@@ -106,3 +106,20 @@ export function pathSuggestion(path) {
     note: todo.length ? `Train first: ${todo.map((n) => `${n.level} ${n.skill}`).join(', ')}` : 'You meet every level it needs',
   }
 }
+
+/**
+ * The levels a route still asks for: one entry per skill (the highest level it needs that is not met yet) as { skill, level, have }, the biggest
+ * gap first. `have` is the loaded player's level, or null without one.
+ */
+export function outstandingLevels(path) {
+  const out = new Map()
+  for (const s of path?.steps || []) {
+    if (s.done) continue
+    for (const n of s.needs) {
+      if (n.met) continue
+      const old = out.get(n.skill)
+      if (!old || n.level > old.level) out.set(n.skill, { skill: n.skill, level: n.level, have: n.have })
+    }
+  }
+  return [...out.values()].sort((a, b) => b.level - (b.have ?? 1) - (a.level - (a.have ?? 1)) || b.level - a.level)
+}

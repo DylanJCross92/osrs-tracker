@@ -6,8 +6,8 @@
     <div id="trk-panel" class="trk-panel" role="tabpanel" :aria-labelledby="`trk-tab-${shown}`">
       <template v-if="shown === 'next'">
         <TrackerSuggest tab="next" @focus="onFocus" />
-        <!-- The route to a chosen quest, under what to do next (which leads with its next step) -->
-        <QuestPath />
+        <!-- The quests being worked towards, as small cards under what to do next (which leads with the first one's next step) -->
+        <QuestGoals />
         <div v-if="showNudge" class="trk-nudge">
           <span class="trk-nudge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></span>
           <span class="trk-nudge-text"><b>Done a lot already?</b><small>Mark whole groups of quests at once.</small></span>
@@ -16,7 +16,7 @@
         </div>
       </template>
 
-      <QuestsTab v-else-if="shown === 'quests'" :focus="focusTarget" @focused="focusTarget = null" @route="goNext" />
+      <QuestsTab v-else-if="shown === 'quests'" :focus="focusTarget" @focused="focusTarget = null" />
 
       <template v-else>
         <TrackerSuggest tab="diaries" @focus="onFocus" />
@@ -39,7 +39,7 @@ import { track } from '@/utils/analytics'
 import { useTrackerSetupHidden } from '@/composables/useTrackerSetupHidden'
 import TrackerSwitch from '@/components/tracker/TrackerSwitch.vue'
 import TrackerSetup from '@/components/tracker/TrackerSetup.vue'
-import QuestPath from '@/components/tracker/QuestPath.vue'
+import QuestGoals from '@/components/tracker/QuestGoals.vue'
 import TrackerSuggest from '@/components/tracker/TrackerSuggest.vue'
 import { useAccountType } from '@/composables/useAccountType'
 import QuestsTab from '@/components/tracker/QuestsTab.vue'
@@ -63,11 +63,6 @@ function dismissSetup() {
 const { readyCount } = useQuestRows()
 const { levels } = useTrackerPlayer()
 const qp = computed(() => questPoints(confirmations.value))
-
-const goNext = () => {
-  emit('update:tab', 'next')
-  window.scrollTo?.({ top: 0, behavior: 'smooth' })
-}
 
 // "Details" on a suggestion: go to that quest or diary below, open it and scroll to it.
 const focusTarget = ref(null)

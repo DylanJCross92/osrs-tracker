@@ -47,7 +47,7 @@ export function useQuestRows() {
       const ready = levels.value && r.info && !r.info.incomplete ? (gaps.length || firstUndone.length ? 'locked' : 'ready') : null
       const lockText = [gaps.length ? gaps.map((g) => `${g.need} ${g.skill} (you are ${g.have})`).join(', ') : '', firstUndone.length ? `Quests first: ${firstUndone.map((id) => getQuest(id).name).join(', ')}` : ''].filter(Boolean).join('. ')
       const lockShort = gaps.length ? `${gaps[0].need} ${gaps[0].skill}${gaps.length > 1 ? ` +${gaps.length - 1}` : ''}` : 'a quest first'
-      return { ...r, done, state: confirmations.value[r.id] || null, ready, lockText, lockShort, gain: levelsGained(r.info) }
+      return { ...r, done, state: confirmations.value[r.id] || null, ready, lockText, lockShort, skillsShort: gaps.length, questsFirst: firstUndone.length, gain: levelsGained(r.info) }
     }),
   )
   const readyCount = computed(() => rows.value.filter((r) => !r.done && r.ready === 'ready').length)

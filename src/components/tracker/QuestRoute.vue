@@ -1,38 +1,19 @@
 <template>
-  <section class="qp" aria-label="Quest path">
-    <!-- Nothing chosen yet: one line to pick the quest to aim for -->
-    <div v-if="!path" class="qp-pick">
-      <span class="qp-pick-text"><QuestScrollIcon :size="22" /><span><b>Plan a route to a quest</b><small>The quests and levels to do first, in order.</small></span></span>
-      <TrackerSearch v-model="search" :items="items" placeholder="Pick the quest you want" aria-label="Pick the quest you want to plan a route to" @pick="choose" />
-      <!-- Or the whole cape: every quest in one route. A hairline sets it apart; no second box. -->
-      <div v-if="capeLeft && cape" class="qp-cape">
-        <span class="qp-cape-icon" aria-hidden="true"><QuestScrollIcon :size="22" /></span>
-        <span class="qp-cape-text">
-          <b>Or plan the whole quest cape</b>
-          <small>Every quest in one route, easiest first · {{ cape.questsTotal - cape.questsDone }} {{ cape.questsDone ? 'to go' : 'quests' }} · about {{ formatTimeRange(cape.timeLeft, { round: true }) }}</small>
-        </span>
-        <button type="button" class="btn btn-ghost qp-cape-go" @click="choose({ value: QUEST_CAPE })">Plan the cape<span aria-hidden="true">→</span></button>
-      </div>
-    </div>
-
-    <template v-else>
+  <section class="qp" :class="{ 'qp-embedded': embedded }" aria-label="Quest path">
+    <template v-if="path">
       <header class="qp-head">
         <div class="qp-title">
-          <span class="qp-eyebrow">Your route</span>
+          <span class="qp-eyebrow">Quest goal</span>
           <h3>{{ path.name }}</h3>
         </div>
         <div class="qp-acts">
-          <button type="button" class="qp-act" :aria-expanded="changing" @click="changing = !changing">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
-            {{ changing ? 'Cancel' : 'Change quest' }}
-          </button>
-          <button type="button" class="qp-act is-remove" title="Removes this route. The quests you ticked stay ticked." @click="clear">
+          <button v-if="isGoal" type="button" class="qp-act is-remove" title="Removes this goal. The quests you ticked stay ticked." @click="removeGoal">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            Remove route
+            Remove goal
           </button>
+          <button v-else type="button" class="btn btn-primary qp-add" @click="addGoal">Add to my goals</button>
         </div>
       </header>
-      <TrackerSearch v-if="changing" v-model="search" :items="items" placeholder="Pick another quest" aria-label="Pick another quest to plan a route to" @pick="choose" />
 
       <div class="qp-prog">
         <div class="qp-stat"><span><b>{{ path.questsDone }}</b> of {{ path.questsTotal }} quests</span><i class="qp-bar" aria-hidden="true"><s :style="{ width: `${pct(path.questsDone, path.questsTotal)}%` }" /></i></div>
@@ -62,15 +43,33 @@
               <dl v-if="facts(s).length" class="prs-facts">
                 <div v-for="f in facts(s)" :key="f.label"><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>
               </dl>
+              <!-- What the quest gives: one item per skill, with the level it takes a loaded player to. -->
+              <div v-if="rewards(s).list.length || rewards(s).lamp" class="qpl-rw">
+                <div class="qpl-rw-head">
+                  <h4>You get</h4>
+                  <span v-if="rewards(s).list.length" class="qpl-rw-total"><b>{{ formatXp(rewards(s).total) }}</b> XP in all</span>
+                </div>
+                <ul v-if="rewards(s).list.length" class="qpl-rw-grid" :aria-label="`XP from ${s.name}`">
+                  <li v-for="g in rewards(s).list" :key="g.skill">
+                    <img :src="skillIconSrc(g.skill)" :alt="g.skill" width="26" height="26" />
+                    <span class="qpl-rw-main"><b>{{ formatXp(g.xp) }} XP</b><small>{{ g.skill }}</small></span>
+                    <span v-if="g.change" class="qpl-rw-lvl" :class="{ up: g.change.gain > 0 }">
+                      <template v-if="g.change.gain > 0">Level {{ g.change.from }} <span aria-hidden="true">→</span> <b>{{ g.change.to }}</b></template>
+                      <template v-else-if="g.change.to >= 99">Level {{ g.change.from }}, maxed</template>
+                      <template v-else>{{ g.change.pct }}% to level {{ g.change.to + 1 }}</template>
+                    </span>
+                  </li>
+                </ul>
+                <p v-if="rewards(s).lamp" class="qpl-rw-lamp"><span aria-hidden="true">✦</span> Also an XP lamp. You choose its skill, so it is not counted here.</p>
+              </div>
               <div v-if="!s.done" class="qpl-train">
                 <h4>Train first</h4>
                 <ul v-if="s.needs.length" class="qp-needs" :aria-label="`Levels before ${s.name}`">
                   <li v-for="n in s.needs" :key="n.skill">
                     <button type="button" class="qp-lvl" :class="{ met: n.met }" :disabled="n.have != null && n.have >= n.level" :aria-pressed="n.met" :title="levelTitle(n)" @click="tick(`${n.skill}:${n.level}`, !n.met)">
                       <img :src="skillIconSrc(n.skill)" :alt="n.skill" width="18" height="18" />
-                      <b>{{ n.level }}</b><span>{{ n.skill }}</span>
+                      <b v-if="n.have != null"><span class="qp-lvl-now">{{ n.have }}</span> / {{ n.level }}</b><b v-else>{{ n.level }}</b><span>{{ n.skill }}</span>
                       <em v-if="n.met" aria-hidden="true">✓</em>
-                      <small v-else-if="n.have != null">{{ n.level - n.have }} to go</small>
                     </button>
                   </li>
                 </ul>
@@ -89,78 +88,59 @@
     </template>
 
     <!-- The quest's details over the page, so the route stays where it is -->
-    <Teleport to="body">
-      <div v-if="detail" class="modal-overlay qpm-overlay" @pointerdown.self="detailSlug = ''" @keydown.esc="detailSlug = ''">
-        <div class="modal-card qpm-card" role="dialog" aria-modal="true" :aria-label="detail.name">
-          <div class="share-modal-header">
-            <span class="qpm-kicker">Quest</span>
-            <button class="btn-text" type="button" aria-label="Close" @click="detailSlug = ''">✕</button>
-          </div>
-          <QuestDetail :r="detail" @toggle="(v) => toggle(detail, v)" @route="detailSlug = ''" />
-        </div>
-      </div>
-    </Teleport>
+    <QuestDetailModal v-if="detail" :r="detail" @close="detailSlug = ''" @toggle="(v) => toggle(detail, v)" />
   </section>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useRequirements } from '@/composables/useRequirements'
 import { useQuestRows } from '@/composables/useQuestRows'
 import { useQuestPath } from '@/composables/useQuestPath'
 import { QUEST_TYPES } from '@/data/questList'
-import { QUEST_CAPE } from '@/data/quests'
 import { useQuestPathState } from '@/composables/useQuestPathState'
-import { buildQuestPath, formatTimeRange } from '@/utils/questPath'
+import { formatTimeRange } from '@/utils/questPath'
 import { questRequirements } from '@/utils/requirementPlan'
-import { skillIconSrc } from '@/utils/osrsSkills'
+import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
 import { useToast } from '@/composables/useToast'
-import TrackerSearch from '@/components/tracker/TrackerSearch.vue'
-import QuestDetail from '@/components/tracker/QuestDetail.vue'
+import QuestDetailModal from '@/components/tracker/QuestDetailModal.vue'
 import PlanLevels from '@/components/tracker/PlanLevels.vue'
-import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
 
-// A route to one quest: the quests to finish first in order, each with the levels to train before it, all tickable. Quests tick off in the tracker's own
-// list (so they count everywhere); levels tick themselves from the loaded player's stats, or by hand without one.
+// The full route to one quest goal: the quests to finish first in order, each with the levels to train before it, all tickable. Quests tick off in the
+// tracker's own list (so they count everywhere); levels tick themselves from the loaded player's stats, or by hand without one.
+// embedded: inside a goal's accordion row, which already names the quest, so no box and no title of its own.
+const props = defineProps({ target: { type: String, required: true }, embedded: { type: Boolean, default: false } })
+const router = useRouter()
 const { confirmations, setQuestDone } = useRequirements()
-const { rows } = useQuestRows()
-const { target, setTarget, clear: stop, tick } = useQuestPath()
+const { rows, levelChange } = useQuestRows()
+const { has, add, remove, tick: tickLevel } = useQuestPath()
 
 const { showToast } = useToast()
-const search = ref('')
 const openSlug = ref('')
 const detailSlug = ref('')
-const changing = ref(false)
 
-const { path } = useQuestPathState()
+const { pathFor } = useQuestPathState()
+const path = computed(() => pathFor(props.target))
+const isGoal = computed(() => has(props.target))
 // One step is open at a time, like the planner's route: the one to do now until another is opened.
 watch(() => path.value?.next?.slug, (slug) => (openSlug.value = slug || ''), { immediate: true })
-const req = computed(() => questRequirements(target.value, confirmations.value))
+const req = computed(() => questRequirements(props.target, confirmations.value))
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0)
+const tick = (key, on) => tickLevel(props.target, key, on)
 
-// Any quest that has something to do first is worth a route; one with nothing before it is not.
-// The whole cape as a route, for its size and time in the box above. Only worked out while no route is chosen.
-const cape = computed(() => (path.value ? null : buildQuestPath(QUEST_CAPE, { done: new Set(rows.value.filter((r) => r.done).map((r) => r.slug)) })))
-const capeLeft = computed(() => rows.value.some((r) => !r.done && r.type !== 'MQ'))
-const items = computed(() => [
-  ...(capeLeft.value ? [{ label: 'Quest cape', value: QUEST_CAPE, sub: 'Every quest' }] : []),
-  ...rows.value
-    .filter((r) => !r.done && r.info && (r.prereq.length || Object.keys(r.info.reqs || {}).length))
-    .map((r) => ({ label: r.name, value: r.slug, sub: [QUEST_TYPES[r.type], r.info?.difficulty].filter(Boolean).join(' · ') })),
-])
-
-function choose(item) {
-  setTarget(item.value)
-  search.value = ''
-  changing.value = false
-  track('quest_path_set')
+function addGoal() {
+  if (add(props.target)) {
+    showToast('Added to your quest goals.')
+    track('quest_goal_added', { from: 'route' })
+  } else showToast('You have as many quest goals as fit. Remove one first.')
 }
-function clear() {
-  stop()
-  changing.value = false
-  showToast('Route removed. The quests you ticked stay ticked.')
-  track('quest_path_cleared')
+function removeGoal() {
+  remove(props.target)
+  showToast('Goal removed. The quests you ticked stay ticked.')
+  track('quest_goal_removed')
+  router.push({ name: 'quests' })
 }
 function toggle(step, checked) {
   setQuestDone(step.name, checked)
@@ -177,6 +157,12 @@ function stateOf(s) {
   if (!s.needs.length || !left) return { kind: 'is-ready', text: s.ready || !s.needs.length ? 'Ready' : 'Levels met' }
   return { kind: 'is-train', text: `${left} to train` }
 }
+// The XP a quest gives, biggest first, with the level it takes a loaded player to; and whether it also hands out a lamp.
+function rewards(s) {
+  const info = rowOf.value.get(s.slug)?.info
+  const list = Object.entries(info?.rewards || {}).map(([skill, xp]) => ({ skill, xp, change: levelChange(skill, xp) })).sort((a, b) => b.xp - a.xp)
+  return { list, total: list.reduce((n, g) => n + g.xp, 0), lamp: !!info?.lamps?.length }
+}
 // The quest's own facts, in the same small grid as a route step in the planner.
 function facts(s) {
   const r = rowOf.value.get(s.slug)
@@ -186,7 +172,6 @@ function facts(s) {
     info.difficulty && { label: 'Difficulty', value: info.difficulty },
     s.time.avg && { label: 'Time', value: formatTimeRange(s.time) },
     info.qp && { label: 'Quest points', value: String(info.qp) },
-    r.xpText && { label: 'XP reward', value: r.xpText },
   ].filter(Boolean)
 }
 const levelTitle = (n) => (n.have != null && n.have >= n.level ? `You are level ${n.have}` : n.have != null ? `You are level ${n.have}. Click to tick it off by hand` : n.met ? 'Ticked off. Click to undo' : 'Click to tick off')
