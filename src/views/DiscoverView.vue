@@ -37,16 +37,9 @@
       </div>
     </header>
 
-    <!-- Everything since the start, in one quiet line; it opens the same breakdown as the XP figure. -->
-    <p v-if="totals && totals.xp > 0" class="dsc-alltime">
-      <button type="button" @click="openXp">
-        <b>{{ formatXp(totals.xp) }} XP</b> and <b>{{ totals.levels.toLocaleString('en-US') }} {{ totals.levels === 1 ? 'level' : 'levels' }}</b> tracked since TickGains started<span v-if="startedIn"> in {{ startedIn }}</span>
-      </button>
-    </p>
-
     <Teleport to="body">
       <AdminRecentPlayersModal v-if="recentOpen" @close="recentOpen = false" />
-      <SiteXpModal v-if="xpOpen" :players="players" :totals="totals" @close="xpOpen = false" />
+      <SiteXpModal v-if="xpOpen" :players="players" @close="xpOpen = false" />
     </Teleport>
 
     <DiscoverRankCard
@@ -324,17 +317,6 @@ const totalWeek = computed(() => (players.value.length ? players.value.reduce((s
 const trackedTotal = computed(() => data.value.trackedTotal ?? top.value?.trackedTotal ?? players.value.length)
 // Players added since 6 AM, shown beside the total.
 const trackedToday = computed(() => data.value.trackedToday ?? top.value?.trackedToday ?? 0)
-// XP and levels tracked since the start. Left out if it cannot be read: the rest of the page does not need it.
-const totals = ref(null)
-const startedIn = computed(() => (totals.value?.since ? new Date(totals.value.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''))
-onMounted(async () => {
-  try {
-    totals.value = await statsApi.trackedTotals()
-  } catch {
-    totals.value = null
-  }
-})
-
 // The XP breakdown reads every player, so it opens once they are in.
 function openXp() {
   if (!players.value.length) return

@@ -38,12 +38,16 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1 } = {})
   const count = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${where}`, params)
   const { rows } = await pool.query(
     `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, s.overall_level, s.overall_xp,
+            f.overall_level AS first_level, f.overall_xp AS first_xp,
             EXISTS (SELECT 1 FROM players h WHERE lower(h.username) = lower(p.username) AND h.mode <> p.mode) AS both,
             (SELECT u.email FROM profile_claims c JOIN users u ON u.id = c.user_id WHERE c.player_id = p.id AND c.status = 'verified' LIMIT 1) AS owner,
             (SELECT count(*)::int FROM follows f WHERE f.player_id = p.id) AS followers,
             (SELECT array_agg(a.display_name ORDER BY a.changed_at DESC) FROM player_names a WHERE a.player_id = p.id) AS old_names
      FROM players p
      LEFT JOIN LATERAL (SELECT overall_level, overall_xp FROM snapshots WHERE player_id = p.id ORDER BY captured_at DESC LIMIT 1) s ON true
+     -- The first hiscores TickGains read itself: history imported from Wise Old Man is older than the day the player was added.
+     LEFT JOIN LATERAL (SELECT overall_level, overall_xp FROM snapshots
+       WHERE player_id = p.id AND captured_at >= p.created_at - interval '1 minute' AND overall_xp > 0 ORDER BY captured_at LIMIT 1) f ON true
      WHERE ${where}
      ORDER BY ${SORTS[sort] || SORTS.newest}
      LIMIT ${PAGE_SIZE} OFFSET ${(at - 1) * PAGE_SIZE}`,
@@ -61,6 +65,9 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1 } = {})
       hasBoth: r.both,
       level: r.overall_level ?? null,
       xp: r.overall_xp == null ? null : Number(r.overall_xp),
+      // Gained since joining TickGains; null until the hiscores have been read.
+      xpGained: r.first_xp == null ? null : Math.max(0, Number(r.overall_xp) - Number(r.first_xp)),
+      levelsGained: r.first_level == null ? null : Math.max(0, r.overall_level - r.first_level),
       added: r.created_at,
       checked: r.last_checked_at,
       gained: r.last_xp_gain_at,

@@ -10,14 +10,6 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
-    date: '2026-12-12',
-    items: [
-      { kind: 'new', text: 'Every profile shows how much XP and how many levels the player has gained since joining TickGains.' },
-      { kind: 'improved', text: 'The line under a profile picture now says when the hiscores were last checked, not when XP last changed.' },
-      { kind: 'new', text: 'Discover shows how much XP and how many levels TickGains has tracked since it started. Tap it, or the XP figure, for the exact totals.' },
-    ],
-  },
-  {
     date: '2026-12-11',
     items: [
       { kind: 'new', text: 'The All quests tab is now a quest log: your quest points and quests done at the top, quest names coloured green when done, yellow when you can start them and red when they are not ready, one list with every sort, and a Filters panel (type, difficulty, length, the skill it gives XP in, and whether it opens a training method). Search just narrows the list, and a quest opens its details right under it.' },

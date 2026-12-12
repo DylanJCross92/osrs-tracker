@@ -4,7 +4,7 @@
 .ap-count { margin-left: auto; color: var(--muted); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 
 .ap-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
-.ap-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 84px 84px 76px 104px auto; align-items: center; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.ap-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 72px 72px 132px 92px 68px 96px auto; align-items: center; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
 .ap-list li > :first-child { width: 36px; height: 36px; }
 .ap-who { display: flex; flex-direction: column; min-width: 0; }
 .ap-who small { color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
@@ -38,10 +38,18 @@
 .ap-force { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; }
 .ap-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
-@media (max-width: 760px) {
-.ap-list li { grid-template-columns: 36px minmax(0, 1fr) auto auto; row-gap: 8px; }
+/* Narrower: followers and the date added go first. */
+@media (max-width: 1150px) {
+.ap-list li { grid-template-columns: 36px minmax(0, 1fr) 72px 72px 132px 92px auto; }
 .ap-more { display: none; }
-.ap-change { grid-column: 2 / -1; justify-self: start; }
+}
+/* Phone and tablet: the name on its own line, the figures two by two under it. */
+@media (max-width: 900px) {
+.ap-list li { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.4fr); row-gap: 8px; }
+.ap-who, .ap-change { grid-column: 2 / -1; }
+.ap-list li > .ap-stat:nth-child(odd) { grid-column: 2; }
+.ap-list li > .ap-stat:nth-child(even) { grid-column: 3; }
+.ap-change { justify-self: start; }
 }
 @media (max-width: 520px) {
 .ap-count { margin-left: 0; }

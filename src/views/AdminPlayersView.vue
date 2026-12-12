@@ -35,7 +35,12 @@
           <small v-if="p.owner">Owned by {{ p.owner }}</small>
         </span>
         <span class="ap-stat"><b>{{ p.level == null ? '–' : p.level.toLocaleString('en-US') }}</b><small>Total level</small></span>
-        <span class="ap-stat"><b>{{ p.xp == null ? '–' : formatXp(p.xp) }}</b><small>XP</small></span>
+        <span class="ap-stat"><b>{{ p.xp == null ? '–' : formatXp(p.xp) }}</b><small>Total XP</small></span>
+        <span class="ap-stat" :title="p.xpGained == null ? '' : `+${p.xpGained.toLocaleString('en-US')} XP since ${day(p.added)}`">
+          <b :class="{ 'stat-gain': p.xpGained > 0 }">{{ p.xpGained == null ? '–' : `+${formatXp(p.xpGained)} XP` }}</b>
+          <small>{{ p.levelsGained == null ? 'Since joining' : `+${p.levelsGained.toLocaleString('en-US')} ${p.levelsGained === 1 ? 'level' : 'levels'} since joining` }}</small>
+        </span>
+        <span class="ap-stat"><b>{{ p.checked ? ago(p.checked) : '–' }}</b><small>Last checked</small></span>
         <span class="ap-stat ap-more"><b>{{ p.followers }}</b><small>Followers</small></span>
         <span class="ap-stat ap-more"><b>{{ day(p.added) }}</b><small>Added</small></span>
         <button class="btn btn-ghost ap-change" type="button" :aria-label="`Change the name of ${p.displayName}`" @click="changing = p">Change name</button>
@@ -62,6 +67,7 @@ import HardcoreTag from '@/components/HardcoreTag.vue'
 import ChangeNameDialog from '@/components/admin/players/ChangeNameDialog.vue'
 import { adminPlayersApi } from '@/api/adminPlayers'
 import { formatXp } from '@/utils/osrsSkills'
+import { formatRelative } from '@/utils/time'
 import { setPageMeta } from '@/utils/pageMeta'
 
 setPageMeta({ title: 'Player Management', description: 'Every player on the site.', path: '/admin/players', noindex: true })
@@ -75,6 +81,12 @@ const notice = ref('')
 const changing = ref(null)
 const pages = computed(() => (data.value ? Math.max(1, Math.ceil(data.value.total / data.value.pageSize)) : 1))
 const day = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+// When the hiscores were last read: "5m ago", or the date once it is a week or more back.
+function ago(at) {
+  const text = formatRelative(at)
+  return /^\d+[mhd]$/.test(text) ? `${text} ago` : text
+}
 
 // Only the answer to the latest question is shown: a slow one for an earlier search must not replace a newer one.
 let asked = 0
