@@ -10,6 +10,42 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-11',
+    items: [
+      { kind: 'new', text: 'The All quests tab is now a quest log: your quest points and quests done at the top, quest names coloured green when done, yellow when you can start them and red when they are not ready, one list with every sort, and a Filters panel (type, difficulty, length, the skill it gives XP in, and whether it opens a training method). Search just narrows the list, and a quest opens its details right under it.' },
+      { kind: 'new', text: 'Ticking a quest done now ticks every quest it needs first, and un-ticking one clears every quest that needs it, with a note saying which. The quests a quest needs are shown as tiles, each saying what it needs itself.' },
+      { kind: 'new', text: 'Quest goals: add as many as you like on the Next up tab. Each is a row that opens into its whole route, in order, and there is a Quest cape goal that covers every quest, easiest first. A one-click "every quest and miniquest" in set-up ticks the whole list of 213.' },
+      { kind: 'improved', text: 'Plan these levels opens a skill-by-skill plan over the page (levels, XP and hours) instead of taking you away. Levels in quest details read as your level over the level needed, and a quest shows what it gives you.' },
+      { kind: 'improved', text: 'The Do these next cards open that quest\'s details when you tap anywhere on them, and the four popular quests are the same size with the same three lines.' },
+      { kind: 'improved', text: 'The achievement diary cape circles show how far each region is: yellow and part-filled while you work on it, solid green once its Elite tier is done.' },
+      { kind: 'improved', text: 'Discover: the top of the page loads first, with your picture, name and rank beside the title. News that happens while you watch drops into Just happened, other recent players take a turn between news, and the tracked total shows how many players were added today. New 99s have a Share button for the level 99 card.' },
+      { kind: 'improved', text: 'Opening today\'s recap before any XP is in shows how far behind a usual day you are by now, the same as hovering today\'s bar. With nothing gained yet, your rank for the week or month shows instead, and says so.' },
+      { kind: 'improved', text: 'Share pictures are no longer snowed (the site still is), and every page loads about half the code it did, so pages open faster.' },
+      { kind: 'fixed', text: 'The Join the Discord buttons showed Invite Invalid because the old invite had expired. They now use one that never expires.' },
+      { kind: 'fixed', text: 'While Guthix Sleeps no longer asks for 99 Attack and 99 Strength: it needs 130 between them, or 99 in either, to enter the Warriors\' Guild.' },
+    ],
+  },
+  {
+    date: '2026-12-10',
+    items: [
+      { kind: 'new', text: 'The new Discover: the top three on a podium, a Just happened line, fresh 99s as capes that open the road to 99, campfires with the players gathered round them, standout Wrapped years that open that player\'s Wrapped, and your rank and the site\'s figures in one panel.' },
+      { kind: 'new', text: 'Following is one compact list ranked by the week\'s XP, with an activity feed of milestones, reached goals, boss kills and biggest days. Press the 🎉 on any line to congratulate; a claimed profile\'s owner is told.' },
+      { kind: 'new', text: 'Winter: from 1 December to 5 January every profile picture wears a cap of snow. A link in the footer turns it off.' },
+      { kind: 'improved', text: 'The Wrapped page shows real example slides and every player title, the how-it-works part moves to the bottom so the slides come first, and a story that ends says where to go next. A story that fails to load says so and offers another try.' },
+      { kind: 'improved', text: 'In any player name box, the rest of the best match shows in grey and Tab or the right arrow fills it in.' },
+      { kind: 'improved', text: 'A claimed player\'s theme now rings their picture in Following, Compare and the clan pages, and colours their share images.' },
+      { kind: 'improved', text: 'The notification bell follows within 15 seconds while the tab is in view, and straight away when you come back to the window.' },
+      { kind: 'improved', text: 'Discover\'s 99s, gains and milestones filters look further back, so they are rarely empty. The dashboard has clearer day dividers in the activity feed, and Browse GE prices and All achievements sit at the foot of their cards.' },
+      { kind: 'fixed', text: 'A congratulation counts once for each person, where one person could count several times before. The watchlist\'s price graphs are back, and its rows no longer carry a big blank gap.' },
+    ],
+  },
+  {
+    date: '2026-12-09',
+    items: [
+      { kind: 'improved', text: 'The item tool tabs show their text in full and have one panel each with nothing boxed inside, and a long goal name no longer makes the page scroll sideways.' },
+    ],
+  },
+  {
     date: '2026-12-08',
     items: [
       { kind: 'new', text: 'Skill guide maps: a map of every Farming patch and every Agility course, with the ones you can use now lit up for your level and quests. Pick a player or slide the level, tap a spot to see what it needs and how to get there, and follow a suggested farm run in order. Find it under Plan, or from a method in the planner.' },
