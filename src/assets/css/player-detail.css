@@ -621,6 +621,8 @@
 .ph-stats li { display: inline-flex; align-items: center; gap: 6px; }
 .ph-stats b { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
 .ph-stats.has-world { min-height: 62px; align-content: flex-start; }
+.ph-since { margin: 8px 0 0; max-width: none; color: var(--muted); font-size: 0.9rem; }
+.ph-since b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ph-side { flex: none; width: 360px; max-width: 100%; margin-left: auto; padding-top: 4px; }
 @media (max-width: 900px) {
 .ph-side { width: 100%; margin-left: 0; }

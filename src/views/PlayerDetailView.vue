@@ -50,11 +50,11 @@
           <ProfileThemeAura v-if="wornTheme" :theme="wornTheme" />
           <CombatBadge :skills="latest?.skills" />
         </div>
-        <!-- One line that says when the figures last moved and fetches them again when pressed. -->
+        <!-- One line that says when the hiscores were last checked, and checks them again when pressed. -->
         <p v-if="latest" class="ph-sync">
-          <button class="ph-refresh" :class="{ 'is-spinning': refreshing || checkingForUpdates, 'is-stale': syncStale }" type="button" :title="refreshing ? 'Syncing…' : `Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}. Press to refresh from the OSRS hiscores`" :disabled="refreshing || !player" @click="refresh">
+          <button class="ph-refresh" :class="{ 'is-spinning': refreshing || checkingForUpdates, 'is-stale': syncStale }" type="button" :title="refreshing ? 'Syncing…' : `${lastXpAt ? `Last XP gain ${agoText(lastXpAt)}. ` : ''}Press to check the OSRS hiscores again`" :disabled="refreshing || !player" @click="refresh">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
-            <span>{{ refreshing || checkingForUpdates ? 'Checking…' : updatedText() }}</span>
+            <span>{{ refreshing || checkingForUpdates ? 'Checking…' : checkedText() }}</span>
           </button>
         </p>
       </div>
@@ -106,6 +106,9 @@
           <li v-if="latest.overallRank > 0">Rank <b>{{ latest.overallRank.toLocaleString('en-US') }}</b></li>
           <li v-if="topSkill"><img :src="skillIconSrc(topSkill.skill)" :alt="topSkill.skill" width="16" height="16" />Highest <b>{{ topSkill.skill }} {{ topSkill.level }}</b></li>
         </ul>
+        <p v-if="sinceJoined" class="ph-since">
+          <b class="stat-gain">+{{ sinceJoined.xp.toLocaleString('en-US') }} XP</b> and <b class="stat-gain">{{ sinceJoined.levels.toLocaleString('en-US') }} {{ sinceJoined.levels === 1 ? 'level' : 'levels' }}</b> gained since joining TickGains on {{ sinceJoined.date }}
+        </p>
       </div>
       <div class="ph-side" :class="{ 'has-emblem': emblemTheme }">
         <ProfileThemeEmblem v-if="emblemTheme" :theme="emblemTheme" :locked="themePreviewLocked" />
@@ -616,12 +619,30 @@ const lastXpAt = computed(() => {
 })
 
 const topSkill = computed(() => highestSkill(snapshots.value[snapshots.value.length - 1]))
+// XP and levels gained since TickGains started tracking this character: the newest hiscores less the first ones it read itself (imported
+// history is older than that, so it does not count).
+const sinceJoined = computed(() => {
+  const joined = player.value?.createdAt ? new Date(player.value.createdAt).getTime() : NaN
+  const first = snapshots.value.find((s) => new Date(s.capturedAt).getTime() >= joined - 60_000 && s.overallXp > 0)
+  const last = latest.value
+  if (!first || !last) return null
+  return {
+    xp: Math.max(0, last.overallXp - first.overallXp),
+    levels: Math.max(0, last.overallLevel - first.overallLevel),
+    date: new Date(joined).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+  }
+})
+
+// "5m ago", or the date once it is a week or more back.
+function agoText(at) {
+  const ago = formatRelative(at)
+  if (ago === 'Just now') return 'just now'
+  return /^\d+[mhd]$/.test(ago) ? `${ago} ago` : new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
 // What the line under the picture says, kept short enough to stay on one line there. (Read at each render: "ago" times move on.)
-function updatedText() {
-  if (!lastXpAt.value) return 'No XP yet'
-  const ago = formatRelative(lastXpAt.value)
-  if (ago === 'Just now') return 'Just updated'
-  return `Updated ${/^\d+[mhd]$/.test(ago) ? ago : new Date(lastXpAt.value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+function checkedText() {
+  const at = player.value?.lastCheckedAt || latest.value?.capturedAt
+  return at ? `Checked ${agoText(at)}` : 'Not checked yet'
 }
 
 // The arrow beside it is green while the hiscores were checked in the last few hours, grey when the checks have not been keeping up.

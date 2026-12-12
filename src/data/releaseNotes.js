@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-12',
     items: [
+      { kind: 'new', text: 'Every profile shows how much XP and how many levels the player has gained since joining TickGains.' },
+      { kind: 'improved', text: 'The line under a profile picture now says when the hiscores were last checked, not when XP last changed.' },
       { kind: 'new', text: 'Discover shows how much XP and how many levels TickGains has tracked since it started. Tap it, or the XP figure, for the exact totals.' },
     ],
   },
