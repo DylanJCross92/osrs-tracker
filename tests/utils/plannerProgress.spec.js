@@ -153,6 +153,12 @@ describe('projectFinish', () => {
     expect(r.diffDays).toBeLessThan(0)
   })
 
+  it('does not call a few stray XP a pace (it would put the finish centuries away)', async () => {
+    const { projectFinish } = await import('@/utils/plannerTools')
+    const r = projectFinish({ snapshots: [snap(2, 1_000_000), snap(0, 1_000_096)], goals, remainingXp: 14_000_000, plannedDays: 19, baselineAt: new Date(now.getTime() - 2 * day).toISOString(), now })
+    expect(r).toEqual({ status: 'none', reason: 'too-slow' })
+  })
+
   it('has nothing to say without history, a day of tracking or any gains', async () => {
     const { projectFinish } = await import('@/utils/plannerTools')
     const base = { goals, remainingXp: 500_000, plannedDays: 30, baselineAt: new Date(now.getTime() - 5 * day).toISOString(), now }

@@ -19,6 +19,7 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'The week\'s XP chart is gone from the top of profiles, because This week just below shows the same days and total.' },
       { kind: 'improved', text: 'The Home back link is gone from the top of profiles, so they start with less above them. The logo and Home in the menu still take you there.' },
       { kind: 'improved', text: 'The Updated line under the picture is gone from profiles. A profile still checks the hiscores each time you open it.' },
+      { kind: 'fixed', text: 'A plan with only a little XP gained could say it was thousands of months behind, and squash its chart into one line. A pace that slow is no longer used, so the plan goes by its own schedule until there is more to go on.' },
       { kind: 'fixed', text: 'On a phone, a theme\'s skill cape or campfire and its decorations no longer crowd the top of a profile.' },
     ],
   },

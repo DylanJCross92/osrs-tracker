@@ -221,7 +221,7 @@ const paceVs = computed(() => {
 const projectedText = computed(() => {
   const pr = props.projection
   if (!pr || pr.status === 'none') return ''
-  return pr.daysLeft > 365 * 5 ? 'more than 5 years away' : shortDate(pr.projected, true)
+  return shortDate(pr.projected, true)
 })
 const verdict = computed(() => {
   const pr = props.projection

@@ -295,12 +295,15 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
  * `snapshots` is the player's tracked history (oldest first, each with capturedAt and skills[skill].xp). The pace is measured
  * since the plan started (all of it, not just recent days; `windowDays` can cap it), and compared with the planned finish date.
  * Returns { status: 'early' | 'late' | 'on', ... } or { status: 'none', reason } when there is too little to go on.
+ * A pace that would not finish within MAX_PACE_DAYS is too little: a few stray XP would otherwise put the finish centuries away.
  *
  * XP a day is not the same in every skill, so one blended rate cannot be carried from one skill to the next. When the plan's
  * per-goal numbers (`per`, from buildProgress) and the hours still to train (`liveHours`) are given, the recent gains are turned
  * into hours of planned training instead (each skill's XP divided by that skill's own planned XP an hour). That says how many
  * hours a day are really being trained, and every skill still to come is then finished at its own rate.
  */
+export const MAX_PACE_DAYS = 5 * 365
+
 export function projectFinish({ snapshots, goals, remainingXp, plannedDays, baselineAt, now = new Date(), windowDays = Infinity, per = null, liveHours = null }) {
   if (!remainingXp || remainingXp <= 0) return { status: 'none', reason: 'complete' }
   const baseline = baselineAt ? new Date(baselineAt) : null
@@ -348,6 +351,7 @@ export function projectFinish({ snapshots, goals, remainingXp, plannedDays, base
   const effHoursPerDay = byHours ? hoursDone / days : null
   if (byHours && !(effHoursPerDay > 0)) return { status: 'none', reason: 'no-gain' }
   const daysLeft = byHours ? liveHours / effHoursPerDay : remainingXp / xpPerDay
+  if (daysLeft > MAX_PACE_DAYS) return { status: 'none', reason: 'too-slow' }
   const projected = new Date(now.getTime() + daysLeft * 86_400_000)
   const planned = plannedDays != null ? new Date(baseline.getTime() + plannedDays * 86_400_000) : null
   const diffDays = planned ? (planned.getTime() - projected.getTime()) / 86_400_000 : null

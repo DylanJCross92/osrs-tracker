@@ -382,7 +382,7 @@ watch(
 
 const finishText = (projection) => {
   if (!projection || projection.status === 'none' || !projection.projected) return ''
-  return projection.daysLeft > 365 * 5 ? 'more than 5 years away' : projection.projected.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return projection.projected.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 // Every plan measured, then the three that finish soonest (finished plans last).
 const allPlanRows = computed(() =>
