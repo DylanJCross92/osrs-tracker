@@ -10,6 +10,14 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-12',
+    items: [
+      { kind: 'improved', text: 'Profiles show total level, total XP and rank as three clear figures straight under the followers, with the exact XP and rank when you point at them.' },
+      { kind: 'improved', text: 'Profiles on a phone take far less room: the tabs fit in two short rows, the streak sits beside the picture, and the week\'s chart is left to This week just below.' },
+      { kind: 'fixed', text: 'On a phone, a theme\'s skill cape or campfire and its decorations no longer crowd the top of a profile.' },
+    ],
+  },
+  {
     date: '2026-12-11',
     items: [
       { kind: 'new', text: 'The All quests tab is now a quest log: your quest points and quests done at the top, quest names coloured green when done, yellow when you can start them and red when they are not ready, one list with every sort, and a Filters panel (type, difficulty, length, the skill it gives XP in, and whether it opens a training method). Search just narrows the list, and a quest opens its details right under it.' },

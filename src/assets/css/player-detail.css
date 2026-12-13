@@ -617,10 +617,9 @@
 .ph .pp-bio { margin-top: 12px; }
 .ph .pp-goal { margin: 12px 0 0; padding: 4px 0; border: 0; border-radius: 0; background: none; max-width: 460px; }
 .ph .pp-goal:hover b { text-decoration: underline; }
-.ph-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.98rem; }
-.ph-stats li { display: inline-flex; align-items: center; gap: 6px; }
-.ph-stats b { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
-.ph-stats.has-world { min-height: 62px; align-content: flex-start; }
+.ph-stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 16px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.8rem; }
+.ph-stats li { display: flex; flex-direction: column-reverse; }
+.ph-stats b { color: var(--text); font-size: 1.35rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .ph-side { flex: none; width: 360px; max-width: 100%; margin-left: auto; padding-top: 4px; }
 @media (max-width: 900px) {
 .ph-side { width: 100%; margin-left: 0; }
@@ -818,18 +817,17 @@
 .pg-first { margin-top: 0; }
 .pg-access .pg-del { margin-top: 10px; }
 @media (max-width: 640px) {
-.ph-main { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; column-gap: 12px; row-gap: 0; margin-top: 14px; }
-.ph-main:has(.pp-account) { grid-template-rows: auto auto auto 1fr; }
+.ph-main { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; column-gap: 12px; row-gap: 0; margin-top: 14px; }
+.ph-main:has(.pp-account) { grid-template-rows: auto auto auto auto 1fr; }
 .ph-refresh { gap: 4px; padding-inline: 0; font-size: 0.7rem; }
-.ph-avatar-col { grid-column: 1; grid-row: 1 / span 3; width: 96px; }
-.ph-main:has(.pp-account) .ph-avatar-col { grid-row: 1 / span 4; }
+.ph-avatar-col { grid-column: 1; grid-row: 1 / span 4; width: 96px; }
+.ph-main:has(.pp-account) .ph-avatar-col { grid-row: 1 / span 5; }
 .ph-info { display: contents; }
 .ph-info > * { grid-column: 1 / -1; }
 .ph-info > .ph-namerow, .ph-info > .pp-account, .ph-info > .pp-meta { grid-column: 2; order: -1; }
 .ph-info > .ph-namerow { padding-top: 6px; }
 .ph-info > .pp-meta { margin-top: 8px; align-self: start; }
 .ph-info > .ws, .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .pp-links, .ph-info > .ph-honours { margin-top: 14px; }
-.ph-info > .ph-stats { margin-top: 14px; }
 .ph-side { grid-column: 1 / -1; width: 100%; margin: 12px 0 0; }
 .ph-name { font-size: 1.75rem; }
 .ph-avatar { width: 84px; height: 84px; border-radius: 22px; }
@@ -881,10 +879,6 @@
 .pc-badges { grid-template-columns: minmax(0, 1fr); }
 .pc-recent a { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .pc-date { display: none; }
-}
-@media (max-width: 640px) {
-.profile-tabs.pp-tabs { display: flex; flex-wrap: wrap; }
-.profile-tabs.pp-tabs button { flex: 1 1 96px; }
 }
 /* The Wrapped button on a profile: gold and glowing so it stands out from the plain actions; on a phone it spans the whole row. */
 .ph-actions .btn.ph-wrapped { position: relative; overflow: hidden; border-color: var(--gold-bright); background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: var(--gold-ink); font-weight: 800; box-shadow: 0 0 0 1px rgba(var(--gold-bright-rgb), 0.25), 0 6px 22px rgba(var(--gold-rgb), 0.32); }
@@ -1023,3 +1017,22 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 
 /* a long goal name gives way on the narrowest phones instead of pushing the page sideways */
 @media (max-width: 360px) { .pp-goal b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 640px) {
+/* No line under the header: the tabs below are enough to mark where it ends. */
+.ph { padding-bottom: 14px; border-bottom: 0; }
+/* The cape (or campfire) hangs on the right beside the picture, behind any words that reach it. It takes no room of its own. */
+.ph-main { position: relative; }
+.ph-side.has-emblem { position: static; }
+.ph-side.has-emblem .ph-emblem { z-index: -1; top: auto; bottom: -10px; right: 0; width: 44px; height: 58px; }
+/* With no streak line to hang beside, it goes by the followers, clear of the figures. */
+.ph-main:not(:has(.ph-honours > *)) .ph-emblem { top: 34px; bottom: auto; }
+/* The streak and fires go beside the picture, under the followers, in room the picture already takes. */
+.ph-info > .ph-honours { grid-column: 2; order: -1; align-self: start; gap: 2px 14px; margin-top: 8px; }
+/* The three figures go straight under the followers, beside the picture too. */
+.ph-info > .ph-stats { grid-column: 2; order: -1; align-self: start; gap: 2px 18px; margin-top: 10px; font-size: 0.74rem; }
+.ph-stats b { font-size: 1.15rem; }
+@media (max-width: 360px) { .ph-info > .ph-stats { gap: 2px 8px; font-size: 0.66rem; } .ph-stats b { font-size: 0.98rem; } }
+/* The week's chart is left out here: "This week", just under the tabs, shows the same days and total. */
+.ph-side { margin: 0; padding: 0; }
+.ph-side .spark { display: none; }
+}

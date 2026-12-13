@@ -8,4 +8,6 @@
 .ph-aura-art { position: absolute; top: -17.86%; left: -17.86%; width: 135.72%; height: 135.72%; overflow: visible; }
 @media (max-width: 640px) {
 .ph-aura-frame { border-radius: 22px; }
+/* At this size the little pieces around the picture come out as stray specks and dashes: the frame alone carries the theme. */
+.ph-aura-art { display: none; }
 }

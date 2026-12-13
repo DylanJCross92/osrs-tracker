@@ -3455,10 +3455,11 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 /* Tab strips. A strip that scrolls sideways must not scroll up and down as well (the underline sits 1px below its tab), so every one holds its height. */
 .profile-tabs, .hub-nav, .cx-tabs, .st-tabs, .pd-tabs { overflow-y: hidden; overscroll-behavior-x: contain; }
 @media (max-width: 640px) {
-.profile-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding: 0; border-bottom: 0; overflow: visible; }
-.profile-tabs button { flex: none; display: flex; align-items: center; justify-content: center; padding: 11px 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); font-size: 0.9rem; text-align: center; }
-.profile-tabs button::after { display: none; }
-.profile-tabs button.active { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); }
+/* The profile's tabs on a phone: all of them on show, as words with a line under the open one, in two short rows. */
+.profile-tabs { flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-bottom: 14px; padding: 0; border-bottom: 0; overflow: visible; }
+.profile-tabs button { padding: 8px 0 9px; font-size: 0.86rem; }
+.profile-tabs button::after { bottom: 0; height: 2px; }
+.profile-tabs .sk-pill { margin: 7px 0 8px; padding: 9px 30px; }
 .profile-tabs.dash-sk { border-bottom: 0; }
 }
 @keyframes wr-fall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 8% { opacity: 0.95; } 100% { transform: translateY(115vh) rotate(var(--spin)); opacity: 0.9; } }

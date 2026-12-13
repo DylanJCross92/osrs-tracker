@@ -85,6 +85,12 @@
           </p>
           <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
         </div>
+        <!-- Three figures, each over its name. The long ones are shortened; pointing at one gives it in full. -->
+        <ul v-if="latest" class="ph-stats" aria-label="Overall stats">
+          <li>Total level <b>{{ latest.overallLevel.toLocaleString('en-US') }}</b></li>
+          <li :title="`${latest.overallXp.toLocaleString('en-US')} XP`">Total XP <b>{{ formatXp(latest.overallXp) }}</b></li>
+          <li v-if="latest.overallRank > 0" :title="`Rank ${latest.overallRank.toLocaleString('en-US')}`">Rank <b>{{ latest.overallRank < 10_000 ? latest.overallRank.toLocaleString('en-US') : formatXp(latest.overallRank) }}</b></li>
+        </ul>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
         <ul v-if="page.links.length" class="pp-links">
           <li v-for="l in page.links" :key="l.url"><a :href="l.url" target="_blank" rel="noopener nofollow ugc">{{ LINK_LABELS[l.kind] || l.kind }}</a></li>
@@ -100,12 +106,6 @@
           <span class="pp-goal-bar"><i :style="{ width: headerGoal.percent + '%' }" /></span>
           <span class="pp-goal-pct">{{ headerGoal.percent }}%</span>
         </button>
-        <ul v-if="latest" class="ph-stats" :class="{ 'has-world': hardcore && mainPlayer }" aria-label="Overall stats">
-          <li><img :src="skillIconSrc('Overall')" alt="" width="16" height="16" />Overall <b>{{ latest.overallLevel.toLocaleString('en-US') }}</b></li>
-          <li>Total XP <b>{{ latest.overallXp.toLocaleString('en-US') }}</b></li>
-          <li v-if="latest.overallRank > 0">Rank <b>{{ latest.overallRank.toLocaleString('en-US') }}</b></li>
-          <li v-if="topSkill"><img :src="skillIconSrc(topSkill.skill)" :alt="topSkill.skill" width="16" height="16" />Highest <b>{{ topSkill.skill }} {{ topSkill.level }}</b></li>
-        </ul>
       </div>
       <div class="ph-side" :class="{ 'has-emblem': emblemTheme }">
         <ProfileThemeEmblem v-if="emblemTheme" :theme="emblemTheme" :locked="themePreviewLocked" />
@@ -385,7 +385,6 @@ import ProfileAchievements from '@/components/profile/ProfileAchievements.vue'
 import ProfileRecords from '@/components/profile/ProfileRecords.vue'
 import ProfileHistory from '@/components/profile/ProfileHistory.vue'
 import { playersApi } from '@/api/players'
-import { highestSkill } from '@/utils/profile'
 import { track } from '@/utils/analytics'
 import { wrappedSeason } from '@/utils/wrapped'
 import { gameDay, startOfGameDay, recentGameDays, formatGameDay, gameMonthKey } from '@/utils/gameDay'
@@ -615,7 +614,6 @@ const lastXpAt = computed(() => {
   return null
 })
 
-const topSkill = computed(() => highestSkill(snapshots.value[snapshots.value.length - 1]))
 // What the line under the picture says, kept short enough to stay on one line there. (Read at each render: "ago" times move on.)
 function updatedText() {
   if (!lastXpAt.value) return 'No XP yet'
