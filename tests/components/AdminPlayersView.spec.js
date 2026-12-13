@@ -58,6 +58,17 @@ describe('Player Management list', () => {
     expect(w.text()).not.toContain('Offline')
   })
 
+  it('asks for only the claimed players when that is ticked', async () => {
+    const w = mount(AdminPlayersView, { global: { stubs } })
+    await flushPromises()
+    await w.find('input[type="checkbox"]').setValue(true)
+    await flushPromises()
+    expect(adminPlayersApi.list.mock.calls.at(-1)[0]).toEqual({ q: '', sort: 'newest', claimed: true, page: 1 })
+    reachEnd()
+    await flushPromises()
+    expect(adminPlayersApi.list.mock.calls.at(-1)[0]).toMatchObject({ claimed: true, page: 2 })
+  })
+
   it('starts again from the top for a new order', async () => {
     const w = mount(AdminPlayersView, { global: { stubs } })
     await flushPromises()

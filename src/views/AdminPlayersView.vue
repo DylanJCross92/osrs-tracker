@@ -15,13 +15,14 @@
         <option value="xp">Most XP</option>
         <option value="checked">Recently checked</option>
       </select>
+      <label class="ap-claimed"><input v-model="claimedOnly" type="checkbox" /> Claimed only</label>
       <span v-if="total != null" class="ap-count">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'player' : 'players' }}</span>
     </div>
 
     <p v-if="notice" class="cl-banner" role="status">{{ notice }}</p>
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-if="total == null && !error" class="st-empty">Loading…</p>
-    <p v-else-if="total === 0" class="st-empty">No player matches that.</p>
+    <p v-else-if="total === 0" class="st-empty">{{ claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
 
     <ul v-else-if="total != null" class="ap-list">
       <li v-for="p in rows" :key="p.id">
@@ -74,6 +75,7 @@ setPageMeta({ title: 'Player Management', description: 'Every player on the site
 
 const query = ref('')
 const sort = ref('newest')
+const claimedOnly = ref(false)
 const rows = ref([])
 const total = ref(null) // null until the first answer
 const busy = ref(false)
@@ -97,10 +99,10 @@ const unique = (list) => [...new Map(list.map((p) => [p.id, p])).values()]
 
 // Only the answer to the latest question is used: a slow one for an earlier search must not replace a newer one.
 let asked = 0
-// The search and order of the players on screen, which is what "more" must carry on from.
+// The search, order and filter of the players on screen, which is what "more" must carry on from.
 let shown = { q: '', sort: 'newest' }
 
-// Reads `count` pages from page `from`: from the top for a new search or order, or to refresh what is on screen after a change.
+// Reads `count` pages from page `from`: from the top for a new search, order or filter, or to refresh what is on screen after a change.
 async function read(wanted, from, count) {
   const mine = ++asked
   busy.value = true
@@ -132,7 +134,7 @@ async function read(wanted, from, count) {
     look()
   }
 }
-const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value }, 1, count)
+const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value, ...(claimedOnly.value && { claimed: true }) }, 1, count)
 const more = () => {
   if (!busy.value && hasMore.value) read(shown, pagesRead.value + 1, 1)
 }
@@ -151,7 +153,7 @@ watch(query, () => {
   clearTimeout(timer)
   timer = setTimeout(() => load(), 250)
 })
-watch(sort, () => load())
+watch([sort, claimedOnly], () => load())
 onMounted(() => {
   // Started a good way before the end is reached, so scrolling does not stop to wait.
   if (watches) observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), { rootMargin: '600px 0px' })

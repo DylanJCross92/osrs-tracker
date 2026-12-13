@@ -20,6 +20,12 @@ describe('Player Management list', () => {
     expect(pool.query.mock.calls[1][0]).toMatch(/captured_at >= p\.created_at/)
   })
 
+  it('can keep to the claimed players, counting them the same way', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ n: 0 }] }).mockResolvedValueOnce({ rows: [] })
+    await listAllPlayers({ claimed: true })
+    for (const [sql] of pool.query.mock.calls) expect(sql).toMatch(/WHERE .*EXISTS \(SELECT 1 FROM profile_claims.*?c\.status = 'verified'\)/s)
+  })
+
   it('leaves the gain out until the hiscores have been read', async () => {
     const [p] = await list([{ ...row, first_level: null, first_xp: null }])
     expect(p).toMatchObject({ xpGained: null, levelsGained: null })

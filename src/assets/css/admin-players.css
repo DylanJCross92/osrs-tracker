@@ -1,6 +1,7 @@
 /* AdminPlayersView and components/admin/players: Player Management. A flat list: space and hairlines, no boxes around rows. */
 .ap-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .ap-search { flex: 1 1 220px; max-width: 380px; }
+.ap-claimed { display: inline-flex; align-items: center; gap: 7px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ap-count { margin-left: auto; color: var(--muted); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 
 .ap-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }

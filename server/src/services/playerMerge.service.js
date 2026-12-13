@@ -24,13 +24,16 @@ const SORTS = {
 // One row for each name: the normal character, or the Hardcore Worlds one for a name that only has that.
 const ONE_PER_NAME = `(p.mode = 'main' OR NOT EXISTS (SELECT 1 FROM players m WHERE lower(m.username) = lower(p.username) AND m.mode = 'main'))`
 const likeSafe = (s) => s.replace(/[\\%_]/g, '\\$&')
+// A claim is on a name, so it counts whichever of that name's characters it was made on. A 3-day grant is 'verified' too.
+const NAME_CLAIMS = `FROM profile_claims c JOIN players cp ON cp.id = c.player_id WHERE lower(cp.username) = lower(p.username) AND c.status = 'verified'`
 
-/** Every player on the site, a page at a time, found by their name or a name they used to have. */
-export async function listAllPlayers({ q = '', sort = 'newest', page = 1 } = {}) {
+/** Every player on the site (or only the claimed ones), a page at a time, found by their name or a name they used to have. */
+export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claimed = false } = {}) {
   const term = String(q ?? '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40)
   const at = Math.max(1, Math.floor(Number(page)) || 1)
   const params = []
   let where = ONE_PER_NAME
+  if (claimed) where += ` AND EXISTS (SELECT 1 ${NAME_CLAIMS})`
   if (term) {
     params.push(`%${likeSafe(term)}%`)
     where += ` AND (lower(p.username) LIKE $1 OR EXISTS (SELECT 1 FROM player_names a WHERE a.player_id = p.id AND lower(a.username) LIKE $1))`
@@ -40,7 +43,7 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1 } = {})
     `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, s.overall_level, s.overall_xp,
             f.overall_level AS first_level, f.overall_xp AS first_xp,
             EXISTS (SELECT 1 FROM players h WHERE lower(h.username) = lower(p.username) AND h.mode <> p.mode) AS both,
-            (SELECT u.email FROM profile_claims c JOIN users u ON u.id = c.user_id WHERE c.player_id = p.id AND c.status = 'verified' LIMIT 1) AS owner,
+            (SELECT u.email FROM users u WHERE u.id IN (SELECT c.user_id ${NAME_CLAIMS}) LIMIT 1) AS owner,
             (SELECT count(*)::int FROM follows f WHERE f.player_id = p.id) AS followers,
             (SELECT array_agg(a.display_name ORDER BY a.changed_at DESC) FROM player_names a WHERE a.player_id = p.id) AS old_names
      FROM players p

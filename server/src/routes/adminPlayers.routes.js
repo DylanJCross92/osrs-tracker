@@ -18,6 +18,6 @@ const handle = (fn) => async (req, res, next) => {
   }
 }
 
-adminPlayersRouter.get('/admin/players', ...adminOnly, handle((req) => listAllPlayers({ q: req.query.q, sort: req.query.sort, page: req.query.page })))
+adminPlayersRouter.get('/admin/players', ...adminOnly, handle((req) => listAllPlayers({ q: req.query.q, sort: req.query.sort, page: req.query.page, claimed: req.query.claimed === '1' })))
 adminPlayersRouter.get('/admin/players/:id/merge', ...adminOnly, handle((req) => mergePreview(req.params.id, req.query.name)))
 adminPlayersRouter.post('/admin/players/:id/merge', ...adminOnly, handle((req) => mergePlayers(req.user, req.params.id, req.body?.name, { force: req.body?.force === true })))
