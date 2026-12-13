@@ -107,10 +107,10 @@
           <span class="pp-goal-pct">{{ headerGoal.percent }}%</span>
         </button>
       </div>
-      <div class="ph-side" :class="{ 'has-emblem': emblemTheme }">
-        <ProfileThemeEmblem v-if="emblemTheme" :theme="emblemTheme" :locked="themePreviewLocked" />
-        <XpSparkline v-if="weekDays.length" :days="weekDays" @select="(d) => (recapDay = d)" />
+      <div v-if="emblemTheme" class="ph-side">
+        <ProfileThemeEmblem :theme="emblemTheme" :locked="themePreviewLocked" />
       </div>
+      <HeaderGoal v-if="goalView" :goal="goalView" @open="setTab('goals')" />
     </div>
   </header>
 
@@ -370,6 +370,8 @@ import AccountBadge from '@/components/profile/AccountBadge.vue'
 import WorldSwitch from '@/components/profile/WorldSwitch.vue'
 import HardcoreLives from '@/components/profile/HardcoreLives.vue'
 import ProfileGoalsPublic from '@/components/profile/ProfileGoalsPublic.vue'
+import HeaderGoal from '@/components/profile/HeaderGoal.vue'
+import { headerGoalView } from '@/utils/headerGoal'
 import GoalShareModal from '@/components/profile/GoalShareModal.vue'
 import { goalsApi } from '@/api/goals'
 import { profilePageApi } from '@/api/profilePage'
@@ -389,7 +391,6 @@ import { track } from '@/utils/analytics'
 import { wrappedSeason } from '@/utils/wrapped'
 import { gameDay, startOfGameDay, recentGameDays, formatGameDay, gameMonthKey } from '@/utils/gameDay'
 import { weekDaysFrom } from '@/utils/weekDays'
-import XpSparkline from '@/components/profile/XpSparkline.vue'
 import DayRecapModal from '@/components/profile/DayRecapModal.vue'
 import FollowListModal from '@/components/profile/FollowListModal.vue'
 import ProfileActivities from '@/components/profile/ProfileActivities.vue'
@@ -672,6 +673,8 @@ function applyGoals(r) {
 const pinnedGoal = computed(() => goals.value.find((g) => g.pinned && !g.fromPlan) || null)
 // The header shows the plan when there is one, otherwise the goal pinned by hand.
 const headerGoal = computed(() => (goalPlan.value ? { title: goalPlan.value.name, percent: goalPlan.value.percent } : pinnedGoal.value))
+// The same goal told in full, for the wide header: what, where they are, how long is left.
+const goalView = computed(() => (headerGoal.value ? headerGoalView({ plan: goalPlan.value, shown: shownPlans.value, goals: goals.value, latest: latest.value, history: snapshots.value }) : null))
 watch(
   () => player.value?.username,
   async (name) => {

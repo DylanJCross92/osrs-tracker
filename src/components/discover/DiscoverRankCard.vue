@@ -31,8 +31,16 @@
           </span>
         </div>
         <dl v-if="standing" class="dsc-stats">
-          <div><dt>#{{ n(standing.rank) }}</dt><dd>Overall, of {{ n(standing.of) }} tracked</dd></div>
-          <div><dt>{{ best ? `#${n(best.rank)}` : '–' }}</dt><dd>{{ best ? `${best.skill}, of ${n(best.of)} tracked` : 'No skill rank yet' }}</dd></div>
+          <!-- Each rank opens the leaderboard at this player's place, to see who is ahead -->
+          <div class="is-link">
+            <dt><RouterLink :to="boardTo('Overall')" :aria-label="`#${n(standing.rank)} overall: see who is ahead`" @click="seeBoard('Overall')">#{{ n(standing.rank) }}<i aria-hidden="true">›</i></RouterLink></dt>
+            <dd>Overall, of {{ n(standing.of) }} tracked</dd>
+          </div>
+          <div v-if="best" class="is-link">
+            <dt><RouterLink :to="boardTo(best.skill)" :aria-label="`#${n(best.rank)} in ${best.skill}: see who is ahead`" @click="seeBoard(best.skill)">#{{ n(best.rank) }}<i aria-hidden="true">›</i></RouterLink></dt>
+            <dd>{{ best.skill }}, of {{ n(best.of) }} tracked</dd>
+          </div>
+          <div v-else><dt>–</dt><dd>No skill rank yet</dd></div>
           <div><dt class="is-gain">+{{ formatXp(standing.xp) }}</dt><dd>XP {{ when.word }}</dd></div>
         </dl>
         <p v-if="standing && stoodIn" class="dsc-me-note">No XP gained {{ asked.word }} yet. Showing {{ when.word }}.</p>
@@ -128,6 +136,8 @@ const username = computed(() => player.value?.username || props.name)
 const shownName = computed(() => player.value?.displayName || props.name)
 const profileTo = computed(() => ({ name: 'playerDetail', params: { username: username.value } }))
 const visit = () => track('discover_profile_visit', { section: 'rank_card' })
+const boardTo = (skill) => ({ name: 'leaderboard', query: { mode: 'gains', skill, period: shownPeriod.value, u: username.value } })
+const seeBoard = (skill) => track('discover_rank_board', { period: shownPeriod.value, item: skill })
 
 // With nothing gained yet in the time picked, the week's or the month's rank stands in, named as such.
 const shownPeriod = computed(() => {

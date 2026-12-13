@@ -231,6 +231,15 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-stats > div { flex: 1; min-width: 0; padding: 0 14px; border-left: 1px solid var(--border-strong); }
 .dsc-stats dt { overflow: hidden; color: var(--gold-bright); font-size: 1.45rem; font-weight: 800; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; }
 .dsc-stats dt.is-gain { color: var(--xp-green); }
+/* A rank is a link to its leaderboard: the whole figure and its line can be pressed. */
+.dsc-stats > div.is-link { position: relative; }
+.dsc-stats dt a { color: inherit; text-decoration: none; }
+.dsc-stats dt a::after { content: ''; position: absolute; inset: -4px 2px; border-radius: 8px; }
+.dsc-stats dt a i { margin-left: 6px; color: var(--muted); font-style: normal; font-weight: 500; }
+.dsc-stats > div.is-link:hover dd { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.dsc-stats > div.is-link:hover dt i { color: var(--gold-bright); }
+.dsc-stats dt a:focus-visible { outline: none; }
+.dsc-stats dt a:focus-visible::after { outline: 2px solid var(--gold-bright); }
 .dsc-stats dd { margin: 0; color: var(--muted); font-size: 0.77rem; line-height: 1.35; }
 .dsc-me-msg { display: flex; flex: 1 1 300px; flex-direction: column; min-width: 0; }
 .dsc-me-msg span { color: var(--muted); font-size: 0.86rem; }

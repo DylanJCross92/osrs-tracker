@@ -620,9 +620,50 @@
 .ph-stats { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 16px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.8rem; }
 .ph-stats li { display: flex; flex-direction: column-reverse; }
 .ph-stats b { color: var(--text); font-size: 1.35rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.ph-side { flex: none; width: 360px; max-width: 100%; margin-left: auto; padding-top: 4px; }
-@media (max-width: 900px) {
-.ph-side { width: 100%; margin-left: 0; }
+/* The goal beside the name, on a wide screen only: the thin "Goal" line under the figures stands in everywhere else. */
+.ph-goal { display: none; }
+@media (min-width: 1024px) {
+.ph-goal { display: flex; flex: 100 1 260px; max-width: 340px; flex-direction: column; min-width: 0; position: relative; margin: 7px 0 0 auto; padding: 15px 17px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ph-main:has(.ph-goal) .pp-goal { display: none; }
+.ph-main:has(.ph-goal) .ph-info { flex: 1 1 360px; }
+.ph-main:has(.ph-goal):has(.ph-side) .ph-info { flex: 0 1 360px; }
+.ph-main:has(.ph-goal) .ph-side { margin: 0 auto; }
+}
+.phg-head { display: flex; align-items: center; gap: 11px; min-width: 0; }
+/* The skill's icon in a soft glow of its colour. */
+.phg-icon { display: grid; flex: none; width: 42px; height: 42px; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--skill) 38%, transparent), color-mix(in srgb, var(--skill) 8%, transparent) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--skill) 45%, transparent); }
+.phg-icon img { object-fit: contain; }
+.phg-name { display: flex; flex-direction: column; min-width: 0; }
+.phg-name > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.3rem; font-weight: 800; line-height: 1.25; }
+.phg-name > span { color: var(--muted); font-size: 0.8rem; }
+.phg-name strong { color: var(--text); }
+/* The border is drawn apart from the block so it can break at the top, where "Goal" sits in it, over any page background. */
+.ph-goal::before { content: ''; position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--skill) 34%, transparent); border-radius: 14px; pointer-events: none;
+  clip-path: polygon(0 0, 32px 0, 32px 9px, 82px 9px, 82px 0, 100% 0, 100% 100%, 0 100%); }
+.ph-goal:hover::before { border-color: color-mix(in srgb, var(--skill) 70%, transparent); }
+.phg-tag { position: absolute; top: 0; left: 38px; color: var(--skill); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; line-height: 1; text-transform: uppercase; transform: translateY(-50%); }
+.phg-bar { position: relative; display: block; height: 12px; margin-top: 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); }
+.phg-bar i { position: absolute; top: 0; bottom: 0; left: 0; width: var(--at); overflow: hidden; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--skill) 45%, transparent), var(--skill)); box-shadow: 0 0 14px color-mix(in srgb, var(--skill) 45%, transparent); transform-origin: left; animation: phg-grow 0.9s ease-out; }
+.phg-bar i::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); transform: translateX(-60px); animation: phg-shine 4.5s ease-in-out 1.2s infinite; }
+/* The level now is the marker itself: it sits on the end of the filled part, held inside the bar at both ends, and takes no room of its own. */
+.phg-bar em { position: absolute; top: 50%; left: var(--at); height: 22px; padding: 0 9px; border: 2px solid #fff; border-radius: 99px; background: var(--skill); box-shadow: 0 0 12px color-mix(in srgb, var(--skill) 75%, transparent); color: #14110c; font-size: 0.72rem; font-style: normal; font-weight: 800; line-height: 18px; white-space: nowrap; transform: translate(calc(var(--pct) * -100%), -50%); animation: phg-walk 0.9s ease-out; }
+.phg-ends { display: flex; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phg-ends b { color: var(--text); font-weight: 800; }
+.phg-end { margin-left: auto; }
+.phg-end b { color: var(--gold-bright); }
+@keyframes phg-grow { from { transform: scaleX(0); } }
+@keyframes phg-walk { from { left: 0; transform: translate(0, -50%); } }
+@keyframes phg-shine { 0% { left: 0; transform: translateX(-60px); } 40%, 100% { left: 100%; transform: translateX(20px); } }
+@media (prefers-reduced-motion: reduce) {
+.phg-bar i, .phg-bar em { animation: none; }
+.phg-bar i::after { display: none; }
+}
+
+/* The theme's cape or campfire. On a wide screen it stands near the middle of the header, just past the name and figures. */
+.ph-side { flex: none; margin-left: auto; }
+@media (min-width: 721px) {
+.ph-main:has(.ph-side) .ph-info { flex: 0 1 420px; }
+.ph-side { margin: 0 auto 0 0; }
 }
 @media (max-width: 640px) {
 .ph::before { left: -60px; width: 320px; }
@@ -639,28 +680,6 @@
 @media (prefers-reduced-motion: reduce) {
 .ph-refresh.is-spinning svg { animation: none; opacity: 0.6; }
 }
-.spark-head { display: flex; flex-direction: column; gap: 2px; }
-.spark-total { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.spark-cap { color: var(--muted); font-size: 0.78rem; font-weight: 600; }
-.spark-cap b { color: var(--text); font-weight: 700; }
-.spark-plot { position: relative; }
-.spark-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.spark-base { stroke: var(--border-strong); stroke-width: 1; }
-.spark-line { fill: none; stroke: var(--xp-green); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-.spark-dot { fill: var(--bg); stroke: var(--xp-green); stroke-width: 2; transition: r 0.12s; }
-.spark-dot.is-today, .spark-dot.is-active { fill: var(--xp-green); }
-.spark-peak { fill: var(--text); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.spark-label { fill: var(--muted); font-size: 10px; }
-.spark-label.is-today { fill: var(--text); font-weight: 700; }
-.spark-label.is-active { fill: var(--text); }
-.spark-guide { stroke: var(--xp-green); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; pointer-events: none; }
-.spark-hit { fill: transparent; cursor: pointer; outline: none; }
-.spark-tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); pointer-events: none; white-space: nowrap; z-index: 5; line-height: 1.2; }
-.spark-tip small { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; }
-.spark-tip b { font-size: 0.88rem; font-variant-numeric: tabular-nums; }
-.spark-tip-skill { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 0.76rem; color: var(--text); }
-.spark-tip-skill:first-of-type { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border); align-self: stretch; }
-.spark-tip-skill b { font-size: 0.76rem; margin-left: auto; padding-left: 8px; }
 /* ---------- The profile overview as a story: after "This week", flat sections that go from who they are, to what they are good at, to how they got here,
    to what they are chasing. Space and hairlines instead of a box for each. ---------- */
 .pov-sec { margin-top: 34px; }
@@ -828,7 +847,6 @@
 .ph-info > .ph-namerow { padding-top: 6px; }
 .ph-info > .pp-meta { margin-top: 8px; align-self: start; }
 .ph-info > .ws, .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .pp-links, .ph-info > .ph-honours { margin-top: 14px; }
-.ph-side { grid-column: 1 / -1; width: 100%; margin: 12px 0 0; }
 .ph-name { font-size: 1.75rem; }
 .ph-avatar { width: 84px; height: 84px; border-radius: 22px; }
 }
@@ -912,8 +930,6 @@
 @media (prefers-reduced-motion: reduce) {
 .theme-tip { animation: none; }
 }
-.ph-side.has-emblem { display: flex; align-items: center; gap: 22px; width: 470px; }
-.ph-side.has-emblem > :not(.ph-emblem) { flex: 1; min-width: 0; }
 /* Inside the picker: the same scene with 3 wide pixels. */
 .tp-scene { flex: none; border-bottom: 1px solid var(--border); }
 @media (max-height: 560px) {
@@ -962,8 +978,10 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .tp-head { padding-top: 12px; }
 .tp-scene { display: none; }
 }
+/* Narrower, it hangs in the top corner and takes no room of its own. */
 @media (max-width: 720px) {
-.ph-side.has-emblem { position: relative; display: block; width: 100%; }
+.ph-main { position: relative; }
+.ph-side { position: static; margin: 0; }
 }
 .ov-records.is-bare .ov-rec.is-empty:hover .ov-rec-title { color: var(--muted); }
 .ov-rec.is-empty .ov-rec-value { color: var(--muted); opacity: 0.55; }
@@ -1021,9 +1039,7 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 /* No line under the header: the tabs below are enough to mark where it ends. */
 .ph { padding-bottom: 14px; border-bottom: 0; }
 /* The cape (or campfire) hangs on the right beside the picture, behind any words that reach it. It takes no room of its own. */
-.ph-main { position: relative; }
-.ph-side.has-emblem { position: static; }
-.ph-side.has-emblem .ph-emblem { z-index: -1; top: auto; bottom: -10px; right: 0; width: 44px; height: 58px; }
+.ph-side .ph-emblem { z-index: -1; top: auto; bottom: -10px; right: 0; width: 44px; height: 58px; }
 /* With no streak line to hang beside, it goes by the followers, clear of the figures. */
 .ph-main:not(:has(.ph-honours > *)) .ph-emblem { top: 34px; bottom: auto; }
 /* The streak and fires go beside the picture, under the followers, in room the picture already takes. */
@@ -1031,8 +1047,6 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 /* The three figures go straight under the followers, beside the picture too. */
 .ph-info > .ph-stats { grid-column: 2; order: -1; align-self: start; gap: 2px 18px; margin-top: 10px; font-size: 0.74rem; }
 .ph-stats b { font-size: 1.15rem; }
-@media (max-width: 360px) { .ph-info > .ph-stats { gap: 2px 8px; font-size: 0.66rem; } .ph-stats b { font-size: 0.98rem; } }
-/* The week's chart is left out here: "This week", just under the tabs, shows the same days and total. */
-.ph-side { margin: 0; padding: 0; }
-.ph-side .spark { display: none; }
+/* On the narrowest phones the picture gives up a little width, so the three still fit on one line. */
+@media (max-width: 360px) { .ph-main { grid-template-columns: 86px minmax(0, 1fr); column-gap: 10px; } .ph-avatar-col { width: 86px; } .ph-info > .ph-stats { flex-wrap: nowrap; justify-content: space-between; gap: 4px; font-size: 0.64rem; } .ph-stats b { font-size: 0.93rem; } }
 }

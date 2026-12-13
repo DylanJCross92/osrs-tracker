@@ -42,6 +42,15 @@ describe('the rank card on Discover', () => {
     expect(w.text()).toContain('Claim this profile')
   })
 
+  it('links each rank to its leaderboard, at the place of the player', async () => {
+    const w = await card({ name: 'p4', mine: true })
+    const boards = w.findAllComponents(RouterLinkStub).map((l) => l.props('to')).filter((to) => to.name === 'leaderboard')
+    expect(boards.map((to) => to.query)).toEqual([
+      { mode: 'gains', skill: 'Overall', period: 'day', u: 'p4' },
+      { mode: 'gains', skill: 'Mining', period: 'day', u: 'p4' },
+    ])
+  })
+
   it('speaks of someone else as them, can be closed, and offers no claim', async () => {
     const w = await card({ name: 'p4' })
     expect(w.text()).toContain('601 more XP puts them in the top three')

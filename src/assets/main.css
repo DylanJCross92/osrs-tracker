@@ -3392,8 +3392,6 @@ div:not([class]):has(> .sec-title) { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 640px) {
 .ph-actions .btn { flex: 1 1 0; min-width: min-content; flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 8px 2px; font-size: 0.7rem; line-height: 1.1; }
 }
-/* The week's XP chart in the profile header: the total large, one baseline, a smooth line, marks only on the best day and today */
-.spark { display: flex; flex-direction: column; gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
 .profile-tabs button::after { transition: none; }
 }
