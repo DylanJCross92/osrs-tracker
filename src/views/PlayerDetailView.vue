@@ -84,15 +84,12 @@
           <li v-if="latest.overallRank > 0" :title="`Rank ${latest.overallRank.toLocaleString('en-US')}`">Rank <b>{{ latest.overallRank < 10_000 ? latest.overallRank.toLocaleString('en-US') : formatXp(latest.overallRank) }}</b></li>
         </ul>
         <p v-if="page.bio" class="pp-bio">{{ page.bio }}</p>
-        <ul v-if="page.links.length" class="pp-links">
-          <li v-for="l in page.links" :key="l.url"><a :href="l.url" target="_blank" rel="noopener nofollow ugc">{{ LINK_LABELS[l.kind] || l.kind }}</a></li>
-        </ul>
         <!-- What they have earned, as one quiet line: the streak, the fires kept, competition wins and the pinned achievement. -->
         <div class="ph-honours">
           <ProfileFlair v-if="profile" :streak="profile.streak" :achievements="profile.achievements" :pinned-key="page.pinnedAchievement || ''" :competitions="profile.competitions" @open-achievements="setTab('achievements')" />
           <FirekeeperMark v-if="player && !isHardcore" :username="player.username" />
         </div>
-        <button v-if="headerGoal" type="button" class="pp-goal" @click="setTab('goals')" :aria-label="`Goal: ${headerGoal.title}, ${headerGoal.percent} percent. Open goals`">
+        <button v-if="headerGoal" type="button" class="pp-goal" @click="openGoal" :aria-label="`Goal: ${headerGoal.title}, ${headerGoal.percent} percent. ${goalView?.path ? 'See how to get there' : 'Open goals'}`">
           <span class="pp-goal-label">Goal</span>
           <b>{{ headerGoal.title }}</b>
           <span class="pp-goal-bar"><i :style="{ width: headerGoal.percent + '%' }" /></span>
@@ -102,11 +99,12 @@
       <div v-if="emblemTheme" class="ph-side">
         <ProfileThemeEmblem :theme="emblemTheme" :locked="themePreviewLocked" />
       </div>
-      <HeaderGoal v-if="goalView" :goal="goalView" @open="setTab('goals')" />
+      <HeaderGoal v-if="goalView" :goal="goalView" @open="openGoal" />
     </div>
   </header>
 
   <FollowListModal v-if="followKind && mainPlayer" :player-id="mainPlayer.id" :display-name="mainPlayer.displayName" :kind="followKind" @close="followKind = ''" />
+  <GoalPathModal v-if="goalPathOpen && goalView?.path && player" :goal="goalView" :latest="latest" :history="snapshots" :is-owner="isProfileOwner" :display-name="player.displayName" @close="goalPathOpen = false" @goals="goalPathOpen = false; setTab('goals')" />
   <DayRecapModal v-if="recapDay && player" :day="recapDay" :days="weekDays" :username="player.username" :display-name="player.displayName" @close="recapDay = null" @records="recapDay = null; setTab('records')" />
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
   <GoalShareModal v-if="shareGoal && player" :username="player.username" :display-name="player.displayName" :goal="shareGoal" @close="shareGoal = null" />
@@ -363,6 +361,7 @@ import WorldSwitch from '@/components/profile/WorldSwitch.vue'
 import HardcoreLives from '@/components/profile/HardcoreLives.vue'
 import ProfileGoalsPublic from '@/components/profile/ProfileGoalsPublic.vue'
 import HeaderGoal from '@/components/profile/HeaderGoal.vue'
+const GoalPathModal = defineAsyncComponent(() => import('@/components/profile/GoalPathModal.vue'))
 import { headerGoalView } from '@/utils/headerGoal'
 import GoalShareModal from '@/components/profile/GoalShareModal.vue'
 import { goalsApi } from '@/api/goals'
@@ -617,8 +616,8 @@ async function toggleFollow() {
 const claim = ref(null)
 // Whether the claim has been read for this profile (or could not be), so the page knows whether the viewer is its owner.
 const claimDone = ref(false)
-// What the owner added to this profile (bio, status, links, hidden tabs). Visitors get it too.
-const blankPage = () => ({ bio: '', links: [], pinnedAchievement: null, hasAvatar: false, avatarV: null, build: 'main', ironKind: null, theme: null })
+// What the owner added to this profile (bio, status, hidden tabs). Visitors get it too.
+const blankPage = () => ({ bio: '', pinnedAchievement: null, hasAvatar: false, avatarV: null, build: 'main', ironKind: null, theme: null })
 const page = ref(blankPage())
 const customizeOpen = ref(false)
 // Which player `page` and `claim` were last read for ('' while neither has answered).
@@ -642,6 +641,13 @@ const pinnedGoal = computed(() => goals.value.find((g) => g.pinned && !g.fromPla
 const headerGoal = computed(() => (goalPlan.value ? { title: goalPlan.value.name, percent: goalPlan.value.percent } : pinnedGoal.value))
 // The same goal told in full, for the wide header: what, where they are, how long is left.
 const goalView = computed(() => (headerGoal.value ? headerGoalView({ plan: goalPlan.value, shown: shownPlans.value, goals: goals.value, latest: latest.value, history: snapshots.value }) : null))
+// Pressing the goal shows the road to it; a goal with no skill to work out (finished, or a plan that is not shared) opens the Goals tab.
+const goalPathOpen = ref(false)
+const openGoal = () => {
+  if (goalView.value?.path) goalPathOpen.value = true
+  else setTab('goals')
+}
+watch(() => player.value?.username, () => (goalPathOpen.value = false))
 watch(
   () => player.value?.username,
   async (name) => {
@@ -682,7 +688,6 @@ const shownCelebrations = computed(() => {
   const fakes = fakeNinetyNine.map((skill, i) => ({ type: 'skill_level', skill, value: 99, title: `99 ${skill}`, occurredAt: new Date(Date.now() - i * 60_000).toISOString(), cheers: 0, cheered: false }))
   return [...fakes, ...real]
 })
-const LINK_LABELS = { discord: 'Discord', twitch: 'Twitch', youtube: 'YouTube', twitter: 'X' }
 watch(
   () => player.value?.username,
   async (name) => {

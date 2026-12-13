@@ -41,6 +41,8 @@ function skillGoal({ skill, startXp, currentXp, targetXp, hours = null, perDay =
     current: inLevels ? `Level ${levelAtXp(currentXp, true)}` : formatXp(currentXp),
     target: inLevels ? String(targetLevel) : formatXp(targetXp),
     date: days ? finishDate(days, now) : '',
+    // What the road to it is worked out from (see utils/goalPath.js).
+    path: currentXp < targetXp ? { skill, startXp, currentXp, targetXp } : null,
   }
 }
 
@@ -76,7 +78,15 @@ export function headerGoalView({ plan = null, shown = [], goals = [], latest = n
       const p = per[i]
       const targetXp = saved.goals[i].targetXp
       const startXp = targetXp - p.total
-      return { ...skillGoal({ skill: p.skill, startXp, currentXp: startXp + p.gained, targetXp, hours: p.hoursLeft, perDay: Number(saved.hoursPerDay) || 2 }, at), count, done }
+      const view = skillGoal({ skill: p.skill, startXp, currentXp: startXp + p.gained, targetXp, hours: p.hoursLeft, perDay: Number(saved.hoursPerDay) || 2 }, at)
+      // The plan's own choices for this skill, and the skills it goes on to.
+      const next = per.flatMap((n, j) => {
+        if (j <= i || n.done) return []
+        const to = saved.goals[j].targetXp
+        return [{ skill: n.skill, from: levelAtXp(to - n.total + n.gained, true), to: levelAtXp(to, true), hours: n.hoursLeft }]
+      })
+      if (view.path) view.path = { ...view.path, startXp, saved: saved.goals[i], plan: saved, planId: plan.planId, shared: Boolean(entry.showFull), next }
+      return { ...view, count, done }
     }
   }
 

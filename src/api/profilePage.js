@@ -3,7 +3,7 @@ import { api, ApiError, BASE_URL } from './client'
 const enc = encodeURIComponent
 
 export const profilePageApi = {
-  // { bio, links: [{ kind, url }], hasAvatar, avatarV }
+  // { bio, hasAvatar, avatarV }
   get: (username) => api.get(`/players/${enc(username)}/page`),
   save: (username, page) => api.put(`/players/${enc(username)}/page`, page),
   // { name, claimed, theme, unlocked: [keys], facts: { skills, overallLevel, overallXp, combat, fireWins } }.

@@ -1,27 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanLink, sanitizeProfilePage, sniffImageType, MAX_BIO, MAX_LINKS } from '../../server/src/utils/profilePage.js'
-
-describe('cleanLink', () => {
-  it('accepts https links to the right site only', () => {
-    expect(cleanLink({ kind: 'discord', url: 'https://discord.gg/abc123' })).toEqual({ kind: 'discord', url: 'https://discord.gg/abc123' })
-    expect(cleanLink({ kind: 'twitch', url: 'https://www.twitch.tv/someone' })?.kind).toBe('twitch')
-    expect(cleanLink({ kind: 'youtube', url: 'https://youtu.be/xyz' })?.kind).toBe('youtube')
-    expect(cleanLink({ kind: 'twitter', url: 'https://x.com/someone' })?.kind).toBe('twitter')
-  })
-  it('rejects other sites, other schemes and trick URLs', () => {
-    for (const bad of [
-      { kind: 'discord', url: 'https://evil.com/discord.gg' },
-      { kind: 'twitch', url: 'http://twitch.tv/x' },
-      { kind: 'youtube', url: 'javascript:alert(1)' },
-      { kind: 'discord', url: 'https://discord.gg.evil.com/x' },
-      { kind: 'discord', url: 'https://user:pw@discord.gg/x' },
-      { kind: 'website', url: 'https://example.com' },
-      { kind: 'discord', url: 'not a url' },
-      null,
-      'x',
-    ]) expect(cleanLink(bad)).toBeNull()
-  })
-})
+import { sanitizeProfilePage, sniffImageType, MAX_BIO } from '../../server/src/utils/profilePage.js'
 
 describe('sanitizeProfilePage', () => {
   it('flattens the bio to one paragraph and enforces its limit', () => {
@@ -30,10 +8,8 @@ describe('sanitizeProfilePage', () => {
     expect(out.bio.length).toBe(MAX_BIO)
     expect(out.bio).not.toContain('\n')
   })
-  it('keeps at most MAX_LINKS unique valid links', () => {
-    const links = Array.from({ length: 9 }, (_, i) => ({ kind: 'discord', url: `https://discord.gg/room${i}` }))
-    const out = sanitizeProfilePage({ links: [...links, { kind: 'discord', url: 'https://discord.gg/room0' }, { kind: 'bad', url: 'x' }] })
-    expect(out.links).toHaveLength(MAX_LINKS)
+  it('takes no links: profiles do not carry any', () => {
+    expect(sanitizeProfilePage({ links: [{ kind: 'discord', url: 'https://discord.gg/abc123' }] })).toEqual({})
   })
   it('leaves missing fields out so a partial save cannot wipe the rest', () => {
     expect(sanitizeProfilePage({ bio: 'Hi' })).toEqual({ bio: 'Hi' })

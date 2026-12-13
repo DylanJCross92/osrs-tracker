@@ -45,7 +45,7 @@ const RAW = {
   // --- Mining
   'mining-early': 'Lumbridge Swamp mine: copper and tin rocks, fewer players',
   'mining-iron': "Legends' Guild mine: a triangle of 3 iron rocks, and a tick spot of 4 ; Al Kharid Mine: a triangle of 3 iron rocks ; Piscatoris Mine: a triangle of 3 iron rocks",
-  'mining-motherlode': 'Motherlode Mine, Falador: bank chest and hopper close; a skills necklace goes to the Mining Guild ; The Medium Falador Diary shortcut needs 54 Agility',
+  'mining-motherlode': 'Motherlode Mine, Falador: bank chest and hopper close; a skills necklace goes to the Mining Guild; the Medium Falador Diary shortcut needs 54 Agility',
   'mining-gems': 'Underground Shilo Village mine: bank deposit box close; needs the Medium Karamja Diary',
   'mining-calcified': 'Cam Torum Mine: needs Perilous Moons started; no bank close by',
   'mining-blast': 'Blast Mine, Lovakengj: bank chests in the area; run north from the Lovakengj minecart station; needs a chisel, tinderbox and dynamite',

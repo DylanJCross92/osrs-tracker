@@ -1605,8 +1605,8 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 /* ---------- owner profile customization ---------- */
 .pavatar-photo { object-fit: cover; }
 .cz-pic-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
-.cz-field input, .cz-field textarea, .cz-link input, .cz-link select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: rgba(var(--bg-edge-rgb), 0.6); color: var(--text); font: inherit; font-weight: 400; font-size: 0.95rem; }
-.cz-field input:focus, .cz-field textarea:focus, .cz-link input:focus, .cz-link select:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
+.cz-field input, .cz-field textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: rgba(var(--bg-edge-rgb), 0.6); color: var(--text); font: inherit; font-weight: 400; font-size: 0.95rem; }
+.cz-field input:focus, .cz-field textarea:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
 .cz-add { margin-top: 2px; }
 /* Some frames size any <img> inside them for skill icons; an uploaded picture always fills its frame. */
 .pavatar-photo, .profile-avatar .pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
@@ -1981,7 +1981,7 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 }
 @keyframes cf-lit { from { filter: drop-shadow(0 0 3px rgba(255, 120, 30, 0.35)); } to { filter: drop-shadow(0 0 8px rgba(255, 130, 30, 0.75)); } }
 /* The site's standard dropdown (dark field, gold chevron, gold on hover) for the selects inside modals */
-.cz-field select, .cz-link select, .claim-avail select {
+.cz-field select, .claim-avail select {
   appearance: none;
   -webkit-appearance: none;
   width: 100%;
@@ -2001,9 +2001,9 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.cz-field select:hover, .cz-link select:hover, .claim-avail select:hover { border-color: var(--gold); }
-.cz-field select:focus, .cz-link select:focus, .claim-avail select:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.22); }
-.cz-field select option, .cz-field select optgroup, .cz-link select option, .claim-avail select option { background: var(--panel); color: var(--text); }
+.cz-field select:hover, .claim-avail select:hover { border-color: var(--gold); }
+.cz-field select:focus, .claim-avail select:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.22); }
+.cz-field select option, .cz-field select optgroup, .claim-avail select option { background: var(--panel); color: var(--text); }
 /* Dashboard: the signed-in home */
 .dash { display: flex; flex-direction: column; gap: 16px; }
 .dash-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }

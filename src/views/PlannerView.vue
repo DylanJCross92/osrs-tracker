@@ -1751,6 +1751,20 @@ async function loadTemplate(slug) {
   return true
 }
 
+// "Use this goal" on a profile opens /planner/new?copy=<a goal as a plan link writes it>&by=<player>: that one goal, worked out from the visitor's own stats.
+async function loadCopiedGoal(q) {
+  const copied = decodePlan({ g: q.copy, s: q.s }, SKILL_NAMES)
+  const goal = copied?.goals[0]
+  if (!goal?.targetXp) return false
+  const name = `${goal.skill} ${levelAtXp(goal.targetXp, true)}`
+  const by = typeof q.by === 'string' ? q.by.slice(0, 12) : ''
+  await waitForAuth()
+  applyCopiedPlan({ name, plan: { goals: [goal], hoursPerDay: playHours(), globalStrategy: copied.strategy, gpValue: copied.gpValue } }, { slug: '', name, rsn: by }, cleanOrigin(by ? { username: by, displayName: by, planName: name } : null))
+  if (!username.value && ownName.value) username.value = ownName.value
+  if (username.value) await loadPlayer()
+  return true
+}
+
 // "Use this plan" on a profile's Goals tab opens the planner with ?fromProfile=<player>&plan=<plan id>: that plan on that profile, when its owner lets people use it.
 async function loadProfileTemplate(name, planId) {
   let full
@@ -2303,6 +2317,7 @@ async function applyNewRoute(first) {
   planMissing.value = false
   if (q.g) return restoreFromQuery()
   if (typeof q.template === 'string') return loadTemplate(q.template)
+  if (typeof q.copy === 'string') return loadCopiedGoal(q)
   if (typeof q.fromProfile === 'string' && typeof q.plan === 'string') return loadProfileTemplate(q.fromProfile, q.plan)
   if (typeof q.u === 'string') {
     // A link to plan for one player (from their profile): their latest saved plan, if they have one.

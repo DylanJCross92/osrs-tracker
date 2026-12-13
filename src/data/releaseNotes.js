@@ -20,6 +20,8 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'The Home back link is gone from the top of profiles, so they start with less above them. The logo and Home in the menu still take you there.' },
       { kind: 'improved', text: 'The Updated line under the picture is gone from profiles. A profile still checks the hiscores each time you open it.' },
       { kind: 'fixed', text: 'A plan with only a little XP gained could say it was thousands of months behind, and squash its chart into one line. A pace that slow is no longer used, so the plan goes by its own schedule until there is more to go on.' },
+      { kind: 'new', text: 'Press the goal on a profile to see how to get there: the methods from the current level, the ones used on the way up, when levels were reached and what comes next. Anyone can use the goal as their own.' },
+      { kind: 'improved', text: 'Profiles no longer have a Links section.' },
       { kind: 'improved', text: 'The dashboard no longer shows the "Since you were last here" line above your week.' },
       { kind: 'fixed', text: 'In Wrapped, long skill names on the new 99s slide ran into their dates. Each date now sits under its skill.' },
       { kind: 'fixed', text: 'On a phone, a theme\'s skill cape or campfire and its decorations no longer crowd the top of a profile.' },

@@ -379,9 +379,6 @@
 .ov-skills-key .k-gain { background: var(--xp-green); }
 .ov-skill .ov-skill-gain { color: var(--xp-green); font-weight: 600; }
 .pp-bio { margin: 6px 0 0; color: var(--text); font-size: 0.95rem; line-height: 1.5; max-width: 60ch; overflow-wrap: anywhere; }
-.pp-links { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
-.pp-links a { display: inline-block; padding: 4px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--panel-alt); color: var(--gold-bright); font-size: 0.82rem; font-weight: 600; text-decoration: none; }
-.pp-links a:hover { border-color: var(--gold); text-decoration: none; }
 .cz-modal { max-width: 560px; max-height: 92vh; display: flex; flex-direction: column; }
 .cz-body { overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 18px; }
 .cz-block h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--gold-bright); }
@@ -404,13 +401,9 @@
 .cz-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 0.85rem; font-weight: 600; }
 .cz-field small { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .cz-field textarea { resize: vertical; min-height: 78px; }
-.cz-link { display: grid; grid-template-columns: 110px minmax(0, 1fr) 32px; gap: 8px; margin-bottom: 8px; align-items: center; }
 .cz-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; }
 .cz-x:hover { background: var(--panel-alt); color: var(--text); }
 .cz-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
-@media (max-width: 520px) {
-.cz-link { grid-template-columns: 96px minmax(0, 1fr) 30px; }
-}
 /* ---------- public goals ---------- */
 .pp-goal { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 420px; margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .pp-goal:hover { border-color: var(--gold); }
@@ -830,7 +823,7 @@
 .ph-info > .ph-namerow, .ph-info > .pp-account, .ph-info > .pp-meta { grid-column: 2; order: -1; }
 .ph-info > .ph-namerow { padding-top: 6px; }
 .ph-info > .pp-meta { margin-top: 8px; align-self: start; }
-.ph-info > .ws, .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .pp-links, .ph-info > .ph-honours { margin-top: 14px; }
+.ph-info > .ws, .ph-info > .pp-goal, .ph-info > .pp-bio, .ph-info > .ph-honours { margin-top: 14px; }
 .ph-name { font-size: 1.75rem; }
 .ph-avatar { width: 84px; height: 84px; border-radius: 22px; }
 }

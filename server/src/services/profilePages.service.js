@@ -24,7 +24,7 @@ export async function isOwner(userId, playerId) {
 export async function getProfilePage(playerId) {
   // The theme only shows while the profile is claimed.
   const { rows } = await pool.query(
-    `SELECT bio, links, pinned_achievement, build, iron_kind, (avatar IS NOT NULL) AS has_avatar, extract(epoch from avatar_updated_at)::bigint AS avatar_v,
+    `SELECT bio, pinned_achievement, build, iron_kind, (avatar IS NOT NULL) AS has_avatar, extract(epoch from avatar_updated_at)::bigint AS avatar_v,
             CASE WHEN EXISTS (SELECT 1 FROM profile_claims c JOIN players claimed ON claimed.id = c.player_id JOIN players this ON this.username = claimed.username
                               WHERE this.id = $1 AND c.status = 'verified') THEN theme END AS theme
      FROM profile_pages WHERE player_id = $1`,
@@ -33,7 +33,6 @@ export async function getProfilePage(playerId) {
   const r = rows[0]
   return {
     bio: r?.bio || '',
-    links: r?.links || [],
     pinnedAchievement: r?.pinned_achievement || null,
     build: r?.build || 'main',
     ironKind: r?.iron_kind || null,
@@ -58,14 +57,13 @@ export async function saveProfilePage(playerId, input) {
   }
   const hasPinned = 'pinnedAchievement' in patch
   await pool.query(
-    `INSERT INTO profile_pages (player_id, bio, links, pinned_achievement)
-     VALUES ($1, COALESCE($2, ''), COALESCE($3::jsonb, '[]'::jsonb), $5::text)
+    `INSERT INTO profile_pages (player_id, bio, pinned_achievement)
+     VALUES ($1, COALESCE($2, ''), $4::text)
      ON CONFLICT (player_id) DO UPDATE SET
        bio = COALESCE($2, profile_pages.bio),
-       links = COALESCE($3::jsonb, profile_pages.links),
-       pinned_achievement = CASE WHEN $4::boolean THEN $5::text ELSE profile_pages.pinned_achievement END,
+       pinned_achievement = CASE WHEN $3::boolean THEN $4::text ELSE profile_pages.pinned_achievement END,
        updated_at = now()`,
-    [playerId, patch.bio ?? null, patch.links ? JSON.stringify(patch.links) : null, hasPinned, hasPinned && patch.pinnedAchievement ? patch.pinnedAchievement : null],
+    [playerId, patch.bio ?? null, hasPinned, hasPinned && patch.pinnedAchievement ? patch.pinnedAchievement : null],
   )
   // The kind of account, written only when it was sent.
   if ('build' in patch || 'ironKind' in patch) {

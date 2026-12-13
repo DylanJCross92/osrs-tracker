@@ -1,6 +1,6 @@
 <template>
   <!-- The goal beside the name on a wide screen, in the skill's own colour: what and by when, then the road from the level it started at, through the level now,
-       to the goal. Pressing it opens the Goals tab. -->
+       to the goal. Pressing it shows how to get there (GoalPathModal). -->
   <button type="button" class="ph-goal" :style="{ '--skill': color, '--at': goal.pct + '%', '--pct': goal.pct / 100 }" :aria-label="label" @click="$emit('open')">
     <span class="phg-tag" aria-hidden="true">Goal</span>
     <span class="phg-head">
@@ -36,6 +36,6 @@ defineEmits(['open'])
 const color = computed(() => SKILL_COLORS[props.goal.skill] || 'var(--gold-bright)')
 const label = computed(() => {
   const g = props.goal
-  return `Goal: ${g.title}${g.date ? ` by ${g.date}` : ''}. ${g.start ? `Started at ${g.start}. ` : ''}${g.current}${g.target ? ' now' : ''}. Open goals`
+  return `Goal: ${g.title}${g.date ? ` by ${g.date}` : ''}. ${g.start ? `Started at ${g.start}. ` : ''}${g.current}${g.target ? ' now' : ''}. ${g.path ? 'See how to get there' : 'Open goals'}`
 })
 </script>

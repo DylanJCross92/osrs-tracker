@@ -1,0 +1,43 @@
+/* components/profile/GoalPathModal: the road to the goal in the profile header. Flat: space and hairlines, no boxes inside the window. */
+.gpm.share-modal-card.modal-card { max-width: 560px; max-height: calc(100vh - 40px); overflow-y: auto; }
+.gpm-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gpm-head img { image-rendering: pixelated; object-fit: contain; }
+.share-modal-header .gpm-head h2 { color: var(--skill); font-size: 1.35rem; overflow-wrap: anywhere; }
+.gpm-head small { display: block; color: var(--muted); font-size: 0.86rem; }
+.gpm-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.gpm-facts dt { color: var(--muted); font-size: 0.74rem; }
+.gpm-facts dd { margin: 0; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gpm-source { margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; }
+.gpm-quests { margin: 10px 0 0; font-size: 0.9rem; }
+.gpm-route { margin: 6px 0 0; padding: 0; list-style: none; }
+.gpm-route > li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.gpm-route > li + li { border-top: 1px solid var(--border); }
+.gpm-levels { color: var(--skill); font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gpm-route .is-done { color: var(--muted); }
+.gpm-route .is-done .gpm-levels { color: var(--muted); }
+.gpm-route .is-done b { font-weight: 600; }
+.gpm-route .is-done img { opacity: 0.6; }
+.gpm-method svg { flex: none; margin-left: auto; color: var(--green, #7cb869); }
+.gpm-method em { flex: none; margin-left: auto; padding: 1px 9px; border-radius: 999px; background: var(--skill); color: #111; font-size: 0.72rem; font-style: normal; font-weight: 800; }
+.gpm-quests.is-done { color: var(--muted); }
+.gpm-method { display: flex; align-items: center; gap: 8px; margin: 0; overflow-wrap: anywhere; }
+.gpm-method img { flex: none; image-rendering: pixelated; object-fit: contain; }
+.gpm-meta { margin: 2px 0 0; color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+.gpm-miles { margin-top: 8px; }
+.gpm-miles ol { margin: 0; padding: 0; list-style: none; }
+/* A line down the left, a dot for each level reached and a ring for the goal still ahead. */
+.gpm-miles li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 5px 0 5px 22px; font-size: 0.9rem; }
+.gpm-miles li::before { content: ''; position: absolute; left: 3px; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--skill); }
+.gpm-miles li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: calc(50% + 6px); bottom: calc(-50% + 6px); width: 2px; background: var(--border-strong); }
+.gpm-miles li.is-goal::before { background: none; box-shadow: inset 0 0 0 2px var(--skill); }
+.gpm-miles time, .gpm-miles span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.gpm-next { margin-top: 8px; }
+.gpm-next ul { margin: 0; padding: 0; list-style: none; }
+.gpm-next li { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 0.9rem; }
+.gpm-next li + li { border-top: 1px solid var(--border); }
+.gpm-next img { image-rendering: pixelated; object-fit: contain; }
+.gpm-next small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gpm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+@media (max-width: 420px) {
+.gpm-route > li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

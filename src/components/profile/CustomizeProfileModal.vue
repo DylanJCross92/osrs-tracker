@@ -44,16 +44,6 @@
           </label>
         </section>
 
-        <section class="cz-block">
-          <h3 class="sec-title">Links</h3>
-          <div v-for="(l, i) in form.links" :key="i" class="cz-link">
-            <select v-model="l.kind" :aria-label="`Link ${i + 1} site`"><option v-for="k in KINDS" :key="k.key" :value="k.key">{{ k.label }}</option></select>
-            <input v-model="l.url" type="url" maxlength="200" :placeholder="KINDS.find((k) => k.key === l.kind).example" :aria-label="`Link ${i + 1} address`" autocomplete="off" data-1p-ignore />
-            <button type="button" class="cz-x" :aria-label="`Remove link ${i + 1}`" @click="form.links.splice(i, 1)">×</button>
-          </div>
-          <button v-if="form.links.length < 5" class="btn btn-ghost cz-add" type="button" @click="form.links.push({ kind: 'discord', url: '' })">Add a link</button>
-        </section>
-
       </div>
 
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
@@ -89,16 +79,9 @@ const { showToast } = useToast()
 const store = usePlayersStore()
 const avatarsStore = useAvatarsStore()
 
-const KINDS = [
-  { key: 'discord', label: 'Discord', example: 'https://discord.gg/yourinvite' },
-  { key: 'twitch', label: 'Twitch', example: 'https://twitch.tv/yourname' },
-  { key: 'youtube', label: 'YouTube', example: 'https://youtube.com/@yourname' },
-  { key: 'twitter', label: 'X', example: 'https://x.com/yourname' },
-]
-
 const current = reactive({ ...props.page })
 const pinChoices = pinOptions(props.achievements)
-const form = reactive({ bio: props.page.bio || '', pinned: props.page.pinnedAchievement || '', links: (props.page.links || []).map((l) => ({ ...l })) })
+const form = reactive({ bio: props.page.bio || '', pinned: props.page.pinnedAchievement || '' })
 const busy = ref(false)
 const busyPic = ref(false)
 const error = ref('')
@@ -149,8 +132,7 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    const links = form.links.filter((l) => l.url.trim()).map((l) => ({ kind: l.kind, url: l.url.trim() }))
-    const saved = await profilePageApi.save(props.username, { bio: form.bio, links, pinnedAchievement: form.pinned })
+    const saved = await profilePageApi.save(props.username, { bio: form.bio, pinnedAchievement: form.pinned })
     track('profile_customize')
     showToast('Profile saved.')
     emit('saved', saved)
