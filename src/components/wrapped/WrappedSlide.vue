@@ -62,7 +62,7 @@
     <template v-else>
       <p class="wr-ninety" aria-label="Number of 99s">{{ countText }}<small>new 99s</small></p>
       <ul class="wr-trophies">
-        <li v-for="(n, i) in nines" :key="n.skill" :style="{ '--i': i }"><img :src="skillIconSrc(n.skill)" alt="" width="30" height="30" /><span>{{ n.skill }}</span><small v-if="n.day">{{ dayLabel(n.day) }}</small></li>
+        <li v-for="(n, i) in nines" :key="n.skill" :style="{ '--i': i }"><img :src="skillIconSrc(n.skill)" alt="" width="30" height="30" /><span>{{ n.skill }}<small v-if="n.day">{{ dayLabel(n.day) }}</small></span></li>
       </ul>
     </template>
     <p class="wr-fun is-big">{{ ninesLine }}</p>

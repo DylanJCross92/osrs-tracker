@@ -84,8 +84,19 @@ body.wr-open { overflow: hidden; }
 .wr-trophies { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 380px; margin: 6px 0 0; padding: 0; list-style: none; }
 .wr-trophies li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 14px; background: rgba(var(--gold-rgb), 0.1); text-align: left; animation: wr-pop 0.5s calc(0.35s + var(--i) * 0.09s) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .wr-trophies img { flex: none; image-rendering: pixelated; }
-.wr-trophies span { flex: 1; min-width: 0; font-weight: 800; font-size: 0.9rem; }
-.wr-trophies small { color: var(--muted); font-size: 0.72rem; }
+/* The day sits under the skill's name, so a long name never runs into it. */
+.wr-trophies span { display: flex; flex: 1; flex-direction: column; min-width: 0; font-weight: 800; font-size: 0.9rem; line-height: 1.25; }
+.wr-trophies small { color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+@media (max-width: 400px) {
+.wr-trophies li { gap: 6px; padding: 8px 6px 8px 8px; }
+.wr-trophies img { width: 24px; height: 24px; object-fit: contain; }
+.wr-trophies span { font-size: 0.78rem; }
+}
+@media (max-width: 360px) {
+.wr-trophies li { gap: 5px; padding: 8px 4px 8px 6px; }
+.wr-trophies img { width: 20px; height: 20px; }
+.wr-trophies span { font-size: 0.73rem; }
+}
 .wr-moments { position: relative; display: grid; gap: 8px; width: 100%; max-width: 380px; margin: 8px 0 0; padding: 0; list-style: none; }
 .wr-moments li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: rgba(255, 255, 255, 0.03); text-align: left; animation: wr-pop 0.5s calc(0.2s + var(--i) * 0.12s) cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .wr-moments li.is-max, .wr-moments li.is-200m { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); }
