@@ -17,6 +17,7 @@ export const RELEASE_NOTES = [
       { kind: 'new', text: 'On a wide screen the top of a profile shows its goal in full, in the skill\'s own colour: the level it started at, the level now, the goal and the target date. Press it to open your goals.' },
       { kind: 'new', text: 'Your ranks on Discover can be pressed: each opens the leaderboard at your place, so you can see who is ahead of you.' },
       { kind: 'improved', text: 'The week\'s XP chart is gone from the top of profiles, because This week just below shows the same days and total.' },
+      { kind: 'improved', text: 'The Home back link is gone from the top of profiles, so they start with less above them. The logo and Home in the menu still take you there.' },
       { kind: 'improved', text: 'The Updated line under the picture is gone from profiles. A profile still checks the hiscores each time you open it.' },
       { kind: 'fixed', text: 'On a phone, a theme\'s skill cape or campfire and its decorations no longer crowd the top of a profile.' },
     ],

@@ -1,9 +1,5 @@
 /* Used by: views/PlayerDetailView.vue */
 /* ---------- player detail ---------- */
-.back-link {
-  display: inline-block;
-  margin-bottom: 4px;
-}
 .spinner {
   width: 10px;
   height: 10px;
@@ -586,7 +582,6 @@
 .ph { position: relative; isolation: isolate; padding: 4px 2px 24px; border-bottom: 1px solid var(--border); }
 .ph::before { content: ''; position: absolute; z-index: -1; left: -40px; top: 40px; width: 460px; height: 280px; background: radial-gradient(closest-side, rgba(var(--gold-rgb), 0.15), transparent); pointer-events: none; }
 .ph-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; }
-.ph-bar .back-link { margin: 0; padding: 4px 2px; white-space: nowrap; }
 .ph-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .ph-actions .btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); }
 /* The everyday actions are plain words; only following and claiming, the two a visitor is asked to do, keep an outline. */
@@ -660,7 +655,6 @@
 @media (max-width: 640px) {
 .ph::before { left: -60px; width: 320px; }
 .ph-bar { flex-direction: column; align-items: stretch; gap: 8px; }
-.ph-bar .back-link { align-self: flex-start; }
 .ph-actions { gap: 6px; margin-left: 0; width: 100%; }
 .ph-actions .btn svg { width: 18px; height: 18px; }
 .ph-actions .btn svg:not(:first-child) { display: none; }
