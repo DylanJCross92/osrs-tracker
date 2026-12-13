@@ -13,10 +13,11 @@ export const RELEASE_NOTES = [
     date: '2026-12-12',
     items: [
       { kind: 'improved', text: 'Profiles show total level, total XP and rank as three clear figures straight under the followers, with the exact XP and rank when you point at them.' },
-      { kind: 'improved', text: 'Profiles on a phone take far less room: the tabs fit in two short rows, and the streak sits beside the picture.' },
+      { kind: 'improved', text: 'Profiles on a phone take far less room: the tabs fit in two short rows, and total level, XP, rank and everything under them line up below the picture.' },
       { kind: 'new', text: 'On a wide screen the top of a profile shows its goal in full, in the skill\'s own colour: the level it started at, the level now, the goal and the target date. Press it to open your goals.' },
       { kind: 'new', text: 'Your ranks on Discover can be pressed: each opens the leaderboard at your place, so you can see who is ahead of you.' },
       { kind: 'improved', text: 'The week\'s XP chart is gone from the top of profiles, because This week just below shows the same days and total.' },
+      { kind: 'improved', text: 'The Updated line under the picture is gone from profiles. A profile still checks the hiscores each time you open it.' },
       { kind: 'fixed', text: 'On a phone, a theme\'s skill cape or campfire and its decorations no longer crowd the top of a profile.' },
     ],
   },

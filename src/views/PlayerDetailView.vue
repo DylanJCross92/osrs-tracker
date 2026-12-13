@@ -50,13 +50,6 @@
           <ProfileThemeAura v-if="wornTheme" :theme="wornTheme" />
           <CombatBadge :skills="latest?.skills" />
         </div>
-        <!-- One line that says when the figures last moved and fetches them again when pressed. -->
-        <p v-if="latest" class="ph-sync">
-          <button class="ph-refresh" :class="{ 'is-spinning': refreshing || checkingForUpdates, 'is-stale': syncStale }" type="button" :title="refreshing ? 'Syncing…' : `Last checked ${formatRelative(player?.lastCheckedAt || latest.capturedAt)}. Press to refresh from the OSRS hiscores`" :disabled="refreshing || !player" @click="refresh">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 11-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
-            <span>{{ refreshing || checkingForUpdates ? 'Checking…' : updatedText() }}</span>
-          </button>
-        </p>
       </div>
       <div class="ph-info">
         <div class="ph-namerow">
@@ -352,7 +345,7 @@ import { useToast } from '@/composables/useToast'
 import { useThemeDressing } from '@/composables/useThemeDressing'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
-import { formatRelative, siteActivity, withYearIfNotCurrent } from '@/utils/time'
+import { siteActivity, withYearIfNotCurrent } from '@/utils/time'
 import XpLineChart from '@/components/XpLineChart.vue'
 import ShareCardModal from '@/components/ShareCardModal.vue'
 import MilestoneShareModal from '@/components/profile/MilestoneShareModal.vue'
@@ -605,32 +598,7 @@ watch(
 // same 7-day total as the stats table and a gap in older data can never be dumped onto one day.
 const weekDays = computed(() => weekDaysFrom(trackedSnapshots.value))
 
-// When new XP last arrived: the newest snapshot whose total XP is higher than
-// the one before it. Rank-only changes don't count as an update.
-const lastXpAt = computed(() => {
-  const list = snapshots.value
-  for (let i = list.length - 1; i > 0; i--) {
-    if (list[i].overallXp > list[i - 1].overallXp) return list[i].capturedAt
-  }
-  return null
-})
-
-// What the line under the picture says, kept short enough to stay on one line there. (Read at each render: "ago" times move on.)
-function updatedText() {
-  if (!lastXpAt.value) return 'No XP yet'
-  const ago = formatRelative(lastXpAt.value)
-  if (ago === 'Just now') return 'Just updated'
-  return `Updated ${/^\d+[mhd]$/.test(ago) ? ago : new Date(lastXpAt.value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-}
-
-// The arrow beside it is green while the hiscores were checked in the last few hours, grey when the checks have not been keeping up.
-const syncStale = computed(() => {
-  const at = player.value?.lastCheckedAt || latest.value?.capturedAt
-  return at ? Date.now() - new Date(at).getTime() > 3 * 3_600_000 : false
-})
-
 const loading = ref(true)
-const refreshing = ref(false)
 const checkingWomHistory = ref(false)
 const shareModalOpen = ref(false)
 // December and January: a button to the year in review.
@@ -696,7 +664,7 @@ watch(
   { immediate: true },
 )
 const isProfileOwner = computed(() => claim.value?.mine === 'owner')
-// Claimed profiles only: when the person behind it was last on the site (not when the character last gained XP, which is the "Updated" line).
+// Claimed profiles only: when the person behind it was last on the site (not when the character last gained XP).
 const ownerActivity = computed(() => siteActivity(claim.value?.lastActiveAt))
 // Development only: ?fake99=agility,firemaking,runecrafting shows a fresh 99 in each of those skills (up to six, in that order) on any profile
 // (nothing is saved), to watch the celebration. Names can be in any case; "runecrafting" works for Runecraft.
@@ -838,7 +806,6 @@ const newMilestones = computed(() => {
   }
   return out
 })
-const checkingForUpdates = ref(false)
 const showTable = ref(false)
 const selectedSkill = ref('Overall')
 // Clicking a skill in the hiscores opens its quick planner in a modal; nothing else on the page changes.
@@ -900,14 +867,11 @@ async function load() {
   // hourly scheduler or a manual refresh. Runs after the saved data is
   // already showing, so a slow hiscores fetch never blocks the page,
   // snapshots.value is swapped in once the refresh completes.
-  checkingForUpdates.value = true
   try {
     await store.refreshPlayer(playerId.value)
     snapshots.value = currentLife(await snapshotsFor(playerId.value))
   } catch {
     // Non-fatal, the page already has the last saved data.
-  } finally {
-    checkingForUpdates.value = false
   }
 }
 onMounted(load)
@@ -1081,15 +1045,12 @@ function toggleMonth(key) {
 
 async function refresh() {
   track('profile_refresh')
-  refreshing.value = true
   try {
     await store.refreshPlayer(playerId.value)
     snapshots.value = currentLife(await snapshotsFor(playerId.value))
     showToast('Synced the latest hiscores.')
   } catch {
     showToast('Could not refresh right now.')
-  } finally {
-    refreshing.value = false
   }
 }
 

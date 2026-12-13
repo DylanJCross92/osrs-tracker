@@ -599,14 +599,6 @@
 .ph-avatar .pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
 .ph-info { flex: 1; min-width: 260px; padding-top: 2px; }
 /* When the figures last moved, under the picture. The whole line is the refresh button; its arrow is green while they are fresh. */
-.ph-sync { display: flex; justify-content: center; width: 100%; margin: 4px 0 0; max-width: none; }
-.ph-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 2px 6px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.74rem; font-weight: 600; line-height: 1.3; cursor: pointer; transition: background 0.15s, color 0.15s; }
-.ph-refresh svg { flex: none; color: var(--xp-green, #7cb869); }
-.ph-refresh.is-stale svg { color: var(--muted); }
-.ph-refresh:hover:not(:disabled) { color: var(--text); background: rgba(var(--gold-rgb), 0.14); }
-.ph-refresh:hover:not(:disabled) svg { color: var(--gold-bright); }
-.ph-refresh:disabled { cursor: default; }
-.ph-refresh.is-spinning svg { animation: spin 0.9s linear infinite; }
 .ph-namerow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
 .ph-name { display: flex; align-items: center; flex-wrap: wrap; margin: 0; font-size: 2.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; overflow-wrap: anywhere; }
 .ph-name .player-badge { margin-left: 12px; }
@@ -623,7 +615,7 @@
 /* The goal beside the name, on a wide screen only: the thin "Goal" line under the figures stands in everywhere else. */
 .ph-goal { display: none; }
 @media (min-width: 1024px) {
-.ph-goal { display: flex; flex: 100 1 260px; max-width: 340px; flex-direction: column; min-width: 0; position: relative; margin: 7px 0 0 auto; padding: 15px 17px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ph-goal { display: flex; flex: 100 1 260px; max-width: 340px; flex-direction: column; min-width: 0; position: relative; align-self: flex-end; margin: 7px 0 0 auto; padding: 15px 17px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ph-main:has(.ph-goal) .pp-goal { display: none; }
 .ph-main:has(.ph-goal) .ph-info { flex: 1 1 360px; }
 .ph-main:has(.ph-goal):has(.ph-side) .ph-info { flex: 0 1 360px; }
@@ -678,7 +670,6 @@
 .ph-name { font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-.ph-refresh.is-spinning svg { animation: none; opacity: 0.6; }
 }
 /* ---------- The profile overview as a story: after "This week", flat sections that go from who they are, to what they are good at, to how they got here,
    to what they are chasing. Space and hairlines instead of a box for each. ---------- */
@@ -836,11 +827,10 @@
 .pg-first { margin-top: 0; }
 .pg-access .pg-del { margin-top: 10px; }
 @media (max-width: 640px) {
-.ph-main { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; column-gap: 12px; row-gap: 0; margin-top: 14px; }
-.ph-main:has(.pp-account) { grid-template-rows: auto auto auto auto 1fr; }
-.ph-refresh { gap: 4px; padding-inline: 0; font-size: 0.7rem; }
-.ph-avatar-col { grid-column: 1; grid-row: 1 / span 4; width: 96px; }
-.ph-main:has(.pp-account) .ph-avatar-col { grid-row: 1 / span 5; }
+.ph-main { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; column-gap: 12px; row-gap: 0; margin-top: 14px; }
+.ph-main:has(.pp-account) { grid-template-rows: auto auto 1fr; }
+.ph-avatar-col { grid-column: 1; grid-row: 1 / span 2; width: 96px; }
+.ph-main:has(.pp-account) .ph-avatar-col { grid-row: 1 / span 3; }
 .ph-info { display: contents; }
 .ph-info > * { grid-column: 1 / -1; }
 .ph-info > .ph-namerow, .ph-info > .pp-account, .ph-info > .pp-meta { grid-column: 2; order: -1; }
@@ -1040,13 +1030,15 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .ph { padding-bottom: 14px; border-bottom: 0; }
 /* The cape (or campfire) hangs on the right beside the picture, behind any words that reach it. It takes no room of its own. */
 .ph-side .ph-emblem { z-index: -1; top: auto; bottom: -10px; right: 0; width: 44px; height: 58px; }
+/* With a goal line along the bottom it hangs just above it, so the two never cross. */
+.ph-main:has(.pp-goal) .ph-emblem { bottom: 36px; }
 /* With no streak line to hang beside, it goes by the followers, clear of the figures. */
 .ph-main:not(:has(.ph-honours > *)) .ph-emblem { top: 34px; bottom: auto; }
-/* The streak and fires go beside the picture, under the followers, in room the picture already takes. */
-.ph-info > .ph-honours { grid-column: 2; order: -1; align-self: start; gap: 2px 14px; margin-top: 8px; }
-/* The three figures go straight under the followers, beside the picture too. */
-.ph-info > .ph-stats { grid-column: 2; order: -1; align-self: start; gap: 2px 18px; margin-top: 10px; font-size: 0.74rem; }
-.ph-stats b { font-size: 1.15rem; }
-/* On the narrowest phones the picture gives up a little width, so the three still fit on one line. */
-@media (max-width: 360px) { .ph-main { grid-template-columns: 86px minmax(0, 1fr); column-gap: 10px; } .ph-avatar-col { width: 86px; } .ph-info > .ph-stats { flex-wrap: nowrap; justify-content: space-between; gap: 4px; font-size: 0.64rem; } .ph-stats b { font-size: 0.93rem; } }
+/* The three figures and everything under them start at the left edge, below the picture. */
+.ph-info > .ph-stats, .ph-info > .ph-honours { order: -1; }
+.ph-info > .ph-stats { gap: 6px 32px; margin-top: 16px; }
+.ph-info > .ph-honours { gap: 2px 18px; margin-top: 12px; }
+.ph-stats b { font-size: 1.25rem; }
+/* On the narrowest phones the picture gives up a little width, so the name has room. */
+@media (max-width: 360px) { .ph-main { grid-template-columns: 86px minmax(0, 1fr); column-gap: 10px; } .ph-avatar-col { width: 86px; } .ph-main:not(:has(.pp-goal)):has(.ph-honours > *) .ph-emblem { bottom: -18px; } }
 }
