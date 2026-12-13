@@ -145,3 +145,10 @@ export function themeVars(t) {
     '--gold-bright-rgb': bright.join(', '),
   }
 }
+
+/** The little square of colour that stands for a theme where it is picked (no theme: the site's own gold). */
+export function themeSwatch(t) {
+  if (!t) return { background: 'linear-gradient(135deg, #f0c976 50%, #211c14 50%)' }
+  const v = themeVars(t)
+  return { background: `linear-gradient(135deg, ${v['--gold-bright']} 50%, ${v['--bg-glow']} 50%)` }
+}

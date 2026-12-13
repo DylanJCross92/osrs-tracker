@@ -63,7 +63,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { ApiError } from '@/api/client'
 import { profilePageApi } from '@/api/profilePage'
 import { useToast } from '@/composables/useToast'
-import { THEMES, dressTheme, themeByKey, themeVars } from '@/data/profileThemes'
+import { THEMES, dressTheme, themeByKey, themeSwatch } from '@/data/profileThemes'
 import { signatureOf } from '@/data/themeSignatures'
 import { SKILL_GRID_ORDER, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
@@ -100,11 +100,6 @@ const selected = ref(saved)
 const panel = ref(null)
 const trying = computed(() => props.mode === 'try')
 
-const swatch = (t) => {
-  if (!t) return { background: 'linear-gradient(135deg, #f0c976 50%, #211c14 50%)' }
-  const v = themeVars(t)
-  return { background: `linear-gradient(135deg, ${v['--gold-bright']} 50%, ${v['--bg-glow']} 50%)` }
-}
 const capital = (words) => words.charAt(0).toUpperCase() + words.slice(1)
 const unlocked = computed(() => new Set(choices.value?.unlocked || []))
 const unlockedCount = computed(() => unlocked.value.size + 1)
@@ -114,13 +109,13 @@ const option = (t) => {
   const earn = locked ? `${t.how} · ${t.progress(facts)}` : t.earned || ''
   // The cape in the tile is the one this player would wear (see dressTheme).
   const cape = dressTheme(t, facts.skills).cape
-  return { key: t.key, name: t.name, locked, swatch: swatch(t), icon: cape?.icon || '', mastery: cape?.tier === 'mastery', sub: earn || capital(signatureOf(t)) }
+  return { key: t.key, name: t.name, locked, swatch: themeSwatch(t), icon: cape?.icon || '', mastery: cape?.tier === 'mastery', sub: earn || capital(signatureOf(t)) }
 }
 const groups = computed(() => {
   const of = (group) => THEMES.filter((t) => t.group === group).map(option)
   const wins = choices.value.facts.fireWins || 0
   return [
-    { key: 'open', title: 'For every claimed profile', options: [{ key: '', name: 'Classic gold', swatch: swatch(null), sub: '', locked: false }, ...of('open')] },
+    { key: 'open', title: 'For every claimed profile', options: [{ key: '', name: 'Classic gold', swatch: themeSwatch(null), sub: '', locked: false }, ...of('open')] },
     { key: 'fire', title: 'Campfire wins', note: wins ? `You have won ${wins}` : '', options: of('fire') },
     { key: 'milestone', title: 'Milestones', options: of('milestone') },
   ]

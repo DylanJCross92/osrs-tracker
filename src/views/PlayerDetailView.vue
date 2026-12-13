@@ -108,7 +108,7 @@
   <DayRecapModal v-if="recapDay && player" :day="recapDay" :days="weekDays" :username="player.username" :display-name="player.displayName" @close="recapDay = null" @records="recapDay = null; setTab('records')" />
   <QuickPlannerModal v-if="plannerSkill && latest" :skill="plannerSkill" :xp="xpForSkill(latest, plannerSkill)" :username="player?.username || usernameParam" @close="plannerSkill = ''" />
   <GoalShareModal v-if="shareGoal && player" :username="player.username" :display-name="player.displayName" :goal="shareGoal" @close="shareGoal = null" />
-  <CustomizeProfileModal v-if="customizeOpen && player && isProfileOwner" :username="player.username" :page="page" :achievements="profile?.achievements || []" @saved="(p) => (page = p)" @close="customizeOpen = false" />
+  <CustomizeProfileModal v-if="customizeOpen && player && isProfileOwner" :username="player.username" :page="page" :achievements="profile?.achievements || []" @saved="(p) => (page = p)" @preview="previewTheme" @themes="openThemesFromCustomize" @close="customizeOpen = false" />
   <PageScene v-if="sceneTheme" :theme="sceneTheme" />
   <ProfileThemePicker v-if="themeOpen && player && canDress" :key="player.username" :username="player.username" :display-name="player.displayName" :current="page.theme" :mode="themeMode" :pending="claim?.mine === 'pending'" :start="themeStart" @preview="previewTheme" @saved="(p) => (page = p)" @claim="claimFromTry" @close="themeOpen = false" />
   <ClaimProfileModal v-if="claimOpen && player && claim" :username="player.username" :display-name="player.displayName" :state="claim" :logged-in="loggedIn" @update="(c) => (claim = c)" @close="claimOpen = false" />
@@ -740,6 +740,10 @@ const { themeOpen, themeStart, themePreview, themePreviewLocked, previewTheme, t
   player, claim, claimFor, page, pageFor, route, router, openClaim, claimOpen, showToast,
   hasOwnProfile: computed(() => !!myProfiles.value.length),
 })
+function openThemesFromCustomize() {
+  customizeOpen.value = false
+  openThemes('', 'customize')
+}
 const themeKey = computed(() => themePreview.value ?? page.value.theme)
 // Every theme but the site's own marks the picture with something of its own.
 const wornTheme = computed(() => themeByKey(themeKey.value))

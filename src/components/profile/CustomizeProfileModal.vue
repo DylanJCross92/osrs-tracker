@@ -32,6 +32,23 @@
         </section>
 
         <section class="cz-block">
+          <h3 class="sec-title">Theme</h3>
+          <p v-if="themesFailed" class="auth-error" role="alert">Could not load your themes. Close this and try again.</p>
+          <p v-else-if="!choices" class="cz-theme-name">Checking what you have unlocked…</p>
+          <template v-else>
+            <!-- What they can wear now; the full list, with what is still locked, is the Theme panel -->
+            <div class="cz-themes" role="group" aria-label="Profile theme">
+              <button v-for="o in themeOptions" :key="o.key" type="button" class="cz-theme" :class="{ on: form.theme === o.key }" :aria-pressed="form.theme === o.key" :aria-label="o.name" :title="o.name" @click="pickTheme(o.key)">
+                <img v-if="o.icon" :class="{ 'is-mastery': o.mastery }" :src="o.icon" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                <span v-else class="cz-theme-dot" :style="o.swatch" aria-hidden="true" />
+              </button>
+            </div>
+            <p class="cz-theme-name" aria-live="polite"><b>{{ chosen.name }}</b><template v-if="chosen.words">: {{ chosen.words }}</template></p>
+          </template>
+          <button class="btn-text cz-theme-all" type="button" :disabled="busy" @click="seeAllThemes">{{ changed ? 'Save and see all themes' : 'See all themes and how to unlock them' }}</button>
+        </section>
+
+        <section class="cz-block">
           <h3 class="sec-title">Pinned achievement</h3>
           <label class="cz-field">
             <span>Shown at the top of your profile</span>
@@ -56,10 +73,12 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { ApiError } from '@/api/client'
 import { profilePageApi } from '@/api/profilePage'
+import { THEMES, dressTheme, themeByKey, themeSwatch } from '@/data/profileThemes'
+import { signatureOf } from '@/data/themeSignatures'
 import { usePlayersStore } from '@/stores/players'
 import { useAvatarsStore } from '@/stores/avatars'
 import { refreshProfiles } from '@/composables/useAuth'
@@ -74,14 +93,15 @@ const props = defineProps({
   // The profile's achievements, so the owner can pin one they have earned.
   achievements: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['close', 'saved'])
+// `preview` tries a theme on the page behind (null to stop); `themes` asks for the full Theme panel.
+const emit = defineEmits(['close', 'saved', 'preview', 'themes'])
 const { showToast } = useToast()
 const store = usePlayersStore()
 const avatarsStore = useAvatarsStore()
 
 const current = reactive({ ...props.page })
 const pinChoices = pinOptions(props.achievements)
-const form = reactive({ bio: props.page.bio || '', pinned: props.page.pinnedAchievement || '' })
+const form = reactive({ bio: props.page.bio || '', pinned: props.page.pinnedAchievement || '', theme: props.page.theme || '' })
 const busy = ref(false)
 const busyPic = ref(false)
 const error = ref('')
@@ -128,23 +148,71 @@ async function removePicture() {
   }
 }
 
-async function save() {
+// --- Theme: the ones unlocked on their stats ---
+const choices = ref(null)
+const themesFailed = ref(false)
+const option = (t) => {
+  if (!t) return { key: '', name: 'Classic gold', words: '', swatch: themeSwatch(null), icon: '', mastery: false }
+  // The cape is the one this player would wear (see dressTheme).
+  const cape = dressTheme(t, choices.value.facts.skills).cape
+  return { key: t.key, name: t.name, words: signatureOf(t), swatch: themeSwatch(t), icon: cape?.icon || '', mastery: cape?.tier === 'mastery' }
+}
+const themeOptions = computed(() => {
+  const unlocked = new Set(choices.value.unlocked)
+  // The one being worn is always there to go back to.
+  return [option(null), ...THEMES.filter((t) => unlocked.has(t.key) || t.key === props.page.theme).map(option)]
+})
+const chosen = computed(() => option(themeByKey(form.theme)))
+function pickTheme(key) {
+  form.theme = key
+  emit('preview', key)
+}
+
+const themeChanged = () => form.theme !== (current.theme || '')
+const changed = computed(() => form.bio !== (current.bio || '') || form.pinned !== (current.pinnedAchievement || '') || themeChanged())
+
+async function persist() {
   busy.value = true
   error.value = ''
   try {
-    const saved = await profilePageApi.save(props.username, { bio: form.bio, pinnedAchievement: form.pinned })
+    const wearing = themeChanged()
+    const saved = await profilePageApi.save(props.username, { bio: form.bio, pinnedAchievement: form.pinned, ...(wearing && { theme: form.theme }) })
     track('profile_customize')
+    if (wearing) {
+      track('profile_theme', { theme: form.theme || 'classic', from: 'customize' })
+      // Their picture wears it elsewhere on the site too.
+      avatarsStore.refresh()
+    }
     showToast('Profile saved.')
     emit('saved', saved)
-    emit('close')
+    return true
   } catch (err) {
     error.value = message(err)
+    return false
   } finally {
     busy.value = false
   }
 }
+async function save() {
+  if (await persist()) emit('close')
+}
+// Anything changed here is saved on the way, so leaving for the panel loses nothing.
+async function seeAllThemes() {
+  if (changed.value && !(await persist())) return
+  emit('themes')
+}
 
 const onKey = (e) => e.key === 'Escape' && emit('close')
-onMounted(() => document.addEventListener('keydown', onKey))
-onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
+onMounted(async () => {
+  document.addEventListener('keydown', onKey)
+  try {
+    choices.value = await profilePageApi.themes(props.username)
+  } catch {
+    themesFailed.value = true
+  }
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
+  emit('preview', null)
+})
 </script>
