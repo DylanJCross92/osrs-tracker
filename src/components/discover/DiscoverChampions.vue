@@ -36,8 +36,9 @@
             <img :src="skillIconSrc(s.skill)" :alt="s.skill" width="16" height="16" />+{{ formatXp(s.xp) }}
           </span>
         </span>
-        <span v-if="i === 0 && record" class="dsc-champ-record">{{ record }}</span>
-        <span v-else-if="i > 0 && list[0].xp > r.xp" class="dsc-champ-record">{{ formatXp(list[0].xp - r.xp) }} behind first</span>
+        <!-- The leader's record sits in the free top corner, so Today's cards stand no taller than the other periods'. -->
+        <span v-if="i === 0 && record.length" class="dsc-champ-tenure"><span v-for="part in record" :key="part">{{ part }}</span></span>
+        <span v-if="i > 0 && list[0].xp > r.xp" class="dsc-champ-record">{{ formatXp(list[0].xp - r.xp) }} behind first</span>
         <CheerPill v-if="period === 'day' && day" :key="`${r.p.id}:${day}`" compact source="champions" :player-id="r.p.id" type="day_gain" :value="day" :count="cheers[r.p.id] || 0" :about="`${r.p.displayName} on today's gains`" />
       </article>
     </div>
@@ -84,14 +85,14 @@ const word = computed(() => periodOf(props.period).word)
 const profileTo = (p) => ({ name: 'playerDetail', params: { username: p.username } })
 const visit = () => track('discover_profile_visit', { section: 'champions' })
 
-// "3 hours at the top · 5 days as top gainer · best day +4.1M"
+// "3 hours at the top", "5 days as top gainer", "best +4.1M"
 const record = computed(() => {
   const t = props.topGainer
-  if (props.period !== 'day' || !t || t.username !== list.value[0]?.p.username) return ''
+  if (props.period !== 'day' || !t || t.username !== list.value[0]?.p.username) return []
   const parts = []
   if (t.tenure) parts.push(`${t.tenure.text} at the top`)
   if (t.days > 1) parts.push(`${t.days.toLocaleString('en-US')} days as top gainer`)
   if (t.bestXp > 0 && t.days > 1) parts.push(`best +${formatXp(t.bestXp)}`)
-  return parts.join(' · ')
+  return parts
 })
 </script>

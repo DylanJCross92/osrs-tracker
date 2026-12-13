@@ -367,6 +367,8 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-champ-skills img { object-fit: contain; }
 .dsc-champ-record { margin-top: 4px; color: var(--muted); font-size: 0.73rem; line-height: 1.35; }
 .dsc-champ .cheer-pill { position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; }
+/* The winner's record, opposite the button: it stops short of the laurel and takes no height of its own. */
+.dsc-champ-tenure { position: absolute; top: 9px; left: 11px; display: flex; flex-direction: column; gap: 2px; max-width: calc(50% - 78px); color: var(--muted); font-size: 0.7rem; line-height: 1.25; text-align: left; }
 
 /* Fresh 99s: the capes in a row, no boxes; a new one has gold light under it. */
 .dsc-nines { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 8px; }
@@ -488,8 +490,9 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-champ { padding-inline: 6px; }
 .dsc-champ-xp { font-size: 1.1rem; }
 .dsc-champ .cheer-pill { top: 6px; right: 6px; }
-/* The narrow cards have no free corner: the button goes under the figures. */
-.dsc-champ.p2 .cheer-pill, .dsc-champ.p3 .cheer-pill { position: relative; top: auto; right: auto; margin-top: 7px; }
+/* The narrow cards' corners are small: the button stands upright there (its count under it), so it takes no height. */
+.dsc-champ.p2 .cheer-pill, .dsc-champ.p3 .cheer-pill { flex-direction: column; gap: 1px; min-width: 28px; top: 5px; right: 4px; padding: 3px 4px; border-radius: 12px; }
+.dsc-champ-tenure { left: 8px; font-size: 0.66rem; }
 .dsc-nines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dsc-nine:nth-child(n + 5) { display: none; }
 .dsc-crowns { grid-template-columns: minmax(0, 1fr); }

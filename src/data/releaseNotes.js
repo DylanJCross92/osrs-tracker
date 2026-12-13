@@ -10,6 +10,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-13',
+    items: [
+      { kind: 'fixed', text: 'The champion cards on Discover no longer grow taller on Today than on the other periods, or to fit the party button on a phone.' },
+    ],
+  },
+  {
     date: '2026-12-12',
     items: [
       { kind: 'improved', text: 'Profiles show total level, total XP and rank as three clear figures straight under the followers, with the exact XP and rank when you point at them.' },
