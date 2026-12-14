@@ -128,9 +128,9 @@ export async function homeVisitors(days, query = '') {
   if (!keys.length) return { days, total: 0, scanners: 0, visitors: [] }
   const { rows: history } = await pool.query(`SELECT ${PERSON} AS pk, count(DISTINCT e.day)::int AS days, min(e.day)::text AS "firstDay" ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[]) GROUP BY 1`, [keys])
   const { rows: arrivals } = await pool.query(
-    `SELECT DISTINCT ON (1) ${PERSON} AS pk, e.props->>'source' AS source, e.props->>'referrer' AS referrer, e.props->>'link_kind' AS "linkKind", e.props->>'link_item' AS "linkItem"
+    `SELECT DISTINCT ON (1) ${PERSON} AS pk, e.props->>'source' AS source, e.props->>'referrer' AS referrer, e.props->>'link_kind' AS "linkKind", e.props->>'link_item' AS "linkItem", e.props->>'utm_source' AS tag
      ${FROM} WHERE ${KNOWN} AND e.name = 'spa_page_view' AND e.props ? 'source' AND e.at > now() - ($1::int + 1) * interval '1 day' AND ${PERSON} = ANY($2::text[])
-     ORDER BY 1, e.at`,
+     ORDER BY 1, (e.props->>'source' = 'direct'), e.at`,
     [days, keys],
   )
   const list = summarizeVisitors({ rows, history, arrivals, today: statsDay(), shipAt: await shipAt(), keepSilent: !!found })

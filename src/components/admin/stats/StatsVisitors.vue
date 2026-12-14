@@ -97,6 +97,7 @@ import ConfirmDelete from '@/components/ConfirmDelete.vue'
 import { ago, count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
+import { SOURCE_NAMES, originPlace } from '@/utils/visitOrigin'
 import { searchWords } from '@/utils/eventSearch'
 
 // `select` opens one person (a key from the list), for a link from the Overview tab.
@@ -223,8 +224,9 @@ const cameFrom = computed(() => {
     .filter((e) => e.props?.landing && e.props.source)
     .sort((a, b) => new Date(a.at) - new Date(b.at))[0]
   if (!first) return ''
-  const { source, referrer, link_item: item } = first.props
-  const from = source === 'direct' ? 'directly (typed, bookmarked or an app that does not say)' : `from ${referrer || source}`
+  const { source, referrer, utm_source: tag, link_item: item } = first.props
+  const place = originPlace(SOURCE_NAMES[source] || source, referrer, tag)
+  const from = place ? `from ${place}` : 'directly (typed, bookmarked or an app that does not say)'
   return `First came ${from}${item ? `, through a link about ${item}` : ''}`
 })
 

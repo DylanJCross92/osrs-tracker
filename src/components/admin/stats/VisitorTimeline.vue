@@ -3,14 +3,14 @@
     <li v-for="(s, i) in sessions" :key="s.start" class="vz-session">
       <button type="button" class="vz-session-head" :aria-expanded="open.has(i)" @click="toggle(i)">
         <b>{{ dayWhen(s.start) }}</b>
-        <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}</span>
+        <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}<template v-if="cameFrom(s)"> · {{ cameFrom(s) }}</template></span>
         <i class="vz-chev" :class="{ open: open.has(i) }" aria-hidden="true" />
       </button>
       <ol v-if="open.has(i)" class="vz-steps">
         <li v-for="(e, n) in s.events" :key="n" :class="[describe(e).kind, { 'is-match': stepMatches(e, words) }]">
           <time :datetime="e.at">{{ timeSec(e.at) }}</time>
           <span class="vz-dot" aria-hidden="true" />
-          <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
+          <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small><small v-if="describe(e).origin" class="vz-origin">{{ describe(e).origin }}</small></span>
         </li>
       </ol>
     </li>
@@ -22,6 +22,7 @@ import { reactive, watch } from 'vue'
 import { areaLabel, count } from './statsFormat'
 import { describeEvent } from '@/utils/describeEvent'
 import { stepMatches } from '@/utils/eventSearch'
+import { landingOrigin } from '@/utils/visitOrigin'
 
 // One visitor's visits, newest first, each unfolding into its steps (see buildJourney on the server). `words` are what is being searched for:
 // the steps that match are marked, and their visits are unfolded.
@@ -53,6 +54,11 @@ const areaOf = (path) => String(path || '').split(/[?#]/)[0].split('/')[1] || 'h
 function gist(session) {
   const parts = [...new Set([...session.events].reverse().filter((e) => e.name === 'spa_page_view').map((e) => areaLabel(areaOf(e.props?.page_path))))]
   return parts.length > 3 ? `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more` : parts.join(', ')
+}
+// Where the visit came from, shown before it is opened: left out when they came directly.
+function cameFrom(session) {
+  const origin = [...session.events].map((e) => landingOrigin(e.props)).find((o) => o && o !== 'Came directly')
+  return origin ? origin.replace('Came from', 'from') : ''
 }
 const dayWhen = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const time = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })

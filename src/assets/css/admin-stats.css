@@ -166,6 +166,7 @@
 .vz-steps li.page .vz-what b { color: var(--muted); font-weight: 500; }
 .vz-what code { min-width: 0; max-width: 100%; padding: 1px 6px; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 0.8rem; overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
 .vz-what small { min-width: 0; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.vz-what small.vz-origin { flex-basis: 100%; color: var(--text); }
 @media (max-width: 900px) {
 .vz-grid { grid-template-columns: minmax(0, 1fr); }
 .vz-list { position: static; max-height: 360px; min-width: 0; }

@@ -137,8 +137,8 @@ export function summarizeHome({ people = [], uses = [], recent = [], today, now 
 
 /**
  * One line per visitor: what they looked at and what they did. rows: [{ pk, name, area, about, n, first, last }] within the time shown;
- * history: [{ pk, days, firstDay }] over everything kept; arrivals: [{ pk, source, referrer, linkKind, linkItem }] (their first arrival in that
- * time). Newest first. Browsers that only opened a page and left are counted in `scanners` rather than listed (unless keepSilent).
+ * history: [{ pk, days, firstDay }] over everything kept; arrivals: [{ pk, source, referrer, tag, linkKind, linkItem }] (their first arrival in that
+ * time that came from somewhere, or their first direct one). Newest first. Browsers that only opened a page and left are counted in `scanners` rather than listed (unless keepSilent).
  */
 export function summarizeVisitors({ rows = [], history = [], arrivals = [], today, shipAt = null, keepSilent = false, limit = 150 }) {
   const past = new Map(history.map((h) => [h.pk, h]))
@@ -196,6 +196,7 @@ export function summarizeVisitors({ rows = [], history = [], arrivals = [], toda
       fresh: (past.get(v.pk)?.firstDay || today) === today,
       source: SOURCE_LABELS[a?.source] || '',
       referrer: a?.referrer || '',
+      tag: a?.tag || '',
       link: a?.linkKind && KIND_LABELS[a.linkKind] ? { kind: KIND_LABELS[a.linkKind], item: a.linkItem || '' } : null,
       areas: [...v.areas].map(([area, n]) => ({ area, n })).sort((x, y) => y.n - x.n),
       did: [...v.did]

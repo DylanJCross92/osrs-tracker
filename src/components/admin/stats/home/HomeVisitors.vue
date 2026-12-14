@@ -24,7 +24,8 @@
             <em class="sx-tag" :class="{ 'is-back': v.returning }">{{ v.returning ? `Returning · ${v.daysEver} days` : 'New' }}</em>
             <em v-if="v.kind === 'account'" class="sx-tag">Signed in</em>
           </span>
-          <span class="sx-when">{{ ago(v.last) }}<small v-if="from(v)">{{ from(v) }}</small></span>
+          <span class="sx-when">{{ ago(v.last) }}</span>
+          <span v-if="from(v)" class="sx-from">{{ from(v) }}</span>
           <span v-if="v.did.length" class="sx-did">
             <span v-for="d in v.did" :key="d.key"><b>{{ d.label }}<template v-if="d.n > 1"> ×{{ fmt(d.n) }}</template></b><template v-if="d.about.length">: {{ d.about.join(', ') }}</template></span>
           </span>
@@ -47,6 +48,7 @@ import { ago, areaLabel, count, fmt } from '../statsFormat'
 import { useStatsLoad } from '../useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
 import { searchWords } from '@/utils/eventSearch'
+import { originPlace } from '@/utils/visitOrigin'
 
 // Each visitor and what they have been doing, readable without opening anything; opening one shows every step, in a panel.
 const RANGES = [{ days: 1, label: 'Today' }, { days: 7, label: '7 days' }]
@@ -121,10 +123,13 @@ function looked(v) {
   const parts = v.areas.slice(0, 5).map((a) => `${areaLabel(a.area)}${a.n > 1 ? ` ×${fmt(a.n)}` : ''}`)
   return `Looked at ${parts.join(' · ')}${v.areas.length > 5 ? ` and ${v.areas.length - 5} more` : ''}`
 }
+// Where they came from, and the shared link they opened, when either was kept.
 function from(v) {
-  if (v.link) return `via a ${v.link.kind.toLowerCase()} link${v.link.item ? ` (${v.link.item})` : ''}`
-  if (!v.source) return ''
-  return v.source === 'Direct or app' ? 'came directly' : `from ${v.source === 'Other sites' && v.referrer ? v.referrer : v.source}`
+  const place = originPlace(v.source, v.referrer, v.tag)
+  const link = v.link ? `a ${v.link.kind.toLowerCase()} link${v.link.item ? ` (${v.link.item})` : ''}` : ''
+  if (place) return `Came from ${place}${link ? `, through ${link}` : ''}`
+  if (link) return `Came through ${link}`
+  return v.source ? 'Came directly' : ''
 }
 
 // The visitor whose panel is open.
