@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-14',
     items: [
+      { kind: 'improved', text: 'Plan pictures are clearer: the estimated net cost or profit in gp, a skill breakdown, and a note on what the time leaves out.' },
       { kind: 'fixed', text: 'A plan picture is titled with the plan\u2019s name, such as Max your account, instead of Shared plan, and a plan you have not saved keeps its name when you reload.' },
       { kind: 'fixed', text: 'A plan\u2019s XP to gain now includes the Hitpoints XP that comes with its combat training, which maxing plans were leaving out.' },
       { kind: 'improved', text: 'Sharing a big plan now makes a one-screen picture with every skill, its time and its main method, instead of a long list that left most skills off.' },

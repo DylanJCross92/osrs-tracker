@@ -17,7 +17,7 @@ const MAX_DETAILED = 4
 const MAX_STEPS = 4
 const C = { text: '#ece4d3', muted: '#a99a79', gold: '#f0c976', green: '#7cb869', border: '#40361f', panel: '#211c14' }
 
-const STRATEGY = { 'auto-fast': 'Fastest strategy', 'auto-cheap': 'Cheapest strategy', 'auto-profit': 'Most profit strategy', 'auto-balanced': 'Balanced strategy', 'auto-afk': 'Least effort strategy' }
+const STRATEGY = { 'auto-fast': 'Maximum efficiency strategy', 'auto-cheap': 'Cheapest strategy', 'auto-profit': 'Most profit strategy', 'auto-balanced': 'Balanced strategy', 'auto-afk': 'Least effort strategy' }
 
 /**
  * Everything the picture says about a plan (a saved plan, or the planner's state): { title, subtitle, days, hours, xp, gp, rows, more }.
@@ -79,6 +79,8 @@ export function planOverview(plan, { player = '', live = null, avatar = null, hi
     hours: totals.totalHours,
     xp: totals.totalXp,
     gp: totals.netGp,
+    // Quests that reward XP are worked into the time when the plan has them; unlock quests never are.
+    countsQuests: plans.some((p) => p.questHours > 0),
     hoursPerDay: hpd,
     rows,
     compact: rows.length > MAX_DETAILED,
@@ -155,7 +157,7 @@ async function paintOverview(ctx, overview, family) {
   const perCol = Math.ceil(tiles.length / COLS)
   ctx.fillStyle = C.muted
   ctx.font = `800 18px ${family}`
-  ctx.fillText('SKILLS IN TRAINING ORDER', PAD, GRID_TOP - 30)
+  ctx.fillText('SKILL BREAKDOWN', PAD, GRID_TOP - 30)
   ctx.textAlign = 'right'
   ctx.fillText('BARS SHOW TIME LEFT', PLAN_IMAGE_WIDTH - PAD, GRID_TOP - 30)
   ctx.textAlign = 'left'
@@ -279,6 +281,21 @@ function paintGoals(ctx, overview, family, { icons, stepIcons, blockHeight, ROWS
   })
 }
 
+/** The GP total as the picture words it: what the plan is expected to cost, or to make, without a sign to read. Null with no GP data. */
+export function gpStat(gp) {
+  if (gp == null) return null
+  const cost = gp < 0
+  return {
+    label: cost ? 'ESTIMATED NET COST' : 'ESTIMATED NET PROFIT',
+    value: formatGp(gp).replace(/^[+-]/, '').replace(/ gp$/, ' GP'),
+    sub: cost ? 'spent along the way' : 'made along the way',
+    color: cost ? '#e08a78' : C.green,
+  }
+}
+
+/** What the time leaves out, for the foot of the picture. */
+export const exclusionsText = (countsQuests) => `Rates are estimates. Time excludes ${countsQuests ? 'unlocks' : 'questing, unlocks'} and money-making.`
+
 /** Paints the picture for a planOverview() and resolves to a PNG Blob. */
 export async function drawPlanImage(overview) {
   const family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
@@ -340,7 +357,7 @@ export async function drawPlanImage(overview) {
   const goal = overview.gained > 0 || !overview.compact
     ? overview.goalXp > 0 ? { label: 'THE GOAL', value: `${Math.floor(overview.pct * 100)}% done`, sub: `${formatXp(overview.gained)} of ${formatXp(overview.goalXp)} XP gained`, color: C.green } : null
     : { label: 'SKILLS', value: String(tilesOf(overview).length), sub: 'in this plan', color: C.text }
-  const gp = overview.gp != null ? { label: 'NET GP LEFT', value: formatGp(overview.gp).replace(' gp', ''), sub: overview.gp >= 0 ? 'made along the way' : 'spent along the way', color: overview.gp >= 0 ? C.green : '#e08a78' } : null
+  const gp = gpStat(overview.gp)
   const stats = [time, xp, goal, gp].filter(Boolean)
   const colW = (W - PAD * 2) / Math.max(stats.length, 1)
   stats.forEach((s, i) => {
@@ -349,7 +366,10 @@ export async function drawPlanImage(overview) {
     ctx.font = `800 18px ${family}`
     ctx.fillText(s.label, x, 190)
     ctx.fillStyle = s.color
-    ctx.font = `800 46px ${family}`
+    // A long figure is drawn a little smaller, never cut short.
+    let size = 46
+    do ctx.font = `800 ${size}px ${family}`
+    while (ctx.measureText(s.value).width > colW - 20 && (size -= 2) > 28)
     ctx.fillText(fitText(ctx, s.value, colW - 20), x, 246)
     ctx.fillStyle = C.muted
     ctx.font = `500 20px ${family}`
@@ -364,7 +384,7 @@ export async function drawPlanImage(overview) {
   ctx.fillRect(PAD, H - 64, W - PAD * 2, 2)
   ctx.fillStyle = C.muted
   ctx.font = `500 20px ${family}`
-  ctx.fillText('Worked out from the planner: rates are estimates', PAD, H - 26)
+  ctx.fillText(exclusionsText(overview.countsQuests), PAD, H - 26)
   ctx.textAlign = 'right'
   ctx.fillText('Make yours at TickGains.com/planner', W - PAD, H - 26)
   ctx.textAlign = 'left'

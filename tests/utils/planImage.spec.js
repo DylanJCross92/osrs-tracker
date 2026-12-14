@@ -1,6 +1,6 @@
 import { recommendedPlans } from '@/utils/recommendedPlans'
 import { describe, expect, it } from 'vitest'
-import { planFileName, planOverview } from '@/utils/planImage'
+import { planFileName, planOverview, exclusionsText, gpStat } from '@/utils/planImage'
 import { xpAtLevel } from '@/utils/xpLevels'
 import { planGoal } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
@@ -22,8 +22,8 @@ describe('the plan picture', () => {
   })
 
   it('names the player only when asked, and the strategy and hours', () => {
-    expect(planOverview(plan).subtitle).toBe('Fastest strategy  ·  7 h/day')
-    expect(planOverview(plan, { player: 'Zezima' }).subtitle).toBe('Zezima  ·  Fastest strategy  ·  7 h/day')
+    expect(planOverview(plan).subtitle).toBe('Maximum efficiency strategy  ·  7 h/day')
+    expect(planOverview(plan, { player: 'Zezima' }).subtitle).toBe('Zezima  ·  Maximum efficiency strategy  ·  7 h/day')
   })
 
   it('draws a big plan as an overview of every skill, and a small one step by step', () => {
@@ -59,6 +59,15 @@ describe('the plan picture', () => {
     expect(planOverview({ ...plan, name: 'Shared plan', goals }).title).toBe(all.title)
     expect(planOverview({ ...plan, name: 'Road to max', goals }).title).toBe('Road to max')
     expect(planOverview({ ...plan, name: '', goals: goals.slice(0, 3) }).title).toBe('Training plan')
+  })
+
+  it('words the GP total as a cost or a profit, and says what the time leaves out', () => {
+    expect(gpStat(-763_300_000)).toMatchObject({ label: 'ESTIMATED NET COST', value: '763.3M GP' })
+    expect(gpStat(650_000)).toMatchObject({ label: 'ESTIMATED NET PROFIT', value: '650K GP' })
+    expect(gpStat(null)).toBe(null)
+    expect(exclusionsText(false)).toBe('Rates are estimates. Time excludes questing, unlocks and money-making.')
+    expect(exclusionsText(true)).toBe('Rates are estimates. Time excludes unlocks and money-making.')
+    expect(planOverview(plan).countsQuests).toBe(false)
   })
 
   it('says what the page says: from where the player is now, with the XP left and the methods still to use', () => {
