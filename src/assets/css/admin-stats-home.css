@@ -8,15 +8,36 @@
 .sx-note b { color: var(--text); }
 .sx-link { display: inline-block; margin-top: 10px; font-size: 0.85rem; }
 
-.sx-now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; margin-bottom: 18px; }
-.sx-period p { margin: 0; }
-.sx-period h3 { margin-bottom: 2px; color: var(--muted); }
+.sx-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 40px; margin-bottom: 18px; }
+.sx-period p, .sx-live p { margin: 0; }
+.sx-period h3, .sx-live h3 { margin-bottom: 2px; color: var(--muted); }
+.sx-live h3 { display: flex; align-items: center; gap: 8px; }
 .sx-big { color: var(--muted); font-size: 1rem; }
 .sx-big b { color: var(--gold-bright); font-size: 3.4rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .sx-split { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--muted); font-size: 0.95rem; }
 .sx-split b { color: var(--text); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-.sx-split .is-back, .sx-split .is-back b { color: var(--xp-green); }
-.sx-period .sx-note { margin-top: 4px; }
+.sx-period .sx-note, .sx-live .sx-note { margin-top: 8px; }
+/* How this stretch compares with the one before: the change beside the number, then the two side by side as bars */
+.sx-big .st-delta { margin-left: 8px; padding: 4px 11px; font-size: 1rem; font-style: normal; vertical-align: 6px; }
+.sx-compare { display: grid; grid-template-columns: max-content minmax(30px, 1fr) max-content; align-items: center; gap: 7px 10px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text); font-size: 0.84rem; }
+.sx-compare li { display: contents; }
+.sx-compare i { display: block; height: 10px; border-radius: 10px; background: var(--panel-alt); overflow: hidden; }
+.sx-compare u { display: block; height: 100%; border-radius: 10px; background: var(--gold); }
+.sx-compare b { text-align: right; font-variant-numeric: tabular-nums; }
+.sx-compare .is-before { color: var(--muted); }
+.sx-compare .is-before u { background: var(--muted); opacity: 0.55; }
+.sx-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 0 0; }
+.sx-stats dt { color: var(--muted); font-size: 0.8rem; }
+.sx-stats dd { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.sx-stats b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.sx-stats .is-back b { color: var(--xp-green); }
+.sx-stats small { color: var(--muted); font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+.sx-stats small.is-up { color: var(--xp-green); }
+.sx-stats small.is-down { color: #f0907a; }
+@media (max-width: 760px) {
+  .sx-now { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sx-live { grid-column: 1 / -1; }
+}
 
 .sx-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .sx-tools .st-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
@@ -71,6 +92,7 @@
   .sx-cols, .sx-cols.is-three { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  .sx-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sx-now { grid-template-columns: minmax(0, 1fr); }
   .sx-big b { font-size: 2.8rem; }
   .sx-row { grid-template-columns: minmax(0, 1fr); }

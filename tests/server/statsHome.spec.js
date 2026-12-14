@@ -17,9 +17,26 @@ describe('the front of the statistics page', () => {
     expect(out.today).toMatchObject({ people: 2, returning: 1, fresh: 1, signedIn: 1 })
     expect(out.week).toMatchObject({ people: 3, returning: 2, fresh: 1 })
     expect(out.yesterday.people).toBe(1)
-    expect(out.online).toBe(3)
     expect(out.daily.at(-1)).toEqual({ day: today, people: 2, returning: 1 })
     expect(out.daily.find((d) => d.day === '2026-12-10')).toEqual({ day: '2026-12-10', people: 1, returning: 0 })
+  })
+
+  it('measures the stretch before only as far as this time of day, with what was known by then', () => {
+    const out = summarizeHome({
+      // v:late came twice in all, but the second time was today: yesterday they were new.
+      people: [person('v:late', '2026-12-13', 2), person('v:early', '2026-12-13', 1), person('v:week', '2026-12-07', 1), person('v:older', '2026-12-05', 1)],
+      recent: [
+        { pk: 'v:early', day: '2026-12-13', byNow: true },
+        { pk: 'v:late', day: '2026-12-13', byNow: false },
+        { pk: 'v:late', day: today, byNow: true },
+        { pk: 'v:week', day: '2026-12-07', byNow: false },
+        { pk: 'v:older', day: '2026-12-05', byNow: false },
+      ],
+      today,
+    })
+    expect(out.yesterday).toMatchObject({ people: 2, returning: 0, fresh: 2 })
+    expect(out.yesterdayByNow).toMatchObject({ people: 1, fresh: 1 })
+    expect(out.weekBeforeByNow.people).toBe(1)
   })
 
   it('leaves out a browser that only opened a page and left', () => {

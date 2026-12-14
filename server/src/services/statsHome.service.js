@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { INTERACTION_EVENT } from '../utils/journeys.js'
 import { personLabel } from '../utils/personLabel.js'
-import { SQL_STATS_TODAY, sqlStatsDay, statsDay } from '../utils/statsDay.js'
+import { SQL_STATS_TODAY, STATS_TZ, sqlStatsDay, statsDay } from '../utils/statsDay.js'
 import { CHART_DAYS, SHARE_EVENT_KINDS, summarizeHome, summarizeSharers, summarizeVisitors } from '../utils/statsHome.js'
 import { searchVisitors } from './events.service.js'
 
@@ -13,6 +13,9 @@ const FROM = 'FROM events e LEFT JOIN visitor_links vl ON vl.visitor_id = e.visi
 const KNOWN = 'e.at IS NOT NULL AND (e.account_id IS NOT NULL OR e.visitor_id IS NOT NULL)'
 // The first part of the page address: 'player', 'planner', '' for the home page.
 const AREA = `CASE WHEN e.name = 'spa_page_view' THEN lower(split_part(ltrim(split_part(split_part(e.props->>'page_path', '#', 1), '?', 1), '/'), '/', 1)) ELSE '' END`
+
+// Whether a moment falls at or before the present time of day, on whatever day it was.
+const byNow = (ts) => `((${ts}) AT TIME ZONE '${STATS_TZ}')::time <= (now() AT TIME ZONE '${STATS_TZ}')::time`
 
 async function shipAt() {
   const { rows } = await pool.query('SELECT min(at) AS at FROM events WHERE name = $1', [INTERACTION_EVENT])
@@ -36,10 +39,17 @@ async function compute() {
      SELECT ev.pk, ev.name, ev.area, max(ev.day)::text AS "lastDay", bool_or(ev.day = firsts.first_day) AS "onFirstDay"
      FROM ev JOIN firsts USING (pk) GROUP BY ev.pk, ev.name, ev.area`,
   )
-  const { rows: recent } = await pool.query(`SELECT DISTINCT ${PERSON} AS pk, e.day::text AS day ${FROM} WHERE ${KNOWN} AND e.day > ${SQL_STATS_TODAY} - $1::int`, [CHART_DAYS])
+  const { rows: recent } = await pool.query(
+    `SELECT pk, day::text AS day, bool_or(${byNow('at')}) AS "byNow"
+     FROM (SELECT ${PERSON} AS pk, e.day, e.at ${FROM} WHERE ${KNOWN} AND e.day > ${SQL_STATS_TODAY} - $1::int) t GROUP BY pk, day`,
+    [CHART_DAYS],
+  )
   const { rows: extra } = await pool.query(
     `SELECT (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL AND ${sqlStatsDay('created_at')} = ${SQL_STATS_TODAY}) AS today_accounts,
             (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL AND ${sqlStatsDay('created_at')} > ${SQL_STATS_TODAY} - 7) AS week_accounts,
+            (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL AND ${sqlStatsDay('created_at')} = ${SQL_STATS_TODAY} - 1 AND ${byNow('created_at')}) AS yesterday_accounts,
+            (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL AND ${sqlStatsDay('created_at')} BETWEEN ${SQL_STATS_TODAY} - 13 AND ${SQL_STATS_TODAY} - 7
+               AND (${sqlStatsDay('created_at')} < ${SQL_STATS_TODAY} - 7 OR ${byNow('created_at')})) AS before_accounts,
             (SELECT count(*)::int FROM events WHERE name = 'spa_page_view' AND visitor_id IS NULL AND account_id IS NULL AND day > ${SQL_STATS_TODAY} - 7) AS untracked,
             (SELECT min(day)::text FROM events WHERE account_id IS NOT NULL OR visitor_id IS NOT NULL) AS since`,
   )
@@ -47,7 +57,7 @@ async function compute() {
   return {
     generatedAt: new Date().toISOString(),
     ...summary,
-    newAccounts: { today: extra[0].today_accounts, week: extra[0].week_accounts },
+    newAccounts: { today: extra[0].today_accounts, week: extra[0].week_accounts, yesterdayByNow: extra[0].yesterday_accounts, weekBeforeByNow: extra[0].before_accounts },
     untrackedViews: extra[0].untracked,
     since: extra[0].since,
   }

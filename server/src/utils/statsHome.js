@@ -56,37 +56,39 @@ export function featuresOf(name, area = '') {
 /** Fewer first visits than this and the share who came back says nothing yet. */
 export const ENOUGH_TO_SAY = 10
 export const CHART_DAYS = 14
-const ONLINE_MS = 5 * 60_000
 const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0)
 
 const isSilent = (p, shipAt) => Number(p.days) === 1 && silentVisitor({ interacted: p.interacted, first: p.first, last: p.last, shipAt, kind: p.pk.startsWith('a:') ? 'account' : 'visitor' })
 
 /**
  * people: one row for everyone ever recorded, [{ pk, firstDay, days, interacted, first, last }] (days: how many different days they came).
- * uses: [{ pk, name, area, lastDay, onFirstDay }]. recent: [{ pk, day }] for the last CHART_DAYS days.
+ * uses: [{ pk, name, area, lastDay, onFirstDay }]. recent: [{ pk, day, byNow }] for the last CHART_DAYS days (byNow: they were there on that
+ * day at or before this time of day).
  */
 export function summarizeHome({ people = [], uses = [], recent = [], today, now = Date.now(), shipAt = null }) {
   const all = new Map(people.map((p) => [p.pk, p]))
   const real = new Map(people.filter((p) => !isSilent(p, shipAt)).map((p) => [p.pk, p]))
   const on = new Map()
   for (const r of recent) {
-    if (!on.has(r.day)) on.set(r.day, new Set())
-    on.get(r.day).add(r.pk)
+    if (!on.has(r.day)) on.set(r.day, new Map())
+    on.get(r.day).set(r.pk, r.byNow !== false)
   }
   const daysFrom = (back, length) => Array.from({ length }, (_, i) => addDays(today, -(back + i)))
-  const activeIn = (days) => new Set(days.flatMap((d) => [...(on.get(d) || [])]))
-  // "Returning" is someone who has been here on more than one day.
-  const period = (days) => {
-    const keys = [...activeIn(days)]
-    const counted = keys.filter((k) => real.has(k))
-    const returning = counted.filter((k) => Number(real.get(k).days) > 1).length
-    return { people: counted.length, returning, fresh: counted.length - returning, signedIn: counted.filter((k) => k.startsWith('a:')).length, leftAtOnce: keys.length - counted.length }
+  // `days` run newest first. `cut` is a day counted only as far as now, so that an earlier stretch is compared like for like with one that ends
+  // today. "Returning" is someone who had been here before the stretch, or came on two of its days: nothing after it counts, or an older
+  // stretch would look better than it was at the time.
+  const period = (days, cut) => {
+    const seen = new Map()
+    for (const day of days) for (const [pk, byNow] of on.get(day) || []) if (day !== cut || byNow) seen.set(pk, (seen.get(pk) || 0) + 1)
+    const counted = [...seen.keys()].filter((k) => real.has(k))
+    const returning = counted.filter((k) => real.get(k).firstDay < days.at(-1) || seen.get(k) > 1).length
+    return { people: counted.length, returning, fresh: counted.length - returning, signedIn: counted.filter((k) => k.startsWith('a:')).length, leftAtOnce: seen.size - counted.length }
   }
 
   const daily = daysFrom(0, CHART_DAYS)
     .reverse()
     .map((day) => {
-      const there = [...(on.get(day) || [])].filter((k) => real.has(k))
+      const there = [...(on.get(day)?.keys() || [])].filter((k) => real.has(k))
       // On a past day, returning means they had been before that day.
       const returning = there.filter((k) => real.get(k).firstDay < day).length
       return { day, people: there.length, returning }
@@ -120,13 +122,13 @@ export function summarizeHome({ people = [], uses = [], recent = [], today, now 
     .sort((a, b) => b.week - a.week || b.all - a.all)
 
   return {
-    online: [...real.values()].filter((p) => now - new Date(p.last).getTime() <= ONLINE_MS).length,
     everyone: real.size,
     scanners: all.size - real.size,
     today: period([today]),
     yesterday: period([addDays(today, -1)]),
     week: period(daysFrom(0, 7)),
-    weekBefore: period(daysFrom(7, 7)),
+    yesterdayByNow: period([addDays(today, -1)], addDays(today, -1)),
+    weekBeforeByNow: period(daysFrom(7, 7), addDays(today, -7)),
     daily,
     features,
     retention,

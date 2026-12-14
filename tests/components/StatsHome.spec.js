@@ -3,16 +3,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/api/stats', () => ({
   statsApi: {
+    active: vi.fn(async () => ({ online: 7, windows: [{ key: 'hour', people: 19 }], hourly: [], areas: [] })),
     home: vi.fn(async () => ({
       generatedAt: '2026-12-14T15:00:00Z',
       since: '2026-10-01',
-      online: 1,
       today: { people: 42, returning: 12, fresh: 30, signedIn: 3, leftAtOnce: 0 },
       yesterday: { people: 51, returning: 14 },
+      yesterdayByNow: { people: 30, returning: 15, fresh: 15, signedIn: 3 },
       week: { people: 318, returning: 64, fresh: 254, signedIn: 20, leftAtOnce: 9 },
-      weekBefore: { people: 290, returning: 50 },
+      weekBeforeByNow: { people: 636, returning: 90, fresh: 546, signedIn: 20 },
       daily: [{ day: '2026-12-14', people: 42, returning: 12 }],
-      newAccounts: { today: 1, week: 5 },
+      newAccounts: { today: 1, week: 5, yesterdayByNow: 0, weekBeforeByNow: 5 },
       untrackedViews: 4,
       retention: { of: 100, back: 14, pct: 14 },
       features: [
@@ -50,9 +51,22 @@ describe('the front of the statistics page', () => {
   it('shows everything on one page, in the order it is looked for', async () => {
     const w = await make()
     expect(w.findAll('.sx-part').map((s) => s.attributes('id')).filter(Boolean)).toEqual(['sx-people', 'sx-visitors', 'sx-traffic', 'sx-features', 'sx-sharing'])
+    // The footnote's sentences stay apart.
+    expect(w.find('#sx-people > .sx-note').text()).toContain('one day. 9 visits this week')
+    expect(w.find('#sx-people > .sx-note').text()).toContain('counted. 4 page views')
+    expect(w.find('.sx-live').text()).toContain('7 people')
+    expect(w.find('.sx-live').text()).toContain('19 in the last hour')
     const today = w.findAll('.sx-period')[0].text()
     expect(today).toContain('42 people')
-    expect(today).toContain('12 returning')
+    expect(today).toContain('Returning12')
+    // Set against yesterday up to the same time, not the whole of it.
+    expect(today).toContain('Up 40%')
+    expect(today).toContain('Yesterday by')
+    expect(today).toContain('Down 3')
+    expect(today).toContain('Yesterday ended at 51.')
+    const week = w.findAll('.sx-period')[1].text()
+    expect(week).toContain('Down 50%')
+    expect(week).toContain('same')
     expect(w.findAll('.sx-period')[1].text()).toContain('318 people')
     expect(w.find('#sx-traffic').text()).toContain('Reddit')
     expect(w.find('#sx-traffic').text()).toContain('Account Planner')
