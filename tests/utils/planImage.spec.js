@@ -1,3 +1,4 @@
+import { recommendedPlans } from '@/utils/recommendedPlans'
 import { describe, expect, it } from 'vitest'
 import { planFileName, planOverview } from '@/utils/planImage'
 import { xpAtLevel } from '@/utils/xpLevels'
@@ -50,6 +51,14 @@ describe('the plan picture', () => {
     expect(planOverview({ ...plan, goals: two }, { hitpointsXp: xpAtLevel(99) }).hitpoints).toBe(null)
     expect(planOverview({ ...plan, goals: [...two, goal('Hitpoints', 10, 50)] }).hitpoints).toBe(null)
     expect(planOverview({ ...plan, goals: [goal('Attack', 1, 99)] }).hitpoints).toBe(null)
+  })
+
+  it('names a plan nobody named after the ready-made plan it is, and keeps a name of its own', () => {
+    const all = recommendedPlans({}).find((p) => p.id === 'all-99')
+    const goals = all.goals.map((g) => ({ ...g, methodId: 'auto-fast' }))
+    expect(planOverview({ ...plan, name: 'Shared plan', goals }).title).toBe(all.title)
+    expect(planOverview({ ...plan, name: 'Road to max', goals }).title).toBe('Road to max')
+    expect(planOverview({ ...plan, name: '', goals: goals.slice(0, 3) }).title).toBe('Training plan')
   })
 
   it('says what the page says: from where the player is now, with the XP left and the methods still to use', () => {

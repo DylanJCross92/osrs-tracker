@@ -93,7 +93,7 @@
 
     <!-- The finished plan: clean and read-only -->
     <template v-else>
-      <PlannerHero :name="currentPlanName || 'My training plan'" :back-to="{ name: 'planner' }" :player="player" :strategy-label="strategyName" :hours-per-day="hoursPerDay" :goal-count="goals.length" :tailored="tailoredText" @settings="openSettings()">
+      <PlannerHero :name="readyName || 'My training plan'" :back-to="{ name: 'planner' }" :player="player" :strategy-label="strategyName" :hours-per-day="hoursPerDay" :goal-count="goals.length" :tailored="tailoredText" @settings="openSettings()">
         <template #actions><PlannerSavedPlans v-bind="savedPlansProps" hide-switcher v-on="savedPlansOn" /></template>
         <template #summary><PlannerFinishLine v-if="!progress" :timeline="timeline" :hours-per-day="hoursPerDay" @see-route="scrollToPath" @see-skill="goToSkill" /></template>
         <!-- A plan that does not know who it is for yet: say what adding a name gives you, with one clear button -->
@@ -163,7 +163,7 @@
         :hours-per-day="hoursPerDay"
         :projection="shownProjection"
         :series="series"
-        :plan-name="currentPlanName"
+        :plan-name="readyName"
         :share-link="paceShareLink"
         :player-name="player?.displayName || ''"
         :focus="focusIdx >= 0 ? focusSkill : ''"
@@ -280,7 +280,7 @@ import { planNext } from '@/utils/planNext'
 import PlannerAddGoal from '@/components/planner/PlannerAddGoal.vue'
 import PlannerFinishLine from '@/components/planner/PlannerFinishLine.vue'
 import PlannerProgress from '@/components/planner/PlannerProgress.vue'
-import { recommendedPlans } from '@/utils/recommendedPlans'
+import { recommendedPlans, planTitle } from '@/utils/recommendedPlans'
 import SharePlanModal from '@/components/planner/SharePlanModal.vue'
 import { sharedPlansApi } from '@/api/sharedPlans'
 import { recordPlanEvent, recordProfilePlanEvent } from '@/utils/planEvents'
@@ -1435,6 +1435,8 @@ function planState() {
 const savedPlans = ref(listSavedPlans())
 const currentPlanId = ref('')
 const currentPlanName = ref('')
+// What the plan is called on screen and on its picture: its name, or the ready-made plan it is when it has none.
+const readyName = computed(() => planTitle(currentPlanName.value, goals.value, player.value?.latest?.skills, accountRules()))
 // A plan for a profile you own can be that profile's goal (a setting in the plan's settings window). While it is, saving the plan
 // keeps the profile in step.
 const profilePlan = useProfilePlan(computed(() => player.value?.username || ''), currentPlanId)
@@ -1823,7 +1825,7 @@ function shareWithoutSaving(name) {
   const saved = currentPlanId.value ? savedPlans.value.find((p) => p.id === currentPlanId.value) : null
   const id = currentPlanId.value || unsavedShareId.value || `p_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
   if (!currentPlanId.value) unsavedShareId.value = id
-  const plan = snapshotPlan(currentSnapshotState(), name || currentPlanName.value || 'Shared plan', saved ? { id, createdAt: saved.createdAt } : { id })
+  const plan = snapshotPlan(currentSnapshotState(), name || readyName.value || 'Shared plan', saved ? { id, createdAt: saved.createdAt } : { id })
   openShare(plan, { live: { plans: plans.value } })
 }
 function applyPlan(plan) {
@@ -2116,7 +2118,7 @@ function setRobots(content) {
 }
 
 watch(
-  [goals, hoursPerDay, members, iron, build, ironKind, world, player, globalStrategy, gpValue, statsAt, currentPlanId, unsavedShareId, scratch, loggedIn],
+  [goals, hoursPerDay, members, iron, build, ironKind, world, player, globalStrategy, gpValue, statsAt, currentPlanId, currentPlanName, unsavedShareId, scratch, loggedIn],
   () => {
     calcAt.value = new Date()
     const state = planState()
@@ -2134,6 +2136,8 @@ watch(
       if (goals.value.length && !currentPlanId.value) {
         const params = encodePlan({ ...state, summary: linkSummary() })
         if (template.value?.name === 'Shared plan') params.set('from', 'share')
+        // Its name goes with it, so a reload does not lose it.
+        else if (currentPlanName.value) params.set('name', currentPlanName.value)
         qs = `?${planQuery(params)}`
       }
       window.history.replaceState(window.history.state, '', `${route.path}${qs}`)
@@ -2288,6 +2292,7 @@ async function restoreScratchFromStorage() {
     // Plans stored before global strategies pinned every goal to a method; the old default now follows the global strategy.
     saved.goals = saved.goals.map((g) => ({ ...g, methodId: g.methodId === AUTO_FAST || !g.methodId ? GLOBAL_STRATEGY : g.methodId, quests: g.quests || [], customXpPerHour: g.customXpPerHour || 0 }))
     applyRestored(saved, !!saved.scratch)
+    currentPlanName.value = typeof saved.planName === 'string' ? saved.planName.slice(0, 60) : ''
     if (username.value) await loadPlayer()
   } catch {
     /* nothing to bring back */

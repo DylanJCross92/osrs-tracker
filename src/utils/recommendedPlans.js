@@ -197,3 +197,20 @@ export function groupedPlans(plans, cap = MODAL_CAP) {
   const totals = plans.filter((p) => p.kind === 'total')
   return { skills: spread(skillGoals, cap), totals: spread(totals, cap) }
 }
+
+// The names a plan has when nobody has named it.
+const UNNAMED = new Set(['', 'Shared plan', 'My training plan', 'Training plan'])
+
+/**
+ * What to call a plan: its own name or, when nobody has named it, the ready-made plan its goals make up ('' when neither).
+ * A plan can lose its name on the way (a shared link, an old reload), so this reads it back from the goals. `skills` are the player's
+ * stats when known, so a ready-made plan with some skills already done is still recognised.
+ */
+export function planTitle(name, goals = [], skills = null, rules = 'main') {
+  if (!UNNAMED.has(String(name || '').trim())) return name
+  if (goals.length < 2) return ''
+  const key = (list) => list.filter((g) => g.skill !== 'Hitpoints').map((g) => `${g.skill}:${g.targetXp}`).sort().join()
+  const mine = key(goals)
+  const ready = [...(skills ? recommendedPlans(skills, rules) : []), ...recommendedPlans({}, rules)]
+  return ready.find((p) => (p.kind === 'levels' || p.kind === 'combat') && key(p.goals) === mine)?.title || ''
+}

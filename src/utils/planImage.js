@@ -5,6 +5,7 @@
 import { FIGHTING_SKILLS, formatDays, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
 import { xpAtLevel } from '@/utils/xpLevels'
 import { resolveGoal } from '@/utils/plannerTools'
+import { planTitle } from '@/utils/recommendedPlans'
 import { daysLabel } from '@/utils/farmingRuns'
 import { methodIconSrc } from '@/data/methodIcons'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
@@ -72,7 +73,7 @@ export function planOverview(plan, { player = '', live = null, avatar = null, hi
     goalXp,
     gained,
     pct: goalXp > 0 ? Math.min(1, gained / goalXp) : 0,
-    title: plan.name || 'Training plan',
+    title: planTitle(plan.name, goals) || 'Training plan',
     subtitle: [player, STRATEGY[plan.globalStrategy], hpd ? `${hpd} h/day` : ''].filter(Boolean).join('  ·  '),
     days: totals.days,
     hours: totals.totalHours,
@@ -335,7 +336,7 @@ export async function drawPlanImage(overview) {
 
   // The totals: time, XP, how far along (or how many skills when nothing is done yet) and, when it can be worked out, gp
   const time = overview.days != null ? { label: 'TIME LEFT', value: formatDays(overview.days), sub: `${overview.hours ? formatHours(overview.hours) : ''}${overview.hoursPerDay ? ` at ${overview.hoursPerDay} h a day` : ' of training'}`, color: C.gold } : null
-  const xp = { label: 'XP LEFT', value: formatXp(overview.xp), sub: overview.hitpoints ? `incl. ${formatXp(overview.hitpoints.xp)} Hitpoints` : `${formatNum(overview.xp)} XP`, color: C.text }
+  const xp = { label: 'XP LEFT', value: formatXp(overview.xp), sub: `${formatNum(overview.xp)} XP`, color: C.text }
   const goal = overview.gained > 0 || !overview.compact
     ? overview.goalXp > 0 ? { label: 'THE GOAL', value: `${Math.floor(overview.pct * 100)}% done`, sub: `${formatXp(overview.gained)} of ${formatXp(overview.goalXp)} XP gained`, color: C.green } : null
     : { label: 'SKILLS', value: String(tilesOf(overview).length), sub: 'in this plan', color: C.text }
