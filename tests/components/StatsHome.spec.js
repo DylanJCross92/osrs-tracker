@@ -41,7 +41,7 @@ import StatsHome from '@/components/admin/stats/home/StatsHome.vue'
 import { statsApi } from '@/api/stats'
 
 const make = async () => {
-  const w = mount(StatsHome, { global: { stubs: { StatChart: true, RouterLink: { template: '<a><slot /></a>' } } } })
+  const w = mount(StatsHome, { global: { stubs: { teleport: true, StatChart: true, RouterLink: { template: '<a><slot /></a>' } } } })
   await flushPromises()
   return w
 }
@@ -73,7 +73,27 @@ describe('the front of the statistics page', () => {
     await rows[0].trigger('click')
     await flushPromises()
     expect(statsApi.journey).toHaveBeenCalledWith('a:1', 30)
-    expect(w.find('.sx-journey .vz-steps').text()).toContain('Viewed Account Planner')
+    expect(w.find('[role="dialog"] .vz-steps').text()).toContain('Viewed Account Planner')
+    expect(w.find('[role="dialog"] h2').text()).toBe('Zezima')
+  })
+
+  it('leaves a visitor by the close button, the Escape key or a click beside the panel', async () => {
+    const w = await make()
+    const open = async () => {
+      await w.findAll('.sx-row')[0].trigger('click')
+      await flushPromises()
+      expect(w.find('[role="dialog"]').exists()).toBe(true)
+    }
+    await open()
+    await w.find('.sx-drawer-close').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
+    await open()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
+    await open()
+    await w.find('.sx-drawer-overlay').trigger('click')
+    expect(w.find('[role="dialog"]').exists()).toBe(false)
   })
 
   it('narrows the visitors to the returning or the new', async () => {

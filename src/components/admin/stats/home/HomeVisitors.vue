@@ -18,7 +18,7 @@
     <p class="sx-note" role="status">{{ status }}</p>
     <ul class="sx-list">
       <li v-for="v in shown.slice(0, limit)" :key="v.key" class="sx-visitor">
-        <button type="button" class="sx-row" :aria-expanded="open === v.key" @click="toggle(v.key)">
+        <button type="button" class="sx-row" :class="{ 'is-open': open?.key === v.key }" aria-haspopup="dialog" @click="show(v)">
           <span class="sx-who">
             <b>{{ v.label }}</b>
             <em class="sx-tag" :class="{ 'is-back': v.returning }">{{ v.returning ? `Returning · ${v.daysEver} days` : 'New' }}</em>
@@ -31,31 +31,24 @@
           <span class="sx-saw">{{ looked(v) }}</span>
           <span v-if="v.match" class="sx-match">Matched: {{ stepText(v.match) }}<template v-if="v.hits > 1"> · {{ fmt(v.hits) }} steps</template></span>
         </button>
-        <div v-if="open === v.key" class="sx-journey">
-          <p v-if="journeyError" class="cl-banner is-error" role="alert">{{ journeyError }}</p>
-          <p v-else-if="!journey || journey.key !== v.key" class="st-empty">Loading…</p>
-          <template v-else>
-            <p v-if="v.sub" class="sx-note">{{ v.sub }}</p>
-            <VisitorTimeline :key="v.key" :sessions="journey.sessions" :words="words" />
-            <RouterLink class="sx-link" :to="{ query: { tab: 'visitors', v: v.key } }">Open their full record</RouterLink>
-          </template>
-        </div>
       </li>
     </ul>
     <button v-if="shown.length > limit" type="button" class="btn-text sx-link" @click="limit += 20">Show more ({{ fmt(shown.length - limit) }} left)</button>
   </template>
+
+  <VisitorPanel v-if="open" :visitor="open" :sessions="journey?.key === open.key ? journey.sessions : null" :error="journeyError" :words="words" :from="from(open)" @close="open = null" />
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
-import VisitorTimeline from '../VisitorTimeline.vue'
+import VisitorPanel from './VisitorPanel.vue'
 import { ago, areaLabel, count, fmt } from '../statsFormat'
 import { useStatsLoad } from '../useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
 import { searchWords } from '@/utils/eventSearch'
 
-// Each visitor and what they have been doing, readable without opening anything; opening one shows every step.
+// Each visitor and what they have been doing, readable without opening anything; opening one shows every step, in a panel.
 const RANGES = [{ days: 1, label: 'Today' }, { days: 7, label: '7 days' }]
 const FILTERS = [{ key: 'all', label: 'All' }, { key: 'returning', label: 'Returning' }, { key: 'new', label: 'New' }, { key: 'account', label: 'Signed in' }]
 const FIRST = 8
@@ -134,11 +127,12 @@ function from(v) {
   return v.source === 'Direct or app' ? 'came directly' : `from ${v.source === 'Other sites' && v.referrer ? v.referrer : v.source}`
 }
 
-const open = ref('')
+// The visitor whose panel is open.
+const open = ref(null)
 const one = useStatsLoad((key) => statsApi.journey(key, 30), 'Could not load this visitor.')
 const { data: journey, error: journeyError } = one
-function toggle(key) {
-  open.value = open.value === key ? '' : key
-  if (open.value) one.load(key)
+function show(visitor) {
+  open.value = visitor
+  one.load(visitor.key)
 }
 </script>
