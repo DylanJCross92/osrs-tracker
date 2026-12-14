@@ -389,6 +389,8 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-nine-skill { color: var(--gold-bright); font-size: 0.78rem; font-weight: 700; }
 .dsc-nine small { color: var(--muted); font-size: 0.72rem; }
 .dsc-nine .cheer-pill { margin: 6px 0 0; }
+.dsc-sec-head button.dsc-more, .dsc-nines-note button.dsc-more { border: 0; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.dsc-nines-note { margin: 14px 0 0; text-align: center; }
 @media (max-width: 980px) {
 .dsc-nines { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -494,7 +496,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-champ.p2 .cheer-pill, .dsc-champ.p3 .cheer-pill { flex-direction: column; gap: 1px; min-width: 28px; top: 5px; right: 4px; padding: 3px 4px; border-radius: 12px; }
 .dsc-champ-tenure { left: 8px; font-size: 0.66rem; }
 .dsc-nines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dsc-nine:nth-child(n + 5) { display: none; }
+.dsc-nines:not(.is-all) .dsc-nine:nth-child(n + 5) { display: none; }
 .dsc-crowns { grid-template-columns: minmax(0, 1fr); }
 .dsc-wraps { gap: 8px; }
 .dsc-wr { padding: 11px; }

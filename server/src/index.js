@@ -154,6 +154,15 @@ app.get('/api/discover', async (req, res, next) => {
   }
 })
 
+// Behind "See more 99s": the newest 99s of everyone, newest first.
+app.get('/api/discover/nines', async (req, res, next) => {
+  try {
+    res.json({ nines: (await getDiscover()).nineFeed || [] })
+  } catch (err) {
+    next(err)
+  }
+})
+
 // The standout Wrappeds of the year, for Discover.
 app.get('/api/discover/wrapped', async (req, res, next) => {
   try {

@@ -14,6 +14,8 @@ import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 // Today's top three can be congratulated. The cheer is kept like a milestone's, with the game day (as 20261210) for its value.
 export const CHAMPION_CHEER = 'day_gain'
 const CHAMPIONS = 3
+// How far back "See more 99s" goes.
+export const NINE_FEED = 96
 const gameDayNumber = () => Number(localDay(Date.now()).replace(/-/g, ''))
 export const championsToday = (players) =>
   players
@@ -237,22 +239,34 @@ async function buildDiscover() {
      WHERE milestone_type = 'skill_level' AND value = 99 AND occurred_at IS NOT NULL
      ORDER BY player_id, occurred_at DESC`,
   )
+  const nineCard = (r) => {
+    const p = byId.get(r.player_id)
+    // How many 99s they have: with only the one, the cape is untrimmed.
+    const nines = Object.entries(p.latest.skills).filter(([name, s]) => name !== 'Overall' && s.level >= 99).length
+    return card(p, { kind: 'milestone', skill: r.skill, text: `99 ${r.skill}`, at: r.occurred_at, nines })
+  }
+  // The row on the page: each player's newest, so one person's good day does not fill it.
   const recent99 = recent99Rows.rows
     .filter((r) => byId.has(r.player_id))
     .sort((a, b) => new Date(b.occurred_at) - new Date(a.occurred_at))
     .slice(0, 8)
-    .map((r) => {
-      const p = byId.get(r.player_id)
-      // How many 99s they have: with only the one, the cape is untrimmed.
-      const nines = Object.entries(p.latest.skills).filter(([name, s]) => name !== 'Overall' && s.level >= 99).length
-      return card(p, { kind: 'milestone', skill: r.skill, text: `99 ${r.skill}`, at: r.occurred_at, nines })
-    })
+    .map(nineCard)
+  // Behind "See more 99s": every one of them, newest first.
+  const { rows: feedRows } = await pool.query(
+    `SELECT player_id, skill, occurred_at
+     FROM player_milestones
+     WHERE milestone_type = 'skill_level' AND value = 99 AND occurred_at IS NOT NULL AND player_id = ANY($1::int[])
+     ORDER BY occurred_at DESC, player_id, skill
+     LIMIT $2`,
+    [[...byId.keys()], NINE_FEED],
+  )
+  const nineFeed = feedRows.filter((r) => byId.has(r.player_id)).map(nineCard)
   // How many have congratulated each of those 99s.
   const { rows: nineCheers } = await pool.query(
     `SELECT player_id, skill, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = 'skill_level' AND value = 99 AND player_id = ANY($1::int[]) GROUP BY player_id, skill`,
-    [recent99.map((c) => c.id)],
+    [[...new Set([...recent99, ...nineFeed].map((c) => c.id))]],
   )
-  for (const c of recent99) c.featured.cheers = nineCheers.find((r) => r.player_id === c.id && r.skill === c.featured.skill)?.n || 0
+  for (const c of [...recent99, ...nineFeed]) c.featured.cheers = nineCheers.find((r) => r.player_id === c.id && r.skill === c.featured.skill)?.n || 0
 
   // Keep the tally of "Top gainer today" days up to date, and note the leader's record
   // (a failure here must never break the page).
@@ -284,7 +298,7 @@ async function buildDiscover() {
     [CHAMPION_CHEER, gameDayNumber(), championsToday(players).map((p) => p.id)],
   )
 
-  return {
+  const found = {
     generatedAt: new Date().toISOString(),
     championDay: gameDayNumber(),
     championCheers: Object.fromEntries(cheered.map((r) => [r.player_id, r.n])),
@@ -301,6 +315,8 @@ async function buildDiscover() {
     insights,
     topGainer,
   }
+  // Sent only when asked for (/discover/nines): not enumerable, so it stays out of every other Discover answer.
+  return Object.defineProperty(found, 'nineFeed', { value: nineFeed })
 }
 
 /** Case-insensitive partial RSN match among tracked players, with enough detail to show a useful suggestion row. */

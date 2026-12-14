@@ -37,6 +37,8 @@ export const playersApi = {
   // The top of Discover: its figures, faces and latest activity, then one player's rank card.
   discoverTop: () => api.get('/discover?part=top'),
   discoverCard: (name) => api.get(`/discover?part=card&name=${encodeURIComponent(name)}`),
+  // Every recent 99, newest first: { nines }.
+  discoverNines: () => api.get('/discover/nines'),
   // The standout years in review.
   discoverWrapped: () => api.get('/discover/wrapped'),
   // Just the live activity: { generatedAt, trackedTotal, activity, recentlyTracked }.

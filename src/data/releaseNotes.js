@@ -10,6 +10,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-14',
+    items: [
+      { kind: 'new', text: 'Press See more 99s on Discover to see everyone who has earned one recently, not just the latest few.' },
+    ],
+  },
+  {
     date: '2026-12-13',
     items: [
       { kind: 'new', text: 'When you have notifications, their number shows in your browser tab, so you can see it from another tab.' },
