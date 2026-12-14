@@ -171,7 +171,7 @@
         @rebase="refreshFromPlayer"
       />
 
-      <PlannerNext :items="nextItems" :hours-per-day="hoursPerDay" />
+      <PlannerNext :items="nextItems" :levels="levelDates" :hours-per-day="hoursPerDay" />
 
       <div id="plan-path"><PlannerPath :goals="goals" :plans="plans" :entries="timeline.entries" :progress="progress" :strategy-label="strategyName" :plan-id="currentPlanId" :highlight="pathOpen" :edit-skill="editSkill" @remove="removeSkillFromMenu" @edit="(skill) => openSkillEditor(skill)" @cancel="cancelSkillEditor" @patch="patchGoalBySkill" @add="openAdd()" @reorder="reorderTo" @reorder-all="applyOrder" :has-player="!!player?.latest" :player-label="player?.displayName || ''">
           <template #editor="{ goal: g, index: i }">
@@ -276,7 +276,7 @@ import PlannerHero from '@/components/planner/PlannerHero.vue'
 import PlannerPath from '@/components/planner/PlannerPath.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import { buildSteps, withCompleted } from '@/utils/planSteps'
-import { planNext } from '@/utils/planNext'
+import { planNext, planLevels } from '@/utils/planNext'
 import PlannerAddGoal from '@/components/planner/PlannerAddGoal.vue'
 import PlannerFinishLine from '@/components/planner/PlannerFinishLine.vue'
 import PlannerProgress from '@/components/planner/PlannerProgress.vue'
@@ -1016,6 +1016,7 @@ const routeIssues = computed(() => {
 const timeline = computed(() => buildTimeline(goals.value, plans.value, hoursPerDay.value))
 // The days the plan reaches its next level, next milestone and each goal.
 const nextItems = computed(() => planNext(goals.value, plans.value, timeline.value, hoursPerDay.value))
+const levelDates = computed(() => planLevels(goals.value, plans.value, timeline.value, hoursPerDay.value))
 // The same plan as a list of steps, for "what to train next" and the training route checklist.
 const liveSteps = computed(() => buildSteps(goals.value, plans.value, timeline.value, hoursPerDay.value))
 // For a tracked player the stretches already finished are put back in (marked done) so the route reads as a checklist.

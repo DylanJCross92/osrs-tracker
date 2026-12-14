@@ -1228,3 +1228,21 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .plan-share .ps-image { margin: 0 0 14px; }
 .plan-share .ps-image .share-modal-preview img { max-height: 200px; }
 .plan-share .ps-image .share-modal-preview:has(.empty-hint) { min-height: 120px; }
+
+/* What's next: the dates of the levels between two stops (PlannerLevelGap) */
+.pn .dtl-gap { position: relative; padding-left: 26px; margin: -6px 0; }
+.pn .dtl-gap:first-child + .dtl-stop .dtl-dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.2); }
+.pn-gap-btn { padding: 2px 0; font-size: 0.82rem; font-weight: 600; }
+.pn-lvls { list-style: none; margin: 6px 0 0; padding: 0; }
+.pn-lvls li { display: grid; grid-template-columns: 112px 18px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 0.86rem; }
+.pn-lvl-date b { color: var(--gold-bright); font-weight: 700; }
+.pn-lvls small { color: var(--muted); font-size: 0.76rem; }
+.pn-lvl-text { min-width: 0; overflow-wrap: anywhere; }
+.pn-gap-more { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 0; font-size: 0.82rem; }
+.pn-gap-more:empty { display: none; }
+.pn-gap-more .btn-text { padding: 0; }
+@media (max-width: 560px) {
+  .pn .dtl-gap { padding-left: 24px; }
+  .pn-lvls li { grid-template-columns: 66px 18px minmax(0, 1fr); gap: 4px 8px; }
+  .pn-lvl-date { display: flex; flex-direction: column; line-height: 1.2; }
+}

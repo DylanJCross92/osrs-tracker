@@ -2,6 +2,7 @@
 // optimiser, the sequential training timeline and saved-plan storage/validation.
 // Everything here reads the existing method dataset and quest list, it never changes them.
 
+import { hoursForXp } from '@/utils/methodRates'
 import { getMethod } from '@/data/trainingMethods'
 import { getQuest } from '@/data/quests'
 import { MATERIALS } from '@/data/methodMaterials'
@@ -151,6 +152,24 @@ export function hoursToXp(plan, xp) {
     }
   }
   return hours
+}
+
+// How far through a piece of a route the player is on reaching an xp total, by time: a method with rates that rise with level spends longer on the early part.
+function shareOfSegment(seg, xp) {
+  const all = seg.method ? hoursForXp(seg.method, seg.fromXp, seg.toXp) : 0
+  const share = all > 0 ? hoursForXp(seg.method, seg.fromXp, xp) / all : NaN
+  return Number.isFinite(share) ? share : (xp - seg.fromXp) / (seg.toXp - seg.fromXp)
+}
+
+/** Days into a plan at which the xp total is reached at `hoursPerDay`. A calendar-paced piece (farming runs) takes its days, however little of them is played. */
+export function daysToXp(plan, xp, hoursPerDay) {
+  let days = 0
+  for (const seg of plan.segments) {
+    if (seg.hours == null || xp <= seg.fromXp) continue
+    const takes = seg.calendar ? Math.max(seg.days, seg.hours / hoursPerDay) : seg.hours / hoursPerDay
+    days += takes * (xp >= seg.toXp ? 1 : shareOfSegment(seg, xp))
+  }
+  return days
 }
 
 /** Skill categories used to colour the timeline rail. */
