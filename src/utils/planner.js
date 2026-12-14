@@ -337,7 +337,7 @@ function planGoalWith(goal) {
   // Optional: method ids with a confirmed unmet requirement, skipped when the planner picks methods itself.
   const blockedSet = Array.isArray(goal.blockedMethodIds) && goal.blockedMethodIds.length ? new Set(goal.blockedMethodIds) : null
 
-  const result = { currentXp, startXp, questXp, questList, questHours, targetXp, remainingXp, method: chosen, segments: [], hours: null, netGp: null, gpPartial: false, warning: null, complete: true }
+  const result = { skill: goal.skill, currentXp, startXp, questXp, questList, questHours, targetXp, remainingXp, method: chosen, segments: [], hours: null, netGp: null, gpPartial: false, warning: null, complete: true }
   if (remainingXp === 0) return { ...result, hours: questHours, netGp: 0 }
 
   let segments = []
@@ -440,8 +440,27 @@ export function compareMethods(rawGoal) {
     .sort((a, b) => a.plan.hours - b.plan.hours)
 }
 
-export function planTotals(plans, hoursPerDay) {
-  const totalXp = plans.reduce((s, p) => s + p.remainingXp, 0)
+// Hitpoints comes with fighting: every point of damage gives the combat skill 4 xp and Hitpoints a third as much.
+export const FIGHTING_SKILLS = ['Attack', 'Strength', 'Defence', 'Ranged']
+
+/**
+ * The Hitpoints XP that a plan with no Hitpoints goal of its own picks up on the way: { xp, fromXp, toXp }, or null. It counts towards
+ * the XP to gain but takes no time of its own, and stops at the highest combat goal in the plan (99 in a maxing plan).
+ * `currentXp` is the player's Hitpoints XP when known; otherwise it is worked out from their combat XP. A plan for one skill shows only that skill.
+ */
+export function combatHitpoints(plans, currentXp = null) {
+  if (plans.length < 2 || plans.some((p) => p.skill === 'Hitpoints')) return null
+  const fighting = plans.filter((p) => FIGHTING_SKILLS.includes(p.skill))
+  if (!fighting.length) return null
+  const sum = (field) => fighting.reduce((n, p) => n + p[field], 0)
+  const fromXp = Number(currentXp) > 0 ? Math.round(Number(currentXp)) : Math.round(xpAtLevel(10) + sum('currentXp') / 3)
+  const xp = Math.round(Math.max(0, Math.min(Math.max(...fighting.map((p) => p.targetXp)) - fromXp, sum('remainingXp') / 3)))
+  return xp > 0 ? { xp, fromXp, toXp: fromXp + xp } : null
+}
+
+export function planTotals(plans, hoursPerDay, hitpointsXp = null) {
+  const hitpoints = combatHitpoints(plans, hitpointsXp)
+  const totalXp = plans.reduce((s, p) => s + p.remainingXp, 0) + (hitpoints?.xp || 0)
   const totalHours = plans.reduce((s, p) => s + (p.hours || 0), 0)
   const gpPlans = plans.filter((p) => p.netGp != null)
   const netGp = gpPlans.length ? gpPlans.reduce((s, p) => s + p.netGp, 0) : null
@@ -452,7 +471,7 @@ export function planTotals(plans, hoursPerDay) {
   if (days != null && totalHours > 0) {
     completionDate = new Date(Date.now() + days * 86_400_000)
   }
-  return { totalXp, totalHours, netGp, days, completionDate, gpIncomplete: gpPlans.length < plans.length || plans.some((p) => p.gpPartial) }
+  return { totalXp, hitpoints, totalHours, netGp, days, completionDate, gpIncomplete: gpPlans.length < plans.length || plans.some((p) => p.gpPartial) }
 }
 
 export function formatNum(n) {

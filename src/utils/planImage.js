@@ -2,7 +2,8 @@
 // uses; a bigger one (a maxing plan) is a single-screen overview with a tile for every skill, so it can still be read on social media. Drawn on a canvas in the
 // browser, so nothing is uploaded. planOverview() is pure (and tested); drawPlanImage() does the painting. It uses the planner's own engine (planGoal), so the
 // figures are the ones the planner shows, and it never names the player unless asked to.
-import { formatDays, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
+import { FIGHTING_SKILLS, formatDays, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
+import { xpAtLevel } from '@/utils/xpLevels'
 import { resolveGoal } from '@/utils/plannerTools'
 import { daysLabel } from '@/utils/farmingRuns'
 import { methodIconSrc } from '@/data/methodIcons'
@@ -21,14 +22,15 @@ const STRATEGY = { 'auto-fast': 'Fastest strategy', 'auto-cheap': 'Cheapest stra
  * Everything the picture says about a plan (a saved plan, or the planner's state): { title, subtitle, days, hours, xp, gp, rows, more }.
  * `rows` are the goals in training order: { skill, from, to, xp (still to gain), hours, done, steps, moreSteps, main }, where `steps` are the route's pieces as the
  * planner page lists them: { levels, name, icon, hours, xp }, and `main` is the piece most of the time goes on: { name, days } (days for farming runs, else null).
- * `compact` says the plan is big enough to be drawn as the overview. `hitpointsFree` says Hitpoints needs no tile of its own because the combat goals cover it.
+ * `compact` says the plan is big enough to be drawn as the overview. `hitpoints` ({ from, to } levels) is set when the
+ * combat goals bring Hitpoints along without a goal of its own: its XP is in `xp`, and the overview gives it a tile.
  * `live` ({ plans }) is what the page has worked out from the player's tracked XP, one result per goal: the picture then says what the page says (where the player
  * is now, what is left, the methods still to use). Without it the plan is worked out from the goals' own starting XP.
  */
-export function planOverview(plan, { player = '', live = null, avatar = null } = {}) {
+export function planOverview(plan, { player = '', live = null, avatar = null, hitpointsXp = null } = {}) {
   const goals = plan.goals || []
   const plans = live?.plans?.length === goals.length ? live.plans : goals.map((g) => planGoal(resolveGoal(g, plan.globalStrategy, plan.gpValue)))
-  const totals = planTotals(plans, plan.hoursPerDay)
+  const totals = planTotals(plans, plan.hoursPerDay, hitpointsXp)
   const rows = goals.map((g, i) => {
     const p = plans[i]
     const all = (p.segments || []).map((seg) => ({
@@ -59,8 +61,12 @@ export function planOverview(plan, { player = '', live = null, avatar = null } =
     }
   })
   const hpd = Number(plan.hoursPerDay) > 0 ? Number(plan.hoursPerDay) : null
-  const goalXp = rows.reduce((n, r) => n + r.goalXp, 0)
-  const gained = rows.reduce((n, r) => n + r.gained, 0)
+  // Hitpoints picked up from combat counts in the goal too: what has come so far (a third of the combat XP gained) and what is left.
+  const hp = totals.hitpoints
+  const fightingGained = rows.filter((r) => FIGHTING_SKILLS.includes(r.skill)).reduce((n, r) => n + r.gained, 0)
+  const hpGained = hp ? Math.round(Math.max(0, Math.min(hp.fromXp - xpAtLevel(10), fightingGained / 3))) : 0
+  const goalXp = rows.reduce((n, r) => n + r.goalXp, 0) + hpGained + (hp?.xp || 0)
+  const gained = rows.reduce((n, r) => n + r.gained, 0) + hpGained
   return {
     avatar,
     goalXp,
@@ -75,7 +81,7 @@ export function planOverview(plan, { player = '', live = null, avatar = null } =
     hoursPerDay: hpd,
     rows,
     compact: rows.length > MAX_DETAILED,
-    hitpointsFree: !rows.some((r) => r.skill === 'Hitpoints') && ['Attack', 'Strength', 'Defence'].every((skill) => rows.some((r) => r.skill === skill && r.to >= 99)),
+    hitpoints: hp ? { xp: hp.xp, from: levelAtXp(hp.fromXp, true), to: levelAtXp(hp.toXp, true) } : null,
   }
 }
 
@@ -136,7 +142,7 @@ const COLS = 3
 const TILE_H = 92
 const GRID_TOP = 372
 // The overview's tiles: the plan's goals, plus Hitpoints when the combat goals bring it along.
-const tilesOf = (overview) => [...overview.rows, ...(overview.hitpointsFree ? [{ skill: 'Hitpoints', free: true }] : [])]
+const tilesOf = (overview) => [...overview.rows, ...(overview.hitpoints ? [{ skill: 'Hitpoints', free: true, from: overview.hitpoints.from, to: overview.hitpoints.to }] : [])]
 const gridHeight = (overview) => GRID_TOP + Math.ceil(tilesOf(overview).length / COLS) * TILE_H
 
 /** Every skill as a tile: what it goes from and to, the time left (with a bar against the longest), and the method that takes most of it. */
@@ -175,8 +181,8 @@ async function paintOverview(ctx, overview, family) {
     ctx.fillStyle = C.text
     ctx.font = `800 23px ${family}`
     ctx.fillText(fitText(ctx, r.skill, inner - 48 - timeWidth), left, y + 33)
-    const sub = r.free ? 'Levels up with combat' : r.done ? `Level ${r.to} reached` : r.main ? [r.main.name.replace(/\s*\([^)]*\)/g, ''), r.main.days].filter(Boolean).join(', ') : ''
-    const levels = r.free ? '' : r.done || r.from >= r.to ? '' : `${r.from} → ${r.to}  `
+    const sub = r.free ? 'Comes with combat' : r.done ? `Level ${r.to} reached` : r.main ? [r.main.name.replace(/\s*\([^)]*\)/g, ''), r.main.days].filter(Boolean).join(', ') : ''
+    const levels = r.done || r.from >= r.to ? '' : `${r.from} → ${r.to}  `
     ctx.fillStyle = C.muted
     ctx.font = `700 17px ${family}`
     ctx.fillText(levels, left, y + 60)
@@ -329,7 +335,7 @@ export async function drawPlanImage(overview) {
 
   // The totals: time, XP, how far along (or how many skills when nothing is done yet) and, when it can be worked out, gp
   const time = overview.days != null ? { label: 'TIME LEFT', value: formatDays(overview.days), sub: `${overview.hours ? formatHours(overview.hours) : ''}${overview.hoursPerDay ? ` at ${overview.hoursPerDay} h a day` : ' of training'}`, color: C.gold } : null
-  const xp = { label: 'XP LEFT', value: formatXp(overview.xp), sub: `${formatNum(overview.xp)} XP`, color: C.text }
+  const xp = { label: 'XP LEFT', value: formatXp(overview.xp), sub: overview.hitpoints ? `incl. ${formatXp(overview.hitpoints.xp)} Hitpoints` : `${formatNum(overview.xp)} XP`, color: C.text }
   const goal = overview.gained > 0 || !overview.compact
     ? overview.goalXp > 0 ? { label: 'THE GOAL', value: `${Math.floor(overview.pct * 100)}% done`, sub: `${formatXp(overview.gained)} of ${formatXp(overview.goalXp)} XP gained`, color: C.green } : null
     : { label: 'SKILLS', value: String(tilesOf(overview).length), sub: 'in this plan', color: C.text }

@@ -34,11 +34,22 @@ describe('the plan picture', () => {
     expect(planOverview(plan).compact).toBe(false)
   })
 
-  it('gives Hitpoints no hours of its own when the combat goals reach 99', () => {
-    const melee = ['Attack', 'Strength', 'Defence'].map((s) => goal(s, 1, 99))
-    expect(planOverview({ ...plan, goals: melee }).hitpointsFree).toBe(true)
-    expect(planOverview({ ...plan, goals: [...melee, goal('Hitpoints', 10, 99)] }).hitpointsFree).toBe(false)
-    expect(planOverview(plan).hitpointsFree).toBe(false)
+  it('counts the Hitpoints that comes with combat in the XP to gain, without giving it hours', () => {
+    const maxed = ['Attack', 'Strength', 'Defence', 'Ranged', 'Mining'].map((s) => goal(s, 1, 99))
+    const o = planOverview({ ...plan, goals: maxed })
+    const hp = xpAtLevel(99) - xpAtLevel(10)
+    expect(o.hitpoints).toEqual({ xp: hp, from: 10, to: 99 })
+    expect(o.xp).toBe(5 * xpAtLevel(99) + hp)
+    expect(o.goalXp).toBe(o.xp)
+    expect(o.hours).toBeCloseTo(o.rows.reduce((n, r) => n + r.hours, 0), 5)
+  })
+
+  it('stops the Hitpoints at what the combat goals give, and adds none when the player has it or the plan asks for it', () => {
+    const two = [goal('Attack', 1, 50), goal('Mining', 1, 50)]
+    expect(planOverview({ ...plan, goals: two }).hitpoints.xp).toBe(Math.round(xpAtLevel(50) / 3))
+    expect(planOverview({ ...plan, goals: two }, { hitpointsXp: xpAtLevel(99) }).hitpoints).toBe(null)
+    expect(planOverview({ ...plan, goals: [...two, goal('Hitpoints', 10, 50)] }).hitpoints).toBe(null)
+    expect(planOverview({ ...plan, goals: [goal('Attack', 1, 99)] }).hitpoints).toBe(null)
   })
 
   it('says what the page says: from where the player is now, with the XP left and the methods still to use', () => {

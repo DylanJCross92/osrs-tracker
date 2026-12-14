@@ -158,9 +158,15 @@ const segments = computed(() => {
 // Looking at one skill: the header numbers are that skill's own.
 const canFocus = computed(() => !props.readonly && props.progress.per.length > 1)
 const focusPer = computed(() => (props.focus ? props.progress.per.find((p) => p.skill === props.focus) || null : null))
+// The XP figures for the whole plan take in the Hitpoints that comes with its combat goals (see buildProgress).
+const whole = computed(() => ({
+  ...props.progress,
+  gainedXp: props.progress.gainedXp + (props.progress.hitpointsGained || 0),
+  remainingXp: props.progress.remainingXp + (props.progress.hitpointsLeft || 0),
+}))
 const view = computed(() => {
   const f = focusPer.value
-  if (!f) return props.progress
+  if (!f) return whole.value
   return { gainedXp: f.gained, remainingXp: f.remaining, complete: f.done, timePct: f.hours > 0 ? Math.min(1, Math.max(0, (f.hours - f.hoursLeft) / f.hours)) : f.pct }
 })
 const todayView = computed(() => {
@@ -248,7 +254,7 @@ const exportInfo = computed(() => {
     untilText: props.finish?.untilText || '',
     pctText: `${p > 0 && p < 10 ? p.toFixed(1) : Math.floor(p)}%`,
     badge: badge.value,
-    xpText: `${formatNum(props.progress.gainedXp)} XP gained · ${formatNum(props.progress.remainingXp)} left`,
+    xpText: `${formatNum(whole.value.gainedXp)} XP gained · ${formatNum(whole.value.remainingXp)} left`,
     goals: goalLevels.value,
   }
 })

@@ -134,7 +134,7 @@ const confirmStop = ref(false)
 // The plan's hours, days and gp go in the link too, so it can be described when it is pasted somewhere (null if the plan cannot be worked out).
 function planSummary() {
   try {
-    return summarizePlan({ goals: props.plan.goals, globalStrategy: props.plan.globalStrategy, gpValue: props.plan.gpValue, hoursPerDay: props.plan.hoursPerDay })
+    return summarizePlan({ goals: props.plan.goals, globalStrategy: props.plan.globalStrategy, gpValue: props.plan.gpValue, hoursPerDay: props.plan.hoursPerDay, hitpointsXp: hitpointsXp() })
   } catch {
     return null
   }
@@ -180,7 +180,7 @@ async function publish() {
   error.value = ''
   try {
     const wasShared = !!current.value
-    await share(props.plan, mode.value)
+    await share({ ...props.plan, hitpointsXp: hitpointsXp() }, mode.value)
     track(wasShared ? 'plan_share_updated' : 'plan_shared', { mode: mode.value, goals: props.plan.goals.length })
     showToast(wasShared ? 'Public copy updated.' : 'Your plan is public. Copy the link to share it.')
   } catch (err) {
@@ -233,6 +233,11 @@ const named = () => withName.value && canName.value
 const players = usePlayersStore()
 const avatars = useAvatarsStore()
 avatars.ensureLoaded()
+// The plan's player's Hitpoints XP, when they are loaded here: combat plans count the Hitpoints still to come from it.
+function hitpointsXp() {
+  const key = String(props.plan.player?.rsn || '').toLowerCase()
+  return players.players.find((x) => x.username.toLowerCase() === key)?.latest?.skills?.Hitpoints?.xp
+}
 function playerAvatar(name) {
   const key = String(name).toLowerCase()
   const p = players.players.find((x) => x.username.toLowerCase() === key)
@@ -246,7 +251,7 @@ async function drawImage() {
     // The list of uploaded profile pictures, so the photo is used when there is one.
     if (named()) await avatars.ensureLoaded().catch(() => {})
     if (run !== drawing) return
-    const b = await drawPlanImage(planOverview(props.plan, { player: named() ? props.plan.player.rsn : '', live: props.live, avatar: named() ? playerAvatar(props.plan.player.rsn) : null }))
+    const b = await drawPlanImage(planOverview(props.plan, { player: named() ? props.plan.player.rsn : '', live: props.live, hitpointsXp: hitpointsXp(), avatar: named() ? playerAvatar(props.plan.player.rsn) : null }))
     if (run !== drawing) return
     if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
     blob.value = b

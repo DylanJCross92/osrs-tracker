@@ -89,7 +89,7 @@ export function finishedLongAgo(status, now = Date.now(), days = 2) {
  */
 export function planStatus(plan, { latest = null, history = null, confirmations = {}, respect = true } = {}, now = new Date()) {
   const goals = plan.goals || []
-  if (!latest?.skills || !plan.statsAt || !goals.length) return { tracked: false, summary: summarizePlan(plan) }
+  if (!latest?.skills || !plan.statsAt || !goals.length) return { tracked: false, summary: summarizePlan({ ...plan, hitpointsXp: latest?.skills?.Hitpoints?.xp }) }
 
   const strategy = plan.globalStrategy || AUTO_FAST
   const gp = plan.gpValue || DEFAULT_GP_VALUE
@@ -102,7 +102,7 @@ export function planStatus(plan, { latest = null, history = null, confirmations 
   const sched = start.baseXp ? goals.map((g) => ({ ...g, currentXp: Math.min(Math.max(g.currentXp, start.baseXp[g.skill] ?? 0), g.targetXp) })) : goals
   const originalPlans = sched.map((g) => planGoal(prepare(g)))
   const livePlans = liveGoals.map((g) => planGoal(prepare(g)))
-  const progress = buildProgress(sched, liveGoals, originalPlans, livePlans, plan.hoursPerDay, plan.statsAt, now, start.activeDays)
+  const progress = buildProgress(sched, liveGoals, originalPlans, livePlans, plan.hoursPerDay, plan.statsAt, now, start.activeDays, latest.skills.Hitpoints?.xp)
 
   let projection = null
   if (!progress.complete && history?.length && start.state === 'active') {

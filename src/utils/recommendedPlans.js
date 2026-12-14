@@ -1,5 +1,6 @@
 // Recommended plans for a player: ready-made sets of goals built from their own stats. Nothing here is stored, the plans are
 // worked out from the player's current XP each time, so they always start from where the player really is.
+import { FIGHTING_SKILLS } from '@/utils/planner'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { SKILL_CATEGORIES } from '@/utils/plannerTools'
 import { MAX_VIRTUAL_LEVEL, MAX_XP, levelAtXp, xpAtLevel } from '@/utils/planner'
@@ -32,9 +33,8 @@ const byQuickest = (a, b) => remaining(a) - remaining(b)
 
 // Hitpoints comes with fighting: every point of damage gives the combat skill 4 xp and Hitpoints 1.33, a third as much. A plan that trains Attack, Strength, Defence
 // or Ranged by enough for the Hitpoints it asks for has no steps for Hitpoints of its own (its hours would be counted twice). The same rule the smart planner uses.
-const FIGHTING = ['Attack', 'Strength', 'Defence', 'Ranged']
 export function withoutCoveredHitpoints(goals) {
-  const fighting = goals.reduce((sum, g) => sum + (FIGHTING.includes(g.skill) ? remaining(g) : 0), 0)
+  const fighting = goals.reduce((sum, g) => sum + (FIGHTING_SKILLS.includes(g.skill) ? remaining(g) : 0), 0)
   const hp = goals.find((g) => g.skill === 'Hitpoints')
   return hp && remaining(hp) <= fighting / 3 ? goals.filter((g) => g !== hp) : goals
 }

@@ -7,7 +7,7 @@
         <b :class="gpClass(totals.netGp)">{{ totals.netGp == null ? 'No GP data' : formatGp(totals.netGp) }}</b>
         <small>{{ totals.netGp == null ? '' : totals.netGp >= 0 ? 'estimated profit' : 'estimated cost' }}</small>
       </div>
-      <div class="plan-tile"><span>XP to gain</span><b>{{ formatNum(totals.totalXp) }}</b><small>{{ plan.goals.length }} skill{{ plan.goals.length === 1 ? '' : 's' }}</small></div>
+      <div class="plan-tile"><span>XP to gain</span><b>{{ formatNum(xpToGain) }}</b><small>{{ plan.goals.length }} skill{{ plan.goals.length === 1 ? '' : 's' }}{{ hitpointsXp ? `, plus ${formatXp(hitpointsXp)} Hitpoints xp` : '' }}</small></div>
     </div>
 
     <PlannerProgress v-if="progress" readonly :progress="progress" :updated-at="player?.latest?.capturedAt || ''" :baseline-at="plan.statsAt || ''" :hours-per-day="plan.hoursPerDay" />
@@ -47,7 +47,7 @@ import PlannerProgress from '@/components/planner/PlannerProgress.vue'
 import PlannerRoute from '@/components/planner/PlannerRoute.vue'
 import { usePlayersStore } from '@/stores/players'
 import { getMethod } from '@/data/trainingMethods'
-import { skillIconSrc } from '@/utils/osrsSkills'
+import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { formatGp, formatHours, formatNum, isAuto, levelAtXp, planGoal, planTotals } from '@/utils/planner'
 import { STRATEGY_LABELS, buildProgress, buildTimeline, liveGoalFor, resolveGoal } from '@/utils/plannerTools'
 import { useLivePrices } from '@/composables/useLivePrices'
@@ -82,7 +82,10 @@ const tracking = computed(() => props.mode === 'live' && !!player.value?.latest 
 const liveGoals = computed(() => props.plan.goals.map((g) => (tracking.value ? liveGoalFor(g, player.value.latest.skills?.[g.skill]?.xp) : g)))
 const shown = computed(() => (tracking.value ? liveGoals.value.map((g) => planGoal(resolve(g))) : originalPlans.value))
 const totals = computed(() => planTotals(originalPlans.value, props.plan.hoursPerDay))
-const progress = computed(() => (tracking.value ? buildProgress(props.plan.goals, liveGoals.value, originalPlans.value, shown.value, props.plan.hoursPerDay, props.plan.statsAt) : null))
+const progress = computed(() => (tracking.value ? buildProgress(props.plan.goals, liveGoals.value, originalPlans.value, shown.value, props.plan.hoursPerDay, props.plan.statsAt, new Date(), undefined, player.value.latest.skills?.Hitpoints?.xp) : null))
+// The XP the whole plan brings, with the Hitpoints that comes from its combat goals (see combatHitpoints).
+const hitpointsXp = computed(() => (progress.value ? progress.value.hitpointsGained + progress.value.hitpointsLeft : totals.value.hitpoints?.xp || 0))
+const xpToGain = computed(() => totals.value.totalXp - (totals.value.hitpoints?.xp || 0) + hitpointsXp.value)
 // Dates only make sense when the plan is being followed from today (live); a static plan shows durations.
 const timeline = computed(() => (tracking.value ? buildTimeline(liveGoals.value, shown.value, props.plan.hoursPerDay) : { entries: [] }))
 

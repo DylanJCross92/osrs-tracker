@@ -928,7 +928,7 @@ const gpMade = computed(() => {
   return known ? Math.round(sum) : null
 })
 // Finishing a plan that was started from someone else's counts for its creator (once, and only a count).
-const progress = computed(() => (trackedPlan.value ? buildProgress(scheduleGoals.value, liveGoals.value, scheduleOriginal.value, plans.value, hoursPerDay.value, statsAt.value, new Date(), startInfo.value ? startInfo.value.activeDays : undefined) : null))
+const progress = computed(() => (trackedPlan.value ? buildProgress(scheduleGoals.value, liveGoals.value, scheduleOriginal.value, plans.value, hoursPerDay.value, statsAt.value, new Date(), startInfo.value ? startInfo.value.activeDays : undefined, player.value?.latest?.skills?.Hitpoints?.xp) : null))
 // Finishing a plan that was started from someone else's counts for its creator, once (see the watch on the saved plan below).
 watch(
   () => !!progress.value?.complete,
@@ -1787,7 +1787,7 @@ async function loadProfileTemplate(name, planId) {
 // The plan's hours, days and gp for a link to carry, so the link can be described when it is pasted into a chat (see encodePlan).
 function linkSummary() {
   try {
-    return summarizePlan({ goals: goals.value, globalStrategy: globalStrategy.value, gpValue: gpValue.value, hoursPerDay: hoursPerDay.value })
+    return summarizePlan({ goals: goals.value, globalStrategy: globalStrategy.value, gpValue: gpValue.value, hoursPerDay: hoursPerDay.value, hitpointsXp: player.value?.latest?.skills?.Hitpoints?.xp })
   } catch {
     return null
   }
@@ -2220,8 +2220,8 @@ const overviewSummaries = computed(() => {
   const out = {}
   for (const p of savedPlans.value) {
     try {
-      const { blocked } = cardContext(p)
-      out[p.id] = summarizePlan({ ...p, goals: (p.goals || []).map((g) => ({ ...g, blockedMethodIds: blocked, doneQuestIds: doneQuestIds.value })) })
+      const { blocked, skills } = cardContext(p)
+      out[p.id] = summarizePlan({ ...p, hitpointsXp: skills?.Hitpoints?.xp, goals: (p.goals || []).map((g) => ({ ...g, blockedMethodIds: blocked, doneQuestIds: doneQuestIds.value })) })
     } catch {
       /* the card falls back to its own totals */
     }

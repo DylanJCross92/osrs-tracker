@@ -30,6 +30,8 @@ import {
   cleanOverrides,
   xpAtLevel,
   levelAtXp,
+  FIGHTING_SKILLS,
+  combatHitpoints,
 } from '@/utils/planner'
 
 export const STRATEGY_LABELS = {
@@ -235,7 +237,7 @@ export function liveGoalFor(goal, trackedXp) {
  * training hours actually done so far with the hours the plan expected to be done by now at the same daily playtime, so
  * changing playtime never makes a plan look ahead or behind on its own.
  */
-export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursPerDay, baselineAt, now = new Date(), activeDays = undefined) {
+export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursPerDay, baselineAt, now = new Date(), activeDays = undefined, hitpointsXp = null) {
   const per = goals.map((g, i) => {
     const live = liveGoals[i].currentXp
     const total = Math.max(0, g.targetXp - g.currentXp)
@@ -260,6 +262,12 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
   const totalXp = per.reduce((a, p) => a + p.total, 0)
   const gainedXp = per.reduce((a, p) => a + p.gained, 0)
   const completedGoals = per.filter((p) => p.done).length
+  // Hitpoints from combat (see combatHitpoints), kept apart from the goals' own XP: what the plan brought in all, and what is still to come.
+  const fightingGained = per.filter((p) => FIGHTING_SKILLS.includes(p.skill)).reduce((a, p) => a + p.gained, 0)
+  const hpNow = Number(hitpointsXp) > 0 ? Number(hitpointsXp) : null
+  const hpStart = hpNow == null ? null : Math.max(xpAtLevel(10), hpNow - fightingGained / 3)
+  const hitpointsTotal = combatHitpoints(originalPlans, hpStart)?.xp || 0
+  const hitpointsLeft = Math.min(hitpointsTotal, combatHitpoints(livePlans, hpNow)?.xp || 0)
   const sumHours = (plans) => plans.reduce((a, p) => a + (p?.hours || 0), 0)
   const originalHours = sumHours(originalPlans)
   const liveHours = sumHours(livePlans)
@@ -274,6 +282,8 @@ export function buildProgress(goals, liveGoals, originalPlans, livePlans, hoursP
     totalXp,
     gainedXp,
     remainingXp: Math.max(0, totalXp - gainedXp),
+    hitpointsGained: hitpointsTotal - hitpointsLeft,
+    hitpointsLeft,
     pct: totalXp > 0 ? Math.min(1, gainedXp / totalXp) : per.length && completedGoals === per.length ? 1 : 0,
     // How much of the planned training time is behind the player. This is what the progress bar shows: a goal that takes twice
     // as long takes twice the room, so the bar reads like a timeline.
@@ -520,7 +530,7 @@ export function gainedToday(snapshots, currentXp, now = Date.now()) {
 export function summarizePlan(plan) {
   const goals = plan.goals || []
   const plans = goals.map((g) => planGoal(resolveGoal(g, plan.globalStrategy, plan.gpValue)))
-  const t = planTotals(plans, plan.hoursPerDay)
+  const t = planTotals(plans, plan.hoursPerDay, plan.hitpointsXp)
   return {
     totalHours: t.totalHours,
     netGp: t.netGp,
