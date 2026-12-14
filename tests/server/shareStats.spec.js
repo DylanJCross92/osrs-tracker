@@ -231,3 +231,12 @@ describe('the newer kinds of share', () => {
     expect(playerOf('competition', 'Skill of the week')).toBe('')
   })
 })
+
+describe('link tags', () => {
+  it('counts any utm_source, cleaned, and lists them with the visits', () => {
+    expect(cleanVisit({ kind: 'utm', source: 'chatgpt', item: 'ChatGPT.com' })).toEqual({ kind: 'utm', source: 'chatgpt', item: 'chatgpt.com' })
+    expect(cleanVisit({ kind: 'utm', source: 'other', item: '  ' })).toBeNull()
+    const out = summarizeTraffic([], [], 7, '2026-12-13', 0, [{ item: 'chatgpt.com', n: 3 }, { item: 'newsletter', n: 5 }])
+    expect(out.tags).toEqual([{ tag: 'newsletter', visits: 5 }, { tag: 'chatgpt.com', visits: 3 }])
+  })
+})

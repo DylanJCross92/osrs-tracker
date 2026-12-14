@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import { plainTitle } from '@/utils/titleCount'
 import '@/assets/css/tools-qt-pinned.css'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -53,7 +54,7 @@ function add(p, label) {
   if (!addPin(p, label)) showToast(pins.value.length >= MAX_PINS ? 'Your pinned list is full.' : 'Could not pin that page.')
 }
 function pinThis() {
-  const label = pinLabel(document.title, path.value)
+  const label = pinLabel(plainTitle(), path.value)
   if (addPin(path.value, label)) showToast(`Pinned ${label}`)
   else showToast(pins.value.length >= MAX_PINS ? 'Your pinned list is full.' : 'Could not pin that page.')
 }

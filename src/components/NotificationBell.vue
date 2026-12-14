@@ -73,12 +73,13 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { notificationsApi } from '@/api/notifications'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow, waitingRows } from '@/utils/noticeView'
 import { claimNoticeOpened, refreshNotifications, useAuth } from '@/composables/useAuth'
+import { setTitleCount } from '@/utils/titleCount'
 
 const { notifications, user } = useAuth()
 const router = useRouter()
@@ -91,6 +92,9 @@ const inbox = ref([])
 const seen = ref(loadSeen(user.value?.id))
 const total = computed(() => bellTotal(notifications.value, seen.value))
 const unread = computed(() => inbox.value.filter((n) => !n.read).length)
+// The same number as the bell's, in the browser tab. It goes when the bell does (logging out).
+watch(total, setTitleCount, { immediate: true })
+onBeforeUnmount(() => setTitleCount(0))
 const kind = noticeKind
 // Only the newest profile claim shows until its "more" line is pressed; the menu starts folded each time it is opened.
 const claimsOpen = ref(false)

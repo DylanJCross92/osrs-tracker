@@ -113,7 +113,64 @@ export const FUNNELS = [
       { key: 'joined', label: 'Joined or ran a clan', times: named('clan_join_request', 'clan_create', 'clan_member_add', 'competition_create') },
     ],
   },
+  {
+    key: 'training',
+    label: 'Training pages',
+    blurb: 'People who saw a calculator, training method, plan guide or XP table page: whether they used it, opened the planner from it and saved a plan.',
+    // Only the people who saw one of these pages are in this funnel.
+    only: (p) => p.events.some((e) => e.name === 'guide_view'),
+    steps: [
+      { key: 'seen', label: 'Saw a training page', times: named('guide_view') },
+      { key: 'used', label: 'Used it or loaded a player', times: named('guide_calc_used', 'guide_account_loaded') },
+      { key: 'planner', label: 'Opened the planner from it', times: named('guide_planner_open') },
+      { key: 'saved', label: 'Saved a plan', times: named('planner_plan_saved') },
+    ],
+  },
 ]
+
+const TEMPLATE_LABELS = { calculator: 'Skill calculator', goal: 'Level goal calculator', method: 'One method', skill: 'A skill\'s methods', directory: 'Method directory', plan: 'Plan guide', plans: 'Plan guide list', xptable: 'XP table' }
+const DEVICE_LABELS = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
+
+/**
+ * The training pages' funnel split by where each person started: the kind of page, the skill or method, where their visit came from and their device.
+ * A person counts in one row of each table (their first such page), and each later step only counts when it came after that. Loading a player and
+ * making an account are counted on their own, since neither has to happen on the way to a plan.
+ */
+export function trainingBreakdown(people) {
+  const rows = people.flatMap((p) => {
+    const first = p.events.find((e) => e.name === 'guide_view')
+    if (!first) return []
+    const after = (name) => p.events.some((e) => e.name === name && e.at >= first.at)
+    return [
+      {
+        props: first.props || {},
+        used: after('guide_calc_used') || after('guide_account_loaded'),
+        account: after('guide_account_loaded'),
+        planner: after('guide_planner_open'),
+        saved: after('planner_plan_saved'),
+        signedUp: p.signedUpAt != null && p.signedUpAt >= first.at,
+      },
+    ]
+  })
+  const by = (label, limit = 12) => {
+    const groups = new Map()
+    for (const r of rows) {
+      const key = label(r.props) || 'Not recorded'
+      const g = groups.get(key) || { label: key, people: 0, used: 0, account: 0, planner: 0, saved: 0, signedUp: 0 }
+      g.people++
+      for (const k of ['used', 'account', 'planner', 'saved', 'signedUp']) if (r[k]) g[k]++
+      groups.set(key, g)
+    }
+    return [...groups.values()].sort((a, b) => b.people - a.people || a.label.localeCompare(b.label)).slice(0, limit)
+  }
+  return {
+    people: rows.length,
+    template: by((x) => TEMPLATE_LABELS[x.template] || x.template),
+    source: by((x) => x.source),
+    device: by((x) => DEVICE_LABELS[x.device] || x.device),
+    page: by((x) => (x.method_id ? x.method_id : x.skill ? `${x.skill} (${(TEMPLATE_LABELS[x.template] || x.template || '').toLowerCase()})` : TEMPLATE_LABELS[x.template])),
+  }
+}
 
 /** The step times of a person, in sequence: [t1, t2, ...] up to the last step they reached (each at or after the one before). */
 export function reachOf(person, steps) {
@@ -348,9 +405,9 @@ export function buildAnalysis(allPeople, segmentKey = 'all') {
   const segments = SEGMENTS.map((s) => ({ key: s.key, label: s.label, people: allPeople.filter(s.test).length }))
   const chosen = SEGMENTS.find((s) => s.key === segmentKey) || SEGMENTS[0]
   const cohort = allPeople.filter(chosen.test)
-  const funnels = FUNNELS.map((f) => buildFunnel(f, cohort))
+  const funnels = FUNNELS.map((f) => buildFunnel(f, f.only ? cohort.filter(f.only) : cohort))
   const flow = buildFlow(cohort)
-  return { segment: chosen.key, segments, cohort: cohort.length, funnels, flow, insights: buildInsights({ cohort: cohort.length, funnels, flow }) }
+  return { segment: chosen.key, segments, cohort: cohort.length, funnels, flow, training: trainingBreakdown(cohort), insights: buildInsights({ cohort: cohort.length, funnels, flow }) }
 }
 
 export const DAY_MS = DAY

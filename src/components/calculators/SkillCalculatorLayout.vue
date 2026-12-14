@@ -203,6 +203,9 @@
     <!-- Goal pages add their quick answer, tables and FAQ here -->
     <slot name="after-results" />
 
+    <!-- The skill's own page answers "how long is 99" before anything is typed (goal pages have their own answer) -->
+    <CalcSkillSummary v-if="!goalPage" :info="info" />
+
     <!-- Guide -->
     <section class="card calc-guide">
       <h2 class="sec-title">How the {{ skill }} calculator works</h2>
@@ -238,6 +241,7 @@ import PlannerMaterials from '@/components/planner/PlannerMaterials.vue'
 import MethodPicker from '@/components/planner/MethodPicker.vue'
 import RouteImageButton from '@/components/planner/RouteImageButton.vue'
 import CalcPlayerLookup from '@/components/calculators/CalcPlayerLookup.vue'
+import CalcSkillSummary from '@/components/calculators/CalcSkillSummary.vue'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
 import { skillIconSrc } from '@/utils/osrsSkills'
@@ -253,7 +257,6 @@ import {
   AUTO_CHEAP,
   AUTO_BALANCED,
   AUTO_PROFIT,
-  GLOBAL_STRATEGY,
   DEFAULT_GP_VALUE,
   isAuto,
   xpAtLevel,
@@ -266,7 +269,9 @@ import {
   formatHours,
   formatGp,
 } from '@/utils/planner'
-import { STRATEGY_LABELS, listSavedPlans, materialsForPlan, savePlan } from '@/utils/plannerTools'
+import { STRATEGY_LABELS, materialsForPlan } from '@/utils/plannerTools'
+import { addGoalToPlan } from '@/utils/addGoalToPlan'
+import { trackGuide } from '@/utils/guideTrack'
 import { agilityLaps, METHOD_PRESETS } from '@/utils/calculatorExtras'
 import { useLivePrices } from '@/composables/useLivePrices'
 import PriceBasisToggle from '@/components/PriceBasisToggle.vue'
@@ -293,7 +298,6 @@ const STRATEGY_HINTS = {
   [AUTO_PROFIT]: 'Uses whichever method makes the most gp per hour at each level, and the cheapest one where nothing makes money.',
 }
 const TAB_LABELS = { [AUTO_FAST]: 'Fastest', [AUTO_CHEAP]: 'Cheapest', [AUTO_BALANCED]: 'Balanced', [AUTO_PROFIT]: 'Profitable' }
-const PLANNER_KEY = 'tickgains-planner-v1'
 
 // --- Inputs (validated from the URL so shared links restore the same calculation) ---
 const q = route.query
@@ -497,6 +501,7 @@ function methodLabel(meth, list) {
 const player = ref(null)
 function onPlayer(p) {
   player.value = p
+  trackGuide('account_loaded', guide)
   const xp = p.latest?.skills?.[skill]?.xp
   if (xp != null) {
     currentXp.value = xp
@@ -559,52 +564,38 @@ const routeLabel = computed(() => {
   return method ? `Using ${method.name}` : `${STRATEGY_LABELS[strategy.value] || 'Fastest'} route`
 })
 
-// Adds (or replaces) this skill's goal in the saved Account Planner plan, then opens the planner.
+// Adds (or replaces) this skill's goal in the Account Planner plan, then opens the planner.
 function addToPlanner() {
   track('calc_add_to_planner', { skill })
-  let state = {}
-  try {
-    state = JSON.parse(localStorage.getItem(PLANNER_KEY) || '{}') || {}
-  } catch {
-    state = {}
-  }
-  const goals = Array.isArray(state.goals) ? state.goals.filter((g) => g.skill !== skill) : []
-  goals.push({
-    skill,
-    currentXp: currentXpNum.value,
-    targetXp: targetXpNum.value,
-    methodId: methodChoice.value === 'strategy' && strategy.value === (state.strategy || AUTO_FAST) ? GLOBAL_STRATEGY : resolvedId.value,
-    customXpPerHour: methodChoice.value === 'custom' ? customXp.value : 0,
-    quests: [...quests.value],
-    allowedMethodIds: allowedIds.value || undefined,
-  })
-  // A plan that is saved gets the goal added to it, and opens at its own address.
-  const savedPlan = state.planId ? listSavedPlans().find((p) => p.id === state.planId) : null
-  if (savedPlan) {
-    const added = goals[goals.length - 1]
-    const kept = (savedPlan.goals || []).filter((g) => g.skill !== skill)
-    if (savePlan({ ...savedPlan, goals: [...kept, added].slice(0, 24), updatedAt: new Date().toISOString() })) {
-      router.push(`/planner/${savedPlan.id}`)
-      return
-    }
-  }
-  const next = {
-    ...state,
-    planId: '',
-    goals: goals.slice(0, 24),
-    hoursPerDay: state.hoursPerDay || hoursPerDay.value,
-    username: state.username || player.value?.username || '',
-  }
-  try {
-    localStorage.setItem(PLANNER_KEY, JSON.stringify(next))
-  } catch {
-    /* storage unavailable: the planner opens with whatever it already had */
-  }
-  router.push('/planner/new')
+  trackGuide('planner_open', guide)
+  router.push(
+    addGoalToPlan({
+      goal: {
+        skill,
+        currentXp: currentXpNum.value,
+        targetXp: targetXpNum.value,
+        methodId: methodChoice.value === 'strategy' ? strategy.value : resolvedId.value,
+        customXpPerHour: methodChoice.value === 'custom' ? customXp.value : 0,
+        quests: [...quests.value],
+        allowedMethodIds: allowedIds.value || undefined,
+      },
+      hoursPerDay: hoursPerDay.value,
+      username: player.value?.username || '',
+    }),
+  )
 }
+
+// The training page funnel: seen, inputs changed by the visitor, a player loaded, the planner opened (see utils/guideTrack.js).
+const guide = { template: props.goalPage ? 'goal' : 'calculator', skill }
+watch([currentXp, targetLevel, targetXpInput, methodChoice, strategy], () => {
+  if (!player.value) trackGuide('calc_used', guide)
+})
 
 const goalLinks = goalsForSkill(props.info)
 const related = computed(() => SKILL_INFO.filter((x) => x.category === props.info.category && x.slug !== props.info.slug).slice(0, 6))
 
-onMounted(() => track('calc_view', { skill, goal: props.goalPage ? props.goalPage.label : 'default' }))
+onMounted(() => {
+  track('calc_view', { skill, goal: props.goalPage ? props.goalPage.label : 'default' })
+  trackGuide('view', guide)
+})
 </script>

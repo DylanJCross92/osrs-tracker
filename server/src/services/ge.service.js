@@ -1,4 +1,5 @@
 import { pool } from '../db.js'
+import { itemFaq, similarItems } from '../utils/itemSeo.js'
 import {
   HISTORY_RANGES, assignSlugs, dailyMid, dayFromTimeseriesPoint, flipMargin, midPrice, parseHourly, parseLatest, parseMapping, parseTimeseries,
   percentChange,
@@ -281,6 +282,14 @@ export async function getItemBySlug(slug) {
     alchProfit: highAlch != null && high != null && natureRune != null ? highAlch - high - natureRune : null,
     stale: isStale(checkedAt),
   }
+}
+
+/** An item with what its page says about it: the questions answered from its figures, and similar items to go on to. */
+export async function getItemPage(slug) {
+  const item = await getItemBySlug(slug)
+  if (!item) return null
+  const index = await getItemIndex().catch(() => null)
+  return { ...item, faq: itemFaq(item), similar: similarItems(index?.items, item) }
 }
 
 // History for the chart comes from the wiki on demand, kept for a while so a busy item is asked about only now and then.

@@ -1,4 +1,5 @@
 import { fitDescription, withBrand } from '@/utils/seoText'
+import { setPageTitle } from '@/utils/titleCount'
 
 const SITE_NAME = 'TickGains'
 const SITE_URL = 'https://tickgains.com'
@@ -21,7 +22,7 @@ function setMetaTag(selectorAttr, selectorValue, content) {
  */
 export function setPageMeta({ title, description, path = '/', noindex = false }) {
   const fullTitle = title ? withBrand(title) : `${SITE_NAME} | OSRS XP & Hiscores Tracker`
-  document.title = fullTitle
+  setPageTitle(fullTitle)
   description = fitDescription(description)
 
   setMetaTag('name', 'description', description)

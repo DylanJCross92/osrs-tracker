@@ -108,6 +108,7 @@ const onDoc = (e) => {
 // the window is clicked back into or the page changes. An open claim is read every minute, so temporary access given to someone with the site
 // already open shows up without a reload.
 const NOTICE_MS = 15_000
+const HIDDEN_NOTICE_MS = 60_000
 const SOON_MS = 5_000
 const watching = () => loggedIn.value && document.visibilityState === 'visible'
 let checked = 0
@@ -123,6 +124,10 @@ const checkNoticesSoon = () => {
 const checkClaims = () => {
   if (watching()) refreshOpenClaims()
 }
+// A tab left in the background is checked once a minute, so the number in its title is current.
+const checkHidden = () => {
+  if (loggedIn.value && document.visibilityState === 'hidden') refreshNotifications({ background: true })
+}
 const onShown = () => {
   checkNotices()
   checkClaims()
@@ -130,12 +135,14 @@ const onShown = () => {
 watch(() => route.path, checkNoticesSoon)
 let noticeTimer = null
 let claimTimer = null
+let hiddenTimer = null
 onMounted(() => {
   document.addEventListener('click', onDoc)
   document.addEventListener('visibilitychange', onShown)
   window.addEventListener('focus', checkNoticesSoon)
   noticeTimer = setInterval(checkNotices, NOTICE_MS)
   claimTimer = setInterval(checkClaims, 60_000)
+  hiddenTimer = setInterval(checkHidden, HIDDEN_NOTICE_MS)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDoc)
@@ -143,5 +150,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('focus', checkNoticesSoon)
   clearInterval(noticeTimer)
   clearInterval(claimTimer)
+  clearInterval(hiddenTimer)
 })
 </script>

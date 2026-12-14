@@ -1,8 +1,20 @@
-/* Used by: views/XpTableView.vue */
+/* Used by: views/XpTableView.vue (with training.css). */
 .xt-table tr.xt-key td { color: var(--gold-bright); font-weight: 700; }
 .xt-table tr.xt-past td { color: var(--muted); }
-.xt-main .calc-lead { margin-bottom: 16px; }
+.xt-table tr.xt-now td { background: rgba(var(--gold-rgb), 0.14); }
+.xt-table tr.xt-goal td { background: rgba(124, 184, 105, 0.14); }
+.xt-table tr { scroll-margin-top: 90px; }
+.xt-skill, .xt-inputs label { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--muted); font-size: 0.78rem; font-weight: 700; }
+.xt-skill { align-self: flex-start; min-width: 180px; }
+.xt-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.xt-inputs input { width: 100%; min-width: 0; }
+.xt-answer { margin: 0; font-size: 1.05rem; }
+.xt-answer b { color: var(--gold-bright); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) {
-.xt-table th, .xt-table td { padding-left: 6px; padding-right: 6px; }
-.xt-table th:nth-child(4), .xt-table td:nth-child(4) { display: none; }
+  .xt-inputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xt-table th, .xt-table td { padding-left: 4px; padding-right: 4px; font-size: 0.85rem; }
+  .xt-table th:nth-child(4), .xt-table td:nth-child(4) { display: none; }
+  .xt-table.has-to-go th:nth-child(3), .xt-table.has-to-go td:nth-child(3) { display: none; }
 }
+/* The site lets narrow tables scroll as blocks; this one fits, so it fills the width. */
+.tr .planner-table.xt-table { display: table; width: 100%; }

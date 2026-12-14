@@ -469,3 +469,9 @@
 @media (min-width: 641px) and (max-width: 999px) {
   .gxo-tabs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* The item's common questions: flat, a hairline between them. */
+.gxr.gxfaq .gxr-h { margin-bottom: 6px; }
+.gxfaq-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.gxfaq-item:last-child { border-bottom: 0; }
+.gxfaq-item h3 { margin: 0 0 4px; font-size: 1rem; }
+.gxfaq-item p { margin: 0; color: var(--muted); max-width: 70ch; line-height: 1.55; overflow-wrap: anywhere; }

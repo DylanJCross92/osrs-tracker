@@ -12,6 +12,7 @@ const NAMES = [
     'planner_goal_added', 'planner_template_used', 'planner_recommended_used', 'planner_route_picked', 'quick_planner_goal', 'planner_plan_saved',
     'plan_share', 'plan_shared', 'plan_share_updated', 'planner_share_link_opened', 'shared_plan_viewed',
     'clan_invite_open', 'clan_join_request', 'clan_create', 'clan_member_add', 'competition_create',
+    'guide_view', 'guide_calc_used', 'guide_account_loaded', 'guide_planner_open',
   ]),
 ]
 const iso = (d) => (d ? new Date(d).getTime() : null)
@@ -24,7 +25,8 @@ const iso = (d) => (d ? new Date(d).getTime() : null)
 export async function funnelsOverview({ days = null, segment = 'all' } = {}) {
   const [{ rows: events }, { rows: users }] = await Promise.all([
     pool.query(
-      `SELECT COALESCE(e.account_id, l.account_id) AS aid, e.visitor_id AS vid, e.name, e.at, e.props->>'page_path' AS path
+      `SELECT COALESCE(e.account_id, l.account_id) AS aid, e.visitor_id AS vid, e.name, e.at, e.props->>'page_path' AS path,
+              CASE WHEN e.name = 'guide_view' THEN e.props END AS props
        FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
        WHERE (e.visitor_id IS NOT NULL OR e.account_id IS NOT NULL) AND e.name = ANY($1::text[])
        ORDER BY e.at, e.id LIMIT ${MAX_EVENTS}`,
@@ -49,7 +51,7 @@ export async function funnelsOverview({ days = null, segment = 'all' } = {}) {
   for (const e of events) {
     if (e.aid && accounts.get(e.aid)?.is_admin) continue
     const p = e.aid ? person(`a:${e.aid}`, 'account', accountName(accounts.get(e.aid), e.aid)) : person(`v:${e.vid}`, 'visitor', visitorName(e.vid))
-    p.events.push({ name: e.name, at: new Date(e.at).getTime(), path: e.path })
+    p.events.push({ name: e.name, at: new Date(e.at).getTime(), path: e.path, ...(e.props ? { props: e.props } : {}) })
   }
   for (const u of users) {
     if (u.is_admin) continue

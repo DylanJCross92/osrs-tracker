@@ -26,6 +26,7 @@
         <section id="fn-panel" class="st-card" role="tabpanel" :aria-labelledby="`fn-tab-${funnelKey}`">
           <div class="st-card-head"><h2 class="sec-title">{{ funnel.label }} funnel</h2><span class="st-hint">{{ funnel.blurb }}</span></div>
           <FunnelBars :funnel="funnel" />
+          <TrainingBreakdown v-if="funnelKey === 'training' && data.training?.people" :training="data.training" />
           <p v-if="data.capped" class="st-note">Only the first 400,000 events are read, so the oldest people may be missing.</p>
         </section>
         <FunnelInsights :insights="data.insights" :funnel-key="funnelKey" :cohort="data.cohort" />
@@ -40,6 +41,7 @@
 import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import FunnelBars from './FunnelBars.vue'
+import TrainingBreakdown from './TrainingBreakdown.vue'
 import FunnelInsights from './FunnelInsights.vue'
 import JourneyFlow from './JourneyFlow.vue'
 import { fmt } from './statsFormat'
@@ -53,6 +55,7 @@ const FUNNEL_TABS = [
   { key: 'tracking', label: 'Tracking' },
   { key: 'planner', label: 'Planner' },
   { key: 'clans', label: 'Clans' },
+  { key: 'training', label: 'Training pages' },
 ]
 const RANGES = [
   { days: 1, label: '24 hours' },

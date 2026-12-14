@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { HISTORY_RANGES } from '../utils/ge.js'
-import { GeUnavailableError, getHistory, getItemBySlug, getItemIdBySlug, getItemIndex, getPricesByName, getSparklines, MAX_PRICE_NAMES } from '../services/ge.service.js'
+import { GeUnavailableError, getHistory, getItemIdBySlug, getItemIndex, getItemPage, getPricesByName, getSparklines, MAX_PRICE_NAMES } from '../services/ge.service.js'
 
 // Public Grand Exchange data: nothing here is about a person. The price data comes from a database that a job keeps up to date, so these
 // reads are cheap; history is fetched from the wiki on demand and kept for a while (see services/ge.service.js).
@@ -77,7 +77,7 @@ geRouter.get('/ge/prices', readLimiter, async (req, res, next) => {
 geRouter.get('/ge/items/:slug', readLimiter, async (req, res, next) => {
   try {
     if (!SLUG.test(req.params.slug)) return res.status(404).json({ error: 'No such item.' })
-    const item = await getItemBySlug(req.params.slug)
+    const item = await getItemPage(req.params.slug)
     if (!item) return res.status(404).json({ error: 'No such item.' })
     res.set('Cache-Control', 'public, max-age=120')
     res.json(item)

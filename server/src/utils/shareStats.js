@@ -40,6 +40,11 @@ export const SOURCE_LABELS = {
   bing: 'Bing',
   duckduckgo: 'DuckDuckGo',
   wiki: 'OSRS Wiki',
+  chatgpt: 'ChatGPT',
+  perplexity: 'Perplexity',
+  claude: 'Claude',
+  gemini: 'Gemini',
+  copilot: 'Copilot',
   other: 'Other sites',
   direct: 'Direct or app',
 }
@@ -67,12 +72,22 @@ export function cleanShare(body) {
 const HOST = /^[a-z0-9]([a-z0-9.-]{0,78}[a-z0-9])?$/
 export const cleanHost = (value) => (typeof value === 'string' && HOST.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : '')
 
-/** { kind, source, item } from a request body, or null. A missing or unknown source counts as direct. A site visit's item is the referring site's name. */
+/** A link's utm_source as it is stored: lower case letters, digits, dots, dashes and underscores, at most 40. */
+export const cleanTag = (value) => (typeof value === 'string' ? value.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 40) : '')
+
+/**
+ * { kind, source, item } from a request body, or null. A missing or unknown source counts as direct. A site visit's item is the referring site's
+ * name. Kind 'utm' counts a tagged link: its item is the utm_source, whatever it says.
+ */
 export function cleanVisit(body) {
   const kind = body?.kind
-  if (kind !== 'site' && !KINDS.includes(kind)) return null
+  if (kind !== 'site' && kind !== 'utm' && !KINDS.includes(kind)) return null
   const source = SOURCES.includes(body?.source) ? body.source : 'direct'
   const out = { kind, source }
+  if (kind === 'utm') {
+    const tag = cleanTag(body?.item)
+    return tag ? { ...out, item: tag } : null
+  }
   const item = kind === 'site' ? (source === 'direct' ? '' : cleanHost(body?.item)) : cleanItem(body?.item)
   return item ? { ...out, item } : out
 }
@@ -261,9 +276,10 @@ export function summarize(rows, days, today) {
  * Where people who opened the site came from, from the stored rows: `rows` are one per day and source ({ day, detail, n }, type 'visit',
  * kind 'site'), `itemRows` the referring sites ({ item, n }) and `previous` the visits in the period before (a number).
  * A visit is one browser's first visit of the day. Returns the total, how many were direct and how many came from other sites,
- * each source with its share, the sites that sent the most people, and one point per day.
+ * each source with its share, the sites that sent the most people, the utm_source tags people arrived with (`tagRows`, { item, n }) and one point
+ * per day.
  */
-export function summarizeTraffic(rows, itemRows, days, today, previous = 0) {
+export function summarizeTraffic(rows, itemRows, days, today, previous = 0, tagRows = []) {
   const bySource = new Map()
   const daily = new Map()
   for (const day of bucketLabels(days, today)) daily.set(day, { day, total: 0, referred: 0 })
@@ -286,6 +302,11 @@ export function summarizeTraffic(rows, itemRows, days, today, previous = 0) {
     const host = cleanHost(r.item)
     if (host) sites.set(host, (sites.get(host) || 0) + (Number(r.n) || 0))
   }
+  const tags = new Map()
+  for (const r of tagRows) {
+    const tag = cleanTag(r.item)
+    if (tag) tags.set(tag, (tags.get(tag) || 0) + (Number(r.n) || 0))
+  }
   return {
     days,
     total,
@@ -296,6 +317,7 @@ export function summarizeTraffic(rows, itemRows, days, today, previous = 0) {
       .filter((s) => s.visits > 0)
       .sort((a, b) => b.visits - a.visits || a.label.localeCompare(b.label)),
     sites: [...sites.entries()].map(([site, visits]) => ({ site, visits })).sort((a, b) => b.visits - a.visits || a.site.localeCompare(b.site)).slice(0, 12),
+    tags: [...tags.entries()].map(([tag, visits]) => ({ tag, visits })).sort((a, b) => b.visits - a.visits || a.tag.localeCompare(b.tag)).slice(0, 20),
     daily: [...daily.values()],
   }
 }

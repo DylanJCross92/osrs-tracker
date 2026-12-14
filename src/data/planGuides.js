@@ -4,12 +4,17 @@
 // this module (see vite.config.js) to give the server crawler-readable HTML and structured data for every page.
 import { AUTO_FAST, DEFAULT_GP_VALUE, encodePlan, planQuery, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
-import { recommendedPlans } from '@/utils/recommendedPlans'
+import { recommendedPlans, skillStates } from '@/utils/recommendedPlans'
+import { blockedMethodIds } from '@/utils/requirements'
+import { getMethod, methodsForSkill } from '@/data/trainingMethods'
+import { hasMethodPage, methodPath } from '@/data/methodPages'
 import { SKILL_INFO } from '@/data/skillInfo'
 import { findGoal, goalSlug } from '@/data/calculatorGoals'
 
 export const PLANS_PATH = '/plans'
 const HOURS = [2, 4]
+/** The daily paces a plan's length is given for. */
+export const PACE_HOURS = [1, 2, 3, 4, 6]
 const SKILL_SLUG = Object.fromEntries(SKILL_INFO.map((i) => [i.name, i.slug]))
 
 // Which of the planner's ready-made plans get a page, and the words searchers use for them.
@@ -33,18 +38,30 @@ export const guidePath = (slug) => `${PLANS_PATH}/${slug}`
 const days = (hours, perDay) => Math.max(Math.ceil(hours / perDay), 1).toLocaleString('en-US')
 const money = (gp) => formatGp(Math.abs(gp)).replace(/^[+-]/, '')
 
-/**
- * Everything one plan page shows, or null when the plan does not apply to a new account or the catalog cannot plan all
- * of it (a page with a hole in its numbers is worse than no page).
- */
-export function buildPlanGuide(def) {
-  const plan = recommendedPlans(null, 'main', { keepHitpoints: true }).find((p) => p.id === def.planId)
-  if (!plan || !plan.goals.length) return null
-  const planned = plan.goals.map((goal) => ({ goal, p: planGoal(resolveGoal(goal, AUTO_FAST, DEFAULT_GP_VALUE)) }))
-  if (planned.some(({ p }) => !p.complete || p.hours == null)) return null
-  // Shortest training time first, so the plan starts with quick wins. The planner link uses the same order.
-  planned.sort((a, b) => a.p.hours - b.p.hours)
+/** The methods a skill's route passes through, in order, each linked to its own page when it has one. */
+function methodsOf(segments) {
+  const out = []
+  for (const s of segments) {
+    if (!s.method) continue
+    const last = out[out.length - 1]
+    if (last && last.name === s.method.name) {
+      last.to = s.endLevel
+      continue
+    }
+    const known = s.method.id ? getMethod(s.method.id) : null
+    out.push({ name: s.method.name, path: known && hasMethodPage(known) ? methodPath(known) : '', from: s.startLevel, to: s.endLevel })
+  }
+  return out
+}
 
+/**
+ * The planner's own figures for a set of goals, shortest training time first (the planner link uses the same order), or null when the catalog cannot plan
+ * all of it: a page with a hole in its numbers is worse than no page. `blocked` gives the method ids a skill's route must not use.
+ */
+function planRows(goals, blocked = () => undefined) {
+  const planned = goals.map((goal) => ({ goal, p: planGoal({ ...resolveGoal(goal, AUTO_FAST, DEFAULT_GP_VALUE), blockedMethodIds: blocked(goal.skill) }) }))
+  if (planned.some(({ p }) => !p.complete || p.hours == null)) return null
+  planned.sort((a, b) => a.p.hours - b.p.hours)
   const totals = planTotals(planned.map((x) => x.p), HOURS[0])
   const skills = planned.map(({ goal, p }, i) => {
     const from = Math.min(levelAtXp(goal.currentXp), 99)
@@ -59,10 +76,35 @@ export function buildPlanGuide(def) {
       xp: p.remainingXp,
       hours: p.hours,
       hoursText: formatHours(p.hours),
-      gpText: p.netGp == null ? 'No GP data' : formatGp(p.netGp),
+      netGp: p.netGp,
+      gpText: p.netGp == null ? 'No GP data' : p.netGp === 0 ? 'Break-even' : formatGp(p.netGp),
       calcPath: dedicated ? `/calculators/${info.slug}/${dedicated.slug}` : `/calculators/${SKILL_SLUG[goal.skill]}`,
+      methods: methodsOf(p.segments),
     }
   })
+  return { skills, totals, goals: planned.map((x) => x.goal) }
+}
+
+/** How many days the training takes at each pace. */
+export const paceDays = (totalHours, paces = PACE_HOURS) => paces.map((h) => ({ hoursPerDay: h, days: days(totalHours, h) }))
+
+/**
+ * The planner address for a plan. Without a player it is the same format Share makes, so it opens as a plan to adopt and recalculates once a username is
+ * entered; with one it carries the name and their own stats.
+ */
+export function planHref(goals, { hoursPerDay = HOURS[0], username = '', iron = false } = {}) {
+  const params = encodePlan({ username, hoursPerDay, goals, iron })
+  if (!username) params.set('from', 'share')
+  return `/planner/new?${planQuery(params)}`
+}
+
+/** Everything one plan page shows for a brand new account, or null when the plan does not apply to one. */
+export function buildPlanGuide(def) {
+  const plan = recommendedPlans(null, 'main', { keepHitpoints: true }).find((p) => p.id === def.planId)
+  if (!plan || !plan.goals.length) return null
+  const built = planRows(plan.goals)
+  if (!built) return null
+  const { skills, totals, goals } = built
 
   const longest = skills.reduce((a, b) => (b.hours > a.hours ? b : a))
   const first = skills[0]
@@ -79,11 +121,6 @@ export function buildPlanGuide(def) {
     { q: `How much does it cost to ${def.q}?`, a: `Training everything on the fastest routes ${gpPhrase} in total, an estimate from typical prices and rates, net of supplies and loot. The cheapest routes change that a lot, and the planner can compare them.` },
   ]
 
-  // The planner link: the whole plan in the address, the same format Share makes, so it opens as a plan to adopt and
-  // recalculates from the visitor's own stats once they enter a username.
-  const params = encodePlan({ hoursPerDay: HOURS[0], goals: planned.map((x) => x.goal) })
-  params.set('from', 'share')
-
   return {
     slug: def.slug,
     name: def.name,
@@ -98,12 +135,45 @@ export function buildPlanGuide(def) {
     totalHours: totals.totalHours,
     hoursText,
     daysAt: HOURS.map((h) => ({ hoursPerDay: h, days: days(totals.totalHours, h) })),
+    netGp: totals.netGp,
     gpText: totals.netGp == null ? 'No GP data' : formatGp(totals.netGp),
+    pace: paceDays(totals.totalHours),
     skillCount: skills.length,
     skills,
     faq,
-    plannerHref: `/planner/new?${planQuery(params)}`,
+    goals,
+    plannerHref: planHref(goals),
     short: def.short,
+  }
+}
+
+/**
+ * The same plan worked out from a player's own stats: what is left, how far along they are, and the skills already there. Methods they have said they
+ * cannot use are left out of the route. Returns null when the catalog cannot plan all of it.
+ */
+export function buildPlayerPlan(def, base, { skills: stats, confirmations = {} }) {
+  const levels = Object.fromEntries(skillStates(stats).map((x) => [x.skill, x.level]))
+  const totalLevel = Object.values(levels).reduce((a, b) => a + b, 0)
+  const plan = recommendedPlans(stats, 'main', { keepHitpoints: true }).find((p) => p.id === def.planId)
+  const built = plan?.goals.length ? planRows(plan.goals, (skill) => blockedMethodIds(methodsForSkill(skill), { levels, confirmations })) : null
+  if (plan?.goals.length && !built) return null
+  const xp = built?.totals.totalXp ?? 0
+  const hours = built?.totals.totalHours ?? 0
+  const left = new Set((built?.skills || []).map((s) => s.skill))
+  return {
+    done: !built,
+    totalLevel,
+    totalXp: xp,
+    totalHours: hours,
+    hoursText: formatHours(hours),
+    netGp: built ? built.totals.netGp : 0,
+    gpText: !built ? '' : built.totals.netGp == null ? 'No GP data' : formatGp(built.totals.netGp),
+    // How much of the XP between a new account and this goal is already behind them.
+    percent: !built ? 100 : Math.min(99, Math.max(0, Math.floor((1 - xp / base.totalXp) * 100))),
+    skills: built?.skills || [],
+    finished: base.skills.filter((s) => !left.has(s.skill) && levels[s.skill] >= s.to).map((s) => s.skill),
+    pace: paceDays(hours),
+    goals: built?.goals || [],
   }
 }
 

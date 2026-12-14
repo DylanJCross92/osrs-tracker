@@ -12,6 +12,15 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-13',
     items: [
+      { kind: 'new', text: 'When you have notifications, their number shows in your browser tab, so you can see it from another tab.' },
+      { kind: 'new', text: 'Training method pages now work out your own time, XP and gp, say what else you could be doing at your level, and open that plan in the Account Planner in one press.' },
+      { kind: 'new', text: 'Plan guides can load your account to show how far along you are, what is left in each skill and which methods get you there.' },
+      { kind: 'new', text: 'The XP table now works out how much XP you still need, marks your level in the table and can start a plan from there.' },
+      { kind: 'improved', text: 'Each skill\'s methods page picks the fastest, easiest and most profitable options, and its table can be sorted and filtered.' },
+      { kind: 'improved', text: 'The training methods page can be searched, and has lists of AFK, fastest, money making and ironman friendly methods.' },
+      { kind: 'fixed', text: 'A highlighted word was invisible in the headings of the calculators, plan guides and XP table.' },
+      { kind: 'improved', text: 'Each skill calculator now opens with how long 99 takes, the time left from common levels and a table of every training method.' },
+      { kind: 'improved', text: 'Item pages now answer common questions about the price, buy limit, flipping and high alch, and lead on to similar items.' },
       { kind: 'fixed', text: 'The champion cards on Discover no longer grow taller on Today than on the other periods, or to fit the party button on a phone.' },
     ],
   },

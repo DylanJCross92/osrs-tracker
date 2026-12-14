@@ -12,7 +12,7 @@ vi.mock('@/api/profilePage', () => ({ profilePageApi: { avatarUrl: () => '' } })
 vi.mock('@/composables/useAuth', () => ({
   chooseProfile: vi.fn(),
   logOut: vi.fn(),
-  refreshNotifications: () => refreshNotifications(),
+  refreshNotifications: (...args) => refreshNotifications(...args),
   refreshOpenClaims: () => refreshOpenClaims(),
   refreshProfiles: vi.fn(),
   useAuth: () => ({
@@ -61,14 +61,24 @@ describe('checking for notifications', () => {
     w.unmount()
   })
 
-  it('leaves the server alone while the tab is out of view, and after it is gone', () => {
+  it('asks only once a minute while out of view, as a background check, for the number in the tab title', () => {
     const w = mountMenu()
     hidden = true
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(59_000)
     window.dispatchEvent(new Event('focus'))
     expect(refreshNotifications).not.toHaveBeenCalled()
-    hidden = false
+    vi.advanceTimersByTime(1_000)
+    expect(refreshNotifications).toHaveBeenCalledTimes(1)
+    expect(refreshNotifications).toHaveBeenCalledWith({ background: true })
+    expect(refreshOpenClaims).not.toHaveBeenCalled()
     w.unmount()
+  })
+
+  it('leaves the server alone once it is gone', () => {
+    const w = mountMenu()
+    w.unmount()
+    vi.advanceTimersByTime(60_000)
+    hidden = true
     vi.advanceTimersByTime(60_000)
     expect(refreshNotifications).not.toHaveBeenCalled()
   })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { claimVisit, referrerHost, referrerSource, shareFromEvent, sharedLinkItem, sharedLinkKind } from '@/utils/shareEvents'
+import { claimVisit, referrerHost, referrerSource, shareFromEvent, sharedLinkItem, sharedLinkKind, utmTag } from '@/utils/shareEvents'
 
 describe('shareFromEvent', () => {
   it('groups share buttons into links, images and posts', () => {
@@ -97,7 +97,7 @@ describe('referrerSource: more places and apps', () => {
     expect(referrerSource('', own, { search: '?utm_source=facebook' })).toBe('facebook')
     expect(referrerSource('https://example.org/', own, { search: '?utm_source=FB' })).toBe('facebook')
     expect(referrerSource('', own, { search: '?utm_source=twitter' })).toBe('x')
-    expect(referrerSource('', own, { search: '?utm_source=mystery' })).toBe('direct')
+    expect(referrerSource('', own, { search: '?utm_source=mystery' })).toBe('other')
   })
   it('spots Facebook and other apps when no referrer is sent', () => {
     expect(referrerSource('', own, { search: '?fbclid=abc' })).toBe('facebook')
@@ -191,5 +191,27 @@ describe('the other share buttons', () => {
     expect(sharedLinkKind('/planner/new', { from: 'share' })).toBe('plan')
     expect(sharedLinkKind('/calculators/mining', { from: 'share', of: 'route' })).toBe('route')
     expect(sharedLinkKind('/calculators/mining', { from: 'share' })).toBe('calculator')
+  })
+})
+
+describe('AI tools and link tags', () => {
+  const own = 'tickgains.com'
+
+  it('tells ChatGPT and the other AI tools apart, by tag or by the site that sent them', () => {
+    expect(referrerSource('', own, { search: '?utm_source=chatgpt.com' })).toBe('chatgpt')
+    expect(referrerSource('https://chatgpt.com/', own)).toBe('chatgpt')
+    expect(referrerSource('https://www.perplexity.ai/search', own)).toBe('perplexity')
+    expect(referrerSource('https://claude.ai/', own)).toBe('claude')
+    expect(referrerSource('https://gemini.google.com/app', own)).toBe('gemini')
+    expect(referrerSource('https://copilot.microsoft.com/', own)).toBe('copilot')
+  })
+
+  it('keeps every utm_source as written, cleaned', () => {
+    expect(utmTag('?utm_source=Spring%20Newsletter')).toBe('spring-newsletter')
+    expect(utmTag('?utm_source=chatgpt.com&x=1')).toBe('chatgpt.com')
+    expect(utmTag('?utm_source=%3Cscript%3E')).toBe('script')
+    expect(utmTag('?q=1')).toBe('')
+    // A tag with a line of its own is never lost to the referrer, and an unknown one gives way to it.
+    expect(referrerSource('https://old.reddit.com/', own, { search: '?utm_source=newsletter' })).toBe('reddit')
   })
 })

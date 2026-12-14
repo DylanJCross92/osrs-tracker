@@ -102,8 +102,44 @@ export function sharedLinkKind(path, query = {}) {
 }
 
 // Where a visitor came from. Must match SOURCES on the server (server/src/utils/shareStats.js), which counts anything else as direct.
-const TAG_ALIASES = { twitter: 'x', fb: 'facebook', ig: 'instagram', yt: 'youtube', ddg: 'duckduckgo', runescape_wiki: 'wiki' }
-const TAGGED = ['discord', 'x', 'reddit', 'facebook', 'instagram', 'tiktok', 'youtube', 'twitch', 'google', 'bing', 'duckduckgo', 'wiki']
+const TAG_ALIASES = { twitter: 'x', fb: 'facebook', ig: 'instagram', yt: 'youtube', ddg: 'duckduckgo', runescape_wiki: 'wiki', openai: 'chatgpt' }
+const TAGGED = ['discord', 'x', 'reddit', 'facebook', 'instagram', 'tiktok', 'youtube', 'twitch', 'google', 'bing', 'duckduckgo', 'wiki', 'chatgpt', 'perplexity', 'claude', 'gemini', 'copilot']
+
+// The source a site's name stands for ('l.facebook.com', 'chatgpt.com'), or '' for one with no line of its own.
+function hostSource(host) {
+  const is = (...domains) => domains.some((d) => host === d || host.endsWith(`.${d}`))
+  // The AI tools come first: Gemini lives on a google.com address.
+  if (is('chatgpt.com', 'chat.openai.com')) return 'chatgpt'
+  if (is('perplexity.ai')) return 'perplexity'
+  if (is('claude.ai')) return 'claude'
+  if (is('gemini.google.com')) return 'gemini'
+  if (is('copilot.microsoft.com', 'copilot.com')) return 'copilot'
+  if (is('discord.com', 'discordapp.com', 'discord.gg')) return 'discord'
+  if (is('twitter.com', 'x.com', 't.co')) return 'x'
+  if (is('reddit.com', 'redd.it')) return 'reddit'
+  if (is('facebook.com', 'fb.com', 'fb.me', 'messenger.com')) return 'facebook'
+  if (is('instagram.com')) return 'instagram'
+  if (is('tiktok.com')) return 'tiktok'
+  if (is('youtube.com', 'youtu.be')) return 'youtube'
+  if (is('twitch.tv')) return 'twitch'
+  if (host.split('.').includes('google')) return 'google'
+  if (is('bing.com')) return 'bing'
+  if (is('duckduckgo.com')) return 'duckduckgo'
+  if (is('oldschool.runescape.wiki')) return 'wiki'
+  return ''
+}
+
+/** A link's utm_source as it is counted ('chatgpt.com', 'spring-newsletter'), or '' when it has none worth keeping. */
+export function utmTag(search) {
+  let raw = ''
+  try {
+    raw = String(new URLSearchParams(search).get('utm_source') || '')
+  } catch {
+    return ''
+  }
+  // The same rule as cleanTag on the server.
+  return raw.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 40)
+}
 
 /** The referring site's name without "www." ('l.facebook.com'), or '' when there is none, it is junk or it is this site. */
 export function referrerHost(referrer, ownHost = '') {
@@ -127,30 +163,16 @@ export function referrerHost(referrer, ownHost = '') {
  * Visits from this site itself count as direct. `search` is location.search, `userAgent` navigator.userAgent.
  */
 export function referrerSource(referrer, ownHost = '', { search = '', userAgent = '' } = {}) {
-  try {
-    const tag = String(new URLSearchParams(search).get('utm_source') || '').toLowerCase().trim()
-    const id = TAG_ALIASES[tag] || tag
-    if (TAGGED.includes(id)) return id
-  } catch {
-    /* no usable query: carry on */
+  const tag = utmTag(search)
+  const id = TAG_ALIASES[tag] || (TAGGED.includes(tag) ? tag : hostSource(tag.replace(/^www\./, '')))
+  if (TAGGED.includes(id)) return id
+  if (!referrer) {
+    const app = appSource(search, userAgent)
+    // A tag we have no line for still says the link was posted somewhere else.
+    return app === 'direct' && tag ? 'other' : app
   }
-  if (!referrer) return appSource(search, userAgent)
   const host = referrerHost(referrer, ownHost)
-  if (!host) return 'direct'
-  const is = (...domains) => domains.some((d) => host === d || host.endsWith(`.${d}`))
-  if (is('discord.com', 'discordapp.com', 'discord.gg')) return 'discord'
-  if (is('twitter.com', 'x.com', 't.co')) return 'x'
-  if (is('reddit.com', 'redd.it')) return 'reddit'
-  if (is('facebook.com', 'fb.com', 'fb.me', 'messenger.com')) return 'facebook'
-  if (is('instagram.com')) return 'instagram'
-  if (is('tiktok.com')) return 'tiktok'
-  if (is('youtube.com', 'youtu.be')) return 'youtube'
-  if (is('twitch.tv')) return 'twitch'
-  if (host.split('.').includes('google')) return 'google'
-  if (is('bing.com')) return 'bing'
-  if (is('duckduckgo.com')) return 'duckduckgo'
-  if (is('oldschool.runescape.wiki')) return 'wiki'
-  return 'other'
+  return host ? hostSource(host) || 'other' : 'direct'
 }
 
 // Links opened inside an app often arrive with no referrer; the app still leaves its mark.

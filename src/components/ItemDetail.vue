@@ -77,6 +77,7 @@
             <div><dt>Buy limit</dt><dd>{{ item.limit ? item.limit.toLocaleString('en-US') : '-' }}</dd></div>
             <div><dt>Members item</dt><dd>{{ item.members ? 'Yes' : 'No' }}</dd></div>
             <div><dt>GE trade volume (24h)</dt><dd>{{ item.volume ? item.volume.toLocaleString('en-US') : '-' }}</dd></div>
+            <div v-if="item.highAlch" title="The coins High Level Alchemy turns it into"><dt>High alch</dt><dd>{{ gpText(item.highAlch) }} gp</dd></div>
             <div v-if="usedSkills.length"><dt>Used in</dt><dd>{{ usedSkills.join(', ') }}</dd></div>
             <div v-if="variant === 'page' && facts.has"><dt>Item sources</dt><dd><button type="button" class="btn-text" @click="openTool('uses')">View →</button></dd></div>
           </dl>
@@ -92,7 +93,15 @@
 
       <template v-if="variant === 'page'">
         <ItemTools v-model:active="tool" :item="item" :facts="facts" :show-alch="showAlch" />
-        <ItemRelated :item="item" :names="facts.related" />
+        <!-- The same questions and answers the server writes into the page -->
+        <section v-if="item.faq?.length" class="gxr gxfaq" aria-labelledby="gxfaq-h">
+          <h2 id="gxfaq-h" class="gxr-h">Common questions</h2>
+          <div v-for="f in item.faq" :key="f.q" class="gxfaq-item">
+            <h3>{{ f.q }}</h3>
+            <p>{{ f.a }}</p>
+          </div>
+        </section>
+        <ItemRelated :item="item" :names="facts.related.length ? facts.related : item.similar || []" :title="facts.related.length ? 'Related items' : 'Similar items'" />
       </template>
       <section v-else-if="methods.length" class="gxi-sec gxu">
         <h2 class="sec-title">Used in training</h2>

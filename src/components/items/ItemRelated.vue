@@ -1,6 +1,6 @@
 <template>
   <section v-if="shown.length" class="gxr" aria-labelledby="gxr-h">
-    <h2 id="gxr-h" class="gxr-h">Related items</h2>
+    <h2 id="gxr-h" class="gxr-h">{{ title }}</h2>
     <ul class="gxr-list">
       <li v-for="r in shown" :key="r.slug">
         <RouterLink :to="`/items/${r.slug}`" class="gxr-item" @click="track('item_related_click', { item_id: item.id, to: r.slug })">
@@ -21,7 +21,7 @@ import { track } from '@/utils/analytics'
 
 // `names` come from data/itemUses.js relatedNames(). A name only shows when the price book knows the item's own address (so a link is never
 // broken), with its price when there is one.
-const props = defineProps({ item: { type: Object, required: true }, names: { type: Array, required: true } })
+const props = defineProps({ item: { type: Object, required: true }, names: { type: Array, required: true }, title: { type: String, default: 'Related items' } })
 let release = null
 watch(
   () => props.names,

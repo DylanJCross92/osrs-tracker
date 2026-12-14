@@ -7,8 +7,15 @@ import { SKILL_INFO } from '@/data/skillInfo'
 import { ladderSteps, rateLabel, hoursForXp, shortRate } from '@/utils/methodRates'
 import { encodePlan, planQuery, formatGp, formatHours, formatNum } from '@/utils/planner'
 import { xpAtLevel } from '@/utils/xpLevels'
+import { locationsFor } from '@/data/methodLocations'
+import { requirementsFor } from '@/data/methodRequirements'
+import { fasterLater, pickMethods, prosAndCons, supplyNames, needsNoSupplies, gpLabel, placeConditions } from '@/utils/trainingGuide'
 
 export const METHODS_PATH = '/methods'
+/** When the places to train were last checked against the OSRS Wiki (see data/methodLocations.js). */
+export const PLACES_CHECKED = '30 November 2026'
+/** How the figures on these pages are arrived at, shown on every method page. */
+export const RATE_NOTE = "XP rates are community estimates for a typical set-up, audited against the OSRS Wiki's skill training guides; gp figures come from the Wiki's money making guide or Grand Exchange prices. Your gear, stats and attention change both."
 
 const slugOf = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const calcSlug = Object.fromEntries(SKILL_INFO.map((i) => [i.name, i.slug]))
@@ -27,6 +34,23 @@ const gpText = (m) => (m.gpPerHour == null ? 'No GP data' : m.gpPerHour === 0 ? 
 const rangeText = (m) => rateLabel(m)
 
 const card = (m) => ({ name: m.name, path: methodPath(m), skill: m.skill, levels: levelsText(m), rateText: rangeText(m), gpText: gpText(m), xpPerHour: m.xpPerHour })
+
+const sameSkill = (m) => pageMethods().filter((o) => o.skill === m.skill)
+
+/** Where to train, what it uses, what overtakes it and what is for and against it: everything read from the site's own data. */
+export function methodGuide(m) {
+  const others = sameSkill(m)
+  const places = locationsFor(m)
+  return {
+    places,
+    supplies: supplyNames(m),
+    needs: requirementsFor(m).filter((r) => r.kind !== 'note').map((r) => r.label),
+    faster: fasterLater(m, others).map((f) => ({ level: f.level, name: f.method.name, path: methodPath(f.method), rateText: shortRate(f.rate), needs: f.method.requirements || '' })),
+    placeNeeds: placeConditions(m),
+    ...prosAndCons(m, others),
+    placesChecked: places.length ? PLACES_CHECKED : '',
+  }
+}
 
 /** Hours for a whole method's levels, split into a few stretches so the page shows more than one number. */
 function timeRows(m) {
@@ -71,12 +95,15 @@ export function buildMethodPage(m) {
   const title = `${m.name}: OSRS ${m.skill} XP/hr & GP | TickGains`
   const profit = m.gpPerHour == null ? 'There is no reliable gp figure for it.' : m.gpPerHour === 0 ? 'It about breaks even on gp.' : m.gpPerHour > 0 ? `It makes about ${formatGp(m.gpPerHour).replace(/^\+/, '')} an hour.` : `It costs about ${formatGp(m.gpPerHour).replace(/^-/, '')} an hour.`
   const description = `${m.name} for OSRS ${m.skill} ${levelsText(m).includes('+') ? `from level ${m.minLevel}` : `at levels ${levelsText(m)}`}: about ${rate} XP an hour, ${gpText(m) === 'No GP data' ? 'no gp figure' : gpText(m)}, ${m.intensity.toLowerCase()} effort. Hours to train it.`
-  const needs = m.requirements ? `It needs ${m.requirements}.` : 'It has no quest or item requirements in the planner.'
+  const conditions = placeConditions(m)
+  const needs = `${m.requirements ? `It needs ${m.requirements}.` : 'The method itself has no quest or item requirement.'}${conditions.length ? ` Some places have their own: ${conditions.join('; ')}.` : ''}`
   const faq = [
     { q: `How much XP an hour does ${m.name} give?`, a: `${rate === formatNum(avg) ? `About ${rate} XP an hour.` : `${rate} XP an hour, rising with your level, and about ${shortRate(avg)} on average across its levels.`} These are community estimates for a typical set-up, not a promise: your gear, stats and attention change them.` },
     { q: `What level do I need for ${m.name}?`, a: `${m.skill} level ${m.minLevel}${m.maxLevel == null ? ' and up' : `, and it stays worth using until about level ${m.maxLevel}`}. ${needs}` },
     { q: `Is ${m.name} profitable?`, a: `${profit} Gp figures are estimates, net of supplies and loot at typical Grand Exchange prices, and move with the market.` },
   ]
+  const guide = methodGuide(m)
+  if (guide.places.length) faq.splice(2, 0, { q: `Where can I train ${m.skill} with ${m.name}?`, a: `${guide.places.map((p) => (p.note ? `${p.name} (${p.note})` : p.name)).join('; ')}.` })
   if (total.hours > 0) faq.push({ q: `How long does ${m.name} take?`, a: `Training ${m.skill} from level ${rows[0].from} to ${rows[rows.length - 1].to} with this method alone is ${formatNum(total.xp)} XP, about ${formatHours(total.hours)} of play.` })
   return {
     path,
@@ -103,6 +130,7 @@ export function buildMethodPage(m) {
     totalHoursText: total.hours > 0 ? formatHours(total.hours) : '',
     alternatives,
     faq,
+    ...guide,
     plannerHref: rows.length ? `/planner/new?${planQuery(planParams(m))}` : '',
   }
 }
@@ -127,8 +155,45 @@ export function methodHubs(pages = allMethodPages()) {
     if (!bySkill.has(p.skillSlug)) bySkill.set(p.skillSlug, { skill: p.skill, slug: p.skillSlug, path: `${METHODS_PATH}/${p.skillSlug}`, hasCalc: p.hasCalc, methods: [] })
     bySkill.get(p.skillSlug).methods.push({ name: p.name, path: p.path, levels: p.levels, minLevel: p.minLevel, rateText: p.rateText, gpText: p.gpText, intensity: p.intensity })
   }
+  // The three picks at the top of a skill's page, each at the best point of that method's own levels.
+  for (const h of bySkill.values()) h.picks = skillPicks(h.skill)
   const order = SKILL_INFO.map((i) => i.slug)
   return [...bySkill.values()]
     .map((h) => ({ ...h, methods: h.methods.sort((a, b) => a.minLevel - b.minLevel) }))
     .sort((a, b) => (order.indexOf(a.slug) + 1 || 99) - (order.indexOf(b.slug) + 1 || 99))
 }
+
+const pageMethodsFor = (skill) => pageMethods().filter((m) => m.skill === skill)
+
+/** A skill's fastest, low effort and profitable methods, as the page and the crawler version state them. */
+export function skillPicks(skill) {
+  return pickMethods(pageMethodsFor(skill)).map((p) => ({
+    kind: p.kind,
+    label: p.label,
+    name: p.method.name,
+    path: methodPath(p.method),
+    value: p.kind === 'profit' ? gpLabel(p.gp) : `Up to ${shortRate(p.rate)} XP/h`,
+    levels: levelsText(p.method),
+    needs: p.method.requirements || '',
+  }))
+}
+
+/** The hand-picked lists on /methods: the same few questions asked of every skill. Each is real content of its own, listed on the one page. */
+export function methodCollections() {
+  const skills = [...new Set(pageMethods().map((m) => m.skill))]
+  const best = (list) => list.slice().sort((a, b) => b.xpPerHour - a.xpPerHour)[0]
+  const row = (m, value) => ({ skill: m.skill, name: m.name, path: methodPath(m), value })
+  const perSkill = (keep) => skills.map((skill) => best(pageMethodsFor(skill).filter(keep))).filter(Boolean).map((m) => row(m, `${shortRate(m.xpPerHour)} XP/h`))
+  return [
+    { id: 'afk', label: 'AFK methods', note: 'The quickest method in each skill that needs very little attention.', rows: perSkill((m) => m.intensity === 'AFK') },
+    { id: 'fastest', label: 'Fastest XP', note: 'The highest average XP an hour in each skill, whatever it costs or asks for.', rows: perSkill(() => true) },
+    {
+      id: 'money',
+      label: 'Money makers',
+      note: 'The twelve training methods that make the most gp an hour.',
+      rows: pageMethods().filter((m) => m.gpPerHour > 0).sort((a, b) => b.gpPerHour - a.gpPerHour).slice(0, 12).map((m) => row(m, gpLabel(m.gpPerHour))),
+    },
+    { id: 'ironman', label: 'Ironman: nothing to gather', note: 'The quickest method in each skill that needs no supplies first, so an ironman can start straight away. Combat is left out.', rows: perSkill(needsNoSupplies) },
+  ]
+}
+

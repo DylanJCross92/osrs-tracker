@@ -34,6 +34,13 @@
           <h3 class="so-sub">By source</h3>
           <StatBars :items="items" color="var(--st-b)" />
         </div>
+        <!-- Every ?utm_source= a link arrived with, as it was written -->
+        <div v-if="data.tags?.length">
+          <h3 class="so-sub">Link tags (utm_source)</h3>
+          <ol class="stt-sites">
+            <li v-for="t in data.tags.slice(0, 10)" :key="t.tag"><span :title="t.tag">{{ t.tag }}</span><b>{{ fmt(t.visits) }}</b></li>
+          </ol>
+        </div>
         <div v-if="data.sites.length">
           <h3 class="so-sub">Sites that sent people</h3>
           <ol class="stt-sites">
@@ -45,6 +52,7 @@
       <p class="st-note">
         Direct is a typed address, a bookmark, or an app that sends no referrer. Facebook is told apart by its link redirect, its in-app browser, or a
         <code>?utm_source=facebook</code> tag, so add that to a link you post there (for example <code>tickgains.com/?utm_source=facebook</code>) to count it exactly.
+        AI tools such as ChatGPT add their own tag or referrer. Every tag is listed under Link tags, once a day per browser.
         Your own visits and other admins' are left out. Sources are only recorded from the day each was added, so older days show fewer kinds.
       </p>
     </template>

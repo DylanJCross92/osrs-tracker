@@ -29,7 +29,8 @@ import { getClanSeo, getInviteCardData, listClansForSitemap } from './services/c
 import { describeInvite } from './utils/clans.js'
 import { statsRouter } from './routes/stats.routes.js'
 import { geRouter } from './routes/ge.routes.js'
-import { getItemBySlug, getItemIndex, listItemsForSitemap } from './services/ge.service.js'
+import { getItemIndex, getItemPage, listItemsForSitemap } from './services/ge.service.js'
+import { itemFigures, priceTime } from './utils/itemSeo.js'
 import { pickMovers } from './utils/ge.js'
 import { getPublicShare } from './services/sharedPlans.service.js'
 import { currentSweep, startScheduler } from './jobs/sync.js'
@@ -221,12 +222,18 @@ const methodHubs = (() => {
   return [...bySkill.values()]
 })()
 const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
+const methodExtras = readBuilt('method-extras.json', { picks: {}, collections: [], rateNote: '' })
 // Skill guide maps (/guides/farming), written at build time too.
 const wrappedFaq = readBuilt('wrapped-faq.json', [])
+// Each calculator's opening answer and tables, by skill, written at build time.
+const skillSummaries = readBuilt('calculator-summaries.json', {})
 const guidePages = readBuilt('guide-pages.json', [])
 const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
 // What is known about each Grand Exchange item beyond its price (uses, sources, related items), written at build time: lower case name -> page facts.
 const itemPages = readBuilt('item-pages.json', {})
+
+// A redirect to a page's proper address keeps what followed the "?", so a link's utm_source survives it.
+const keepQuery = (req, to) => to + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '')
 
 // Generated from the live player list rather than a static file, so newly
 // tracked (or removed) players show up without a redeploy.
@@ -856,6 +863,20 @@ if (distExists) {
     return list.length ? `<nav><h2>Popular goals</h2>${list.map((g) => `<a href="${g.path}">${escapeHtml(g.skill)} ${escapeHtml(g.label)}</a>`).join(' ')}</nav>` : ''
   }
 
+  // The answer and tables at the top of a skill's calculator, the same as the page shows.
+  const summaryHtml = (summary, skill) => {
+    if (!summary) return ''
+    const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`
+    const cells = (values) => values.map((v) => `<td>${escapeHtml(v)}</td>`).join('')
+    return `<h2>${escapeHtml(summary.heading)}</h2><p>${escapeHtml(summary.answer)}</p><h3>Time left to 99 ${escapeHtml(skill)}</h3>${table(
+      ['From level', 'XP needed', 'Fastest time'],
+      summary.times.map((t) => `<tr><td><a href="${t.path}">${t.from} to 99</a></td>${cells([t.xp.toLocaleString('en-US'), t.hoursText])}</tr>`),
+    )}<h3>${escapeHtml(skill)} training methods</h3>${table(
+      ['Method', 'Levels', 'XP per hour', 'GP per hour'],
+      summary.methods.map((m) => `<tr>${cells([m.name, m.levels, m.xpText, m.gpText])}</tr>`),
+    )}`
+  }
+
   app.get('/calculators', (req, res) => {
     const description = 'Free OSRS skill calculators for every skill. Work out the XP, training hours and gp needed to reach your next level, or level 99, with real training methods.'
     res.send(
@@ -882,7 +903,7 @@ if (distExists) {
     const calc = calculators.find((c) => c.slug === slug.toLowerCase())
     if (!calc) return res.status(404).sendFile(path.join(distPath, 'index.html'))
     // One canonical URL per calculator: other casings redirect.
-    if (slug !== calc.slug) return res.redirect(301, `/calculators/${calc.slug}`)
+    if (slug !== calc.slug) return res.redirect(301, keepQuery(req, `/calculators/${calc.slug}`))
     const pageUrl = `${SITE_URL}/calculators/${calc.slug}`
     res.send(
       injectCardMeta(indexHtmlTemplate, {
@@ -911,7 +932,7 @@ if (distExists) {
             ],
           },
         ],
-        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p>${methodHubBySlug.has(calc.slug) ? `<a href="/methods/${calc.slug}">${escapeHtml(calc.name)} training methods</a> · ` : ''}<a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
+        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${summaryHtml(skillSummaries[calc.slug], calc.name)}${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p>${methodHubBySlug.has(calc.slug) ? `<a href="/methods/${calc.slug}">${escapeHtml(calc.name)} training methods</a> · ` : ''}<a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
       }),
     )
   })
@@ -926,7 +947,7 @@ if (distExists) {
       const calc = calculators.find((c) => c.slug === slug.toLowerCase())
       return res.redirect(302, calc ? `/calculators/${calc.slug}` : '/calculators')
     }
-    if (slug !== page.slug || goal !== page.path.split('/').pop()) return res.redirect(301, page.path)
+    if (slug !== page.slug || goal !== page.path.split('/').pop()) return res.redirect(301, keepQuery(req, page.path))
     const pageUrl = `${SITE_URL}${page.path}`
     const table = (head, rows) =>
       `<table><thead><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
@@ -996,9 +1017,9 @@ if (distExists) {
             { '@context': 'https://schema.org', '@type': 'WebPage', name: xpTable.title.replace(' | TickGains', ''), url: pageUrl, description: xpTable.description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } },
             { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: xpTable.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
           ],
-          bodyHtml: `<main><h1>${escapeHtml(xpTable.h1)}</h1><p>${escapeHtml(xpTable.lead)}</p><table><thead><tr><th>Level</th><th>Total XP</th><th>XP to next level</th></tr></thead><tbody>${xpTable.rows
+          bodyHtml: `<main><h1>${escapeHtml(xpTable.h1)}</h1><p>${escapeHtml(xpTable.lead)}</p><ul>${(xpTable.keys || []).map((k) => `<li>Level ${k.level}: ${k.xp.toLocaleString('en-US')} XP</li>`).join('')}</ul><table><thead><tr><th>Level</th><th>Total XP</th><th>XP to next level</th></tr></thead><tbody>${xpTable.rows
             .map((r) => `<tr><td>${r.level}</td><td>${num(r.xp)}</td><td>${r.toNext == null ? '' : num(r.toNext)}</td></tr>`)
-            .join('')}</tbody></table><h2>Common questions</h2>${xpTable.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p><a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a> · <a href="/planner">Account Planner</a></p></main>`,
+            .join('')}</tbody></table><h2>Common questions</h2>${xpTable.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<h2>How long will it take?</h2><ul>${(xpTable.calculators || []).map((c) => `<li><a href="${c.path}">${escapeHtml(c.name)} calculator</a></li>`).join('')}</ul><p><a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a> · <a href="/planner">Account Planner</a></p></main>`,
         }),
       )
     })
@@ -1016,7 +1037,9 @@ if (distExists) {
           pageUrl: `${SITE_URL}/plans`,
           bodyHtml: `<main><h1>OSRS Plan Guides</h1><p>${escapeHtml(description)}</p><ul>${planGuides
             .map((g) => `<li><a href="${g.path}">${escapeHtml(g.h1)}</a>: ${escapeHtml(g.summary)}</li>`)
-            .join('')}</ul><p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/osrs-xp-table">OSRS XP table</a></p></main>`,
+            .join('')}</ul><h2>Compare the plans</h2><table><thead><tr><th>Plan</th><th>XP</th><th>Training time</th><th>Days at 2 hours a day</th></tr></thead><tbody>${planGuides
+            .map((g) => `<tr><td><a href="${g.path}">${escapeHtml(g.name)}</a></td><td>${g.totalXp.toLocaleString('en-US')}</td><td>${escapeHtml(g.hoursText)}</td><td>${escapeHtml(g.daysAt[0].days)}</td></tr>`)
+            .join('')}</tbody></table><p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/osrs-xp-table">OSRS XP table</a></p></main>`,
         }),
       )
     })
@@ -1024,7 +1047,7 @@ if (distExists) {
     app.get('/plans/:slug', (req, res) => {
       const page = planGuideByPath.get(`/plans/${String(req.params.slug).toLowerCase()}`)
       if (!page) return res.redirect(302, '/plans')
-      if (req.params.slug !== page.slug) return res.redirect(301, page.path)
+      if (req.params.slug !== page.slug) return res.redirect(301, keepQuery(req, page.path))
       const pageUrl = `${SITE_URL}${page.path}`
       const num = (n) => n.toLocaleString('en-US')
       const others = planGuides.filter((g) => g.slug !== page.slug)
@@ -1046,9 +1069,11 @@ if (distExists) {
               ],
             },
           ],
-          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>Quick answer</h2><p>${escapeHtml(page.summary)}</p><h2>Skill by skill, in training order</h2><table><thead><tr><th>Order</th><th>Skill</th><th>Levels</th><th>XP</th><th>Time</th><th>Net GP</th></tr></thead><tbody>${page.skills
-            .map((s) => `<tr><td>${s.order}</td><td><a href="${s.calcPath}">${escapeHtml(s.skill)}</a></td><td>${s.from} to ${s.to}</td><td>${num(s.xp)}</td><td>${escapeHtml(s.hoursText)}</td><td>${escapeHtml(s.gpText)}</td></tr>`)
-            .join('')}</tbody></table><p><a href="${escapeHtml(page.plannerHref)}">Open this plan in the Account Planner</a></p><h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav><h2>More plan guides</h2>${others
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>Quick answer</h2><p>${escapeHtml(page.summary)}</p><h2>Skill by skill, in training order</h2><table><thead><tr><th>Order</th><th>Skill</th><th>Levels</th><th>XP</th><th>Time</th><th>Net GP</th><th>Methods</th></tr></thead><tbody>${page.skills
+            .map((s) => `<tr><td>${s.order}</td><td><a href="${s.calcPath}">${escapeHtml(s.skill)}</a></td><td>${s.from} to ${s.to}</td><td>${num(s.xp)}</td><td>${escapeHtml(s.hoursText)}</td><td>${escapeHtml(s.gpText)}</td><td>${(s.methods || [])
+              .map((m) => `${m.path ? `<a href="${m.path}">${escapeHtml(m.name)}</a>` : escapeHtml(m.name)} (${m.from} to ${m.to})`)
+              .join(', ')}</td></tr>`)
+            .join('')}</tbody></table><h2>At your pace</h2><ul>${(page.pace || []).map((p) => `<li>${p.hoursPerDay} hours a day: ${escapeHtml(p.days)} days</li>`).join('')}</ul><p><a href="${escapeHtml(page.plannerHref)}">Open this plan in the Account Planner</a></p><h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav><h2>More plan guides</h2>${others
             .map((g) => `<a href="${g.path}">${escapeHtml(g.name)}</a>`)
             .join(' ')}</nav><p><a href="/plans">All plan guides</a> · <a href="/osrs-xp-table">OSRS XP table</a> · <a href="/calculators">Skill calculators</a></p></main>`,
         }),
@@ -1080,9 +1105,11 @@ if (distExists) {
             { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'OSRS Training Methods', url: `${SITE_URL}/methods`, description, hasPart: methodHubs.map((h) => ({ '@type': 'WebPage', name: `${h.skill} training methods`, url: `${SITE_URL}${h.path}` })) },
             crumb([['Training methods', '/methods']]),
           ],
-          bodyHtml: `<main><h1>OSRS Training Methods</h1><p>${escapeHtml(description)}</p><ul>${methodHubs
+          bodyHtml: `<main><h1>Find your next training method</h1><p>${escapeHtml(description)}</p><h2>Explore by skill</h2><ul>${methodHubs
             .map((h) => `<li><a href="${h.path}">${escapeHtml(h.skill)} training methods</a>: ${h.methods.length} methods, levels ${h.methods[0].minLevel} to 99</li>`)
-            .join('')}</ul><p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a></p></main>`,
+            .join('')}</ul>${methodExtras.collections
+            .map((c) => `<h2>${escapeHtml(c.label)}</h2><p>${escapeHtml(c.note)}</p><ul>${c.rows.map((r) => `<li><a href="${r.path}">${escapeHtml(r.name)}</a> (${escapeHtml(r.skill)}): ${escapeHtml(r.value)}</li>`).join('')}</ul>`)
+            .join('')}<p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a></p></main>`,
         }),
       )
     })
@@ -1090,7 +1117,7 @@ if (distExists) {
     app.get('/methods/:skill', (req, res) => {
       const hub = methodHubBySlug.get(String(req.params.skill).toLowerCase())
       if (!hub) return res.status(404).sendFile(path.join(distPath, 'index.html'))
-      if (req.params.skill !== hub.slug) return res.redirect(301, hub.path)
+      if (req.params.skill !== hub.slug) return res.redirect(301, keepQuery(req, hub.path))
       const pageUrl = `${SITE_URL}${hub.path}`
       const best = [...hub.methods].sort((a, b) => b.avgRate - a.avgRate)[0]
       const description = `Every OSRS ${hub.skill} training method with XP per hour, GP per hour, levels and effort: ${hub.methods.length} methods from level ${hub.methods[0].minLevel} to 99. The fastest is ${best.name}.`
@@ -1105,7 +1132,11 @@ if (distExists) {
             { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: hub.methods.map((m, i) => ({ '@type': 'ListItem', position: i + 1, name: m.name, url: `${SITE_URL}${m.path}` })) },
             crumb([['Training methods', '/methods'], [hub.skill, hub.path]]),
           ],
-          bodyHtml: `<main><h1>OSRS ${escapeHtml(hub.skill)} Training Methods</h1><p>${escapeHtml(description)}</p>${table(
+          bodyHtml: `<main><h1>OSRS ${escapeHtml(hub.skill)} Training Methods</h1><p>${escapeHtml(description)}</p>${
+            (methodExtras.picks[hub.slug] || []).length
+              ? `<h2>Recommended</h2><ul>${methodExtras.picks[hub.slug].map((p) => `<li>${escapeHtml(p.label)}: <a href="${p.path}">${escapeHtml(p.name)}</a>, ${escapeHtml(p.value)}, levels ${escapeHtml(p.levels)}${p.needs ? `, needs ${escapeHtml(p.needs)}` : ''}</li>`).join('')}</ul>`
+              : ''
+          }<h2>All training methods</h2>${table(
             ['Method', 'Levels', 'XP per hour', 'GP per hour', 'Effort'],
             hub.methods.map((m) => [`<a href="${m.path}">${escapeHtml(m.name)}</a>`, escapeHtml(m.levels), escapeHtml(m.rateText), escapeHtml(m.gpText), escapeHtml(m.intensity)]),
           )}<p>${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
@@ -1113,11 +1144,31 @@ if (distExists) {
       )
     })
 
-    app.get('/methods/:skill/:id', (req, res) => {
+    app.get('/methods/:skill/:id', async (req, res) => {
       const page = methodPageByPath.get(`/methods/${String(req.params.skill).toLowerCase()}/${String(req.params.id).toLowerCase()}`)
       if (!page) return res.status(404).sendFile(path.join(distPath, 'index.html'))
-      if (req.params.skill !== page.skillSlug || req.params.id !== page.id) return res.redirect(301, page.path)
+      if (req.params.skill !== page.skillSlug || req.params.id !== page.id) return res.redirect(301, keepQuery(req, page.path))
       const pageUrl = `${SITE_URL}${page.path}`
+      // What the method uses up, linked to each item's Grand Exchange page when there is one.
+      let itemSlugs = new Map()
+      if (page.supplies?.length) {
+        try {
+          itemSlugs = new Map((await getItemIndex()).items.map((it) => [it.name.toLowerCase(), it.slug]))
+        } catch {
+          /* prices unavailable: the names are listed without links */
+        }
+      }
+      const item = (name) => (itemSlugs.has(name.toLowerCase()) ? `<a href="/items/${itemSlugs.get(name.toLowerCase())}">${escapeHtml(name)}</a>` : escapeHtml(name))
+      const list = (rows) => `<ul>${rows.map((r) => `<li>${r}</li>`).join('')}</ul>`
+      const guide = `${
+        page.places?.length ? `<h2>Where to train</h2>${list(page.places.map((p) => `<b>${escapeHtml(p.name)}</b>${p.note ? `: ${escapeHtml(p.note)}` : ''}`))}` : ''
+      }<h2>How to train</h2><p>${escapeHtml(page.lead)}</p>${page.pros?.length ? `<h3>Good</h3>${list(page.pros.map(escapeHtml))}` : ''}${page.cons?.length ? `<h3>Not so good</h3>${list(page.cons.map(escapeHtml))}` : ''}<h2>Requirements</h2>${
+        page.needs?.length ? list(page.needs.map(escapeHtml)) : '<p>The method itself has no quest, diary or item requirement.</p>'
+      }${page.placeNeeds?.length ? list(page.placeNeeds.map((n) => `${escapeHtml(n)}.`)) : ''}${page.supplies?.length ? `<h2>What it uses</h2>${list(page.supplies.map(item))}` : ''}${
+        page.faster?.length
+          ? `<h2>When to switch</h2>${list(page.faster.map((f) => `From level ${f.level}, <a href="${f.path}">${escapeHtml(f.name)}</a> gives about ${escapeHtml(f.rateText)} XP an hour${f.needs ? ` (needs ${escapeHtml(f.needs)})` : ''}.`))}`
+          : ''
+      }`
       res.send(
         injectCardMeta(indexHtmlTemplate, {
           title: page.title,
@@ -1132,7 +1183,7 @@ if (distExists) {
           bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>At a glance</h2>${table(
             ['XP per hour', 'GP per hour', 'Levels', 'Effort', 'Requirements'],
             [[escapeHtml(page.rateText), escapeHtml(page.gpText), escapeHtml(page.levels), escapeHtml(page.intensity), escapeHtml(page.requirements || 'None')]],
-          )}${page.ladder.length > 1 ? `<h2>XP per hour by level</h2>${table(['From level', 'XP per hour'], page.ladder.map((l) => [String(l.level), num(l.rate)]))}` : ''}${
+          )}${guide}${page.ladder.length > 1 ? `<h2>XP per hour by level</h2>${table(['From level', 'XP per hour'], page.ladder.map((l) => [String(l.level), num(l.rate)]))}` : ''}${
             page.rows.length
               ? `<h2>How long it takes</h2>${table(['Levels', 'XP', 'Time'], page.rows.map((r) => [`${r.from} to ${r.to}`, num(r.xp), escapeHtml(r.hoursText)]))}<p>${escapeHtml(page.faq[page.faq.length - 1].a)}</p>`
               : ''
@@ -1143,7 +1194,7 @@ if (distExists) {
                   page.alternatives.map((a) => [`<a href="${a.path}">${escapeHtml(a.name)}</a>`, escapeHtml(a.levels), escapeHtml(a.rateText), escapeHtml(a.gpText)]),
                 )}`
               : ''
-          }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
+          }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<h2>About these figures</h2><p>${escapeHtml(methodExtras.rateNote)}</p>${page.placesChecked ? `<p>Places to train were checked against the OSRS Wiki on ${escapeHtml(page.placesChecked)}.</p>` : ''}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
         }),
       )
     })
@@ -1189,7 +1240,7 @@ if (distExists) {
     app.get('/guides/:skill', (req, res) => {
       const page = guidePageBySlug.get(String(req.params.skill).toLowerCase())
       if (!page) return res.status(404).sendFile(path.join(distPath, 'index.html'))
-      if (req.params.skill !== page.slug) return res.redirect(301, page.path)
+      if (req.params.skill !== page.slug) return res.redirect(301, keepQuery(req, page.path))
       const pageUrl = `${SITE_URL}${page.path}`
       res.send(
         injectCardMeta(indexHtmlTemplate, {
@@ -1249,11 +1300,11 @@ if (distExists) {
   app.get('/items/:slug', async (req, res, next) => {
     try {
       const wanted = String(req.params.slug)
-      const item = /^[A-Za-z0-9-]{1,120}$/.test(wanted) ? await getItemBySlug(wanted.toLowerCase()) : null
+      const item = /^[A-Za-z0-9-]{1,120}$/.test(wanted) ? await getItemPage(wanted.toLowerCase()) : null
       // An address with no item still gets the app (it shows "no such item"), but as a 404 so search engines drop it.
       if (!item) return res.status(404).sendFile(path.join(distPath, 'index.html'))
       // One address per item: a capitalised copy of it goes to the lower-case one.
-      if (wanted !== item.slug) return res.redirect(301, `/items/${item.slug}`)
+      if (wanted !== item.slug) return res.redirect(301, keepQuery(req, `/items/${item.slug}`))
       const pageUrl = `${SITE_URL}/items/${item.slug}`
       const extra = itemPages[String(item.name).toLowerCase()] || null
       const hasFlip = item.high != null && item.low != null
@@ -1263,15 +1314,21 @@ if (distExists) {
       bits.push(extra?.uses ? 'Live OSRS price and history, a flip calculator after tax, and what it is used for in training.' : 'Live OSRS price, history and a flip calculator after tax.')
       const description = bits.join(' ')
       // Related items link only when the item list knows their address, so no link is ever broken.
-      const index = extra?.related?.length ? await getItemIndex().catch(() => null) : null
+      const index = await getItemIndex().catch(() => null)
       const slugByName = new Map((index?.items || []).map((i) => [String(i.name).toLowerCase(), i.slug]))
-      const related = (extra?.related || []).map((n) => ({ name: n, slug: slugByName.get(n.toLowerCase()) })).filter((r) => r.slug && r.slug !== item.slug)
+      const linked = (names) => (names || []).map((n) => ({ name: n, slug: slugByName.get(n.toLowerCase()) })).filter((r) => r.slug && r.slug !== item.slug)
+      // Items the site knows go with this one; for the rest, ones with a like name, so every item page leads on to others.
+      const known = linked(extra?.related)
+      const related = known.length ? known : linked(item.similar)
       const list = (rows) => `<ul>${rows.join('')}</ul>`
+      const when = priceTime(item.updatedAt)
       const sections = [
+        `<h2>${escapeHtml(item.name)} price and figures</h2><table><tbody>${itemFigures(item).map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table>${when ? `<p>Prices as of <time datetime="${escapeHtml(item.updatedAt)}">${when}</time>, from the OSRS Wiki real-time prices.</p>` : ''}`,
         `<h2>Flip calculator</h2><p>Work out profit on ${escapeHtml(item.name)} after the Grand Exchange tax: 2% of each sale, rounded down, at most 5,000,000 an item${hasFlip ? `, from today's buy price of ${gp(item.high)} and sell price of ${gp(item.low)}` : ''}. Offers may not fill, so profit is not guaranteed.</p>`,
         extra?.lines?.length ? `<h2>Uses and sources</h2>${list(extra.lines.map((l) => `<li>${escapeHtml(l)}</li>`))}` : '',
         extra?.links?.length ? `<h2>Training methods and maps</h2>${list(extra.links.map((l) => `<li><a href="${l.path}">${escapeHtml(l.text)}</a></li>`))}` : '',
-        related.length ? `<h2>Related items</h2>${list(related.map((r) => `<li><a href="/items/${r.slug}">${escapeHtml(r.name)}</a></li>`))}` : '',
+        item.faq.length ? `<h2>Common questions</h2>${item.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}` : '',
+        related.length ? `<h2>${known.length ? 'Related' : 'Similar'} items</h2>${list(related.map((r) => `<li><a href="/items/${r.slug}">${escapeHtml(r.name)}</a></li>`))}` : '',
       ].join('')
       // The category is only a label (it has no page of its own), so it is not a crumb: Google needs an address for every crumb but the last.
       const crumbs = breadcrumbList([
@@ -1286,7 +1343,8 @@ if (distExists) {
           imageUrl: `${SITE_URL}/og-default.png`,
           pageUrl,
           jsonLd: [
-            { '@context': 'https://schema.org', '@type': 'WebPage', name: `${item.name} price on the OSRS Grand Exchange`, url: pageUrl, description, about: { '@type': 'Thing', name: item.name, description: item.examine || undefined } },
+            { '@context': 'https://schema.org', '@type': 'WebPage', name: `${item.name} price on the OSRS Grand Exchange`, url: pageUrl, description, dateModified: item.updatedAt || undefined, about: { '@type': 'Thing', name: item.name, description: item.examine || undefined } },
+            ...(item.faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: item.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
             crumbs,
           ],
           bodyHtml: body,

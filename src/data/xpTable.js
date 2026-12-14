@@ -2,6 +2,7 @@
 // never disagree with the calculators. The build also runs this module (see vite.config.js) to give the server
 // crawler-readable HTML for the page.
 import { MAX_VIRTUAL_LEVEL, MAX_XP, formatNum, xpAtLevel } from '@/utils/planner'
+import { SKILL_INFO } from '@/data/skillInfo'
 
 export const XP_TABLE_PATH = '/osrs-xp-table'
 export const XP_TABLE_TITLE = 'OSRS XP Table: XP for Every Level, 1 to 126 | TickGains'
@@ -40,6 +41,8 @@ export function buildXpTable() {
     description: XP_TABLE_DESCRIPTION,
     h1: 'OSRS XP Table',
     lead: `Experience needed for every level, from 1 to 99 and on to virtual level ${MAX_VIRTUAL_LEVEL}. Level 99 is ${xp(99)} XP, and level 92 is already halfway there.`,
+    keys: [50, 92, 99, MAX_VIRTUAL_LEVEL].map((level) => ({ level, xp: xpAtLevel(level) })),
+    calculators: SKILL_INFO.map((i) => ({ name: i.name, path: `/calculators/${i.slug}` })),
     rows,
     faq,
   }

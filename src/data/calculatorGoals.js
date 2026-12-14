@@ -196,3 +196,40 @@ export function allGoalPages() {
   }
   return pages
 }
+
+const gpHour = (gp) => (gp == null ? 'No GP data' : gp === 0 ? 'Break-even' : `${formatGp(gp)}/h`)
+
+/**
+ * What a skill's own calculator page states before anyone types a number: how much XP and time 99 takes, the time left from the levels people
+ * ask about, and every training method with its rates. null when the catalog cannot plan the whole way to 99.
+ */
+export function buildSkillSummary(info) {
+  const skill = info.name
+  const goals = goalsForSkill(info).filter((g) => g.to === 99)
+  const pages = goals.map((g) => buildGoalContent(info, g.from, g.to)).filter(Boolean)
+  const whole = pages.find((p) => p.from === (START_LEVEL[skill] || 1))
+  if (!whole) return null
+  const fast = whole.routes.find((r) => r.id === 'fast')
+  const cheap = whole.routes.find((r) => r.id === 'cheap')
+  const cost = cheap.netGp == null || Math.abs(cheap.netGp) < 1000 ? '' : cheap.netGp > 0 ? `, making about ${money(cheap.netGp)}` : `, costing about ${money(cheap.netGp)}`
+  return {
+    heading: `How long does 99 ${skill} take in OSRS?`,
+    answer: `Level ${whole.from} to 99 ${skill} is ${formatNum(whole.xp)} XP. The fastest route takes about ${fast.hoursText}, and the cheapest about ${cheap.hoursText}${cost}.`,
+    times: pages.map((p) => ({ from: p.from, xp: p.xp, hoursText: p.routes.find((r) => r.id === 'fast').hoursText, path: p.path })),
+    methods: relevantMethods(skill, whole.from, 99)
+      .slice()
+      .sort((a, b) => a.minLevel - b.minLevel || b.xpPerHour - a.xpPerHour)
+      .map((m) => ({
+        name: m.name,
+        levels: `${m.minLevel}${m.maxLevel != null ? ` to ${m.maxLevel}` : '+'}`,
+        xpText: rateLabel(m) || formatNum(m.xpPerHour),
+        gpPerHour: m.gpPerHour ?? null,
+        gpText: gpHour(m.gpPerHour),
+      })),
+  }
+}
+
+/** Every skill's summary by its calculator's address, for the build to write out. */
+export function allSkillSummaries() {
+  return Object.fromEntries(SKILL_INFO.map((i) => [i.slug, buildSkillSummary(i)]).filter(([, s]) => s))
+}

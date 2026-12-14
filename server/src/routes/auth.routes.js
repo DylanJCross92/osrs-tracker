@@ -54,7 +54,8 @@ export async function attachUser(req, res, next) {
     req.sessionToken = readCookie(req, COOKIE)
     req.user = req.sessionToken ? await getUserBySession(req.sessionToken) : null
     // A returning visit counts once a day (never slows the request down).
-    if (req.user) noteActivity(req.user, req.headers)
+    // A check made by a tab left open in the background is not the person coming back.
+    if (req.user && req.query?.background !== '1') noteActivity(req.user, req.headers)
     next()
   } catch (err) {
     next(err)

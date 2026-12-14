@@ -1,9 +1,11 @@
+import { plainTitle } from '@/utils/titleCount'
 import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import { isInternalTraffic, track } from '@/utils/analytics'
 import { logEvent } from '@/utils/eventLog'
 import { statsApi } from '@/api/stats'
-import { claimVisit, referrerHost, referrerSource, sharedLinkItem, sharedLinkKind } from '@/utils/shareEvents'
+import { claimVisit, referrerHost, referrerSource, sharedLinkItem, sharedLinkKind, utmTag } from '@/utils/shareEvents'
+import { rememberArrival } from '@/utils/guideTrack'
 import { isStaleChunkError, reloadForNewVersion } from '@/utils/staleDeploy'
 import { updateOnNavigate } from '@/composables/useNewVersion'
 import { useRivals } from '@/composables/useRivals'
@@ -143,6 +145,8 @@ const routes = [
 const AUTH_PAGES = ['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmail']
 
 export function createAppRouter() {
+  // The address as it was arrived at, before a redirect inside the app can drop its query (and a link's utm_source with it).
+  const arrivedSearch = typeof window === 'undefined' ? '' : window.location.search
   const router = createRouter({
     history: createWebHistory(),
     routes,
@@ -197,7 +201,7 @@ export function createAppRouter() {
   router.afterEach((to, from, failure) => {
     if (failure || from.name == null) return
     nextTick(() =>
-      setTimeout(() => track('spa_page_view', { page_path: to.fullPath, page_title: document.title, route_name: String(to.name || '') }), 0),
+      setTimeout(() => track('spa_page_view', { page_path: to.fullPath, page_title: plainTitle(), route_name: String(to.name || '') }), 0),
     )
   })
   // The site's own count of people arriving through a shared link (a challenge, record, goal, card or plan). Only the page a
@@ -208,17 +212,21 @@ export function createAppRouter() {
     try {
       // The page a visit starts on, for the site's own record only (the analytics container reports its own first page view). Without
       // it the first page of every visit would be missing from the paths people take.
-      const here = { search: window.location.search, userAgent: navigator.userAgent }
+      const here = { search: arrivedSearch || window.location.search, userAgent: navigator.userAgent }
       const source = referrerSource(document.referrer, window.location.hostname, here)
       const site = referrerHost(document.referrer, window.location.hostname)
       const asked = to.redirectedFrom || to
       const kind = sharedLinkKind(asked.path, asked.query)
       const item = kind ? sharedLinkItem(asked.fullPath || asked.path) : ''
+      const tag = utmTag(here.search)
+      rememberArrival(source)
       // It also carries where the visit came from, so the owner can see which sites and shared links bring people who stay.
-      logEvent('spa_page_view', { page_path: to.fullPath, page_title: document.title, route_name: String(to.name || ''), landing: true, source, ...(site ? { referrer: site } : {}), ...(kind ? { link_kind: kind } : {}), ...(item ? { link_item: item } : {}) })
+      logEvent('spa_page_view', { page_path: to.fullPath, page_title: plainTitle(), route_name: String(to.name || ''), landing: true, source, ...(site ? { referrer: site } : {}), ...(tag ? { utm_source: tag } : {}), ...(kind ? { link_kind: kind } : {}), ...(item ? { link_item: item } : {}) })
       if (kind && claimVisit(`${kind}:${asked.path}`)) statsApi.visit(kind, source, sharedLinkItem(asked.path)).catch(() => {})
       // Every first visit of the day, so the admin page can say how many people arrive through shared links.
       if (claimVisit('site')) statsApi.visit('site', source, site).catch(() => {})
+      // A tagged link is counted by its tag as well, once a day per tag, even when this browser has already visited today.
+      if (tag && claimVisit(`utm:${tag}`)) statsApi.visit('utm', source, tag).catch(() => {})
     } catch {
       /* counting must never break navigation */
     }

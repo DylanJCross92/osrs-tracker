@@ -2,7 +2,8 @@
   <div class="calc-lookup">
     <div v-if="player && !editing" class="calc-lookup-loaded">
       <b>{{ player.displayName }}</b><HardcoreTag v-if="player.mode === 'hardcore'" />
-      <span>{{ skill }} level {{ level }} · {{ formatNum(xp) }} XP</span>
+      <span v-if="skill === 'Overall'">Total level {{ formatNum(player.latest.overallLevel) }}</span>
+      <span v-else>{{ skill }} level {{ level }} · {{ formatNum(xp) }} XP</span>
       <span class="calc-muted">Stats updated {{ formatRelative(player.latest.capturedAt) }}</span>
       <button v-if="viewingOther" class="btn-text" type="button" :title="`Back to ${ownName}`" @click="loadOwn">Back to me</button>
       <span class="mpp-wrap">

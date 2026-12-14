@@ -145,24 +145,26 @@ export async function shareOverview(days) {
  */
 export async function trafficOverview(days) {
   if (isHourly(days)) return hourlyTraffic(days)
-  const [{ rows }, { rows: itemRows }, { rows: before }] = await Promise.all([
+  const [{ rows }, { rows: itemRows }, { rows: before }, { rows: tagRows }] = await Promise.all([
     pool.query(`SELECT day::text AS day, detail, n FROM share_stats WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int`, [days]),
     pool.query(`SELECT item, sum(n)::int AS n FROM share_items WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
     pool.query(`SELECT COALESCE(sum(n), 0)::int AS n FROM share_stats WHERE type = 'visit' AND kind = 'site' AND day > ${SQL_STATS_TODAY} - $1::int AND day <= ${SQL_STATS_TODAY} - $2::int`, [days * 2, days]),
+    pool.query(`SELECT item, sum(n)::int AS n FROM share_items WHERE type = 'visit' AND kind = 'utm' AND day > ${SQL_STATS_TODAY} - $1::int GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
   ])
-  return summarizeTraffic(rows, itemRows, days, today(), before[0].n)
+  return summarizeTraffic(rows, itemRows, days, today(), before[0].n, tagRows)
 }
 
 // The same for the last 24 hours, compared with the 24 before once there is that much to compare.
 async function hourlyTraffic(days) {
   const site = `type = 'visit' AND kind = 'site'`
-  const [{ rows }, { rows: itemRows }, { rows: before }, since] = await Promise.all([
+  const [{ rows }, { rows: itemRows }, { rows: before }, since, { rows: tagRows }] = await Promise.all([
     pool.query(`SELECT ${sqlStatsHour('hour')} AS day, detail, sum(n)::int AS n FROM share_hours WHERE ${site} AND hour >= ${SQL_HOUR_START} AND $1::int = 1 GROUP BY 1, 2`, [days]),
     pool.query(`SELECT item, sum(n)::int AS n FROM share_hours WHERE ${site} AND item <> '' AND hour >= ${SQL_HOUR_START} AND $1::int = 1 GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
     pool.query(`SELECT COALESCE(sum(n), 0)::int AS n FROM share_hours WHERE ${site} AND hour >= ${SQL_HOUR_START} - interval '24 hours' AND hour < ${SQL_HOUR_START}`),
     hourlySince(),
+    pool.query(`SELECT item, sum(n)::int AS n FROM share_hours WHERE type = 'visit' AND kind = 'utm' AND item <> '' AND hour >= ${SQL_HOUR_START} AND $1::int = 1 GROUP BY item ORDER BY 2 DESC LIMIT 40`, [days]),
   ])
-  const out = summarizeTraffic(rows, itemRows, days, today(), reaches(since, 48) ? before[0].n : 0)
+  const out = summarizeTraffic(rows, itemRows, days, today(), reaches(since, 48) ? before[0].n : 0, tagRows)
   return reaches(since, 24) ? out : { ...out, countingSince: (since || new Date()).toISOString() }
 }
 

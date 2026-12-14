@@ -38,12 +38,19 @@ function calculatorMeta() {
       try {
         const goals = await loader.ssrLoadModule('/src/data/calculatorGoals.js')
         writeFileSync(`${dir}/calculator-goals.json`, JSON.stringify(goals.allGoalPages()))
+        // What each skill's own calculator page states up front: time to 99 and every method.
+        writeFileSync(`${dir}/calculator-summaries.json`, JSON.stringify(goals.allSkillSummaries()))
         // The XP table and the plan guide pages (/osrs-xp-table, /plans/max-cape) are computed the same way.
         const guides = await loader.ssrLoadModule('/src/data/planGuides.js')
         writeFileSync(`${dir}/plan-guides.json`, JSON.stringify(guides.allPlanGuides()))
         // Training method pages (/methods/woodcutting/teak-trees) too.
         const methods = await loader.ssrLoadModule('/src/data/methodPages.js')
         writeFileSync(`${dir}/method-pages.json`, JSON.stringify(methods.allMethodPages()))
+        // The picks at the top of each skill's page, the lists on /methods and the note under every page's figures.
+        writeFileSync(
+          `${dir}/method-extras.json`,
+          JSON.stringify({ picks: Object.fromEntries(methods.methodHubs().map((h) => [h.slug, h.picks])), collections: methods.methodCollections(), rateNote: methods.RATE_NOTE }),
+        )
         // The skill guide maps (/guides/farming) too.
         const guidePages = await loader.ssrLoadModule('/src/data/guides/pages.js')
         writeFileSync(`${dir}/guide-pages.json`, JSON.stringify(guidePages.allGuidePages()))

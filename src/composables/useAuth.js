@@ -145,13 +145,13 @@ export function waitForAuth(timeoutMs = 4000) {
 }
 
 /** Asks the server what needs attention. Quiet on failure: the badge just keeps its last value. */
-export async function refreshNotifications() {
+export async function refreshNotifications({ background = false } = {}) {
   if (!user.value) {
     notifications.value = { items: [], unread: 0, total: 0 }
     return
   }
   try {
-    notifications.value = await notificationsApi.get()
+    notifications.value = await notificationsApi.get({ background })
   } catch {
     // Keep whatever we had.
   }

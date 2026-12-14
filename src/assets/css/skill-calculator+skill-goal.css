@@ -63,3 +63,14 @@
 .gb-route .planner-step-gp, .calc-route .planner-step-gp { grid-area: gp; text-align: left; }
 .gb-route .planner-step-hours, .calc-route .planner-step-hours { grid-area: hr; }
 }
+/* The skill page's answer and its two tables. */
+.calc-summary-h { margin: 18px 0 8px; font-size: 0.95rem; color: var(--gold-bright); }
+/* These two tables fit the screen rather than scrolling sideways: names wrap, and a phone gets tighter cells. */
+.calc-summary .planner-table-scroll .planner-table { min-width: 0; width: 100%; }
+@media (max-width: 560px) {
+.calc-summary .planner-table th, .calc-summary .planner-table td { padding-inline: 3px; font-size: 0.78rem; white-space: normal; letter-spacing: 0; }
+.calc-summary .planner-table th { font-size: 0.66rem; }
+}
+@media (max-width: 560px) {
+.calc-summary .planner-table td:last-child { white-space: nowrap; }
+}
