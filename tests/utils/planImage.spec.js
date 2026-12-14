@@ -25,11 +25,20 @@ describe('the plan picture', () => {
     expect(planOverview(plan, { player: 'Zezima' }).subtitle).toBe('Zezima  ·  Fastest strategy  ·  7 h/day')
   })
 
-  it('leaves goals off past a limit, and says how many', () => {
-    const many = { ...plan, goals: ['Mining', 'Fishing', 'Woodcutting', 'Smithing', 'Cooking', 'Crafting', 'Fletching', 'Herblore', 'Runecraft', 'Thieving', 'Hunter'].map((s) => goal(s, 1, 40)) }
-    const o = planOverview(many)
-    expect(o.rows).toHaveLength(6)
-    expect(o.more).toBe(5)
+  it('draws a big plan as an overview of every skill, and a small one step by step', () => {
+    const skills = ['Mining', 'Fishing', 'Woodcutting', 'Smithing', 'Cooking', 'Crafting', 'Fletching', 'Herblore', 'Runecraft', 'Thieving', 'Hunter']
+    const o = planOverview({ ...plan, goals: skills.map((s) => goal(s, 1, 40)) })
+    expect(o.compact).toBe(true)
+    expect(o.rows.map((r) => r.skill)).toEqual(skills)
+    expect(o.rows.every((r) => r.main.name)).toBe(true)
+    expect(planOverview(plan).compact).toBe(false)
+  })
+
+  it('gives Hitpoints no hours of its own when the combat goals reach 99', () => {
+    const melee = ['Attack', 'Strength', 'Defence'].map((s) => goal(s, 1, 99))
+    expect(planOverview({ ...plan, goals: melee }).hitpointsFree).toBe(true)
+    expect(planOverview({ ...plan, goals: [...melee, goal('Hitpoints', 10, 99)] }).hitpointsFree).toBe(false)
+    expect(planOverview(plan).hitpointsFree).toBe(false)
   })
 
   it('says what the page says: from where the player is now, with the XP left and the methods still to use', () => {

@@ -1,4 +1,5 @@
-// A picture of a whole plan, to save and share: what it is for, how long it takes, and each skill's goal with the methods it uses. Drawn on a canvas in the
+// A picture of a whole plan, to save and share: what it is for, how long it takes, and each skill's goal. A plan of a few goals lists the methods each one
+// uses; a bigger one (a maxing plan) is a single-screen overview with a tile for every skill, so it can still be read on social media. Drawn on a canvas in the
 // browser, so nothing is uploaded. planOverview() is pure (and tested); drawPlanImage() does the painting. It uses the planner's own engine (planGoal), so the
 // figures are the ones the planner shows, and it never names the player unless asked to.
 import { formatDays, formatGp, formatHours, formatNum, levelAtXp, planGoal, planTotals } from '@/utils/planner'
@@ -9,7 +10,8 @@ import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 
 export const PLAN_IMAGE_WIDTH = 1200
 const PAD = 56
-const MAX_ROWS = 6
+// Past this many goals the picture is the overview: every skill in a grid, without the step by step routes.
+const MAX_DETAILED = 4
 const MAX_STEPS = 4
 const C = { text: '#ece4d3', muted: '#a99a79', gold: '#f0c976', green: '#7cb869', border: '#40361f', panel: '#211c14' }
 
@@ -17,8 +19,9 @@ const STRATEGY = { 'auto-fast': 'Fastest strategy', 'auto-cheap': 'Cheapest stra
 
 /**
  * Everything the picture says about a plan (a saved plan, or the planner's state): { title, subtitle, days, hours, xp, gp, rows, more }.
- * `rows` are the goals in training order: { skill, from, to, xp (still to gain), hours, done, steps, moreSteps }, where `steps` are the route's pieces as the planner
- * page lists them: { levels, name, icon, hours, xp }. `more` counts goals left off for room.
+ * `rows` are the goals in training order: { skill, from, to, xp (still to gain), hours, done, steps, moreSteps, main }, where `steps` are the route's pieces as the
+ * planner page lists them: { levels, name, icon, hours, xp }, and `main` is the piece most of the time goes on: { name, days } (days for farming runs, else null).
+ * `compact` says the plan is big enough to be drawn as the overview. `hitpointsFree` says Hitpoints needs no tile of its own because the combat goals cover it.
  * `live` ({ plans }) is what the page has worked out from the player's tracked XP, one result per goal: the picture then says what the page says (where the player
  * is now, what is left, the methods still to use). Without it the plan is worked out from the goals' own starting XP.
  */
@@ -35,6 +38,7 @@ export function planOverview(plan, { player = '', live = null, avatar = null } =
       hours: seg.hours == null ? '-' : seg.calendar ? daysLabel(seg) : formatHours(seg.hours),
       xp: seg.xp,
     }))
+    const main = (p.segments || []).reduce((best, seg) => ((seg.days ?? (seg.hours || 0) / 24) > (best ? (best.days ?? (best.hours || 0) / 24) : -1) ? seg : best), null)
     // The goal as it was set (its own start), and how much of it is done: the picture is about what is left, but says where it began.
     const goalXp = Math.max(0, g.targetXp - g.currentXp)
     const gained = Math.max(0, goalXp - p.remainingXp)
@@ -49,6 +53,7 @@ export function planOverview(plan, { player = '', live = null, avatar = null } =
       xp: p.remainingXp,
       hours: p.hours,
       done: p.remainingXp === 0,
+      main: main ? { name: main.method ? main.method.name : 'No catalog method', days: main.calendar ? daysLabel(main) : null } : null,
       steps: all.slice(0, MAX_STEPS),
       moreSteps: Math.max(0, all.length - MAX_STEPS),
     }
@@ -68,8 +73,9 @@ export function planOverview(plan, { player = '', live = null, avatar = null } =
     xp: totals.totalXp,
     gp: totals.netGp,
     hoursPerDay: hpd,
-    rows: rows.slice(0, MAX_ROWS),
-    more: Math.max(0, rows.length - MAX_ROWS),
+    rows,
+    compact: rows.length > MAX_DETAILED,
+    hitpointsFree: !rows.some((r) => r.skill === 'Hitpoints') && ['Attack', 'Strength', 'Defence'].every((skill) => rows.some((r) => r.skill === skill && r.to >= 99)),
   }
 }
 
@@ -126,82 +132,75 @@ function paintAvatar(ctx, photo, avatar, cx, cy, size) {
   ctx.stroke()
 }
 
-/** Paints the picture for a planOverview() and resolves to a PNG Blob. */
-export async function drawPlanImage(overview) {
-  const family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
-  try {
-    await Promise.all(['500 24px', '700 24px', '800 24px'].map((f) => document.fonts.load(`${f} 'Plus Jakarta Sans'`)))
-  } catch {
-    /* the fallback font is fine */
-  }
-  const icons = await Promise.all(overview.rows.map((r) => loadImage(skillIconSrc(r.skill))))
-  const avatar = overview.avatar || null
-  const photo = avatar?.url ? await loadImage(avatar.url, true) : null
-  const stepIcons = await Promise.all(overview.rows.map((r) => Promise.all(r.steps.map((st) => (st.icon ? loadImage(st.icon) : null)))))
+const COLS = 3
+const TILE_H = 92
+const GRID_TOP = 372
+// The overview's tiles: the plan's goals, plus Hitpoints when the combat goals bring it along.
+const tilesOf = (overview) => [...overview.rows, ...(overview.hitpointsFree ? [{ skill: 'Hitpoints', free: true }] : [])]
+const gridHeight = (overview) => GRID_TOP + Math.ceil(tilesOf(overview).length / COLS) * TILE_H
 
-  const W = PLAN_IMAGE_WIDTH
-  const HEAD = 100
-  const STEP = 36
-  const GAP = 26
-  const ROWS_TOP = 372
-  const blockHeight = (r) => (r.steps.length ? HEAD + 26 : HEAD - 14) + r.steps.length * STEP + (r.moreSteps ? STEP : 0) + GAP
-  const total = overview.rows.reduce((n, r) => n + blockHeight(r), 0)
-  const H = ROWS_TOP + total + (overview.more ? 44 : 0) + 76
-  const scale = 2
-  const canvas = document.createElement('canvas')
-  canvas.width = W * scale
-  canvas.height = H * scale
-  const ctx = canvas.getContext('2d')
-  ctx.scale(scale, scale)
-  const g = ctx.createLinearGradient(0, 0, 0, H)
-  g.addColorStop(0, '#241f15')
-  g.addColorStop(1, '#0e0c09')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, W, H)
-  ctx.textBaseline = 'alphabetic'
-  ctx.textAlign = 'left'
-
-  // Header: the plan, who and how, and the site
-  const left = avatar ? PAD + 92 : PAD
-  if (avatar) paintAvatar(ctx, photo, avatar, PAD + 36, 82, 72)
-  ctx.fillStyle = C.text
-  ctx.font = `800 44px ${family}`
-  ctx.fillText(fitText(ctx, overview.title, W - left - PAD - 260), left, 88)
-  if (overview.subtitle) {
-    ctx.fillStyle = C.muted
-    ctx.font = `500 24px ${family}`
-    ctx.fillText(fitText(ctx, overview.subtitle, W - left - PAD), left, 124)
-  }
+/** Every skill as a tile: what it goes from and to, the time left (with a bar against the longest), and the method that takes most of it. */
+async function paintOverview(ctx, overview, family) {
+  const tiles = tilesOf(overview)
+  const icons = await Promise.all(tiles.map((r) => loadImage(skillIconSrc(r.skill))))
+  const longest = Math.max(...overview.rows.map((r) => (r.done ? 0 : r.hours || 0)), 0)
+  const colW = (PLAN_IMAGE_WIDTH - PAD * 2) / COLS
+  const perCol = Math.ceil(tiles.length / COLS)
+  ctx.fillStyle = C.muted
+  ctx.font = `800 18px ${family}`
+  ctx.fillText('SKILLS IN TRAINING ORDER', PAD, GRID_TOP - 30)
   ctx.textAlign = 'right'
-  ctx.fillStyle = C.gold
-  ctx.font = `800 30px ${family}`
-  ctx.fillText('TickGains.com', W - PAD, 80)
+  ctx.fillText('BARS SHOW TIME LEFT', PLAN_IMAGE_WIDTH - PAD, GRID_TOP - 30)
   ctx.textAlign = 'left'
-  ctx.fillStyle = C.border
-  ctx.fillRect(PAD, 148, W - PAD * 2, 2)
-
-  // The totals: time, XP and (when it can be worked out) gp
-  const stats = [
-    { label: 'XP LEFT', value: formatXp(overview.xp), sub: `${formatNum(overview.xp)} XP still to gain`, color: C.text },
-    overview.days != null ? { label: 'TIME LEFT', value: formatDays(overview.days), sub: `${overview.hours ? formatHours(overview.hours) : ''} of training${overview.hoursPerDay ? ` at ${overview.hoursPerDay} h/day` : ''}`, color: C.gold } : null,
-    overview.goalXp > 0 ? { label: 'THE GOAL', value: `${Math.floor(overview.pct * 100)}% done`, sub: `${formatXp(overview.gained)} of ${formatXp(overview.goalXp)} XP gained`, color: C.green } : null,
-    overview.gp != null ? { label: 'NET GP LEFT', value: formatGp(overview.gp).replace(' gp', ''), sub: overview.gp >= 0 ? 'made along the way' : 'spent along the way', color: overview.gp >= 0 ? C.green : '#e08a78' } : null,
-  ].filter(Boolean)
-  const colW = (W - PAD * 2) / Math.max(stats.length, 1)
-  stats.forEach((s, i) => {
-    const x = PAD + i * colW
+  tiles.forEach((r, i) => {
+    // Down each column, then across.
+    const x = PAD + Math.floor(i / perCol) * colW
+    const y = GRID_TOP - 10 + (i % perCol) * TILE_H
+    const inner = colW - 28
+    ctx.fillStyle = C.border
+    ctx.fillRect(x, y, inner, 1)
+    if (icons[i]) {
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(icons[i], x, y + 18, 34, 34)
+      ctx.imageSmoothingEnabled = true
+    }
+    const left = x + 48
+    const time = r.free ? '' : r.done ? 'Done' : formatHours(r.hours)
+    ctx.textAlign = 'right'
+    ctx.fillStyle = r.done ? C.green : C.gold
+    ctx.font = `800 24px ${family}`
+    ctx.fillText(time, x + inner, y + 33)
+    const timeWidth = time ? ctx.measureText(time).width + 14 : 0
+    ctx.textAlign = 'left'
+    ctx.fillStyle = C.text
+    ctx.font = `800 23px ${family}`
+    ctx.fillText(fitText(ctx, r.skill, inner - 48 - timeWidth), left, y + 33)
+    const sub = r.free ? 'Levels up with combat' : r.done ? `Level ${r.to} reached` : r.main ? [r.main.name.replace(/\s*\([^)]*\)/g, ''), r.main.days].filter(Boolean).join(', ') : ''
+    const levels = r.free ? '' : r.done || r.from >= r.to ? '' : `${r.from} → ${r.to}  `
     ctx.fillStyle = C.muted
-    ctx.font = `800 18px ${family}`
-    ctx.fillText(s.label, x, 190)
-    ctx.fillStyle = s.color
-    ctx.font = `800 46px ${family}`
-    ctx.fillText(fitText(ctx, s.value, colW - 20), x, 246)
-    ctx.fillStyle = C.muted
-    ctx.font = `500 20px ${family}`
-    ctx.fillText(fitText(ctx, s.sub, colW - 20), x, 282)
+    ctx.font = `700 17px ${family}`
+    ctx.fillText(levels, left, y + 60)
+    const levelsWidth = ctx.measureText(levels).width
+    ctx.font = `500 17px ${family}`
+    ctx.fillText(fitText(ctx, sub, inner - 48 - levelsWidth), left + levelsWidth, y + 60)
+    if (!r.free) {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'
+      ctx.beginPath()
+      ctx.roundRect(left, y + 72, inner - 48, 5, 2.5)
+      ctx.fill()
+      if (longest > 0 && !r.done && r.hours > 0) {
+        ctx.fillStyle = C.gold
+        ctx.beginPath()
+        ctx.roundRect(left, y + 72, Math.max(5, (inner - 48) * (r.hours / longest)), 5, 2.5)
+        ctx.fill()
+      }
+    }
   })
+}
 
-  // The goals
+/** The step by step listing for a plan of a few goals. */
+function paintGoals(ctx, overview, family, { icons, stepIcons, blockHeight, ROWS_TOP, HEAD, STEP }) {
+  const W = PLAN_IMAGE_WIDTH
   ctx.fillStyle = C.muted
   ctx.font = `800 18px ${family}`
   ctx.fillText('GOALS', PAD, ROWS_TOP - 24)
@@ -271,11 +270,87 @@ export async function drawPlanImage(overview) {
     }
     top += blockHeight(r)
   })
-  if (overview.more) {
-    ctx.fillStyle = C.muted
-    ctx.font = `500 21px ${family}`
-    ctx.fillText(`and ${overview.more} more ${overview.more === 1 ? 'goal' : 'goals'}`, PAD, top + 12)
+}
+
+/** Paints the picture for a planOverview() and resolves to a PNG Blob. */
+export async function drawPlanImage(overview) {
+  const family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
+  try {
+    await Promise.all(['500 24px', '700 24px', '800 24px'].map((f) => document.fonts.load(`${f} 'Plus Jakarta Sans'`)))
+  } catch {
+    /* the fallback font is fine */
   }
+  const detailed = overview.compact ? [] : overview.rows
+  const icons = await Promise.all(detailed.map((r) => loadImage(skillIconSrc(r.skill))))
+  const avatar = overview.avatar || null
+  const photo = avatar?.url ? await loadImage(avatar.url, true) : null
+  const stepIcons = await Promise.all(detailed.map((r) => Promise.all(r.steps.map((st) => (st.icon ? loadImage(st.icon) : null)))))
+
+  const W = PLAN_IMAGE_WIDTH
+  const HEAD = 100
+  const STEP = 36
+  const GAP = 26
+  const ROWS_TOP = 372
+  const blockHeight = (r) => (r.steps.length ? HEAD + 26 : HEAD - 14) + r.steps.length * STEP + (r.moreSteps ? STEP : 0) + GAP
+  const total = detailed.reduce((n, r) => n + blockHeight(r), 0)
+  const H = (overview.compact ? gridHeight(overview) : ROWS_TOP + total) + 76
+  const scale = 2
+  const canvas = document.createElement('canvas')
+  canvas.width = W * scale
+  canvas.height = H * scale
+  const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
+  const g = ctx.createLinearGradient(0, 0, 0, H)
+  g.addColorStop(0, '#241f15')
+  g.addColorStop(1, '#0e0c09')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, W, H)
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'left'
+
+  // Header: the plan, who and how, and the site
+  const left = avatar ? PAD + 92 : PAD
+  if (avatar) paintAvatar(ctx, photo, avatar, PAD + 36, 82, 72)
+  ctx.fillStyle = C.text
+  ctx.font = `800 44px ${family}`
+  ctx.fillText(fitText(ctx, overview.title, W - left - PAD - 260), left, 88)
+  if (overview.subtitle) {
+    ctx.fillStyle = C.muted
+    ctx.font = `500 24px ${family}`
+    ctx.fillText(fitText(ctx, overview.subtitle, W - left - PAD), left, 124)
+  }
+  ctx.textAlign = 'right'
+  ctx.fillStyle = C.gold
+  ctx.font = `800 30px ${family}`
+  ctx.fillText('TickGains.com', W - PAD, 80)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = C.border
+  ctx.fillRect(PAD, 148, W - PAD * 2, 2)
+
+  // The totals: time, XP, how far along (or how many skills when nothing is done yet) and, when it can be worked out, gp
+  const time = overview.days != null ? { label: 'TIME LEFT', value: formatDays(overview.days), sub: `${overview.hours ? formatHours(overview.hours) : ''}${overview.hoursPerDay ? ` at ${overview.hoursPerDay} h a day` : ' of training'}`, color: C.gold } : null
+  const xp = { label: 'XP LEFT', value: formatXp(overview.xp), sub: `${formatNum(overview.xp)} XP`, color: C.text }
+  const goal = overview.gained > 0 || !overview.compact
+    ? overview.goalXp > 0 ? { label: 'THE GOAL', value: `${Math.floor(overview.pct * 100)}% done`, sub: `${formatXp(overview.gained)} of ${formatXp(overview.goalXp)} XP gained`, color: C.green } : null
+    : { label: 'SKILLS', value: String(tilesOf(overview).length), sub: 'in this plan', color: C.text }
+  const gp = overview.gp != null ? { label: 'NET GP LEFT', value: formatGp(overview.gp).replace(' gp', ''), sub: overview.gp >= 0 ? 'made along the way' : 'spent along the way', color: overview.gp >= 0 ? C.green : '#e08a78' } : null
+  const stats = [time, xp, goal, gp].filter(Boolean)
+  const colW = (W - PAD * 2) / Math.max(stats.length, 1)
+  stats.forEach((s, i) => {
+    const x = PAD + i * colW
+    ctx.fillStyle = C.muted
+    ctx.font = `800 18px ${family}`
+    ctx.fillText(s.label, x, 190)
+    ctx.fillStyle = s.color
+    ctx.font = `800 46px ${family}`
+    ctx.fillText(fitText(ctx, s.value, colW - 20), x, 246)
+    ctx.fillStyle = C.muted
+    ctx.font = `500 20px ${family}`
+    ctx.fillText(fitText(ctx, s.sub, colW - 20), x, 282)
+  })
+
+  if (overview.compact) await paintOverview(ctx, overview, family)
+  else paintGoals(ctx, overview, family, { icons, stepIcons, blockHeight, ROWS_TOP, HEAD, STEP })
 
   // Footer
   ctx.fillStyle = C.border

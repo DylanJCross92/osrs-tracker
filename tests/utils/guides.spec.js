@@ -1,3 +1,4 @@
+import { requirementsFor } from '@/data/methodRequirements'
 import { describe, it, expect } from 'vitest'
 import { guideBySlug } from '@/data/guides'
 import { parseRequirementText } from '@/data/methodRequirements'
@@ -76,7 +77,8 @@ describe('agility best now', () => {
   it('puts a faster course that needs something unconfirmed beside the best one, never in its place', () => {
     const r = bestNow(agility, 50, { levels: { Agility: 50 } })
     expect(r.unconfirmed).toBeUndefined()
-    expect(r.method.requirements || '').toBe('')
+    // A note (such as an entry fee) is shown but is nothing to confirm.
+    expect(requirementsFor(r.method).filter((x) => x.kind !== 'note')).toEqual([])
     if (r.better) {
       expect(r.better.xpPerHour).toBeGreaterThan(r.xpPerHour)
       expect(r.better.needs.length).toBeGreaterThan(0)

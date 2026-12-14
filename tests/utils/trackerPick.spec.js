@@ -13,7 +13,7 @@ describe('next quest for the plan being worked on', () => {
   const latest = { skills: stats({ all: 50, Hitpoints: 50 }) }
 
   it('picks a quest that pays XP into the plan, and says what it saves', () => {
-    const pick = nextForPlan({}, levelsOf(latest.skills), { goals: [goal('Agility', 50, 70), goal('Thieving', 50, 70), goal('Slayer', 50, 70)], strategy: 'auto-fast', planName: 'My plan' })
+    const pick = nextForPlan({}, levelsOf(latest.skills), { goals: [goal('Attack', 50, 70), goal('Thieving', 50, 70), goal('Slayer', 50, 70)], strategy: 'auto-fast', planName: 'My plan' })
     expect(pick).toBeTruthy()
     expect(pick.source).toBe('plan')
     expect(pick.planName).toBe('My plan')
@@ -22,7 +22,7 @@ describe('next quest for the plan being worked on', () => {
   })
 
   it('never suggests a quest that is already done, or one the player cannot start yet', () => {
-    const goals = [goal('Agility', 50, 70), goal('Thieving', 50, 70), goal('Slayer', 50, 70), goal('Hunter', 50, 70), goal('Farming', 50, 70)]
+    const goals = [goal('Attack', 50, 70), goal('Thieving', 50, 70), goal('Slayer', 50, 70), goal('Hunter', 50, 70), goal('Farming', 50, 70)]
     const first = nextForPlan({}, levelsOf(latest.skills), { goals, strategy: 'auto-fast' })
     const done = { [first.id]: 'have' }
     const second = nextForPlan(done, levelsOf(latest.skills), { goals, strategy: 'auto-fast' })

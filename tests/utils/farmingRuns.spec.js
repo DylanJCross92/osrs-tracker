@@ -71,9 +71,11 @@ describe('a Farming plan with runs', () => {
     expect(total(many)).toBeLessThan(total(few))
   })
 
-  it('does not call the Fastest route five hours any more', () => {
+  it('takes the runs as the Fastest route: a few minutes a day at the patches, over months', () => {
     const plan = planGoal(goal({ methodId: 'auto-fast' }))
-    expect(plan.hours).toBeGreaterThan(40)
+    expect(plan.segments.map((s) => s.method.id)).not.toContain('farming-tithe')
+    expect(plan.hours).toBeLessThan(40)
+    expect(plan.segments.reduce((sum, s) => sum + (s.days || 0), 0)).toBeGreaterThan(40)
   })
 })
 

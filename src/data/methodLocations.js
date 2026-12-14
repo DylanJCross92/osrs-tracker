@@ -190,6 +190,8 @@ const RAW = {
   'ranged-grey-chins': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll) ; Skeletal monkeys (Ape Atoll Dungeon): only if Kruk's Dungeon is not open to you",
   'ranged-red-chins': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll) ; Skeletal monkeys (Ape Atoll Dungeon): only if Kruk's Dungeon is not open to you",
   'ranged-black-chins': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll)",
+  'defence-red-chins': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll)",
+  'defence-black-chins': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll)",
   'magic-grand-library': 'Arceuus Library, Kourend: no minimum level; the Kourend Library RuneLite plugin is advised',
   'magic-monkeys-burst': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll): bring a light source",
   'magic-monkeys-barrage': "Maniacal monkeys (Kruk's Dungeon, Ape Atoll): bring a light source",

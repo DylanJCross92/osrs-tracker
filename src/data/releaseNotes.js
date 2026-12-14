@@ -12,6 +12,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-14',
     items: [
+      { kind: 'improved', text: 'Sharing a big plan now makes a one-screen picture with every skill, its time and its main method, instead of a long list that left most skills off.' },
+      { kind: 'fixed', text: 'The planner\u2019s Fastest route was checked against the wiki: Prayer uses dragon bones on a gilded altar from level 1, and Farming uses farming runs instead of hours of Tithe Farm.' },
+      { kind: 'fixed', text: 'Fastest now chins on long fuse for Defence, takes the fast route of the Prison of R\u00e6un, and stops picking drift nets, which split their XP between two skills.' },
+      { kind: 'improved', text: 'Lava runes, Sailing, 2-tick harpooning, blackjacking and the Brimhaven Arena have up to date XP rates, and Sepulchre floor 3 has been added.' },
       { kind: 'new', text: 'Press See more 99s on Discover to see everyone who has earned one recently, not just the latest few.' },
     ],
   },

@@ -26,6 +26,8 @@ const SPECIFIC = {
   'ranged-crabs': 'Arrows or bolts break and crabs drop nothing, so you pay for ammo only.',
   'ranged-red-chins': 'Chinchompas are used up with every throw, and they are expensive.',
   'ranged-black-chins': 'Black chinchompas are used up with every throw and cost a lot each.',
+  'defence-red-chins': 'Chinchompas are used up with every throw, and they are expensive.',
+  'defence-black-chins': 'Black chinchompas are used up with every throw and cost a lot each.',
   'ranged-blowpipe-slayer': 'Darts and scales are cheap, and Slayer drops more than cover them.',
   'ranged-cannon': 'Cannonballs are used up, and only part of the cost comes back in drops.',
   'prayer-ectofuntus': 'You buy bones and slime buckets and they are all consumed.',

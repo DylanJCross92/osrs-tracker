@@ -32,6 +32,15 @@ const catalogMethod = (id) => {
   return method && ids.length ? boostMethod(method, ids) : method
 }
 
+// How fast a method is for the player's own time. Farming runs wait on crops, so their rate in the plan is spread over the calendar; what they
+// cost in playing time is only the few minutes of each run, which makes them far the fastest Farming (the wiki says the same).
+function speedAt(meth, level) {
+  const rate = rateAt(meth, level)
+  if (!meth.runBased) return rate
+  const minutes = minutesPerDay(meth.runs, level)
+  return minutes > 0 ? (rate * 24 * 60) / minutes : rate
+}
+
 // Best catalog method usable at a given level (null if none). 'fast' picks the
 // highest xp/hr; 'cheap' picks the lowest cost per xp (net gp / xp, so profit
 // methods win), ignoring methods with no trustworthy gp figure.
@@ -72,7 +81,9 @@ function bestMethodAt(skill, level, mode = 'fast', valuePerHour = DEFAULT_GP_VAL
     const priced = usable.filter((meth) => gp(meth) != null)
     if (priced.length) return priced.sort((a, b) => gp(b) / rate(b) - gp(a) / rate(a) || byFast(a, b))[0]
   }
-  return usable.sort(byFast)[0]
+  // Fastest for the time played. A method that splits its xp with another skill is only used when nothing else covers the level.
+  const alone = usable.filter((meth) => !meth.shared)
+  return (alone.length ? alone : usable).sort((a, b) => speedAt(b, level) - speedAt(a, level))[0]
 }
 
 /**
@@ -107,11 +118,11 @@ function fillRoute(skill, fromXp, toXp, mode = 'fast', valuePerHour = DEFAULT_GP
     let method = bestMethodAt(skill, level, mode, valuePerHour, allowed, blocked)
     const last = pieces[pieces.length - 1]
     // Rates that step with level can put two methods within a hair of each other, so the route would swap back and forth every few levels.
-    // Keep the method already in use while it is still open and within 5% of the best one.
+    // Keep the method already in use while it is still open and within 3% of the best one.
     if (mode === 'fast' && last?.method && method && last.method !== method && (hasTiers(last.method) || hasTiers(method))) {
       const prev = last.method
       const open = prev.minLevel <= level && (prev.maxLevel == null || level <= prev.maxLevel) && (!allowed || allowed.has(prev.id)) && !blocked?.has(prev.id)
-      if (open && rateAt(prev, level) >= rateAt(method, level) * 0.95) method = prev
+      if (open && !prev.shared && speedAt(prev, level) >= speedAt(method, level) * 0.97) method = prev
     }
     if (last && last.method === method) last.toXp = points[i + 1]
     else pieces.push({ method, fromXp: points[i], toXp: points[i + 1] })
