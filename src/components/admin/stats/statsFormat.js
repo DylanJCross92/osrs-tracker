@@ -1,6 +1,7 @@
 // Number and date wording shared by the statistics charts and tables.
 export const fmt = (n) => Number(n || 0).toLocaleString('en-US')
 export const count = (n, word) => `${fmt(n)} ${word}${Number(n) === 1 ? '' : 's'}`
+export const peopleCount = (n) => `${fmt(n)} ${Number(n) === 1 ? 'person' : 'people'}`
 
 /** A length of time for reading: 45s, 12m, 3h 20m. Under a second is "0s"; nothing is "-". */
 export function duration(ms) {

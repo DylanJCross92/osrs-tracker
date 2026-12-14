@@ -1,0 +1,75 @@
+/* Used by: views/AdminStatsView.vue (imported last). One look for every report, the same as the summary: space and hairlines, no boxes. */
+
+/* The bar across the page. It stays in reach, and wraps instead of scrolling sideways. */
+.st-nav { position: sticky; top: var(--topbar-h, 65px); z-index: 20; display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: 18px; border-bottom: 1px solid var(--border-strong); }
+/* Pinned, it reads as part of the header: the colour runs the full width of the window */
+.st-nav.is-stuck { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+.st-nav-link { padding: 12px 0 10px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 0.92rem; font-weight: 700; white-space: nowrap; }
+.st-nav-link:hover { color: var(--text); text-decoration: none; }
+.st-nav-link.on { border-bottom-color: var(--gold); color: var(--gold-bright); }
+@media (max-width: 560px) {
+  .st-nav { gap: 0 14px; }
+  .st-nav-link { padding: 8px 0 7px; font-size: 0.84rem; }
+}
+.st.is-stats .st-head { align-items: center; margin-bottom: 0; }
+.st.is-stats .st-head-tools { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.st.is-stats .st-head-tools .st-range { flex-wrap: wrap; }
+
+/* A section is a heading, its content and one line under it */
+.st.is-stats .st-card { margin: 0; padding: 26px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; min-width: 0; }
+.st.is-stats .st-card:last-child { border-bottom: 0; }
+.st.is-stats .st-card .st-card { padding: 0; border: 0; }
+.st.is-stats .st-pair, .st.is-stats .fn-main { gap: 0 44px; }
+/* :not(#sec) is what it takes to outrank the site's section heading rule */
+.st.is-stats .st-card h2:not(#sec), .st.is-stats .mf-head:not(#sec) { color: var(--gold-bright); font-size: 1.35rem; font-weight: 800; letter-spacing: 0; line-height: 1.3; text-transform: none; }
+.st.is-stats h2.sec-title:not(#sec)::after { content: none; }
+.st.is-stats .so-sub, .st.is-stats .sa-sub h3:not(#sec), .st.is-stats .st-card h3:not(#sec) { margin-bottom: 10px; color: var(--text); font-size: 0.95rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+
+/* Headline numbers stand on the page */
+.st.is-stats .st-tiles { gap: 20px 40px; margin: 0; padding: 26px 0 22px; border-bottom: 1px solid var(--border); }
+.st.is-stats .st-tile, .st.is-stats .sa-tile { padding: 0; border: 0; border-radius: 0; background: none; }
+.st.is-stats .st-tile-label { color: var(--muted); font-size: 0.95rem; letter-spacing: 0; text-transform: none; }
+.st.is-stats .st-tile-num, .st.is-stats .sa-num, .st.is-stats .stt-num { font-size: 2.6rem; font-weight: 800; line-height: 1.1; }
+.st.is-stats .st-tile-num.is-text { font-size: 1.6rem; line-height: 1.8; }
+.st.is-stats .sa-tiles { gap: 20px 40px; }
+.st.is-stats .so-attn { margin: 18px 0 0; }
+.st.is-stats .sbars-track, .st.is-stats .fbar-track { background: var(--panel-alt); }
+
+/* Tables line up with the text above them */
+.st.is-stats .st-table th:first-child, .st.is-stats .st-table td:first-child { padding-left: 0; }
+.st.is-stats .st-table thead th { font-size: 0.78rem; letter-spacing: 0; text-transform: none; }
+.st.is-stats .st-ev-detail td, .st.is-stats .stp-detail td { background: none; }
+
+/* Site growth */
+.st.is-stats .st-growth { gap: 0 32px; }
+.st.is-stats .st-growth li { padding: 12px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.st.is-stats .st-growth-label { font-size: 0.86rem; letter-spacing: 0; text-transform: none; }
+
+/* Visitors */
+.st.is-stats .au-switch { margin: 18px 0 20px; }
+.st.is-stats .vz-grid { gap: 0 32px; }
+.st.is-stats .vz-list { top: calc(var(--topbar-h, 65px) + 56px); max-height: calc(100vh - var(--topbar-h, 65px) - 72px); }
+.st.is-stats .vz-detail { scroll-margin-top: calc(var(--topbar-h, 65px) + 56px); }
+.st.is-stats .vz-tiles { gap: 0 24px; }
+.st.is-stats .vz-tiles div { padding: 8px 0; border: 0; border-radius: 0; background: none; }
+.st.is-stats .vz-tiles span { letter-spacing: 0; text-transform: none; font-size: 0.82rem; }
+.st.is-stats .vz-sessions { gap: 0; }
+.st.is-stats .vz-session { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.st.is-stats .vz-session-head { padding-left: 0; padding-right: 0; }
+.st.is-stats .vz-steps { padding-left: 0; padding-right: 0; }
+
+/* Funnels */
+.st.is-stats .fn-controls { padding-top: 18px; }
+.st.is-stats .mf-head:not(#sec) { margin-top: 22px; }
+.st.is-stats .fn-tab { border-color: transparent; background: none; }
+.st.is-stats .fn-tab.on { background: var(--panel-alt); }
+.st.is-stats .fi-list { gap: 0; }
+.st.is-stats .fi-item { padding: 12px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.st.is-stats .jf-detail { padding: 14px 0 0; border: 0; border-top: 1px solid var(--border-strong); border-radius: 0; background: none; }
+.st.is-stats .jf-label { stroke: var(--bg); }
+
+/* On a phone the switches take a full line each, their buttons sharing it evenly */
+@media (max-width: 420px) {
+  .st.is-stats .st-head-tools, .st.is-stats .st-head-tools .st-range { width: 100%; }
+  .st.is-stats .st-head-tools .st-range-btn { flex: 1 1 0; min-width: max-content; padding: 6px 4px; font-size: 0.8rem; }
+}

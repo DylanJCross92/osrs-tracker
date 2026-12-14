@@ -10,7 +10,6 @@
 
     <!-- Who is around right now, today and this week -->
     <StatsActive />
-    <StatsTraffic :days="days" />
 
     <!-- The headline numbers, each with how the latest stretch compares with the one before -->
     <section class="st-tiles is-six" aria-label="Summary">
@@ -51,89 +50,6 @@
       <p class="st-note">A visitor is a browser, counted once a day{{ days === 1 ? ', in the hour it first came' : '' }}; the line is different accounts that signed in or came back. Hover or tap {{ days === 1 ? 'an hour' : 'a day' }} to see which. Visits by you, other admins and link previews are not counted, and anyone with Do Not Track on is not counted as an account.</p>
     </section>
 
-    <!-- One card for each of the other tabs -->
-    <div class="so-trio">
-      <section class="st-card so-card" aria-labelledby="so-visitors">
-        <div class="st-card-head">
-          <h2 id="so-visitors" class="sec-title">Visitors</h2>
-          <button class="so-more" type="button" @click="$emit('go', 'visitors')">Follow visitors <span aria-hidden="true">→</span></button>
-        </div>
-        <p v-if="people.error.value" class="st-empty">{{ people.error.value }}</p>
-        <p v-else-if="!pplSummary" class="st-empty">Loading…</p>
-        <p v-else-if="!pplSummary.total" class="st-empty">Nobody has been followed in this time yet.</p>
-        <template v-else>
-          <ul class="so-facts">
-            <li><b>{{ fmt(pplSummary.total) }}<template v-if="pplSummary.capped">+</template></b><small>people followed</small></li>
-            <li><b>{{ fmt(pplSummary.accounts) }}</b><small>signed in</small></li>
-            <li><b>{{ fmt(pplSummary.anonymous) }}</b><small>not signed in</small></li>
-            <li><b>{{ fmt(pplSummary.returning) }}</b><small>came back another day</small></li>
-          </ul>
-          <h3 class="so-sub">Most active</h3>
-          <ul class="so-people">
-            <li v-for="v in pplSummary.busiest" :key="v.key">
-              <button type="button" @click="$emit('go', 'visitors', v.key)">
-                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.sub">{{ v.sub }}</em></span>
-                <small>{{ count(v.events, 'step') }}</small>
-              </button>
-            </li>
-          </ul>
-          <h3 class="so-sub">Latest</h3>
-          <ul class="so-people">
-            <li v-for="v in pplSummary.latest" :key="v.key">
-              <button type="button" @click="$emit('go', 'visitors', v.key)">
-                <span class="so-who"><b>{{ v.label }}</b><em v-if="v.sub">{{ v.sub }}</em></span>
-                <small>{{ ago(v.last) }}</small>
-              </button>
-            </li>
-          </ul>
-          <p class="st-note">Averaging {{ fmt(pplSummary.avgSteps) }} steps each. Open anyone to see what they did, in order.</p>
-        </template>
-      </section>
-
-      <section class="st-card so-card" aria-labelledby="so-features">
-        <div class="st-card-head">
-          <h2 id="so-features" class="sec-title">What people do</h2>
-          <button class="so-more" type="button" @click="$emit('go', 'features')">All events <span aria-hidden="true">→</span></button>
-        </div>
-        <p v-if="eventsData.error.value" class="st-empty">{{ eventsData.error.value }}</p>
-        <p v-else-if="!events" class="st-empty">Loading…</p>
-        <template v-else>
-          <ul class="so-facts">
-            <li><b>{{ fmt(actions.total) }}</b><small>things people did</small></li>
-            <li><b>{{ fmt(pages.total) }}</b><small>page views</small></li>
-          </ul>
-          <h3 class="so-sub">Where people spend time</h3>
-          <StatBars :items="areas.slice(0, 5)" />
-          <h3 class="so-sub">From search to a tracked player</h3>
-          <StatBars :items="funnel" color="var(--st-a)" />
-          <h3 class="so-sub">Most used</h3>
-          <StatBars :items="topActions" color="var(--st-c)" />
-        </template>
-      </section>
-
-      <section class="st-card so-card" aria-labelledby="so-sharing">
-        <div class="st-card-head">
-          <h2 id="so-sharing" class="sec-title">Sharing</h2>
-          <button class="so-more" type="button" @click="$emit('go', 'sharing')">Details <span aria-hidden="true">→</span></button>
-        </div>
-        <p v-if="shares.error.value" class="st-empty">{{ shares.error.value }}</p>
-        <p v-else-if="!share" class="st-empty">Loading…</p>
-        <template v-else>
-          <ul class="so-facts">
-            <li><b>{{ fmt(share.shares) }}</b><small>shares</small></li>
-            <li><b class="is-visits">{{ fmt(share.visits) }}</b><small>visits through links</small></li>
-            <li><b>{{ share.pct }}</b><small>of all visits</small></li>
-            <li><b>{{ share.perShare ?? '-' }}</b><small>visits per share</small></li>
-          </ul>
-          <p class="so-line">{{ count(share.link, 'link') }} · {{ count(share.image, 'image') }} · {{ count(share.social, 'post') }}</p>
-          <h3 class="so-sub">Shared most</h3>
-          <StatBars :items="sharedItems" color="var(--st-b)" empty-text="Nothing recorded yet." />
-          <h3 class="so-sub">Where visitors came from</h3>
-          <StatBars :items="sourceItems" color="var(--st-c)" empty-text="No visits through shared links yet." />
-        </template>
-      </section>
-    </div>
-
     <!-- The rest of the site: how it is growing, and what just happened -->
     <div class="st-pair">
       <section class="st-card" aria-labelledby="st-growth">
@@ -172,19 +88,15 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'
-import { eventGroup, groupTotals } from '@/utils/eventGroups'
-import StatBars from './StatBars.vue'
+import { eventGroup } from '@/utils/eventGroups'
 import StatChart from './StatChart.vue'
 import StatSpark from './StatSpark.vue'
-import { conversion, funnelRows, peopleSummary, sharingSummary, trend, trendLabel } from './overviewData'
+import { conversion, sharingSummary, trend, trendLabel } from './overviewData'
 import { ago, compact, count, dayLong, fmt, lastBuckets, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import StatsActive from './StatsActive.vue'
-import StatsTraffic from './StatsTraffic.vue'
 
 const props = defineProps({ days: { type: Number, required: true } })
-// 'go' asks the page to open one of the other tabs, optionally on one visitor.
-defineEmits(['go'])
 
 const POP_ROWS = 6
 // What one point of the charts stands for.
@@ -209,7 +121,6 @@ const overviewData = useStatsLoad((d) => statsApi.overview(d), 'Could not load t
 const activeData = useStatsLoad((d) => statsApi.dailyActive(d), 'Could not load the active accounts.')
 const xpData = useStatsLoad((d) => statsApi.dailyXp(d), 'Could not load the XP.')
 const eventsData = useStatsLoad((d) => statsApi.events(d), 'Could not load the events.')
-const people = useStatsLoad((d) => statsApi.visitors(d), 'Could not load the visitors.')
 const overview = overviewData.data
 const active = computed(() => activeData.data.value?.days || null)
 const xp = computed(() => xpData.data.value?.days || null)
@@ -221,7 +132,6 @@ function loadAll() {
   activeData.load(props.days)
   xpData.load(props.days)
   eventsData.load(props.days)
-  people.load(props.days)
   who.value = null
   whoCache.clear()
 }
@@ -301,14 +211,6 @@ async function loadWho(i) {
   }
 }
 onBeforeUnmount(() => clearTimeout(timer))
-
-// --- the three summaries ---------------------------------------------------------------------------------------------------
-const pplSummary = computed(() => (people.data.value ? peopleSummary(people.data.value) : null))
-const areas = computed(() => groupTotals(events.value || []))
-const funnel = computed(() => funnelRows(events.value))
-const topActions = computed(() => actionEvents.value.slice(0, 5).map((e) => ({ key: e.name, label: e.name, value: e.total, sub: e.accounts ? count(e.accounts, 'user') : '' })))
-const sharedItems = computed(() => (share.value?.topItems || []).map((i) => ({ key: i.kind + i.item, label: i.item, value: i.shares, sub: `${i.label}${i.visits ? ` · ${count(i.visits, 'visit')}` : ''}` })))
-const sourceItems = computed(() => (share.value?.topSources || []).map((s) => ({ key: s.source, label: s.label, value: s.visits })))
 
 // --- growth ---------------------------------------------------------------------------------------------------------------
 const growth = computed(() => {

@@ -4,7 +4,8 @@ import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
 import { audience } from '../services/audience.service.js'
-import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, searchVisitors, visitors } from '../services/events.service.js'
+import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, searchVisitors, topPages, visitors } from '../services/events.service.js'
+import { homeSharers, homeVisitors, statsHome } from '../services/statsHome.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
@@ -178,6 +179,20 @@ statsRouter.get('/admin/stats/visitors', ...adminOnly, async (req, res, next) =>
     next(err)
   }
 })
+// For the site owner: the front of the statistics page (who is here, each visitor, the busiest pages, who shares).
+const ownerStats = (path, answer) =>
+  statsRouter.get(path, ...adminOnly, async (req, res, next) => {
+    try {
+      res.set('Cache-Control', 'no-store')
+      res.json(await answer(req))
+    } catch (err) {
+      next(err)
+    }
+  })
+ownerStats('/admin/stats/home', () => statsHome())
+ownerStats('/admin/stats/home/visitors', (req) => homeVisitors(Number(req.query.days) === 7 ? 7 : 1, typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : ''))
+ownerStats('/admin/stats/home/pages', (req) => topPages(askedDays(req), { group: req.query.group !== '0' }))
+ownerStats('/admin/stats/home/sharers', (req) => homeSharers(askedDays(req)))
 // For the site owner: the people whose steps match some words.
 statsRouter.get('/admin/stats/visitor-search', ...adminOnly, async (req, res, next) => {
   try {

@@ -10,6 +10,12 @@ export const statsApi = {
   overview: (days = 30) => api.get(`/admin/stats/overview?days=${days}`),
   // Site owner only: { generatedAt, online, windows: [{ key, label, people, signedIn, visitors, newAccounts, logins, events, untracked }], hourly: [{ at, people }], areas: [{ route, people, views }] }.
   active: () => api.get('/admin/stats/active'),
+  // Site owner only, the front of the statistics page: the figures for today and the week, the features and what brings people back.
+  home: () => api.get('/admin/stats/home'),
+  // { total, scanners, visitors: [{ key, label, sub, last, returning, areas, did, ... }] } for today (1) or 7 days; q searches what they did.
+  homeVisitors: (days = 1, q = '') => api.get(`/admin/stats/home/visitors?days=${days}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
+  topPages: (days = 7, group = true) => api.get(`/admin/stats/home/pages?days=${days}&group=${group ? 1 : 0}`),
+  sharers: (days = 7) => api.get(`/admin/stats/home/sharers?days=${days}`),
   // Site owner only: { days, total, previous, direct, referred, sources: [{ source, label, visits, pct }], sites: [{ site, visits }], daily: [{ day, total, referred }] }.
   traffic: (days = 30) => api.get(`/admin/stats/traffic?days=${days}`),
   // Site owner only: { days, totals: { follows, players, accounts }, players: [{ username, displayName, badge, mode, hasBoth, claimed, followers, added }] }, the 50 most followed first.

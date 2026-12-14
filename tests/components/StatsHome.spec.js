@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+
+vi.mock('@/api/stats', () => ({
+  statsApi: {
+    home: vi.fn(async () => ({
+      generatedAt: '2026-12-14T15:00:00Z',
+      since: '2026-10-01',
+      online: 1,
+      today: { people: 42, returning: 12, fresh: 30, signedIn: 3, leftAtOnce: 0 },
+      yesterday: { people: 51, returning: 14 },
+      week: { people: 318, returning: 64, fresh: 254, signedIn: 20, leftAtOnce: 9 },
+      weekBefore: { people: 290, returning: 50 },
+      daily: [{ day: '2026-12-14', people: 42, returning: 12 }],
+      newAccounts: { today: 1, week: 5 },
+      untrackedViews: 4,
+      retention: { of: 100, back: 14, pct: 14 },
+      features: [
+        { key: 'planner', label: 'Account Planner', today: 9, week: 60, all: 200, of: 40, back: 16, pct: 40, enough: true },
+        { key: 'prices', label: 'GE prices', today: 20, week: 90, all: 400, of: 80, back: 8, pct: 10, enough: true },
+      ],
+    })),
+    homeVisitors: vi.fn(async () => ({
+      days: 1,
+      total: 2,
+      scanners: 0,
+      visitors: [
+        { key: 'a:1', kind: 'account', label: 'Zezima', sub: '', last: '2026-12-14T14:59:00Z', returning: true, daysEver: 4, source: 'Reddit', areas: [{ area: 'planner', n: 3 }], did: [{ key: 'search', label: 'Looked up a player', n: 2, about: ['Lynx'] }] },
+        { key: `v:${'ab'.repeat(16)}`, kind: 'visitor', label: 'Visitor ababab', sub: '', last: '2026-12-14T14:00:00Z', returning: false, daysEver: 1, source: '', areas: [], did: [] },
+      ],
+    })),
+    journey: vi.fn(async (key) => ({ key, sessions: [{ start: '2026-12-14T14:00:00Z', end: '2026-12-14T14:01:00Z', events: [{ at: '2026-12-14T14:00:00Z', name: 'spa_page_view', props: { page_path: '/planner' } }] }] })),
+    traffic: vi.fn(async () => ({ total: 10, previous: 8, sources: [{ source: 'reddit', label: 'Reddit', visits: 10, pct: 100 }], sites: [], tags: [] })),
+    topPages: vi.fn(async () => ({ pages: [{ path: '/planner', views: 30, people: 1 }] })),
+    sharers: vi.fn(async () => ({ sharers: [{ key: 'a:1', label: 'Zezima', shares: 3, things: [{ kind: 'Goal', item: 'Zezima', n: 3 }] }] })),
+    shares: vi.fn(async () => ({ items: [{ kind: 'goal', label: 'Goal', item: 'Zezima', shares: 3, visits: 7, sources: [] }], players: [{ player: 'Zezima', shares: 3, visits: 7, kinds: [{ label: 'Goal' }] }] })),
+  },
+}))
+
+import StatsHome from '@/components/admin/stats/home/StatsHome.vue'
+import { statsApi } from '@/api/stats'
+
+const make = async () => {
+  const w = mount(StatsHome, { global: { stubs: { StatChart: true, RouterLink: { template: '<a><slot /></a>' } } } })
+  await flushPromises()
+  return w
+}
+
+describe('the front of the statistics page', () => {
+  it('shows everything on one page, in the order it is looked for', async () => {
+    const w = await make()
+    expect(w.findAll('.sx-part').map((s) => s.attributes('id')).filter(Boolean)).toEqual(['sx-people', 'sx-visitors', 'sx-traffic', 'sx-features', 'sx-sharing'])
+    const today = w.findAll('.sx-period')[0].text()
+    expect(today).toContain('42 people')
+    expect(today).toContain('12 returning')
+    expect(w.findAll('.sx-period')[1].text()).toContain('318 people')
+    expect(w.find('#sx-traffic').text()).toContain('Reddit')
+    expect(w.find('#sx-traffic').text()).toContain('Account Planner')
+    expect(w.find('.sx-take').text()).toContain('Account Planner brings people back the most: 40%')
+    expect(w.find('#sx-sharing').text()).toContain('Goal: Zezima')
+    // Moving between reports is the page's one bar, not links of its own.
+    expect(w.find('nav').exists()).toBe(false)
+  })
+
+  it('says what each visitor did without opening them, and opens their steps on a click', async () => {
+    const w = await make()
+    const rows = w.findAll('.sx-row')
+    expect(rows[0].text()).toContain('Returning · 4 days')
+    expect(rows[0].text()).toContain('from Reddit')
+    expect(rows[0].text()).toContain('Looked up a player ×2: Lynx')
+    expect(rows[0].text()).toContain('Looked at Account Planner ×3')
+    expect(statsApi.journey).not.toHaveBeenCalled()
+    await rows[0].trigger('click')
+    await flushPromises()
+    expect(statsApi.journey).toHaveBeenCalledWith('a:1', 30)
+    expect(w.find('.sx-journey .vz-steps').text()).toContain('Viewed Account Planner')
+  })
+
+  it('narrows the visitors to the returning or the new', async () => {
+    const w = await make()
+    await w.findAll('.sx-chips button').find((b) => b.text() === 'New').trigger('click')
+    expect(w.findAll('.sx-row')).toHaveLength(1)
+    expect(w.find('.sx-row').text()).toContain('Visitor ababab')
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conversion, funnelRows, peopleSummary, sharingSummary, trend, trendLabel } from '@/components/admin/stats/overviewData'
+import { conversion, funnelRows, sharingSummary, trend, trendLabel } from '@/components/admin/stats/overviewData'
 
 describe('trend', () => {
   it('compares the latest half of the days with the half before', () => {
@@ -16,27 +16,6 @@ describe('trend', () => {
     expect(trend([5, 5, 5]).dir).toBe('none')
     expect(trend([0, 0, 0, 0]).dir).toBe('none')
     expect(trendLabel(trend([]))).toBe('')
-  })
-})
-
-describe('peopleSummary', () => {
-  const v = (key, kind, events, first, last) => ({ key, kind, label: key, players: '', events, first, last })
-  const list = { visitors: [
-    v('a:1', 'account', 40, '2026-11-17T10:00:00Z', '2026-11-18T09:00:00Z'),
-    v('v:b', 'visitor', 5, '2026-11-18T08:00:00Z', '2026-11-18T08:30:00Z'),
-    v('v:c', 'visitor', 12, '2026-11-16T08:00:00Z', '2026-11-16T09:00:00Z'),
-  ] }
-  it('counts who signed in and who came back on another day', () => {
-    const s = peopleSummary(list)
-    expect(s).toMatchObject({ total: 3, accounts: 1, anonymous: 2, returning: 1, avgSteps: 19, capped: false })
-  })
-  it('lists the busiest first and keeps the newest order for latest', () => {
-    const s = peopleSummary(list)
-    expect(s.busiest.map((x) => x.key)).toEqual(['a:1', 'v:c', 'v:b'])
-    expect(s.latest.map((x) => x.key)).toEqual(['a:1', 'v:b', 'v:c'])
-  })
-  it('copes with nothing', () => {
-    expect(peopleSummary(null)).toMatchObject({ total: 0, avgSteps: 0, latest: [] })
   })
 })
 

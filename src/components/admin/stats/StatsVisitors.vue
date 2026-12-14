@@ -76,22 +76,7 @@
               <p v-if="journey.kind === 'anon'" class="st-note">These steps come from browsers that asked not to be tracked, blocked the visitor id or cannot keep one, so they cannot be told apart. Their steps are split into visits wherever they went quiet for 10 minutes. A visit is roughly one person, but two people on the site at the same moment would sit in one visit.</p>
               <p v-if="journey.truncated" class="st-note">Showing the most recent part of a long history.</p>
               <p v-if="!journey.sessions.length" class="st-empty">Nothing recorded for them in the last {{ rangeText(days) }}.<template v-if="days < 90"> A longer time range may show their visits.</template></p>
-              <ol class="vz-sessions">
-                <li v-for="(s, i) in journey.sessions" :key="s.start" class="vz-session">
-                  <button type="button" class="vz-session-head" :aria-expanded="isOpen(i)" @click="toggle(i)">
-                    <b>{{ dayWhen(s.start) }}</b>
-                    <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}</span>
-                    <i class="vz-chev" :class="{ open: isOpen(i) }" aria-hidden="true" />
-                  </button>
-                  <ol v-if="isOpen(i)" class="vz-steps">
-                    <li v-for="(e, n) in s.events" :key="n" :class="[describe(e).kind, { 'is-match': stepMatches(e, words) }]">
-                      <time :datetime="e.at">{{ timeSec(e.at) }}</time>
-                      <span class="vz-dot" aria-hidden="true" />
-                      <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
-                    </li>
-                  </ol>
-                </li>
-              </ol>
+              <VisitorTimeline :key="selected" :sessions="journey.sessions" :words="words" />
             </section>
           </template>
         </div>
@@ -102,16 +87,17 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { statsApi } from '@/api/stats'
 import { ApiError } from '@/api/client'
 import StatChart from './StatChart.vue'
+import VisitorTimeline from './VisitorTimeline.vue'
 import ConfirmDelete from '@/components/ConfirmDelete.vue'
-import { ago, areaLabel, count, fmt, rangeText } from './statsFormat'
+import { ago, count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
-import { searchWords, stepMatches } from '@/utils/eventSearch'
+import { searchWords } from '@/utils/eventSearch'
 
 // `select` opens one person (a key from the list), for a link from the Overview tab.
 const props = defineProps({ days: { type: Number, required: true }, select: { type: String, default: '' } })
@@ -143,7 +129,6 @@ async function removeVisitor() {
 }
 const selected = ref('')
 const detail = ref(null)
-const openSessions = reactive(new Set([0]))
 
 // Visitors that opened a page and did nothing a person does: kept in the list, but they can be hidden.
 const hideSilent = ref(false)
@@ -170,7 +155,6 @@ watch(
         const found = await statsApi.searchVisitors(days, q)
         if (mine !== searchRun) return
         results.value = found
-        openMatches()
       } catch {
         if (mine === searchRun) searchError.value = 'Could not search what people did. Names and emails still match.'
       } finally {
@@ -195,13 +179,6 @@ function matchText(match) {
   const e = describe(match)
   return `${e.text}${e.detail ? ` ${e.detail}` : ''}`
 }
-// Visits of the open journey that hold a matching step are unfolded, so the step can be seen.
-function openMatches() {
-  journey.value?.sessions?.forEach((s, i) => {
-    if (s.events.some((e) => stepMatches(e, words.value))) openSessions.add(i)
-  })
-}
-
 watch(() => props.days, (d) => people.load(d), { immediate: true })
 
 // The person a link asked for, until they have been opened, and the one asked for or tapped (as against one the page opened by itself).
@@ -230,26 +207,14 @@ function pick(key) {
 }
 async function show(key, scroll = '') {
   selected.value = key
-  openSessions.clear()
-  openSessions.add(0)
   await one.load(key, props.days)
-  openMatches()
   await nextTick()
   // On a narrow screen the detail sits below the list.
   if (scroll === 'always') detail.value?.scrollIntoView?.({ block: 'start' })
   else if (scroll && window.matchMedia?.('(max-width: 900px)')?.matches) detail.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }
 
-const isOpen = (i) => openSessions.has(i)
-const toggle = (i) => (openSessions.has(i) ? openSessions.delete(i) : openSessions.add(i))
 const describe = (e) => describeEvent(e.name, e.props)
-// The part of the site a page address is in: '/player/zezima' -> 'player'.
-const areaOf = (path) => String(path || '').split(/[?#]/)[0].split('/')[1] || 'home'
-// What a visit was about, before opening it: the parts of the site it went to.
-function gist(session) {
-  const parts = [...new Set([...session.events].reverse().filter((e) => e.name === 'spa_page_view').map((e) => areaLabel(areaOf(e.props?.page_path))))]
-  return parts.length > 3 ? `${parts.slice(0, 3).join(', ')} and ${parts.length - 3} more` : parts.join(', ')
-}
 
 // Where their earliest visit in view came from, when it was kept.
 const cameFrom = computed(() => {
@@ -266,7 +231,4 @@ const cameFrom = computed(() => {
 const series = computed(() => [{ key: 'steps', label: 'Steps', color: 'var(--st-a)', values: journey.value.daily.map((d) => d.n) }])
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-')
-const dayWhen = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-const time = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-const timeSec = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 </script>

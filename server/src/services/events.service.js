@@ -348,6 +348,20 @@ export async function pageVisits(days, { group = false, ...options } = {}) {
   return { days, group, ...summary, pages: addPageUse(summary.pages, use, { oneDay: isHourly(days) || !!summary.day }) }
 }
 
+/** The busiest pages of the last `days` days: [{ path, views, people }]. `group` counts alike pages (every profile, every item) as one. */
+export async function topPages(days, { group = true, limit = 12 } = {}) {
+  const address = group ? GROUPED_ADDRESS : PAGE_ADDRESS
+  const { rows } = await pool.query(
+    `SELECT path, count(*)::int AS views, count(DISTINCT who)::int AS people
+     FROM (SELECT ${address} AS path, COALESCE('a:' || ${PERSON}, 'v:' || e.visitor_id) AS who
+           FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
+           WHERE e.name = 'spa_page_view' AND e.props->>'page_path' LIKE '/%' AND ${sqlSince(days, 'e.at', 'e.day')}) t
+     GROUP BY path ORDER BY views DESC, path LIMIT $2`,
+    [days, limit],
+  )
+  return { days, group, pages: rows }
+}
+
 /** One event in detail: its days, plus the most common values of each detail it carries. */
 export async function eventDetail(name, days) {
   const [byDay, details] = await Promise.all([

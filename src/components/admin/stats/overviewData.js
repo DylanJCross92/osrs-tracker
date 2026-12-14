@@ -30,27 +30,6 @@ export function trendLabel(t) {
 
 const dayOf = (iso) => String(iso).slice(0, 10)
 
-/**
- * A summary of the people the Visitors tab lists ({ visitors: [{ key, kind, label, sub, events, first, last }] }, newest
- * first): how many, how many signed in, how many came back on another day, and who to look at.
- */
-export function peopleSummary(list, limit = 150) {
-  const all = list?.visitors || []
-  const accounts = all.filter((v) => v.kind === 'account').length
-  const returning = all.filter((v) => dayOf(v.first) !== dayOf(v.last)).length
-  const events = all.reduce((s, v) => s + (Number(v.events) || 0), 0)
-  return {
-    total: all.length,
-    capped: all.length >= limit,
-    accounts,
-    anonymous: all.length - accounts,
-    returning,
-    avgSteps: all.length ? Math.round(events / all.length) : 0,
-    latest: all.slice(0, 4),
-    busiest: [...all].sort((a, b) => b.events - a.events).slice(0, 3),
-  }
-}
-
 /** The search-to-tracked-player steps with how far each carried on from the one before, from the events list. */
 export function funnelRows(events) {
   const by = new Map((events || []).map((e) => [e.name, e.total]))

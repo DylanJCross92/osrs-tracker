@@ -1,0 +1,83 @@
+/* Used by: components/admin/stats/home (the front of the statistics page). Flat: space and hairlines, no boxes. */
+.sx-part { padding: 26px 0; border-bottom: 1px solid var(--border); }
+.sx-part:last-child { border-bottom: 0; }
+.sx h2 { margin: 0; color: var(--gold-bright); font-size: 1.35rem; }
+.sx h3 { margin: 0 0 10px; font-size: 0.95rem; color: var(--text); }
+.sx-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.sx-note { margin: 8px 0 0; max-width: 80ch; color: var(--muted); font-size: 0.82rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sx-note b { color: var(--text); }
+.sx-link { display: inline-block; margin-top: 10px; font-size: 0.85rem; }
+
+.sx-now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; margin-bottom: 18px; }
+.sx-period p { margin: 0; }
+.sx-period h3 { margin-bottom: 2px; color: var(--muted); }
+.sx-big { color: var(--muted); font-size: 1rem; }
+.sx-big b { color: var(--gold-bright); font-size: 3.4rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sx-split { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--muted); font-size: 0.95rem; }
+.sx-split b { color: var(--text); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.sx-split .is-back, .sx-split .is-back b { color: var(--xp-green); }
+.sx-period .sx-note { margin-top: 4px; }
+
+.sx-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sx-tools .st-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
+.sx-chips { display: flex; flex-wrap: wrap; gap: 2px; }
+.sx-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.sx-visitor { border-top: 1px solid var(--border); }
+.sx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; padding: 11px 6px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.sx-row:hover, .sx-row:focus-visible { background: rgba(var(--gold-rgb), 0.07); outline: none; }
+.sx-row > span { min-width: 0; }
+.sx-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sx-who b { font-size: 0.98rem; }
+.sx-tag { color: var(--muted); font-size: 0.74rem; font-style: normal; font-weight: 700; }
+.sx-tag.is-back { color: var(--xp-green); }
+.sx-when { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; max-width: 16rem; color: var(--muted); font-size: 0.8rem; text-align: right; }
+.sx-did { grid-column: 1; display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.sx-did b { color: var(--gold-bright); font-weight: 600; }
+.sx-saw { grid-column: 1; color: var(--muted); font-size: 0.82rem; }
+.sx-match { grid-column: 1 / -1; color: var(--gold-bright); font-size: 0.82rem; }
+.sx-journey { padding: 0 6px 14px; }
+
+.sx-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 44px; align-items: start; }
+.sx-cols.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; }
+.sx-cols > * { min-width: 0; }
+.sx-bars { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.sx-bars li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(20px, 1fr) 3rem 3rem; align-items: center; gap: 10px; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.sx-bars.is-pages li { grid-template-columns: minmax(0, 13rem) minmax(20px, 1fr) 3rem 4.8rem; }
+.sx-bars span { min-width: 0; overflow-wrap: anywhere; }
+.sx-bars span small { display: block; color: var(--muted); font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-bars b, .sx-bars > li > small { text-align: right; }
+.sx-bars > li > small { color: var(--muted); font-size: 0.76rem; }
+.sx-bars i { display: block; height: 8px; border-radius: 8px; background: var(--panel-alt); overflow: hidden; }
+.sx-bars u { display: block; height: 100%; border-radius: 8px; background: var(--gold); }
+.sx-check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.82rem; cursor: pointer; }
+
+.sx-take { margin: 0 0 14px; max-width: 70ch; font-size: 1.05rem; line-height: 1.5; }
+.sx-take b { color: var(--xp-green); }
+.sx-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.sx-table th, .sx-table td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+.sx-table th[scope="row"], .sx-table thead th:first-child { padding-left: 0; text-align: left; font-weight: 600; }
+.sx-table thead th { color: var(--muted); font-size: 0.78rem; }
+.sx-table thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.sx-table thead button.on { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 4px; }
+.sx-table td.is-better { color: var(--xp-green); font-weight: 700; }
+
+.sx-rank { margin: 0; padding: 0; list-style: none; }
+.sx-rank li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+.sx-rank span { min-width: 0; overflow-wrap: anywhere; }
+.sx-rank small { display: block; color: var(--muted); font-size: 0.76rem; font-weight: 400; }
+.sx-rank b { flex: none; color: var(--gold-bright); font-size: 1.1rem; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
+
+
+@media (max-width: 900px) {
+  .sx-cols, .sx-cols.is-three { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .sx-now { grid-template-columns: minmax(0, 1fr); }
+  .sx-big b { font-size: 2.8rem; }
+  .sx-row { grid-template-columns: minmax(0, 1fr); }
+  .sx-when { grid-column: 1; grid-row: auto; flex-direction: row; flex-wrap: wrap; gap: 0 8px; align-items: baseline; max-width: none; text-align: left; }
+  .sx-bars li, .sx-bars.is-pages li { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 4px; }
+  .sx-bars i { grid-column: 1 / -1; grid-row: 2; }
+  .sx-table { font-size: 0.82rem; }
+  .sx-table th, .sx-table td { padding: 8px 3px; }
+}

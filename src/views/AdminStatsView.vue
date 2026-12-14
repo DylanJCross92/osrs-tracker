@@ -1,30 +1,34 @@
 <template>
-  <div class="st">
-    <header class="st-head">
-      <div>
-        <h1>Statistics</h1>
-        <p>What is going on across TickGains: who visits, who signs up, what people use and what gets shared.</p>
-      </div>
-      <div v-if="tab !== 'conversion'" class="st-range" role="group" aria-label="Time range">
-        <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ rangeText(d) }}</button>
-      </div>
-    </header>
+  <div class="st is-stats">
+    <StatsNav :groups="GROUPS" :tab="tab" @pick="pick = ''" />
 
-    <nav class="st-tabs" role="tablist" aria-label="Statistics">
-      <button v-for="t in TABS" :id="`st-tab-${t.key}`" :key="t.key" type="button" role="tab" class="st-tab" :class="{ on: tab === t.key }" :aria-selected="tab === t.key" :aria-controls="`st-panel`" @click="setTab(t.key)">{{ t.label }}</button>
-    </nav>
+    <StatsHome v-if="!tab" />
+    <template v-else>
+      <header class="st-head">
+        <h1>{{ group.label }}</h1>
+        <div class="st-head-tools">
+          <div v-if="group.tabs.length > 1" class="st-range" role="group" :aria-label="`${group.label} views`">
+            <button v-for="t in group.tabs" :key="t.key" type="button" class="st-range-btn" :class="{ on: tab === t.key }" :aria-pressed="tab === t.key" @click="setTab(t.key)">{{ t.label }}</button>
+          </div>
+          <div v-if="tab !== 'conversion'" class="st-range" role="group" aria-label="Time range">
+            <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ rangeText(d) }}</button>
+          </div>
+        </div>
+      </header>
 
-    <div id="st-panel" role="tabpanel" :aria-labelledby="`st-tab-${tab}`">
-      <StatsOverview v-if="tab === 'overview'" :days="days" @go="goTo" />
+      <StatsOverview v-if="tab === 'overview'" :days="days" />
       <StatsFunnel v-else-if="tab === 'conversion'" @go="goTo" />
-      <StatsPages v-else-if="tab === 'pages'" :days="days" />
+      <template v-else-if="tab === 'pages'">
+        <StatsTraffic :days="days" />
+        <StatsPages :days="days" />
+      </template>
       <StatsUsage v-else-if="tab === 'usage'" :days="days" />
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
       <StatsAudience v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
       <StatsThemes v-else-if="tab === 'themes'" :days="days" />
       <StatsSharing v-else :days="days" />
-    </div>
+    </template>
   </div>
 </template>
 
@@ -32,12 +36,16 @@
 import '@/assets/css/admin-stats+admin-users.css'
 import '@/assets/css/admin-stats.css'
 import '@/assets/css/shared-profile-page-scene+profile-profile-theme-aura+3more.css'
-import { ref } from 'vue'
+import '@/assets/css/admin-stats-flat.css'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import StatsNav from '@/components/admin/stats/StatsNav.vue'
+import StatsHome from '@/components/admin/stats/home/StatsHome.vue'
 import StatsFunnel from '@/components/admin/stats/StatsFunnel.vue'
 import StatsFeatures from '@/components/admin/stats/StatsFeatures.vue'
 import StatsFollowers from '@/components/admin/stats/StatsFollowers.vue'
 import StatsPages from '@/components/admin/stats/StatsPages.vue'
+import StatsTraffic from '@/components/admin/stats/StatsTraffic.vue'
 import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
@@ -49,32 +57,31 @@ import { rangeText } from '@/components/admin/stats/statsFormat'
 setPageMeta({ title: 'Statistics', description: 'Site statistics.', path: '/admin/stats', noindex: true })
 
 const RANGES = [1, 7, 30, 90]
-const TABS = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'pages', label: 'Pages' },
-  { key: 'usage', label: 'Feature use' },
-  { key: 'conversion', label: 'Funnels' },
-  { key: 'features', label: 'What people do' },
-  { key: 'visitors', label: 'Visitors' },
-  { key: 'followers', label: 'Most followed' },
-  { key: 'themes', label: 'Themes' },
-  { key: 'sharing', label: 'Sharing' },
+// The bar across the page. Reports about the same thing sit under one name, with a switch between them. The keys are what the address holds.
+const GROUPS = [
+  { label: 'Summary', tabs: [{ key: '' }] },
+  { label: 'Visitors', tabs: [{ key: 'visitors' }] },
+  { label: 'Traffic and pages', tabs: [{ key: 'pages' }] },
+  { label: 'Features', tabs: [{ key: 'usage', label: 'Parts of the site' }, { key: 'features', label: 'Actions' }, { key: 'themes', label: 'Themes' }] },
+  { label: 'Funnels', tabs: [{ key: 'conversion' }] },
+  { label: 'Sharing', tabs: [{ key: 'sharing' }] },
+  { label: 'Growth', tabs: [{ key: 'overview', label: 'Site growth' }, { key: 'followers', label: 'Most followed' }] },
 ]
 const route = useRoute()
 const router = useRouter()
 const days = ref(30)
-const tab = ref(TABS.some((t) => t.key === route.query.tab) ? route.query.tab : 'overview')
-// The tab is kept in the address, so a refresh or a shared link opens the same one.
+// No tab in the address is the summary. The address is kept, so a refresh or a shared link opens the same report.
+const tab = computed(() => (GROUPS.some((g) => g.tabs.some((t) => t.key === route.query.tab)) ? route.query.tab : ''))
+const group = computed(() => GROUPS.find((g) => g.tabs.some((t) => t.key === tab.value)))
 function setTab(key) {
-  tab.value = key
   pick.value = ''
-  router.replace({ query: key === 'overview' ? {} : { tab: key } })
+  router.replace({ query: { tab: key } })
 }
-// The Overview links through to the other tabs; a visitor's key opens that person on the Visitors tab.
+// A visitor's key opens that person on the Visitors report.
 const pick = ref('')
 function goTo(key, person = '') {
   setTab(key)
   pick.value = person
-  window.scrollTo?.({ top: 0 })
 }
+watch(tab, () => window.scrollTo?.({ top: 0 }))
 </script>
