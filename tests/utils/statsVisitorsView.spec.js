@@ -5,6 +5,7 @@ const deleteVisitor = vi.hoisted(() => vi.fn(async () => ({ events: 3 })))
 vi.mock('@/api/stats', () => ({
   statsApi: {
     deleteVisitor,
+    searchVisitors: vi.fn(async () => ({ visitors: [], capped: false })),
     visitors: vi.fn(async () => ({
       days: 30,
       visitors: [
@@ -77,6 +78,32 @@ describe('Visitors tab', () => {
     // The email is still searchable.
     await w.find('input[type=search]').setValue('me@example')
     expect(w.findAll('.vz-person')).toHaveLength(1)
+  })
+
+  it('searches what people did, lists them with the step that matched and marks it in their journey', async () => {
+    vi.useFakeTimers()
+    statsApi.searchVisitors.mockResolvedValueOnce({
+      visitors: [{ key: 'a:77', kind: 'account', label: 'Older Player', sub: '', events: 4, pages: 2, first: '2026-11-01T10:00:00Z', last: '2026-11-02T10:00:00Z', hits: 2, match: { name: 'plan_share', props: { method: 'copy_link' }, at: '2026-11-02T10:00:00Z' } }],
+      capped: false,
+    })
+    const w = mount(StatsVisitors, { props: { days: 30 }, global: { stubs: { StatChart: true } } })
+    await flushPromises()
+    await w.find('input[type=search]').setValue('copy_link')
+    expect(w.text()).toContain('Searching what people did')
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+    expect(statsApi.searchVisitors).toHaveBeenLastCalledWith(30, 'copy_link')
+    // Found by what they did, although they are not in the recent list.
+    const rows = w.findAll('.vz-person')
+    expect(rows).toHaveLength(1)
+    expect(rows[0].text()).toContain('Older Player')
+    expect(rows[0].find('.vz-match').text()).toBe('Plan share method: copy_link · 2 matching steps')
+    expect(w.text()).toContain('1 visitor matching')
+    // The open journey marks the step that matches.
+    const marked = w.findAll('.vz-steps li.is-match')
+    expect(marked).toHaveLength(1)
+    expect(marked[0].text()).toContain('Plan share')
+    vi.useRealTimers()
   })
 
   it('deletes one browser visitor after asking, and never offers it for an account', async () => {

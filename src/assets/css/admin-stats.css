@@ -141,6 +141,9 @@
 .vz-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--panel-alt); border: 1px solid var(--border-strong); color: var(--muted); font-weight: 700; }
 .vz-av.account { background: rgba(var(--gold-rgb), 0.18); color: var(--gold-bright); border-color: var(--gold); }
 .vz-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.vz-found { margin: 0 0 8px; color: var(--muted); font-size: 0.8rem; }
+.vz-who small.vz-match { color: var(--gold-bright); }
+.vz-steps li.is-match .vz-what { padding: 2px 8px; margin-left: -8px; border-radius: 8px; background: rgba(var(--gold-rgb), 0.18); }
 .vz-who b { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vz-who small { color: var(--muted); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vz-grid > *, .vz-detail > * { min-width: 0; max-width: 100%; }

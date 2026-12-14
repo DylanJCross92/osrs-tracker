@@ -4,7 +4,7 @@ import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
 import { audience } from '../services/audience.service.js'
-import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, visitors } from '../services/events.service.js'
+import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, searchVisitors, visitors } from '../services/events.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
@@ -174,6 +174,15 @@ statsRouter.get('/admin/stats/visitors', ...adminOnly, async (req, res, next) =>
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await visitors(askedDays(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: the people whose steps match some words.
+statsRouter.get('/admin/stats/visitor-search', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await searchVisitors(askedDays(req), typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : ''))
   } catch (err) {
     next(err)
   }

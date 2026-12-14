@@ -46,6 +46,8 @@ export const statsApi = {
   audience: (days = 30) => api.get(`/admin/stats/audience?days=${days}`),
   // Site owner only: the people (accounts and browsers) active lately, and one person's journey in order.
   visitors: (days = 30) => api.get(`/admin/stats/visitors?days=${days}`),
+  // Site owner only: the people whose steps match some words: { visitors (with hits and match), capped }.
+  searchVisitors: (days, q) => api.get(`/admin/stats/visitor-search?days=${days}&q=${encodeURIComponent(q)}`),
   // Site owner only: the funnels, the paths people take and the insights. days is 7, 30, 90 or 0 for all time.
   funnels: (days = 0, segment = 'all') => api.get(`/admin/stats/funnels?days=${days || 'all'}&segment=${segment}`),
   // Site owner only: { days, total, accounts: [{ id, email, createdAt, verifiedAt, lastSeen, players, pending, steps, activeDays, team }] }.

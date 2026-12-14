@@ -55,11 +55,21 @@ export async function purgeOldEvents() {
 // time and either of those can be followed, so this starts from when the ids shipped.
 
 const PERSON = `COALESCE(e.account_id, l.account_id)`
+const LIST_LIMIT = 150
+// One step as searchable text: how it reads in the journey, its name and its details (see src/utils/eventSearch.js, which marks the same steps).
+const STEP_TEXT = `(CASE e.name WHEN 'spa_page_view' THEN 'viewed page ' WHEN 'login' THEN 'signed in ' WHEN 'session_resumed' THEN 'came back (still signed in) ' ELSE '' END
+  || e.name || ' ' || replace(e.name, '_', ' ') || ' '
+  || coalesce((SELECT string_agg(p.k || ' ' || replace(p.k, '_', ' ') || ': ' || coalesce(p.v, ''), ' ') FROM jsonb_each_text(e.props) AS p(k, v)), ''))`
 
-/** The people active in the last `days` days, most recently active first: [{ key, kind, label, players, events, pages, first, last }]. */
-export async function visitors(days) {
+const PERSON_KEY = `CASE WHEN ${PERSON} IS NOT NULL THEN 'a:' || ${PERSON} ELSE 'v:' || e.visitor_id END`
+
+/**
+ * The people active in the last `days` days, most recently active first: [{ key, kind, label, players, events, pages, first, last }].
+ * With `keys`, only those people (however long ago in the range they were last seen).
+ */
+export async function visitors(days, keys = null) {
   const { rows } = await pool.query(
-    `SELECT CASE WHEN ${PERSON} IS NOT NULL THEN 'a:' || ${PERSON} ELSE 'v:' || e.visitor_id END AS key,
+    `SELECT ${PERSON_KEY} AS key,
             ${PERSON} AS account_id,
             count(*) FILTER (WHERE e.name <> '${INTERACTION_EVENT}')::int AS events,
             count(*) FILTER (WHERE e.name = 'spa_page_view')::int AS pages,
@@ -67,10 +77,11 @@ export async function visitors(days) {
             min(e.at) AS first, max(e.at) AS last
      FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
      WHERE e.at > now() - $1::int * interval '1 day' AND (e.visitor_id IS NOT NULL OR e.account_id IS NOT NULL)
+       ${keys ? `AND (${PERSON_KEY}) = ANY($2::text[])` : ''}
      GROUP BY 1, 2
      ORDER BY max(e.at) DESC
-     LIMIT 150`,
-    [days],
+     LIMIT ${LIST_LIMIT}`,
+    keys ? [days, keys] : [days],
   )
   const shipAt = await interactionShipped()
   const ids = rows.filter((r) => r.account_id).map((r) => r.account_id)
@@ -118,6 +129,40 @@ export async function visitors(days) {
         silent: silentVisitor({ interacted: r.interacted, first: r.first, last: r.last, shipAt, kind: r.account_id ? 'account' : 'visitor' }),
       }
     })].sort((a, b) => new Date(b.last) - new Date(a.last)),
+  }
+}
+
+/**
+ * The people who did something in the last `days` days that matches `query` (every word in one step), whether or not they are recent enough to be
+ * in the list. Each comes as a list row with `hits` (how many steps matched) and `match` (the newest of them): { visitors, capped }.
+ */
+export async function searchVisitors(days, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 5)
+  if (!words.length) return { visitors: [], capped: false }
+  const patterns = words.map((w) => `%${w.replace(/[\\%_]/g, '\\$&')}%`)
+  const { rows } = await pool.query(
+    `WITH hit AS (
+       SELECT CASE WHEN ${PERSON} IS NULL AND e.visitor_id IS NULL THEN '${ANON_KEY}' ELSE ${PERSON_KEY} END AS key, e.id, e.at
+       FROM events e LEFT JOIN visitor_links l ON l.visitor_id = e.visitor_id
+       WHERE e.at > now() - $1::int * interval '1 day' AND e.name <> '${INTERACTION_EVENT}' AND ${STEP_TEXT} ILIKE ALL($2::text[])
+     ), best AS (
+       SELECT key, count(*)::int AS hits, (array_agg(id ORDER BY at DESC, id DESC))[1] AS id, max(at) AS at
+       FROM hit GROUP BY key ORDER BY max(at) DESC LIMIT ${LIST_LIMIT}
+     )
+     SELECT best.key, best.hits, e.at, e.name, e.props FROM best JOIN events e ON e.id = best.id ORDER BY best.at DESC`,
+    [days, patterns],
+  )
+  if (!rows.length) return { visitors: [], capped: false }
+  const found = new Map(rows.map((r) => [r.key, r]))
+  const list = await visitors(days, [...found.keys()].filter((k) => k !== ANON_KEY))
+  return {
+    visitors: list.visitors
+      .filter((v) => found.has(v.key))
+      .map((v) => {
+        const hit = found.get(v.key)
+        return { ...v, hits: hit.hits, match: { name: hit.name, props: hit.props, at: new Date(hit.at).toISOString() } }
+      }),
+    capped: rows.length >= LIST_LIMIT,
   }
 }
 

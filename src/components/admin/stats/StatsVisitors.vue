@@ -8,14 +8,19 @@
         <section class="st-card vz-list" aria-labelledby="vz-people">
           <div class="st-card-head">
             <h2 id="vz-people" class="sec-title">Visitors</h2>
-            <input v-model.trim="filter" class="st-search" type="search" placeholder="Find a visitor" aria-label="Find a visitor" />
+            <input v-model.trim="filter" class="st-search" type="search" maxlength="80" placeholder="Name, page or action" aria-label="Search visitors by name or by what they did" />
           </div>
           <label v-if="silentCount" class="vz-hide">
             <input v-model="hideSilent" type="checkbox" />
             <span>Hide {{ silentCount }} with no interaction <small>(opened the page, left within seconds without clicking, scrolling or typing: often a link scanner)</small></span>
           </label>
+          <p v-if="words.length" class="vz-found" role="status">
+            <template v-if="searching">Searching what people did…</template>
+            <template v-else-if="searchError">{{ searchError }}</template>
+            <template v-else>{{ count(shown.length, 'visitor') }} matching, by name or by something they did in the last {{ rangeText(days) }}.<template v-if="results?.capped"> Only the most recent are listed.</template></template>
+          </p>
           <p v-if="!list.visitors.length" class="st-empty">Nobody has been followed in this time yet. Visitors appear here from the first visit after this page shipped.</p>
-          <p v-else-if="!shown.length" class="st-empty">No visitor matches "{{ filter }}".</p>
+          <p v-else-if="!shown.length" class="st-empty">{{ searching ? '' : `No visitor matches "${filter}".` }}</p>
           <ul v-else class="vz-people">
             <li v-for="v in shown" :key="v.key">
               <button type="button" class="vz-person" :class="{ on: v.key === selected }" :aria-pressed="v.key === selected" @click="pick(v.key)">
@@ -25,6 +30,7 @@
                   <small v-if="v.sub">{{ v.sub }}</small>
                   <small v-else-if="v.note">{{ v.note }}</small>
                   <small>{{ v.kind === 'anon' && v.visits ? `about ${count(v.visits, 'visit')} · ` : '' }}{{ count(v.events, 'step') }} · {{ ago(v.last) }}<template v-if="v.silent"> · no interaction</template></small>
+                  <small v-if="v.match" class="vz-match">{{ matchText(v.match) }}<template v-if="v.hits > 1"> · {{ fmt(v.hits) }} matching steps</template></small>
                 </span>
               </button>
             </li>
@@ -78,10 +84,10 @@
                     <i class="vz-chev" :class="{ open: isOpen(i) }" aria-hidden="true" />
                   </button>
                   <ol v-if="isOpen(i)" class="vz-steps">
-                    <li v-for="(e, n) in s.events" :key="n" :class="describe(e).kind">
+                    <li v-for="(e, n) in s.events" :key="n" :class="[describe(e).kind, { 'is-match': stepMatches(e, words) }]">
                       <time :datetime="e.at">{{ timeSec(e.at) }}</time>
                       <span class="vz-dot" aria-hidden="true" />
-                      <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'"> {{ areaLabel(areaOf(describe(e).detail)) }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
+                      <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small></span>
                     </li>
                   </ol>
                 </li>
@@ -96,7 +102,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { statsApi } from '@/api/stats'
 import { ApiError } from '@/api/client'
@@ -105,6 +111,7 @@ import ConfirmDelete from '@/components/ConfirmDelete.vue'
 import { ago, areaLabel, count, fmt, rangeText } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { describeEvent } from '@/utils/describeEvent'
+import { searchWords, stepMatches } from '@/utils/eventSearch'
 
 // `select` opens one person (a key from the list), for a link from the Overview tab.
 const props = defineProps({ days: { type: Number, required: true }, select: { type: String, default: '' } })
@@ -141,11 +148,59 @@ const openSessions = reactive(new Set([0]))
 // Visitors that opened a page and did nothing a person does: kept in the list, but they can be hidden.
 const hideSilent = ref(false)
 const silentCount = computed(() => (list.value?.visitors || []).filter((v) => v.silent).length)
+// The box matches names and emails in the list straight away, then asks the server who did something matching, which also reaches people further
+// back than the list goes.
+const words = computed(() => (filter.value.length >= 2 ? searchWords(filter.value) : []))
+const results = ref(null)
+const searching = ref(false)
+const searchError = ref('')
+let searchRun = 0
+let typing = null
+watch(
+  [filter, () => props.days],
+  ([q, days]) => {
+    clearTimeout(typing)
+    const mine = ++searchRun
+    results.value = null
+    searchError.value = ''
+    searching.value = q.length >= 2
+    if (q.length < 2) return
+    typing = setTimeout(async () => {
+      try {
+        const found = await statsApi.searchVisitors(days, q)
+        if (mine !== searchRun) return
+        results.value = found
+        openMatches()
+      } catch {
+        if (mine === searchRun) searchError.value = 'Could not search what people did. Names and emails still match.'
+      } finally {
+        if (mine === searchRun) searching.value = false
+      }
+    }, 350)
+  },
+)
+onBeforeUnmount(() => clearTimeout(typing))
 const shown = computed(() => {
   const q = filter.value.toLowerCase()
-  const all = (list.value?.visitors || []).filter((v) => !(hideSilent.value && v.silent))
-  return q ? all.filter((v) => v.label.toLowerCase().includes(q) || (v.sub || '').toLowerCase().includes(q)) : all
+  let all = list.value?.visitors || []
+  if (q) {
+    const did = new Map((results.value?.visitors || []).map((v) => [v.key, v]))
+    const named = (v) => v.label.toLowerCase().includes(q) || (v.sub || '').toLowerCase().includes(q)
+    all = [...all.filter((v) => named(v) || did.has(v.key)).map((v) => did.get(v.key) || v), ...[...did.values()].filter((v) => !all.some((a) => a.key === v.key))]
+    all.sort((a, b) => new Date(b.last) - new Date(a.last))
+  }
+  return all.filter((v) => !(hideSilent.value && v.silent))
 })
+function matchText(match) {
+  const e = describe(match)
+  return `${e.text}${e.detail ? ` ${e.detail}` : ''}`
+}
+// Visits of the open journey that hold a matching step are unfolded, so the step can be seen.
+function openMatches() {
+  journey.value?.sessions?.forEach((s, i) => {
+    if (s.events.some((e) => stepMatches(e, words.value))) openSessions.add(i)
+  })
+}
 
 watch(() => props.days, (d) => people.load(d), { immediate: true })
 
@@ -178,6 +233,7 @@ async function show(key, scroll = '') {
   openSessions.clear()
   openSessions.add(0)
   await one.load(key, props.days)
+  openMatches()
   await nextTick()
   // On a narrow screen the detail sits below the list.
   if (scroll === 'always') detail.value?.scrollIntoView?.({ block: 'start' })
