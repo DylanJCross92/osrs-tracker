@@ -36,6 +36,13 @@
     </section>
 
     <section class="tr-sec">
+      <h2>Rankings</h2>
+      <ul class="tr-list">
+        <li v-for="r in RANKING_DEFS" :key="r.slug"><RouterLink :to="rankingPath(r.slug)"><span>{{ r.name }}</span><small>{{ r.short }}</small></RouterLink></li>
+      </ul>
+    </section>
+
+    <section class="tr-sec">
       <h2>Prefer one skill at a time?</h2>
       <p>Every skill has its own <RouterLink to="/calculators">calculator</RouterLink>, with routes and <RouterLink to="/methods">training methods</RouterLink> for goals like 1 to 99. The <RouterLink to="/osrs-xp-table">XP table</RouterLink> lists the XP for every level.</p>
     </section>
@@ -56,6 +63,7 @@ import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
 import { trackGuide } from '@/utils/guideTrack'
 import { GUIDE_DEFS, buildPlanGuide, buildPlayerPlan } from '@/data/planGuides'
+import { RANKING_DEFS, rankingPath } from '@/data/rankings'
 import { formatNum } from '@/utils/planner'
 import { useLivePrices } from '@/composables/useLivePrices'
 import { useRequirements } from '@/composables/useRequirements'

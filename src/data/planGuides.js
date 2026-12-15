@@ -19,7 +19,7 @@ const SKILL_SLUG = Object.fromEntries(SKILL_INFO.map((i) => [i.name, i.slug]))
 
 // Which of the planner's ready-made plans get a page, and the words searchers use for them.
 export const GUIDE_DEFS = [
-  { slug: 'max-cape', planId: 'all-99', name: 'Max cape', h1: 'OSRS Max Cape Plan: 99 in Every Skill', q: 'get a max cape', short: 'Every skill to 99, quickest wins first.' },
+  { slug: 'max-cape', planId: 'all-99', name: 'Max cape', h1: 'OSRS Max Cape Calculator: Plan 99 in Every Skill', title: 'OSRS Max Cape Calculator: Time, XP & Cost to Max | TickGains', q: 'get a max cape', short: 'Every skill to 99, quickest wins first.' },
   { slug: 'all-90s', planId: 'all-90', name: 'All 90s', h1: 'OSRS Plan: Every Skill to Level 90', q: 'get 90 in every skill', short: 'A strong mid-game account.' },
   { slug: 'all-80s', planId: 'all-80', name: 'All 80s', h1: 'OSRS Plan: Every Skill to Level 80', q: 'get 80 in every skill', short: 'The usual stopping point before the long grinds.' },
   { slug: 'all-70s', planId: 'all-70', name: 'All 70s', h1: 'OSRS Plan: Every Skill to Level 70', q: 'get 70 in every skill', short: 'A well-rounded account fast.' },
@@ -39,7 +39,7 @@ const days = (hours, perDay) => Math.max(Math.ceil(hours / perDay), 1).toLocaleS
 const money = (gp) => formatGp(Math.abs(gp)).replace(/^[+-]/, '')
 
 /** The methods a skill's route passes through, in order, each linked to its own page when it has one. */
-function methodsOf(segments) {
+export function methodsOf(segments) {
   const out = []
   for (const s of segments) {
     if (!s.method) continue
@@ -111,7 +111,7 @@ export function buildPlanGuide(def) {
   const gpPhrase = totals.netGp == null ? 'has no reliable gp figure' : Math.abs(totals.netGp) < 1000 ? 'is roughly break-even' : totals.netGp > 0 ? `makes about ${money(totals.netGp)}` : `costs about ${money(totals.netGp)}`
   const hoursText = formatHours(totals.totalHours)
   const label = def.name
-  const title = `${def.h1} | TickGains`
+  const title = def.title || `${def.h1} | TickGains`
   const description = `${label} in OSRS: ${formatNum(totals.totalXp)} XP and about ${hoursText} of training, roughly ${days(totals.totalHours, HOURS[0])} days at ${HOURS[0]} hours a day. Skill-by-skill plan, ready for the planner.`
 
   const faq = [

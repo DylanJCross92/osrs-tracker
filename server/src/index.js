@@ -220,6 +220,9 @@ const builtOn = (() => {
 const planGuides = readBuilt('plan-guides.json', [])
 const planGuideByPath = new Map(planGuides.map((g) => [g.path, g]))
 const xpTable = readBuilt('xp-table.json', null)
+// Ranking pages (/rankings/fastest-99s): every skill compared on one question, also computed at build time.
+const rankingPages = readBuilt('ranking-pages.json', [])
+const rankingByPath = new Map(rankingPages.map((r) => [r.path, r]))
 // Training method pages (/methods/woodcutting/teak-trees), grouped by skill for the hub pages.
 const methodPages = readBuilt('method-pages.json', [])
 const methodPageByPath = new Map(methodPages.map((m) => [m.path, m]))
@@ -287,6 +290,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(xpTable ? [{ path: xpTable.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...(planGuides.length ? [{ path: '/plans', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...planGuides.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
+    ...rankingPages.map((r) => ({ path: r.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...(methodPages.length ? [{ path: '/methods', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
@@ -1051,7 +1055,7 @@ if (distExists) {
             .map((g) => `<li><a href="${g.path}">${escapeHtml(g.h1)}</a>: ${escapeHtml(g.summary)}</li>`)
             .join('')}</ul><h2>Compare the plans</h2><table><thead><tr><th>Plan</th><th>XP</th><th>Training time</th><th>Days at 2 hours a day</th></tr></thead><tbody>${planGuides
             .map((g) => `<tr><td><a href="${g.path}">${escapeHtml(g.name)}</a></td><td>${g.totalXp.toLocaleString('en-US')}</td><td>${escapeHtml(g.hoursText)}</td><td>${escapeHtml(g.daysAt[0].days)}</td></tr>`)
-            .join('')}</tbody></table><p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/osrs-xp-table">OSRS XP table</a></p></main>`,
+            .join('')}</tbody></table>${rankingPages.length ? `<h2>Rankings</h2><ul>${rankingPages.map((r) => `<li><a href="${r.path}">${escapeHtml(r.h1)}</a>: ${escapeHtml(r.short)}</li>`).join('')}</ul>` : ''}<p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/osrs-xp-table">OSRS XP table</a></p></main>`,
         }),
       )
     })
@@ -1088,6 +1092,51 @@ if (distExists) {
             .join('')}</tbody></table><h2>At your pace</h2><ul>${(page.pace || []).map((p) => `<li>${p.hoursPerDay} hours a day: ${escapeHtml(p.days)} days</li>`).join('')}</ul><p><a href="${escapeHtml(page.plannerHref)}">Open this plan in the Account Planner</a></p><h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav><h2>More plan guides</h2>${others
             .map((g) => `<a href="${g.path}">${escapeHtml(g.name)}</a>`)
             .join(' ')}</nav><p><a href="/plans">All plan guides</a> · <a href="/osrs-xp-table">OSRS XP table</a> · <a href="/calculators">Skill calculators</a></p></main>`,
+        }),
+      )
+    })
+  }
+
+  // Ranking pages: every skill compared on one question (fastest 99s, cheapest 99s, account milestones), from the planner's own sums.
+  if (rankingPages.length) {
+    app.get('/rankings/:slug', (req, res) => {
+      const page = rankingByPath.get(`/rankings/${String(req.params.slug).toLowerCase()}`)
+      if (!page) return res.redirect(302, '/plans')
+      if (req.params.slug !== page.slug) return res.redirect(301, keepQuery(req, page.path))
+      const pageUrl = `${SITE_URL}${page.path}`
+      const others = rankingPages.filter((r) => r.slug !== page.slug)
+      const cell = (c) => {
+        if (c.skill) return `<a href="${c.href}">${escapeHtml(c.text)}</a>${c.links?.length ? ` (${c.links.map((m) => (m.href ? `<a href="${m.href}">${escapeHtml(m.text)}</a>` : escapeHtml(m.text))).join(', ')})` : ''}`
+        return c.href ? `<a href="${c.href}">${escapeHtml(c.text)}</a>` : escapeHtml(c.text)
+      }
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl,
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title.replace(' | TickGains', ''), url: pageUrl, description: page.description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } },
+            { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Plan guides', item: `${SITE_URL}/plans` },
+                { '@type': 'ListItem', position: 2, name: page.name, item: pageUrl },
+              ],
+            },
+          ],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>Quick answer</h2><p>${escapeHtml(page.summary)}</p>${page.sections
+            .map(
+              (s) =>
+                `<h2>${escapeHtml(s.heading)}</h2><p>${escapeHtml(s.note)}</p><table><thead><tr>${s.columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead><tbody>${s.rows
+                  .map((row) => `<tr>${row.map((c) => `<td>${cell(c)}</td>`).join('')}</tr>`)
+                  .join('')}</tbody></table>`,
+            )
+            .join('')}<p><a href="/planner">Plan it for your own account in the Account Planner</a></p><h2>Common questions</h2>${page.faq
+            .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
+            .join('')}<nav><h2>More rankings and plans</h2>${[...others.map((r) => `<a href="${r.path}">${escapeHtml(r.name)}</a>`), '<a href="/plans/max-cape">Max cape calculator</a>'].join(' ')}</nav><p><a href="/plans">All plan guides</a> · <a href="/osrs-xp-table">OSRS XP table</a> · <a href="/calculators">Skill calculators</a></p></main>`,
         }),
       )
     })

@@ -15,6 +15,7 @@ export const KNOWN_ROUTES = [
   '/osrs-xp-table',
   '/plans',
   '/plans/:slug',
+  '/rankings/:slug',
   '/methods/:skill?/:id?',
   '/guides/:skill?',
   '/items',

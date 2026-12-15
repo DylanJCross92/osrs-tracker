@@ -43,6 +43,9 @@ function calculatorMeta() {
         // The XP table and the plan guide pages (/osrs-xp-table, /plans/max-cape) are computed the same way.
         const guides = await loader.ssrLoadModule('/src/data/planGuides.js')
         writeFileSync(`${dir}/plan-guides.json`, JSON.stringify(guides.allPlanGuides()))
+        // The ranking pages (/rankings/fastest-99s) too.
+        const rankings = await loader.ssrLoadModule('/src/data/rankings.js')
+        writeFileSync(`${dir}/ranking-pages.json`, JSON.stringify(rankings.allRankings()))
         // Training method pages (/methods/woodcutting/teak-trees) too.
         const methods = await loader.ssrLoadModule('/src/data/methodPages.js')
         writeFileSync(`${dir}/method-pages.json`, JSON.stringify(methods.allMethodPages()))

@@ -1,4 +1,4 @@
-/* Used by: views/PlanGuideView.vue and views/PlanGuidesView.vue (with training.css). */
+/* Used by: views/PlanGuideView.vue, views/PlanGuidesView.vue and views/RankingView.vue (with training.css). */
 .pg-skill { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .pg-skill img { object-fit: contain; }
 .tr-name small.pg-methods { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
