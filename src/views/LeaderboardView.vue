@@ -39,36 +39,7 @@
 
     <div class="lb-split">
       <section class="lb-board" :aria-label="title">
-        <PageSkeleton v-if="loading" kind="leaderboard" />
-        <p v-else-if="error" class="empty-hint">{{ error }}</p>
-        <p v-else-if="!ready" class="empty-hint">Loading {{ metric === 'boss' ? 'the scores' : skill }}…</p>
-        <template v-else>
-          <div v-if="champion" class="lb-champ" :class="{ 'lb-me': same(champion.p.username, focus) }" :data-user="champion.p.username.toLowerCase()">
-            <RouterLink class="lb-champ-who" :to="profileTo(champion.p)" @click="clicked(champion)">
-              <span class="lb-champ-av">
-                <svg viewBox="0 0 24 16" width="34" height="23" fill="currentColor" aria-hidden="true"><path d="M2 15L0 3l6.5 4.5L12 0l5.5 7.5L24 3l-2 12z" /></svg>
-                <span><PlayerAvatar :name="champion.p.username" /></span>
-              </span>
-              <span class="lb-champ-name">
-                <small>{{ crowd === 'Everyone' ? 'Leading everyone' : `Leading ${crowd.toLowerCase()}` }}</small>
-                <span class="lb-name">{{ champion.p.displayName }}<PlayerBadge :label="champion.p.badge" :claimed="champion.p.claimed" /><HardcoreTag v-if="isHardcore" short /></span>
-                <BoardDetail :player="champion.p" :detail="detailOf(champion.p, view)" />
-              </span>
-            </RouterLink>
-            <p class="lb-champ-figure"><strong>{{ valueText(champion, view, { short: true }) }}</strong><span>{{ lead }}</span></p>
-          </div>
-
-          <div v-if="!rows.length" class="lb-empty">
-            <p>No {{ crowd === 'Everyone' ? 'players' : crowd.toLowerCase() }} tracked yet.</p>
-            <p v-if="emptyNote" class="lb-empty-note">{{ emptyNote }}</p>
-            <button v-if="filtered" type="button" class="lb-more" @click="showEveryone">Show everyone</button>
-          </div>
-          <div v-else-if="!scoring" class="lb-empty">
-            <p>{{ nothingYet }}</p>
-            <button v-if="metric === 'gains' && period !== 'month'" type="button" class="lb-more" @click="setPeriod(period === 'day' ? 'week' : 'month')">Look at the last {{ period === 'day' ? 7 : 30 }} days</button>
-          </div>
-        </template>
-
+        <!-- Above the board, so nothing comes between first place and second. -->
         <div class="lb-tools">
           <div class="lb-place" aria-live="polite">
             <template v-if="ready && place">
@@ -82,8 +53,37 @@
           <BoardNameBox :players="players" :hardcore="isHardcore" @found="show" @added="added" />
         </div>
 
-        <template v-if="ready">
-          <ol v-if="listed.length" class="lb-rows">
+        <PageSkeleton v-if="loading" kind="leaderboard" />
+        <p v-else-if="error" class="empty-hint">{{ error }}</p>
+        <p v-else-if="!ready" class="empty-hint">Loading {{ metric === 'boss' ? 'the scores' : skill }}…</p>
+        <template v-else>
+          <div v-if="!rows.length" class="lb-empty">
+            <p>No {{ crowd === 'Everyone' ? 'players' : crowd.toLowerCase() }} tracked yet.</p>
+            <p v-if="emptyNote" class="lb-empty-note">{{ emptyNote }}</p>
+            <button v-if="filtered" type="button" class="lb-more" @click="showEveryone">Show everyone</button>
+          </div>
+          <div v-else-if="!scoring" class="lb-empty">
+            <p>{{ nothingYet }}</p>
+            <button v-if="metric === 'gains' && period !== 'month'" type="button" class="lb-more" @click="setPeriod(period === 'day' ? 'week' : 'month')">Look at the last {{ period === 'day' ? 7 : 30 }} days</button>
+          </div>
+
+          <ol v-if="champion || listed.length" class="lb-rows">
+            <li v-if="champion" class="lb-champ" :class="{ 'lb-me': same(champion.p.username, focus) }" :data-user="champion.p.username.toLowerCase()">
+              <RouterLink class="lb-row" :to="profileTo(champion.p)" @click="clicked(champion)">
+                <span class="lb-rank">
+                  <svg viewBox="0 0 24 16" width="24" height="16" fill="currentColor" aria-hidden="true"><path d="M2 15L0 3l6.5 4.5L12 0l5.5 7.5L24 3l-2 12z" /></svg>
+                  1
+                </span>
+                <span class="lb-av"><PlayerAvatar :name="champion.p.username" /></span>
+                <span class="lb-who lb-champ-name">
+                  <small>{{ crowd === 'Everyone' ? 'Leading everyone' : `Leading ${crowd.toLowerCase()}` }}</small>
+                  <span class="lb-name">{{ champion.p.displayName }}<PlayerBadge :label="champion.p.badge" :claimed="champion.p.claimed" /><HardcoreTag v-if="isHardcore" short /></span>
+                  <BoardDetail :player="champion.p" :detail="detailOf(champion.p, view)" />
+                </span>
+                <span class="lb-bar" aria-hidden="true"><i style="width: 100%" /></span>
+                <span class="lb-figure lb-champ-figure"><strong>{{ valueText(champion, view, { short: true }) }}</strong><small>{{ lead }}</small></span>
+              </RouterLink>
+            </li>
             <li v-for="r in listed" :key="r.p.id" :class="[`p${r.rank}`, { 'lb-me': same(r.p.username, focus), 'is-none': r.rank > scoring }]" :data-user="r.p.username.toLowerCase()">
               <RouterLink class="lb-row" :to="profileTo(r.p)" @click="clicked(r)">
                 <span class="lb-rank">{{ r.rank > scoring ? '–' : r.rank.toLocaleString('en-US') }}</span>
@@ -287,9 +287,9 @@ const champion = computed(() => (scoring.value ? rows.value[0] : null))
 const listed = computed(() => rows.value.slice(champion.value ? 1 : 0, shownCount.value))
 const lead = computed(() => {
   const next = scoring.value > 1 ? rows.value[1] : null
-  if (!next) return 'The only one on this board so far.'
+  if (!next) return 'Only one so far'
   const gap = champion.value.value - next.value
-  return gap ? `${gapText(gap, view.value)} ahead of ${next.p.displayName}` : `Level with ${next.p.displayName}`
+  return gap ? `${gapText(gap, view.value)} ahead` : 'Level with second'
 })
 const behind = (row) => {
   const gap = champion.value.value - row.value

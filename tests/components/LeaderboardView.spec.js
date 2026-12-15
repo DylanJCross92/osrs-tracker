@@ -45,10 +45,12 @@ describe('LeaderboardView', () => {
   })
   afterEach(() => w?.unmount())
 
-  it('puts first place on its own, keeps those with nothing folded away, and says where you are', async () => {
+  it('puts first place at the top of the one list, keeps those with nothing folded away, and says where you are', async () => {
     await open()
     expect(w.find('.lb-champ .lb-name').text()).toBe('Alice')
-    expect(w.find('.lb-champ-figure').text()).toContain('2K XP ahead of Bob')
+    expect(w.find('.lb-champ-figure').text()).toContain('2K XP ahead')
+    // Nothing stands between first and second.
+    expect(w.findAll('.lb-rows > li').map((li) => li.attributes('data-user')).slice(0, 2)).toEqual(['alice', 'bob'])
     expect(names()).toEqual(['Alice', 'Bob', 'Carl', 'Dina'])
     expect(w.find('.lb-foot').text()).toBe('Show the 1 with nothing yet')
     expect(w.find('.lb-place').text()).toContain('#3')

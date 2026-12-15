@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-14',
     items: [
+      { kind: 'improved', text: 'Leaderboards are one list from first to last, with the leader crowned at the top and the player search moved above it.' },
       { kind: 'new', text: 'In the planner, open What\u2019s next between two dates to see the day you should reach each level on the way.' },
       { kind: 'improved', text: 'Plan pictures are clearer: the estimated net cost or profit in gp, a skill breakdown, and a note on what the time leaves out.' },
       { kind: 'fixed', text: 'A plan picture is titled with the plan\u2019s name, such as Max your account, instead of Shared plan, and a plan you have not saved keeps its name when you reload.' },

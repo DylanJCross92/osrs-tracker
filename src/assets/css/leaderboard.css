@@ -32,21 +32,18 @@
 .lbw-nothing { padding: 8px; color: var(--muted); }
 .lb-split { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 34px; align-items: start; }
 .lb-board { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-/* First place has the room to itself */
-.lb-champ { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; padding: 22px 4px 24px; border-bottom: 1px solid rgba(var(--gold-bright-rgb), 0.45); background: radial-gradient(120% 140% at 0% 100%, rgba(var(--gold-rgb), 0.17), transparent 62%); }
-.lb-champ.lb-me { box-shadow: inset 2px 0 0 var(--gold); }
-.lb-champ-who { display: flex; align-items: center; gap: 20px; min-width: 0; color: var(--text); }
-.lb-champ-who:hover { text-decoration: none; }
-.lb-champ-who:hover .lb-name { text-decoration: underline; text-underline-offset: 4px; }
-.lb-champ-av { position: relative; flex: none; width: 92px; height: 92px; margin: 16px 0 0 6px; }
-.lb-champ-av > svg { position: absolute; left: 50%; bottom: calc(100% + 3px); color: var(--gold-bright); filter: drop-shadow(0 0 7px rgba(var(--gold-bright-rgb), 0.5)); transform: translateX(-50%); }
-.lb-champ-av > span { display: block; width: 100%; height: 100%; overflow: hidden; border: 2px solid var(--gold-bright); border-radius: 24px; box-shadow: 0 0 34px rgba(var(--gold-rgb), 0.28); }
-.lb-champ-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* One list from first to last. First place is its top row: crowned, larger, on gold, with a full gold bar the others are measured against. */
+.lb .lb-row { grid-template-columns: 34px 52px minmax(0, 1.5fr) minmax(40px, 1fr) 132px; }
+.lb .lb-av { justify-self: center; }
+.lb-rows li.lb-champ .lb-row { padding-top: 18px; padding-bottom: 18px; background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.22), rgba(var(--gold-rgb), 0.04)); box-shadow: inset 2px 0 0 var(--gold-bright); }
+.lb-rows li.lb-champ a.lb-row:hover { background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.28), rgba(var(--gold-rgb), 0.08)); }
+.lb-champ .lb-rank { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; color: var(--gold-bright); font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.lb .lb-champ .lb-av { width: 52px; height: 52px; border: 2px solid var(--gold-bright); border-radius: 15px; box-shadow: 0 0 22px rgba(var(--gold-rgb), 0.35); }
 .lb-champ-name > small { color: var(--gold); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.lb-champ-name .lb-name { font-size: 1.45rem; line-height: 1.2; }
-.lb-champ-figure { display: flex; flex-direction: column; align-items: flex-end; max-width: none; margin: 0 0 0 auto; }
-.lb-champ-figure strong { color: var(--xp-green); font-size: clamp(1.65rem, 3vw, 2.2rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.lb-champ-figure span { color: var(--muted); font-size: 0.86rem; }
+.lb-champ-name .lb-name { font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+.lb-champ .lb-bar { height: 7px; }
+.lb-champ .lb-bar i { background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.lb-champ-figure strong { color: var(--xp-green); font-size: 1.65rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lb-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 22px; }
 .lb-place { display: flex; align-items: center; gap: 14px; flex: 1 1 260px; min-width: 0; padding-left: 14px; border-left: 2px solid var(--gold); }
 .lb-place p { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin: 0; }
@@ -97,11 +94,9 @@
 .lbw-panel, .lbw-panel.is-grid { position: fixed; top: auto; right: 10px; bottom: 10px; left: 10px; z-index: 1200; width: auto; max-width: none; margin: 0 !important; }
 .lbw-scroll { max-height: 56vh; }
 .is-grid .lbw-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lb-champ { padding-top: 16px; }
-.lb-champ-who { gap: 16px; }
-.lb-champ-av { width: 72px; height: 72px; margin-left: 0; }
-.lb-champ-av > span { border-radius: 19px; }
-.lb-champ-name .lb-name { font-size: 1.25rem; }
-.lb-champ-figure { align-items: flex-start; margin: 0; }
+.lb .lb-row { grid-template-columns: 24px 44px minmax(0, 1fr) auto; }
+.lb .lb-champ .lb-av { width: 44px; height: 44px; border-radius: 13px; }
+.lb-champ-name .lb-name { font-size: 1.1rem; }
+.lb-champ-figure strong { font-size: 1.25rem; }
 .lb-find { flex-basis: 100%; }
 }
