@@ -42,6 +42,7 @@ const routes = [
   { path: '/plans', name: 'planGuides', component: () => import('@/views/PlanGuidesView.vue') },
   { path: '/plans/:slug', name: 'planGuide', component: () => import('@/views/PlanGuideView.vue') },
   { path: '/rankings/:slug', name: 'ranking', component: () => import('@/views/RankingView.vue') },
+  { path: '/vs/:slug?', name: 'comparison', component: () => import('@/views/ComparisonView.vue') },
   { path: '/items', name: 'items', component: () => import('@/views/ItemsView.vue') },
   { path: '/items/:slug', name: 'item', component: () => import('@/views/ItemView.vue') },
   { path: '/calculators', name: 'calculators', component: () => import('@/views/CalculatorsView.vue') },

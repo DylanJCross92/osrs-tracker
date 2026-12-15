@@ -9,6 +9,7 @@ import { encodePlan, planQuery, formatGp, formatHours, formatNum } from '@/utils
 import { xpAtLevel } from '@/utils/xpLevels'
 import { locationsFor } from '@/data/methodLocations'
 import { requirementsFor } from '@/data/methodRequirements'
+import { comparisonsForMethod } from '@/data/comparisonDefs'
 import { fasterLater, pickMethods, prosAndCons, supplyNames, needsNoSupplies, gpLabel, placeConditions } from '@/utils/trainingGuide'
 
 export const METHODS_PATH = '/methods'
@@ -151,6 +152,7 @@ export function buildMethodPage(m) {
     totalHoursText: total.hours > 0 ? formatHours(total.hours) : '',
     alternatives,
     faq,
+    compare: comparisonsForMethod(m.id),
     ...guide,
     plannerHref: rows.length ? `/planner/new?${planQuery(planParams(m))}` : '',
   }

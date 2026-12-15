@@ -46,6 +46,9 @@ function calculatorMeta() {
         // The ranking pages (/rankings/fastest-99s) too.
         const rankings = await loader.ssrLoadModule('/src/data/rankings.js')
         writeFileSync(`${dir}/ranking-pages.json`, JSON.stringify(rankings.allRankings()))
+        // The method comparison pages (/vs/motherlode-mine-vs-crashed-stars) too.
+        const comparisons = await loader.ssrLoadModule('/src/data/comparisons.js')
+        writeFileSync(`${dir}/comparison-pages.json`, JSON.stringify(comparisons.allComparisons()))
         // Training method pages (/methods/woodcutting/teak-trees) too.
         const methods = await loader.ssrLoadModule('/src/data/methodPages.js')
         writeFileSync(`${dir}/method-pages.json`, JSON.stringify(methods.allMethodPages()))

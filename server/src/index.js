@@ -223,6 +223,9 @@ const xpTable = readBuilt('xp-table.json', null)
 // Ranking pages (/rankings/fastest-99s): every skill compared on one question, also computed at build time.
 const rankingPages = readBuilt('ranking-pages.json', [])
 const rankingByPath = new Map(rankingPages.map((r) => [r.path, r]))
+// Method comparison pages (/vs/motherlode-mine-vs-crashed-stars), also computed at build time.
+const comparisonPages = readBuilt('comparison-pages.json', [])
+const comparisonByPath = new Map(comparisonPages.map((c) => [c.path, c]))
 // Training method pages (/methods/woodcutting/teak-trees), grouped by skill for the hub pages.
 const methodPages = readBuilt('method-pages.json', [])
 const methodPageByPath = new Map(methodPages.map((m) => [m.path, m]))
@@ -291,6 +294,8 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(planGuides.length ? [{ path: '/plans', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...planGuides.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...rankingPages.map((r) => ({ path: r.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
+    ...(comparisonPages.length ? [{ path: '/vs', changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
+    ...comparisonPages.map((c) => ({ path: c.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...(methodPages.length ? [{ path: '/methods', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
@@ -689,6 +694,7 @@ if (distExists) {
     ['/compare', 'Compare players'],
     ['/osrs-xp-table', 'OSRS XP table'],
     ['/plans', 'Plan guides'],
+    ['/vs', 'Method comparisons'],
     ['/wrapped', 'OSRS Wrapped'],
   ]
   const pageBody = (h1, paragraphs, skip = '', faq = []) =>
@@ -1142,6 +1148,66 @@ if (distExists) {
     })
   }
 
+  // Method comparisons: two training methods side by side, an index and one page per pair (see src/data/comparisons.js).
+  if (comparisonPages.length) {
+    const tableOf = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    app.get('/vs', (req, res) => {
+      const description = 'Compare OSRS training methods side by side: XP an hour, gp, effort and requirements at every level, and which is quicker for your account.'
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: 'OSRS Training Method Comparisons | TickGains',
+          description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/vs`,
+          bodyHtml: `<main><h1>OSRS Method Comparisons</h1><p>${escapeHtml(description)}</p><ul>${comparisonPages
+            .map((c) => `<li><a href="${c.path}">${escapeHtml(c.h1)}</a>: ${escapeHtml(c.headline)}</li>`)
+            .join('')}</ul><p><a href="/methods">Training methods</a> · <a href="/planner">Account Planner</a> · <a href="/rankings/fastest-99s">Fastest 99s</a></p></main>`,
+        }),
+      )
+    })
+
+    app.get('/vs/:slug', (req, res) => {
+      const page = comparisonByPath.get(`/vs/${String(req.params.slug).toLowerCase()}`)
+      if (!page) return res.redirect(302, '/vs')
+      if (req.params.slug !== page.slug) return res.redirect(301, keepQuery(req, page.path))
+      const pageUrl = `${SITE_URL}${page.path}`
+      const others = comparisonPages.filter((c) => c.slug !== page.slug)
+      const [sa, sb] = page.sides
+      const side = (s) => `<h2>${escapeHtml(s.name)}</h2><ul>${s.methods.map((m) => `<li>${m.path ? `<a href="${m.path}">${escapeHtml(m.name)}</a>` : escapeHtml(m.name)}: levels ${escapeHtml(m.levels)}, ${escapeHtml(m.rateText)} XP an hour, ${escapeHtml(m.gpText)}, ${escapeHtml(m.effort)} effort${m.requirements ? `, needs ${escapeHtml(m.requirements)}` : ''}</li>`).join('')}</ul>`
+      const cellOf = (x) => (x ? `${escapeHtml(x.rateText)} XP/h, ${escapeHtml(x.gpText)} (${escapeHtml(x.name)})` : 'Not available')
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl,
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title.replace(' | TickGains', ''), url: pageUrl, description: page.description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } },
+            { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Method comparisons', item: `${SITE_URL}/vs` },
+                { '@type': 'ListItem', position: 2, name: page.name, item: pageUrl },
+              ],
+            },
+          ],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p>${side(sa)}${side(sb)}<h2>The verdict</h2><ul>${page.verdict.map((v) => `<li>${escapeHtml(v)}</li>`).join('')}</ul><p>${escapeHtml(page.note)}</p><h2>Level by level</h2>${tableOf(
+            ['Level', page.names.a, page.names.b],
+            page.bands.map((b) => [String(b.level), cellOf(b.a), cellOf(b.b)]),
+          )}${
+            page.time.length ? `<h2>How long each takes</h2>${tableOf(['Levels', 'XP', page.names.a, page.names.b], page.time.map((t) => [`${t.from} to ${t.to}`, String(t.xp.toLocaleString('en-US')), escapeHtml(t.a || 'Not available'), escapeHtml(t.b || 'Not available')]))}` : ''
+          }<p><a href="/planner">See which is quicker for your own account in the Account Planner</a></p><h2>Common questions</h2>${page.faq
+            .map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`)
+            .join('')}<h2>About these figures</h2><p>${escapeHtml(page.rateNote)}</p><nav><h2>More comparisons</h2>${others
+            .map((c) => `<a href="${c.path}">${escapeHtml(c.name)}</a>`)
+            .join(' ')} <a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a></nav><p><a href="/vs">All comparisons</a> · <a href="/methods">Training methods</a></p></main>`,
+        }),
+      )
+    })
+  }
+
   // Training methods: an index, one page per skill and one per method, from the planner's own method catalog (see src/data/methodPages.js).
   if (methodPages.length) {
     const num = (n) => n.toLocaleString('en-US')
@@ -1254,6 +1320,10 @@ if (distExists) {
                   ['Method', 'Levels', 'XP per hour', 'GP per hour'],
                   page.alternatives.map((a) => [`<a href="${a.path}">${escapeHtml(a.name)}</a>`, escapeHtml(a.levels), escapeHtml(a.rateText), escapeHtml(a.gpText)]),
                 )}`
+              : ''
+          }${
+            (page.compare || []).length
+              ? `<h2>Compare ${escapeHtml(page.name)}</h2><ul>${page.compare.map((c) => `<li><a href="${c.path}">${escapeHtml(c.name)}</a></li>`).join('')}</ul>`
               : ''
           }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<h2>About these figures</h2><p>${escapeHtml(methodExtras.rateNote)}</p>${page.placesChecked ? `<p>Places to train were checked against the OSRS Wiki on ${escapeHtml(page.placesChecked)}.</p>` : ''}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
         }),

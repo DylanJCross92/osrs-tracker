@@ -1,0 +1,280 @@
+/* Used by: views/ComparisonView.vue and components/comparison/ComparisonChart.vue (with training.css and plan-guide.css).
+   Side A is gold, side B is teal; every colour is paired with a word, a shape or a position so it is never the only signal. */
+.vs { --vs-a: var(--gold-bright); --vs-b: #5fb8c9; --vs-a-rgb: var(--gold-bright-rgb); --vs-b-rgb: 95, 184, 201; --vs-cost: #d97a6a; }
+.vs .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vs h1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vs h1 img { flex: none; }
+
+.vs-needs, .vs-where { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.vs-where { color: var(--muted); }
+.vs-methods { margin: 10px 0 0; padding: 0; list-style: none; }
+.vs-methods li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 5px 0; border-top: 1px solid rgba(var(--c), 0.2); }
+.vs-methods small { color: var(--muted); }
+.vs-badge { position: absolute; left: 50%; top: 52px; z-index: 2; display: grid; place-items: center; width: 52px; height: 52px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--bg); border: 2px solid var(--border-strong); color: var(--gold-bright); font-weight: 800; font-size: 0.95rem; letter-spacing: 0.04em; box-shadow: 0 0 0 6px var(--bg); }
+
+
+/* The live part: a level slider, the scoreboard and the chart. */
+.vs-live { margin: 28px 0 8px; padding: 18px 0 0; border-top: 1px solid var(--border); }
+.vs-live-h { margin: 0 0 10px; font-size: 1.25rem; }
+
+
+/* The chart. */
+.vsc { margin: 0; min-width: 0; }
+.vsc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.vsc-tabs { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); }
+.vsc-tabs button { padding: 5px 14px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.vsc-tabs button.on { background: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.vsc-tabs button:disabled { opacity: 0.4; cursor: not-allowed; }
+.vsc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 0.82rem; }
+.vsc-legend li { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.vsc-key { width: 14px; height: 4px; border-radius: 2px; }
+.vsc-key.is-a { background: var(--vs-a); }
+.vsc-key.is-b { background: var(--vs-b); }
+.vsc-stage { position: relative; }
+.vsc-svg { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; user-select: none; }
+.vsc-grid line { stroke: rgba(255, 255, 255, 0.08); }
+.vsc-grid line.zero { stroke: rgba(255, 255, 255, 0.28); }
+.vsc-grid text { fill: var(--muted); font-size: 11px; }
+.vsc-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.vsc-line.is-a { stroke: var(--vs-a); }
+.vsc-line.is-b { stroke: var(--vs-b); stroke-dasharray: 7 4; }
+.vsc-ribbon rect.is-a { fill: var(--vs-a); }
+.vsc-ribbon rect.is-b { fill: var(--vs-b); }
+.vsc-ribbon rect.is-tie { fill: rgba(255, 255, 255, 0.25); }
+.vsc-none { margin: 4px 0; color: var(--muted); font-size: 0.85rem; }
+
+/* The verdict, as a pull-quote. */
+
+/* Which is better for you. */
+.vs-you { margin: 30px 0 8px; }
+.vs-you-line { margin: 12px 0 10px; }
+.vs-mine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vs-mine > div { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); min-width: 0; }
+.vs-mine .is-a b { color: var(--vs-a); }
+.vs-mine .is-b b { color: var(--vs-b); }
+.vs-mine > div.win.is-a { border-color: rgba(var(--vs-a-rgb), 0.6); }
+.vs-mine > div.win.is-b { border-color: rgba(var(--vs-b-rgb), 0.6); }
+.vs-mine small { color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.74rem; }
+.vs-mine b { font-size: 1.7rem; line-height: 1.1; }
+.vs-mine span { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+
+
+td.vs-lead { color: var(--gold-bright); font-weight: 700; }
+.vs-via { display: block; color: var(--muted); font-weight: 400; font-size: 0.72rem; overflow-wrap: anywhere; }
+
+/* Cards: the hub, and "more comparisons". */
+.vs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 22px 0; padding: 0; list-style: none; }
+.vs-card { position: relative; display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 18px 20px 20px; border-radius: 16px; border: 1px solid var(--border); background: radial-gradient(120% 90% at 0% 0%, rgba(var(--vs-a-rgb), 0.11), transparent 55%), radial-gradient(120% 90% at 100% 100%, rgba(var(--vs-b-rgb), 0.11), transparent 55%), var(--panel); color: var(--text); text-decoration: none; transition: transform 0.15s ease, border-color 0.15s ease; }
+.vs-card:hover, .vs-card:focus-visible { transform: translateY(-2px); border-color: var(--gold); }
+.vs-card-skill { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; }
+.vs-card-art { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 0; }
+.vs-card-art img { width: 56px; height: 56px; padding: 8px; object-fit: contain; border-radius: 50%; image-rendering: pixelated; }
+.vs-card-art img.is-a { background: rgba(var(--vs-a-rgb), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--vs-a-rgb), 0.5); }
+.vs-card-art img.is-b { background: rgba(var(--vs-b-rgb), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--vs-b-rgb), 0.5); }
+.vs-card-art b { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em; }
+.vs-card-name { font-size: 1.12rem; font-weight: 700; color: var(--gold-bright); line-height: 1.25; overflow-wrap: anywhere; }
+.vs-card-line { color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+.vs-card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.vs-card-chips i { font-style: normal; padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; border: 1px solid var(--border-strong); }
+.vs-card-chips i.is-a { border-color: rgba(var(--vs-a-rgb), 0.6); color: var(--vs-a); }
+.vs-card-chips i.is-b { border-color: rgba(var(--vs-b-rgb), 0.6); color: var(--vs-b); }
+.vs-grid-small { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.vs-grid-small .vs-card { padding: 14px 16px; }
+.vs-grid-small .vs-card-art img { width: 40px; height: 40px; padding: 5px; }
+.vs-grid-small .vs-card-name { font-size: 0.98rem; }
+.vs-grid-small small { color: var(--muted); }
+.vs-card-plain { justify-content: center; background: var(--panel); }
+
+@media (max-width: 720px) {
+    .vs-mine { grid-template-columns: minmax(0, 1fr); }
+  .vs-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-card { transition: none; }
+}
+
+/* Never underline a link, card, chip or button on hover or focus, on either page. */
+.vs a, .vs a:hover, .vs a:focus, .vs a:focus-visible, .vs a *, .vs button, .vs button:hover, .vs summary, .vs summary:hover { text-decoration: none; }
+
+/* Level picker. */
+.vs-top { margin-top: 18px; }
+.vs-picker { padding: 20px 24px 18px; margin-bottom: 22px; border: 1px solid var(--border); border-radius: 16px; background: rgba(var(--gold-rgb), 0.06); }
+.vs-picker-head h2 { margin: 0 0 2px; font-size: 1.25rem; }
+.vs-picker-head p { margin: 0 0 16px; color: var(--muted); font-size: 0.88rem; }
+.vs-picker-row { display: flex; align-items: center; gap: 14px; }
+.vs-step { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--panel); color: var(--gold-bright); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.vs-step:hover:not(:disabled) { border-color: var(--gold); background: var(--panel-alt); }
+.vs-step:disabled { opacity: 0.35; cursor: not-allowed; }
+.vs-level-box { flex: none; min-width: 112px; padding: 6px 16px 8px; text-align: center; border-radius: 12px; border: 1px solid var(--gold); background: var(--panel); }
+.vs-level-box small { display: block; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.vs-level-box output { display: block; color: var(--gold-bright); font-size: 2.1rem; font-weight: 800; line-height: 1.05; }
+.vs-slider { position: relative; flex: 1 1 auto; min-width: 0; padding: 6px 0 20px; }
+.vs-slider input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 34px; margin: 0; background: none; cursor: pointer; }
+.vs-slider input::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--gold) var(--pct, 0%), rgba(255, 255, 255, 0.12) var(--pct, 0%)); }
+.vs-slider input::-moz-range-track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.12); }
+.vs-slider input::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--gold); }
+.vs-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 50%; background: var(--gold-bright); border: 4px solid var(--bg); box-shadow: 0 0 0 2px var(--gold-bright), 0 2px 8px rgba(0, 0, 0, 0.5); }
+.vs-slider input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--gold-bright); border: 4px solid var(--bg); box-shadow: 0 0 0 2px var(--gold-bright); }
+.vs-slider input:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; border-radius: 6px; }
+.vs-slider-ends { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; color: var(--muted); font-size: 0.76rem; }
+.vs-slider-ends i { font-style: normal; }
+.vs-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.vs-jumps span { color: var(--muted); font-size: 0.8rem; margin-right: 4px; }
+.vs-jumps button { padding: 5px 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.vs-jumps button:hover { border-color: var(--gold); }
+.vs-jumps button.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 700; }
+
+
+/* Chart upgrades. */
+.vsc-bands rect.is-a { fill: rgba(var(--vs-a-rgb), 0.07); }
+.vsc-bands rect.is-b { fill: rgba(var(--vs-b-rgb), 0.08); }
+.vsc-bands rect.is-tie { fill: transparent; }
+.vsc-title { fill: var(--text); font-size: 12px; font-weight: 600; opacity: 0.8; }
+.vsc-ribbon-label { fill: var(--muted); font-size: 10.5px; }
+.vsc-pin line, .vsc-peek line { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5; }
+.vsc-peek line { stroke-dasharray: 3 3; stroke-width: 1; }
+.vsc-pin .is-a { fill: var(--vs-a); stroke: var(--bg); stroke-width: 2.5; }
+.vsc-pin .is-b { fill: var(--vs-b); stroke: var(--bg); stroke-width: 2.5; }
+.vsc-tip { position: absolute; top: 6px; transform: translateX(14px); z-index: 3; display: grid; gap: 3px; min-width: 150px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: rgba(22, 19, 14, 0.96); box-shadow: var(--shadow-md); pointer-events: none; font-size: 0.8rem; }
+.vsc-tip.flip { transform: translateX(calc(-100% - 14px)); }
+.vsc-tip b { color: var(--gold-bright); font-size: 0.82rem; }
+.vsc-tip span { display: flex; align-items: center; gap: 6px; }
+.vsc-tip span i { flex: none; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.vsc-tip span.is-a { color: var(--vs-a); }
+.vsc-tip span.is-b { color: var(--vs-b); }
+.vsc-tip span.is-b i { border-radius: 50%; }
+.vsc-tip em { margin-left: auto; padding-left: 10px; font-style: normal; font-weight: 700; color: var(--text); }
+.vsc-tip small { color: var(--muted); }
+.vsc figcaption { margin-top: 8px; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+.vsc figcaption .is-a { color: var(--vs-a); }
+.vsc figcaption .is-b { color: var(--vs-b); }
+
+@media (max-width: 720px) {
+  .vs-picker { padding: 16px 14px 14px; }
+  .vs-picker-row { flex-wrap: wrap; gap: 10px; }
+  .vs-level-box { flex: 1 1 auto; min-width: 0; }
+  .vs-step { width: 42px; height: 42px; }
+  .vs-slider { flex: 1 1 100%; order: 5; }
+  .vsc-tip, .vsc-ribbon-label { display: none; }
+  .vsc-grid text { font-size: 25px; }
+  .vsc-grid text.vsc-title { font-size: 25px; }
+  .vsc-line { stroke-width: 5; }
+}
+
+/* The chart sits under the picker at full width. */
+.vs-chart-wrap { padding: 0; }
+
+/* Everything below the picker: one column for each method, never mixed. */
+.vs-split { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 26px 0 8px; align-items: start; }
+.vs-col { --c: var(--vs-a-rgb); min-width: 0; border-radius: 16px; border: 1px solid rgba(var(--c), 0.35); border-top: 4px solid rgb(var(--c)); background: linear-gradient(180deg, rgba(var(--c), 0.08), rgba(var(--c), 0.01) 220px), var(--panel); overflow: hidden; }
+.vs-col.is-b { --c: var(--vs-b-rgb); }
+.vs-col-head { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+.vs-col-art { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(var(--c), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.45); }
+.vs-col-art img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+.vs-col-title { flex: 1 1 auto; min-width: 0; }
+.vs-col-title h2 { margin: 0; font-size: 1.4rem; line-height: 1.15; color: rgb(var(--c)); overflow-wrap: anywhere; }
+.vs-col-title p { margin: 3px 0 0; color: var(--muted); font-size: 0.85rem; text-transform: none; }
+.vs-col-score { flex: none; text-align: center; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border-strong); line-height: 1.1; font-size: 0.8rem; color: var(--muted); }
+.vs-col-score b { font-size: 1.6rem; color: var(--text); }
+.vs-col-score small { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.vs-col-score.lead { background: rgb(var(--c)); border-color: rgb(var(--c)); color: var(--gold-ink); }
+.vs-col-score.lead b { color: var(--gold-ink); }
+.vs-col-sec { padding: 16px 20px 18px; border-top: 1px solid rgba(var(--c), 0.2); }
+.vs-col-sec h3 { margin: 0 0 10px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: rgb(var(--c)); }
+.vs-col-hint { margin: -4px 0 8px; color: var(--muted); font-size: 0.82rem; }
+
+.vs-why { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.vs-why li { position: relative; padding-left: 26px; line-height: 1.4; }
+.vs-why li::before { content: '\2713'; position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; background: rgb(var(--c)); color: var(--gold-ink); font-size: 0.7rem; font-weight: 800; }
+.vs-why li.vs-why-none { padding-left: 0; color: var(--muted); }
+.vs-why li.vs-why-none::before { content: none; }
+
+.vs-stats { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.vs-stats li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); }
+.vs-stats li.win { border-color: rgba(var(--c), 0.65); background: rgba(var(--c), 0.12); }
+.vs-stats li.lose { opacity: 0.8; }
+.vs-stats div { min-width: 0; }
+.vs-stats small { display: block; color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; }
+.vs-stats b { display: block; font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
+.vs-stats li.win b { color: rgb(var(--c)); }
+.vs-stats span { display: block; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.vs-stats em, .vs-times em { flex: none; font-style: normal; font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted); }
+.vs-stats li.win em { background: rgb(var(--c)); border-color: rgb(var(--c)); color: var(--gold-ink); }
+
+.vs-times { margin: 0; padding: 0; list-style: none; }
+.vs-times li { display: grid; grid-template-columns: 6.2em minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.vs-times li:first-child { border-top: 0; }
+.vs-times-range { color: var(--muted); font-size: 0.85rem; }
+.vs-times b { font-size: 1.1rem; }
+.vs-times li.win b { color: rgb(var(--c)); }
+.vs-times li.win em { background: rgb(var(--c)); border-color: rgb(var(--c)); color: var(--gold-ink); }
+.vs-times li.none b { color: var(--muted); font-weight: 400; font-size: 0.95rem; }
+
+.vs-levels { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.vs-levels th { padding: 0 0 6px; text-align: left; color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; }
+.vs-levels th.num, .vs-levels td.num { text-align: right; }
+.vs-levels td { padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); vertical-align: top; }
+.vs-levels td.num { padding-left: 10px; }
+.vs-levels td.win { color: rgb(var(--c)); font-weight: 700; }
+.vs-levels td.win::before { content: '\2713 '; font-size: 0.75em; }
+.vs-levels small { display: block; color: var(--muted); font-weight: 400; font-size: 0.7rem; overflow-wrap: anywhere; }
+.vs-levels tr.now td { background: rgba(var(--c), 0.1); }
+
+@media (min-width: 901px) {
+  /* The two columns share their rows, so each section lines up with its twin. */
+  .vs-split { grid-template-rows: repeat(6, auto); row-gap: 0; }
+  .vs-col { grid-row: span 6; display: grid; grid-template-rows: subgrid; }
+}
+@media (max-width: 900px) {
+  .vs-split { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .vs-badge { display: none; }
+}
+@media (max-width: 720px) {
+    .vs-col-head { padding: 14px 14px; gap: 10px; }
+  .vs-col-sec { padding: 14px 14px 16px; }
+  .vs-times li { grid-template-columns: 5.2em minmax(0, 1fr) auto; gap: 8px; }
+}
+
+/* The bottom line: the one part nobody should miss. */
+.vs-read { position: relative; margin: 34px 0 10px; padding: 28px 30px 30px; border-radius: 20px; border: 2px solid var(--gold); background: radial-gradient(120% 120% at 0% 0%, rgba(var(--gold-rgb), 0.22), transparent 60%), linear-gradient(180deg, rgba(var(--gold-rgb), 0.1), rgba(var(--gold-rgb), 0.03)), var(--panel); box-shadow: 0 0 0 6px rgba(var(--gold-rgb), 0.07), 0 18px 48px rgba(0, 0, 0, 0.45); }
+.vs-read-kicker { position: absolute; top: -14px; left: 26px; margin: 0; padding: 4px 16px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+.vs-read h2 { margin: 0 0 16px; font-size: 1.8rem; line-height: 1.2; color: var(--gold-bright); }
+.vs-winners { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
+.vs-winners li { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border-strong); background: rgba(0, 0, 0, 0.25); min-width: 0; }
+.vs-winners li.is-a { border-color: rgba(var(--vs-a-rgb), 0.7); background: rgba(var(--vs-a-rgb), 0.1); }
+.vs-winners li.is-b { border-color: rgba(var(--vs-b-rgb), 0.7); background: rgba(var(--vs-b-rgb), 0.1); }
+.vs-winners small { display: block; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.vs-winners b { display: block; margin-top: 2px; font-size: 1.3rem; line-height: 1.2; overflow-wrap: anywhere; }
+.vs-winners .is-a b { color: var(--vs-a); }
+.vs-winners .is-b b { color: var(--vs-b); }
+.vs-verdict { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.vs-verdict li { position: relative; padding-left: 30px; font-size: 1.05rem; line-height: 1.5; }
+.vs-verdict li::before { content: ''; position: absolute; left: 4px; top: 0.55em; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.2); }
+.vs-note { padding: 18px 22px; border-radius: 14px; border-left: 5px solid var(--gold-bright); background: rgba(0, 0, 0, 0.32); }
+.vs-note b { display: block; margin-bottom: 6px; color: var(--gold-bright); font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.vs-note p { margin: 0; font-size: 1.08rem; line-height: 1.65; max-width: 75ch; }
+@media (max-width: 720px) {
+  .vs-read { padding: 24px 16px 20px; }
+  .vs-read h2 { font-size: 1.4rem; }
+  .vs-winners { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .vs-note { padding: 14px 14px; }
+  .vs-note p { font-size: 1rem; }
+}
+
+/* Finding a comparison on the hub: skill chips and a search box. */
+.vs-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 22px 0 6px; }
+.vs-skills { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 420px; min-width: 0; }
+.vs-skills button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.vs-skills button:hover { border-color: var(--gold); }
+.vs-skills button.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.vs-skills button img { flex: none; }
+.vs-skills small { opacity: 0.7; font-size: 0.78rem; }
+.vs-search { flex: 0 1 320px; min-width: 0; }
+.vs-search input { width: 100%; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font: inherit; font-size: 0.9rem; }
+.vs-search input:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.vs-find-note, .vs-find-none { margin: 8px 0 0; color: var(--muted); }
+.vs-link { background: none; border: 0; padding: 0; color: var(--gold-bright); font: inherit; cursor: pointer; }
+@media (max-width: 720px) {
+  .vs-search { flex: 1 1 100%; }
+  .vs-skills { gap: 6px; }
+}

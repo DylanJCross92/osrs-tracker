@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-15',
     items: [
+      { kind: 'new', text: 'Method comparisons: put two ways to train a skill side by side, such as Chaos Altar vs Gilded Altar or Wintertodt vs burning logs, with XP an hour, gp, effort and requirements at every level, plus which is quicker for your own account. Find them under Plan guides and filter by skill.' },
+      { kind: 'improved', text: 'Training method pages now link to the comparisons they appear in.' },
       { kind: 'new', text: 'Three new rankings under Plan guides: the fastest 99s, the cheapest 99s and most profitable skills, and the milestones of an account from total level 1,250 to a max cape.' },
       { kind: 'improved', text: 'The max cape plan is now the Max Cape Calculator, and training method pages have clearer titles.' },
     ],

@@ -16,6 +16,7 @@ export const KNOWN_ROUTES = [
   '/plans',
   '/plans/:slug',
   '/rankings/:slug',
+  '/vs/:slug?',
   '/methods/:skill?/:id?',
   '/guides/:skill?',
   '/items',

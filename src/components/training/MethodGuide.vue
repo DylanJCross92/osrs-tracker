@@ -111,6 +111,13 @@
       </table>
     </section>
 
+    <section v-if="page.compare && page.compare.length" id="compare" class="tr-sec">
+      <h2>Compare {{ page.name }}</h2>
+      <ul class="tr-list">
+        <li v-for="c in page.compare" :key="c.slug"><RouterLink :to="c.path"><span>{{ c.name }}</span><small>Which is better, {{ page.name }} or {{ c.other }}?</small></RouterLink></li>
+      </ul>
+    </section>
+
     <section id="questions" class="tr-sec goal-faq">
       <h2>Common questions</h2>
       <div v-for="f in page.faq" :key="f.q" class="goal-faq-item"><h3>{{ f.q }}</h3><p>{{ f.a }}</p></div>

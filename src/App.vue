@@ -131,6 +131,7 @@ const footerCols = computed(() => [
       { label: 'Training methods', to: { name: 'methods' } },
       { label: 'Skill guide maps', to: { name: 'guides' } },
       { label: 'Plan guides', to: { name: 'planGuides' } },
+      { label: 'Method comparisons', to: { name: 'comparison' } },
       { label: 'OSRS XP table', to: { name: 'xpTable' } },
       { label: 'Add a skill goal', to: { name: 'planner', hash: '#add-goal' } },
     ],
