@@ -18,6 +18,7 @@ import ProfileThemeScene from '@/components/profile/ProfileThemeScene.vue'
 import { useProfileTheme } from '@/composables/useProfileTheme'
 import { track } from '@/utils/analytics'
 import { themeByKey } from '@/data/profileThemes'
+import { gameImage } from '@/utils/gameImage'
 
 const open = async (props = {}) => {
   const w = mount(ProfileThemePicker, { props: { username: 'zezima', ...props }, global: { plugins: [createPinia()] } })
@@ -71,9 +72,9 @@ describe('the theme picker', () => {
 
   it('holds the cape or the campfire up in the header, and nothing for the rest', async () => {
     const cape = mount(ProfileThemeEmblem, { props: { theme: themeByKey('skill200:Agility') } })
-    expect(cape.find('img').attributes('src')).toContain('/150px-Agility_cape(t)_detail.png')
+    expect(cape.find('img').attributes('src')).toContain('/images/render/Agility_cape(t)_detail.png')
     await cape.find('img').trigger('error')
-    expect(cape.find('img').attributes('src')).toBe('https://oldschool.runescape.wiki/images/Agility_cape(t).png')
+    expect(cape.find('img').attributes('src')).toBe(gameImage('wiki', 'Agility_cape(t).png'))
     expect(cape.attributes('title')).toBe('200M Agility XP')
     const fire = mount(ProfileThemeEmblem, { props: { theme: themeByKey('firekeeper') } })
     expect(fire.find('img').exists()).toBe(false)

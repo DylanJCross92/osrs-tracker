@@ -1,3 +1,5 @@
+import { gameImage } from '@/utils/gameImage'
+
 // How the hiscores' activity scores are laid out on a profile: bosses, clue scrolls, and everything else. Anything not named below is a boss,
 // so a new one shows up in the right place the day the hiscores add it.
 
@@ -33,7 +35,7 @@ export function activityLabel(name) {
 /** The picture the official hiscores use for an activity, or null. */
 export function activityIcon(name) {
   if (NO_ICON.has(name)) return null
-  return `https://www.runescape.com/img/rsp777/game_icon_${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.png`
+  return gameImage('game', `game_icon_${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.png`)
 }
 
 // Most first; the tables with a set order keep it.

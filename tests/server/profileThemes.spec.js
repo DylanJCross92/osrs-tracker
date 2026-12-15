@@ -5,6 +5,7 @@ import { THEMES, capeImage, themeByKey, themeVars } from '../../src/data/profile
 import { SCENE, SCENE_KEYS, sceneItems, spritePaths } from '../../src/data/themeScenes.js'
 import { COLORS } from '../../src/data/themeSprites.js'
 import { SKILL_NAMES } from '../../src/utils/osrsSkills.js'
+import { gameImage } from '@/utils/gameImage'
 
 const OPEN = ['midnight', 'plum', 'stone']
 const skills = (over = {}, rest = { level: 1, xp: 0 }) => Object.fromEntries(SKILL_NAMES.map((s) => [s, over[s] || rest]))
@@ -93,9 +94,9 @@ describe('the scenes behind themed headers', () => {
     expect(spritePaths(['X'], { X: 'r' })).toEqual([{ fill: COLORS.r, d: 'M0 0h1v1h-1z' }])
   })
   it('hangs the skill’s own cape, trimmed for 200M', () => {
-    expect(themeByKey('skill99:Ranged').cape.icon).toBe('https://oldschool.runescape.wiki/images/Ranging_cape.png')
-    expect(themeByKey('skill200:Woodcutting').cape.icon).toBe('https://oldschool.runescape.wiki/images/Woodcut._cape(t).png')
-    expect(themeByKey('skill99:Construction').cape.render).toBe('https://oldschool.runescape.wiki/images/thumb/Construct._cape_detail.png/150px-Construct._cape_detail.png')
-    expect(capeImage('Max')).toBe('https://oldschool.runescape.wiki/images/Max_cape.png')
+    expect(themeByKey('skill99:Ranged').cape.icon).toBe(gameImage('wiki', 'Ranging_cape.png'))
+    expect(themeByKey('skill200:Woodcutting').cape.icon).toBe(gameImage('wiki', 'Woodcut._cape(t).png'))
+    expect(themeByKey('skill99:Construction').cape.render).toBe(gameImage('render', 'Construct._cape_detail.png'))
+    expect(capeImage('Max')).toBe(gameImage('wiki', 'Max_cape.png'))
   })
 })

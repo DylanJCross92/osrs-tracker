@@ -13,7 +13,9 @@ describe('theme colours on share pictures', () => {
       for (const trimmed of [false, true]) {
         const colours = themeColours({ key: t.key, trimmed })
         for (const [mine, theirs] of Object.entries(SHARED)) expect([t.key, mine, colours[mine]]).toEqual([t.key, mine, vars[theirs]])
-        expect(colours.cape).toBe(dressTheme(t, nines(trimmed ? 2 : 0)).cape?.icon || '')
+        // The card draws the same cape file the site asks its own server for.
+        const icon = dressTheme(t, nines(trimmed ? 2 : 0)).cape?.icon || ''
+        expect(colours.cape).toBe(decodeURIComponent(icon.split('/').pop()))
       }
     }
   })

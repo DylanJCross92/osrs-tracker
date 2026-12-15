@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { changeClass, gpAxis, gpText, itemImage, pctText, rowsFromIndex, signedGp } from '@/utils/geFormat'
 import { methodsUsingItem } from '@/utils/itemMethods'
+import { gameImage } from '@/utils/gameImage'
 
 describe('geFormat', () => {
   it('writes prices in whole coins up to 10M and shortened after', () => {
@@ -35,8 +36,8 @@ describe('geFormat', () => {
     expect(rowsFromIndex([[561, 'Nature rune', 'nature-rune', 0, 170, 169, 1, 25000, 0, 0, 0, 1, 'Nature rune 5.png']])[0].icon).toBe('Nature rune 5.png')
   })
   it('builds an image address from the icon or the name', () => {
-    expect(itemImage('Dragon bones.png', 'x')).toBe('https://oldschool.runescape.wiki/images/Dragon_bones.png')
-    expect(itemImage('', 'Rune essence')).toBe('https://oldschool.runescape.wiki/images/Rune_essence.png')
+    expect(itemImage('Dragon bones.png', 'x')).toBe(gameImage('wiki', 'Dragon_bones.png'))
+    expect(itemImage('', 'Rune essence')).toBe(gameImage('wiki', 'Rune_essence.png'))
   })
 })
 

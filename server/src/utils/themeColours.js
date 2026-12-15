@@ -14,9 +14,9 @@ const OTHERS = {
   midnight: [[222, 38]], plum: [[292, 32]], stone: [[32, 5]], firekeeper: [[22, 88]], eternal: [[12, 92], true],
   total2000: [[168, 42]], billion: [[46, 90]], combat126: [[2, 78]], maxed: [[352, 78], true],
 }
-// The wiki's pictures of the capes. Its item names are not always the skill's name (see src/utils/capeImage.js).
+// The wiki's file names for the capes. Its item names are not always the skill's name (see src/utils/capeImage.js).
 const CAPE_NAMES = { Ranged: 'Ranging', Construction: 'Construct.' }
-const capeUrl = (skill, trimmed) => `https://oldschool.runescape.wiki/images/${trimmed && skill === 'Woodcutting' ? 'Woodcut.' : CAPE_NAMES[skill] || skill}_cape${trimmed ? '(t)' : ''}.png`
+const capeFile = (skill, trimmed) => `${trimmed && skill === 'Woodcutting' ? 'Woodcut.' : CAPE_NAMES[skill] || skill}_cape${trimmed ? '(t)' : ''}.png`
 
 function hslRgb(h, s, l) {
   const a = (s / 100) * Math.min(l / 100, 1 - l / 100)
@@ -61,6 +61,6 @@ export function themeColours(worn) {
     gold: hex(gold),
     goldBright: hex(hslRgb(a, accent, (deep ? 78 : 74) + lift)),
     goldRgb: gold.join(', '),
-    cape: skill ? capeUrl(skill, deep || !!worn.trimmed) : worn.key === 'maxed' ? capeUrl('Max', false) : '',
+    cape: skill ? capeFile(skill, deep || !!worn.trimmed) : worn.key === 'maxed' ? capeFile('Max', false) : '',
   }
 }

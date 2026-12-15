@@ -1,8 +1,9 @@
 import { Resvg } from '@resvg/resvg-js'
+import { storedImage } from './imageStore.service.js'
 
-// The wiki's little cape pictures, fetched for the share pictures and kept in memory. One that cannot be had is left out, so it never stops a card.
+// The wiki's little cape pictures for the share pictures, from the site's own copies, kept enlarged in memory. One that cannot be had is left out,
+// so it never stops a card.
 
-const TIMEOUT_MS = 2500
 const RETRY_MS = 600_000
 const MAX_BYTES = 20_000
 const MAX_SIDE = 40
@@ -21,14 +22,13 @@ function enlarge(bytes, width, height) {
   return draw(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width * SCALE}" height="${height * SCALE}" shape-rendering="crispEdges">${rects}</svg>`).asPng()
 }
 
-/** { uri, ratio } (a PNG data URI and its width over its height), or null. */
-export async function capeIcon(url) {
-  const hit = cache.get(url)
+/** { uri, ratio } (a PNG data URI and its width over its height), or null. `file` is the wiki's file name. */
+export async function capeIcon(file) {
+  const hit = cache.get(file)
   if (hit && (hit.icon || Date.now() - hit.at < RETRY_MS)) return hit.icon
   let icon = null
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-    const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null
+    const bytes = await storedImage('wiki', file)
     // A PNG starts with its signature, and its width and height sit at fixed places right after.
     if (bytes && bytes.length > 24 && bytes.length <= MAX_BYTES && bytes.readUInt32BE(0) === 0x89504e47) {
       const width = bytes.readUInt32BE(16)
@@ -38,6 +38,6 @@ export async function capeIcon(url) {
   } catch {
     icon = null
   }
-  cache.set(url, { icon, at: Date.now() })
+  cache.set(file, { icon, at: Date.now() })
   return icon
 }

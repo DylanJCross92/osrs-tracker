@@ -1,4 +1,5 @@
 // How Grand Exchange numbers read on the Items pages.
+import { gameImage } from '@/utils/gameImage'
 
 /** 3,727 or 12.3M: whole coins up to 10M, then a short form. */
 export function gpText(value) {
@@ -33,4 +34,4 @@ export function rowsFromIndex(list) {
 }
 
 /** The wiki's picture of an item from its icon file name (or its name when that is not known). */
-export const itemImage = (icon, name) => `https://oldschool.runescape.wiki/images/${encodeURI(String(icon || `${name}.png`).replace(/ /g, '_'))}`
+export const itemImage = (icon, name) => gameImage('wiki', icon || `${name}.png`)

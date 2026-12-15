@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { activityIcon, activityLabel, groupActivities } from '../../src/utils/hiscoreActivities'
+import { gameImage } from '@/utils/gameImage'
 
 const a = (name, score, rank = null, week = 0) => ({ name, score, rank, gains: { week } })
 
@@ -28,7 +29,7 @@ describe('names and pictures', () => {
   })
 
   it("uses the official hiscores' picture, where there is one", () => {
-    expect(activityIcon("K'ril Tsutsaroth")).toBe('https://www.runescape.com/img/rsp777/game_icon_kriltsutsaroth.png')
+    expect(activityIcon("K'ril Tsutsaroth")).toBe(gameImage('game', 'game_icon_kriltsutsaroth.png'))
     expect(activityIcon('League Points')).toBeNull()
   })
 })

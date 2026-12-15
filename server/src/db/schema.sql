@@ -807,3 +807,11 @@ CREATE TABLE IF NOT EXISTS player_names (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS player_names_username_idx ON player_names (lower(username));
 CREATE INDEX IF NOT EXISTS player_names_player_idx ON player_names (player_id, changed_at);
+
+-- The site's own copies of the game's pictures (item icons, capes, boss icons), made the first time each is wanted
+-- (see services/imageStore.service.js). key is '<kind>/<file name>'.
+CREATE TABLE IF NOT EXISTS images (
+  key TEXT PRIMARY KEY,
+  bytes BYTEA NOT NULL,
+  fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
