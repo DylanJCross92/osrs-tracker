@@ -724,6 +724,7 @@ if (distExists) {
           '@context': 'https://schema.org',
           '@type': 'WebSite',
           name: 'TickGains',
+          alternateName: ['TickGains.com', 'tickgains.com'],
           url: `${SITE_URL}/`,
           description: HOME_DESCRIPTION,
           potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/player/{search_term_string}` }, 'query-input': 'required name=search_term_string' },

@@ -78,6 +78,27 @@ function planParams(m) {
   return params
 }
 
+/** What the search result's title says. "OSRS [Method] Guide" first, since that is how people search; what the page tells them follows
+ *  (profit when it makes gp, cost when it spends, plain rates when there is no gp figure), shortened until it fits a result. */
+function searchTitle(m) {
+  const tail = m.gpPerHour == null ? 'XP Rates' : m.gpPerHour > 0 ? 'XP Rates & Profit' : 'XP Rates & GP Cost'
+  // A method that trains several skills at once (a crab for Attack, Strength and Defence) needs the skill in it to tell its pages apart.
+  const shared = pageMethods().some((o) => o.name === m.name && o.skill !== m.skill)
+  const head = shared ? `OSRS ${m.skill}: ${m.name} Guide` : `OSRS ${m.name} Guide`
+  for (const t of [`${head} \u2013 ${tail} | TickGains`, `${head} \u2013 XP Rates | TickGains`, `${head} | TickGains`]) if (t.length <= 62) return t
+  return `${head} | TickGains`
+}
+
+/** The result's description: what the method is, its figures, and what else the page does (compare, requirements, hours). */
+function searchDescription(m, rate) {
+  const where = levelsText(m).includes('+') ? `from level ${m.minLevel}` : `at levels ${levelsText(m)}`
+  const gp = m.gpPerHour == null ? 'no gp figure' : m.gpPerHour > 0 ? `${gpText(m).replace(/^\+/, '')} profit` : m.gpPerHour === 0 ? 'about break-even' : `${gpText(m).replace(/^-/, '')} cost`
+  const lead = `${m.name} in OSRS ${m.skill} ${where}: about ${rate} XP an hour, ${gp}, ${m.intensity === 'AFK' ? 'AFK' : m.intensity.toLowerCase()} effort.`
+  for (const tail of [' Compare methods, check requirements and work out the hours to train.', ' Compare methods and work out the hours.', ''])
+    if ((lead + tail).length <= 160) return lead + tail
+  return lead
+}
+
 export function buildMethodPage(m) {
   const info = SKILL_INFO.find((i) => i.name === m.skill)
   const sSlug = skillSlug(m.skill)
@@ -92,9 +113,9 @@ export function buildMethodPage(m) {
     .sort((a, b) => b.xpPerHour - a.xpPerHour)
     .slice(0, 6)
     .map(card)
-  const title = `${m.name}: OSRS ${m.skill} XP/hr & GP | TickGains`
+  const title = searchTitle(m)
   const profit = m.gpPerHour == null ? 'There is no reliable gp figure for it.' : m.gpPerHour === 0 ? 'It about breaks even on gp.' : m.gpPerHour > 0 ? `It makes about ${formatGp(m.gpPerHour).replace(/^\+/, '')} an hour.` : `It costs about ${formatGp(m.gpPerHour).replace(/^-/, '')} an hour.`
-  const description = `${m.name} for OSRS ${m.skill} ${levelsText(m).includes('+') ? `from level ${m.minLevel}` : `at levels ${levelsText(m)}`}: about ${rate} XP an hour, ${gpText(m) === 'No GP data' ? 'no gp figure' : gpText(m)}, ${m.intensity.toLowerCase()} effort. Hours to train it.`
+  const description = searchDescription(m, rate)
   const conditions = placeConditions(m)
   const needs = `${m.requirements ? `It needs ${m.requirements}.` : 'The method itself has no quest or item requirement.'}${conditions.length ? ` Some places have their own: ${conditions.join('; ')}.` : ''}`
   const faq = [

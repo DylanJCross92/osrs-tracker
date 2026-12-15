@@ -25,6 +25,15 @@ describe('training method pages', () => {
     }
   })
 
+  it('titles each page "OSRS [method] Guide" with a different title every time, and keeps descriptions within a result', () => {
+    expect(new Set(pages.map((p) => p.title)).size).toBe(pages.length)
+    for (const p of pages) {
+      expect(p.title).toMatch(/^OSRS .+ Guide( \u2013 XP Rates( & (GP Cost|Profit))?)? \| TickGains$/)
+      expect(p.description.length).toBeLessThanOrEqual(160)
+    }
+    expect(pages.find((p) => p.id === 'crafting-glassblowing')?.title ?? pages.find((p) => /glassblowing/i.test(p.name)).title).toMatch(/^OSRS Glassblowing Guide \u2013 XP Rates/)
+  })
+
   it('adds up the hours for the levels a method covers', () => {
     const chins = pages.find((p) => p.id === 'hunter-carnivorous-chins')
     expect(chins.rows[0].from).toBe(63)
