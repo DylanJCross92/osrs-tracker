@@ -96,7 +96,7 @@
               <li>Your character’s name, account type and an ID that survives a name change</li>
               <li>That you logged out, so we can fetch your stats</li>
               <li>The seed you planted or that you filled a bird house, so we can start your timer</li>
-              <li>Your XP, only if you type <code>::tickgains claim</code> to claim your profile</li>
+              <li>Your XP, only if you type <code class="arl-cmd">::tickgains claim</code> in the game chat to claim your profile</li>
             </ul>
           </div>
           <div>
