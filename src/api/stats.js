@@ -36,6 +36,8 @@ export const statsApi = {
   pages: (days = 30, { day = '', q = '', group = false } = {}) => api.get(`/admin/stats/pages?${new URLSearchParams({ days, ...(day && { day }), ...(q && { q }), ...(group && { group: 1 }) })}`),
   // Site owner only: { days, account, people, visits, areas: [{ key, views, people, ms, avgMs }], actions: [{ name, count, people }] }: what signed-up accounts use and where their time goes.
   accountUsage: (days = 30, account = null) => api.get(`/admin/stats/account-usage?days=${days}${account ? `&account=${account}` : ''}`),
+  // Site owner only: the same as accountUsage for everybody, signed in or not. `who` is 'all', 'accounts' or 'visitors'.
+  siteUsage: (days = 30, who = 'all') => api.get(`/admin/stats/site-usage?days=${days}&who=${who}`),
   // Site owner only: { total, players: [{ username, displayName, badge, claimed, trackedAt, level, xp }] }, newest first.
   recentPlayers: (limit = 25) => api.get(`/admin/stats/recent-players?limit=${limit}`),
   // Site owner only: { days: [{ day, xp, players }] }, oldest first, ending with today so far.

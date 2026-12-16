@@ -11,7 +11,7 @@ import { themeStats } from '../services/themeStats.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
-import { accountUsage } from '../services/accountUsage.service.js'
+import { USAGE_WHO, accountUsage, siteUsage } from '../services/accountUsage.service.js'
 import { funnelsOverview } from '../services/funnels.service.js'
 import { mostFollowed } from '../services/follows.service.js'
 import { SEGMENTS } from '../utils/funnels.js'
@@ -242,6 +242,8 @@ statsRouter.get('/admin/stats/account-usage', ...adminOnly, async (req, res, nex
     next(err)
   }
 })
+// For the site owner: the same for everybody, signed in or not (Statistics > Features); ?who=accounts or visitors keeps to one kind.
+ownerStats('/admin/stats/site-usage', (req) => siteUsage(askedDays(req), USAGE_WHO.includes(req.query.who) ? req.query.who : 'all'))
 // For the site owner: email one account the "claim your player" reminder (from the row menu on User Management).
 const sendLimiter = rateLimit({ windowMs: 60_000, max: 20, message: 'Too many emails. Wait a minute.' })
 statsRouter.post('/admin/users/:id/claim-email', ...adminOnly, sendLimiter, async (req, res, next) => {

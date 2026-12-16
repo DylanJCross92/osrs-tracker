@@ -22,7 +22,10 @@
         <StatsTraffic :days="days" />
         <StatsPages :days="days" />
       </template>
-      <StatsUsage v-else-if="tab === 'usage'" :days="days" />
+      <template v-else-if="tab === 'usage'">
+        <StatsTime :days="days" />
+        <StatsUsage :days="days" />
+      </template>
       <StatsFeatures v-else-if="tab === 'features'" :days="days" />
       <StatsAudience v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
@@ -47,6 +50,7 @@ import StatsFollowers from '@/components/admin/stats/StatsFollowers.vue'
 import StatsPages from '@/components/admin/stats/StatsPages.vue'
 import StatsTraffic from '@/components/admin/stats/StatsTraffic.vue'
 import StatsUsage from '@/components/admin/stats/StatsUsage.vue'
+import StatsTime from '@/components/admin/stats/StatsTime.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import StatsThemes from '@/components/admin/stats/StatsThemes.vue'

@@ -9,7 +9,7 @@ import { INTERACTION_EVENT, SESSION_GAP_MINUTES } from './journeys.js'
 
 export const TIME_CAP_MS = 5 * 60_000
 /** Events that are not something a person chose to do, so they are left out of the list of actions. */
-const NOT_ACTIONS = new Set(['spa_page_view', INTERACTION_EVENT, 'login', 'session_resumed'])
+export const NOT_ACTIONS = new Set(['spa_page_view', INTERACTION_EVENT, 'login', 'session_resumed'])
 
 /**
  * rows: [{ account, at, name, area }] with every account's events together, oldest first (area is the first part of the page address of
@@ -60,14 +60,24 @@ export function summarizeUsage(rows, { limit = 12 } = {}) {
       if (dt > 0 && dt <= gap) get(current).ms += Math.min(dt, TIME_CAP_MS)
     }
   }
-  return {
+  return shapeUsage({
     people: everyone.size,
     visits,
-    areas: [...areas.values()]
-      .map((a) => ({ key: a.key, views: a.views, people: a.people.size, ms: a.ms, avgMs: a.people.size ? Math.round(a.ms / a.people.size) : 0 }))
+    areas: [...areas.values()].map((a) => ({ ...a, people: a.people.size })),
+    actions: [...actions.values()].map((a) => ({ ...a, people: a.people.size })),
+  }, { limit })
+}
+
+/** Counted parts and actions, in the order and shape the owner pages show them (see summarizeUsage). */
+export function shapeUsage({ people = 0, visits = 0, areas = [], actions = [] }, { limit = 12 } = {}) {
+  return {
+    people,
+    visits,
+    areas: areas
+      .map((a) => ({ key: a.key, views: a.views, people: a.people, ms: Math.round(a.ms), avgMs: a.people ? Math.round(a.ms / a.people) : 0 }))
       .sort((a, b) => b.ms - a.ms || b.views - a.views || a.key.localeCompare(b.key)),
-    actions: [...actions.values()]
-      .map((a) => ({ name: a.name, count: a.count, people: a.people.size }))
+    actions: actions
+      .map((a) => ({ name: a.name, count: a.count, people: a.people }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
       .slice(0, limit),
   }
