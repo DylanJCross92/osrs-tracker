@@ -1,5 +1,6 @@
 <template>
   <div>
+    <ShareDrivers :days="days" />
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-else-if="!data" class="st-empty">Loading…</p>
     <template v-else>
@@ -53,19 +54,11 @@
         <p class="st-note">Each new account is credited to the first shared link its browser opened before it signed up. A claim started means a profile claim was opened; claimed means one was approved. How a link was shared is counted for the link as a whole, so it says how it was passed around, not what this person saw. People who browse without an id (Do Not Track) or sign up in another browser cannot be matched, so these are minimums.</p>
       </section>
 
-      <div class="st-pair">
-        <section class="st-card" aria-labelledby="st-kinds">
-          <div class="st-card-head"><h2 id="st-kinds" class="sec-title">What is being shared</h2></div>
-          <ShareRows :rows="kindRows" :limit="9" empty-text="Nothing shared in this time yet." />
-          <p v-if="quietKinds" class="st-note">Nothing yet for: {{ quietKinds }}.</p>
-          <p class="st-note">Links are copied links and links sent with Copy message. Images are saved or copied pictures. Posts are X, Reddit and the phone share sheet.</p>
-        </section>
-        <section class="st-card" aria-labelledby="st-sources">
-          <div class="st-card-head"><h2 id="st-sources" class="sec-title">Where visitors came from</h2></div>
-          <StatBars :items="sources" empty-text="No visits through shared links yet." />
-          <p class="st-note">Discord and most phone apps do not tell the site where a click came from, so those show as "Direct or app".</p>
-        </section>
-      </div>
+      <section class="st-card" aria-labelledby="st-sources">
+        <div class="st-card-head"><h2 id="st-sources" class="sec-title">Where visitors came from</h2></div>
+        <StatBars :items="sources" empty-text="No visits through shared links yet." />
+        <p class="st-note">Discord and most phone apps do not tell the site where a click came from, so those show as "Direct or app".</p>
+      </section>
     </template>
     <p class="st-foot">Counting began when this page shipped, so earlier shares are not included. What was shared is kept from the day it was added, and which site brought each link's visitors is kept from the day that was added, so older visits show as "source not recorded". Visits by you and other admins, and link previews fetched by Discord or X, are not counted. The share numbers keep only tallies, by the day and, for a few days, by the hour. Events keep no IP address and no cookie; a signed-in account is stored with an event only to count different accounts, and events are deleted after about 13 months.</p>
   </div>
@@ -75,6 +68,7 @@
 import { computed, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import StatBars from './StatBars.vue'
+import ShareDrivers from './ShareDrivers.vue'
 import ShareRows from './ShareRows.vue'
 import ShareSignups from './ShareSignups.vue'
 import StatChart from './StatChart.vue'
@@ -129,13 +123,6 @@ const playerRows = computed(() =>
     parts: p.kinds.map((k) => `${k.label}: ${fmt(k.visits)} ${k.visits === 1 ? 'visit' : 'visits'}, ${fmt(k.shares)} ${k.shares === 1 ? 'share' : 'shares'}`),
   })),
 )
-const kindRows = computed(() =>
-  data.value.byKind
-    .filter((k) => k.shares || k.visits)
-    .map((k) => ({ key: k.kind, name: k.label, tracked: true, shares: k.shares, visits: k.visits, methods: { link: k.link, image: k.image, social: k.social } })),
-)
-const quietKinds = computed(() => data.value.byKind.filter((k) => !k.shares && !k.visits).map((k) => k.label).join(', '))
-
 const dailySeries = computed(() => [
   { key: 'shares', label: 'Shares', color: 'var(--st-a)', values: data.value.daily.map((d) => d.shares) },
   { key: 'visits', label: 'Visits through shared links', color: 'var(--st-b)', type: 'line', values: data.value.daily.map((d) => d.visits) },

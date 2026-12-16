@@ -6,6 +6,8 @@ export const statsApi = {
   visit: (kind, source, item) => api.post('/stats/visit', { kind, source, ...(item ? { item } : {}) }),
   // Site owner only: { days, totals, byKind, sources, daily, items: [{ kind, label, item, shares, visits }] }.
   shares: (days = 30) => api.get(`/admin/stats/shares?days=${days}`),
+  // Site owner only: { days, totals, kinds: [{ kind, label, sharers, shares, visitors, fresh, signups, claimed, cameBack, pages, ms, ... }], others }.
+  shareDrivers: (days = 30) => api.get(`/admin/stats/share-drivers?days=${days}`),
   // Site owner only: { days, labels, growth: [{ key, label, total, added, daily }], unverified, pendingClaims, activeWeek, feed: [{ at, kind, text, detail? }] }.
   overview: (days = 30) => api.get(`/admin/stats/overview?days=${days}`),
   // Site owner only: { generatedAt, online, windows: [{ key, label, people, signedIn, visitors, newAccounts, logins, events, untracked }], hourly: [{ at, people }], areas: [{ route, people, views }] }.

@@ -9,6 +9,7 @@ const METHOD_GROUP = {
   live: 'link',
   snapshot: 'link',
   download: 'image',
+  download_image: 'image',
   copy_image: 'image',
   x: 'social',
   reddit: 'social',

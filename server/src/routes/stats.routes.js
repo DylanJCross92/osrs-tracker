@@ -4,6 +4,7 @@ import { cleanShare, cleanVisit } from '../utils/shareStats.js'
 import { dailyPlayers, dailyXp, planByRef, refForPlanId, plansByPlayer, recentPlayers, recordShare, recordVisit, saveVisitorPlans, shareOverview, trafficOverview } from '../services/stats.service.js'
 import { askedNotToTrack, cleanEvents, cleanVisitorId, isCrawler } from '../utils/events.js'
 import { audience } from '../services/audience.service.js'
+import { shareDrivers } from '../services/shareDrivers.service.js'
 import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview, featureUsage, journeyOf, pageVisits, recordEvents, searchVisitors, topPages, visitors } from '../services/events.service.js'
 import { homeSharers, homeVisitors, statsHome } from '../services/statsHome.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
@@ -190,6 +191,8 @@ const ownerStats = (path, answer) =>
     }
   })
 ownerStats('/admin/stats/home', () => statsHome())
+// Which kinds of shared content bring people in, and how active those people are (the top of the Sharing report).
+ownerStats('/admin/stats/share-drivers', (req) => shareDrivers(askedDays(req)))
 ownerStats('/admin/stats/home/visitors', (req) => homeVisitors(Number(req.query.days) === 7 ? 7 : 1, typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : ''))
 ownerStats('/admin/stats/home/pages', (req) => topPages(askedDays(req), { group: req.query.group !== '0' }))
 ownerStats('/admin/stats/home/sharers', (req) => homeSharers(askedDays(req)))

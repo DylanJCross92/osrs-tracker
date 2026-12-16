@@ -4,7 +4,7 @@ import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import { statsApi } from '@/api/stats'
 
-vi.mock('@/api/stats', () => ({ statsApi: { shares: vi.fn() } }))
+vi.mock('@/api/stats', () => ({ statsApi: { shares: vi.fn(), shareDrivers: vi.fn() } }))
 
 const p = (player, visits) => ({ player, shares: 1, visits, kinds: [{ kind: 'wrapped', label: 'Wrapped', shares: 1, visits }], methods: { link: 1, image: 0, social: 0 }, sources: [] })
 const data = {

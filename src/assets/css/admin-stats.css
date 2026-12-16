@@ -483,3 +483,36 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .stp-narrow { display: block; }
 .stp-table th, .stp-table td { padding-inline: 4px; }
 }
+
+/* Sharing > What brings people in: one block per kind of shared content, split by hairlines. */
+.sd-lead { margin: -4px 0 14px; max-width: 70ch; color: var(--text); line-height: 1.5; }
+.sd-sort { width: fit-content; max-width: 100%; flex-wrap: wrap; margin-bottom: 6px; }
+.sd-list { margin: 0; padding: 0; list-style: none; }
+.sd-row { min-width: 0; padding: 18px 0; border-top: 1px solid var(--border); }
+.sd-row:first-child { border-top: 0; }
+.sd-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.st.is-stats .st-card h3.sd-name:not(#sec), .sd-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0; color: var(--text); font-size: 1.02rem; font-weight: 700; overflow-wrap: anywhere; }
+.sd-rank { color: var(--gold); font-variant-numeric: tabular-nums; }
+.sd-per { color: var(--muted); font-size: 0.8rem; }
+.sd-per b { color: var(--gold-bright); }
+.sd-bar { height: 5px; margin: 9px 0 12px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.sd-bar i { display: block; height: 100%; border-radius: 3px; background: var(--xp-green); }
+.sd-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 10px; margin: 0; }
+.sd-nums > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-nums dt { color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sd-nums > div.on dt { color: var(--gold-bright); }
+.sd-nums dd { margin: 0; color: var(--text); font-size: 1.35rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.sd-nums dd.is-good { color: var(--xp-green); }
+.sd-nums small { color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
+.sd-act { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 16px; max-width: none; margin: 10px 0 0; color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+.sd-act b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sd-act-k { color: var(--gold); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.sd-others { border-top: 1px solid var(--border); padding-bottom: 6px; }
+.sd-note { margin-top: 12px; }
+@media (max-width: 720px) {
+.sd-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sd-act { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 380px) {
+.sd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
