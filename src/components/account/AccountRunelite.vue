@@ -23,7 +23,7 @@
             <span class="arl-num" aria-hidden="true">{{ keyUsed ? '✓' : 1 }}</span>
             <div>
               <b>Install the plugin</b>
-              <p>In RuneLite, open the <strong>Plugin Hub</strong> (the plug icon), search <strong>TickGains</strong> and press <strong>Install</strong>.</p>
+              <p>In RuneLite, open the <strong>Plugin Hub</strong> (the plug icon), search <strong>TickGains</strong> and press <strong>Install</strong>. It’s with RuneLite for review at the moment, so it may not show up there yet.</p>
             </div>
           </li>
           <li :class="{ done: keyUsed }">

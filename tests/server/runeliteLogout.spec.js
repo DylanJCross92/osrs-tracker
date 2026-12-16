@@ -13,7 +13,7 @@ vi.mock('../../server/src/services/campfires.service.js', () => ({ invalidateCam
 const checkProofsFor = vi.fn()
 vi.mock('../../server/src/services/runeliteClaim.service.js', () => ({ checkProofsFor: (...a) => checkProofsFor(...a) }))
 
-const { noteLogout, LOGOUT_CHECKS_MS } = await import('../../server/src/services/runelitePlugin.service.js')
+const { noteLogout, LOGOUT_CHECKS_MS, LOGOUT_WATCHES_PER_HOUR } = await import('../../server/src/services/runelitePlugin.service.js')
 
 describe('logging out with the plugin on', () => {
   beforeEach(() => {
@@ -50,6 +50,15 @@ describe('logging out with the plugin on', () => {
     expect(refreshPlayer).toHaveBeenCalledTimes(2)
     const saved = clientQuery.mock.calls.find(([sql]) => sql.startsWith('UPDATE runelite_characters SET history'))
     expect(JSON.parse(saved[1][1])[0].xp).toBe(48_210)
+  })
+
+  it('only acts on so many logouts an hour from one account', async () => {
+    refreshPlayer.mockResolvedValue({ saved: false })
+    for (let i = 0; i < LOGOUT_WATCHES_PER_HOUR; i++) expect(await noteLogout(99, 'key')).toBe(true)
+    expect(await noteLogout(99, 'key')).toBe(false)
+    expect(await noteLogout(100, 'key')).toBe(true)
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(await noteLogout(99, 'key')).toBe(true)
   })
 
   it('does nothing for a character this account has never synced, beyond checking for a waiting claim', async () => {

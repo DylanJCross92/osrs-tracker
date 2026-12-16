@@ -63,7 +63,7 @@
             </div>
           </div>
 
-          <AccountProfileRunelite v-if="isAdmin && runelite" :name="c.player.displayName" :status="runelite" />
+          <AccountProfileRunelite v-if="runelite && (isAdmin || runelite.key || runelite.characters.length)" :name="c.player.displayName" :status="runelite" />
         </li>
 
         <li v-for="c in waiting" :key="c.id" class="acp-wait">
@@ -106,7 +106,7 @@ const contact = ref('')
 const loading = ref(true)
 const { selectedProfile, defaultProfileChoice, isAdmin } = useAuth()
 const settings = useProfileSettings()
-// RuneLite is for admins only until the plugin is public.
+// Until the plugin is listed, the RuneLite line only shows for admins and people who have connected it.
 const { status: runelite } = useRuneliteSync()
 
 // The first profile claimed comes first, the same order as the account menu.
@@ -152,6 +152,6 @@ async function load() {
 const reload = () => load()
 onMounted(() => {
   load()
-  if (isAdmin.value) startRuneliteSync()
+  startRuneliteSync()
 })
 </script>

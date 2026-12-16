@@ -17,7 +17,8 @@ This file stays here. `export.sh` does not copy it into the public repo.
 ```bash
 ./export.sh ~/Downloads/tickgains-runelite-plugin
 cd ~/Downloads/tickgains-runelite-plugin
-git init -b master
+git init
+git symbolic-ref HEAD refs/heads/master
 git add .
 git commit -m "TickGains 1.0"
 git remote add origin https://github.com/DylanJCross92/tickgains-runelite-plugin.git
@@ -36,7 +37,7 @@ Commits carry the name and email from your git settings, and this repo is public
 
 ```
 repository=https://github.com/DylanJCross92/tickgains-runelite-plugin.git
-commit=PASTE_THE_40_CHARACTER_HASH
+commit=c700d75f99036d0a6b58f0d86a3cd9ff05dcf153
 ```
 
 3. Open the pull request against `runelite/plugin-hub` with the text below.

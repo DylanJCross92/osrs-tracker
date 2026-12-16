@@ -111,6 +111,18 @@ function watchHiscores(player, characterId) {
   watching.set(player.id, timers)
 }
 
+// Every logout we act on costs hiscores requests, so one account only gets so many an hour (plenty for hopping worlds).
+export const LOGOUT_WATCHES_PER_HOUR = 40
+const recentWatches = new Map()
+function mayWatch(userId, now = Date.now()) {
+  const times = (recentWatches.get(userId) || []).filter((t) => now - t < 3_600_000)
+  if (times.length >= LOGOUT_WATCHES_PER_HOUR) return false
+  times.push(now)
+  recentWatches.set(userId, times)
+  if (recentWatches.size > 5000) for (const [id, list] of recentWatches) if (now - list[list.length - 1] >= 3_600_000) recentWatches.delete(id)
+  return true
+}
+
 /** The player logged out or hopped: fetch their hiscores over the next few minutes instead of waiting for the hourly check. */
 export async function noteLogout(userId, accountKey) {
   // A claim can be waiting on this logout, whether or not the character has ever synced.
@@ -119,7 +131,7 @@ export async function noteLogout(userId, accountKey) {
   if (!character) return false
   // The name is the one already on record for this character, never one sent with the event.
   const player = await getPlayerByUsername(character.display_name)
-  if (!player) return false
+  if (!player || !mayWatch(userId)) return false
   watchHiscores(player, character.id)
   return true
 }

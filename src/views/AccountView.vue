@@ -79,6 +79,7 @@ import AccountRunelite from '@/components/account/AccountRunelite.vue'
 import { logOut, useAuth, waitForAuth } from '@/composables/useAuth'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
+import { useRuneliteSync } from '@/composables/useRuneliteSync'
 import { useFollowing } from '@/composables/useFollowing'
 import { meForProfiles } from '@/utils/identity'
 import { setPageMeta } from '@/utils/pageMeta'
@@ -99,11 +100,17 @@ const since = computed(() => (user.value?.createdAt ? new Date(user.value.create
 const statusText = computed(() => ({ idle: '', saving: 'Saving…', saved: 'Saved to your account', error: 'Could not save, check your connection' })[syncState.value])
 
 // --- sections -------------------------------------------------------------------------------------------------------
-// RuneLite is for admins only until the plugin is public.
+// Until the plugin is listed on the Plugin Hub, the RuneLite tab only shows for admins, people who have connected it, and anyone sent here by its link.
+const { status: runelite } = useRuneliteSync()
+const runeliteLinked = ref(route.query.tab === 'runelite')
+watch(() => route.query.tab, (t) => {
+  if (t === 'runelite') runeliteLinked.value = true
+})
+const showRunelite = computed(() => isAdmin.value || runeliteLinked.value || !!runelite.value?.key || !!runelite.value?.characters.length)
 const TABS = computed(() => [
   { key: 'profiles', label: 'Profiles' },
   { key: 'notifications', label: 'Notifications' },
-  ...(isAdmin.value ? [{ key: 'runelite', label: 'RuneLite' }] : []),
+  ...(showRunelite.value ? [{ key: 'runelite', label: 'RuneLite' }] : []),
   { key: 'settings', label: 'Settings' },
 ])
 const fromRoute = () => (TABS.value.some((t) => t.key === route.query.tab) ? route.query.tab : 'profiles')

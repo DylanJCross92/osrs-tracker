@@ -102,8 +102,6 @@ runeliteRouter.get('/runelite', attachUser, requireUser, async (req, res, next) 
 })
 runeliteRouter.post('/runelite/key', attachUser, requireUser, keyLimiter, async (req, res, next) => {
   try {
-    // For admins only until the plugin is public. Everything the plugin can do needs a key, so this is what keeps it closed.
-    if (!hasRole(await getUserRoles(req.user.id), 'admin', 'owner')) return res.status(403).json({ error: 'The RuneLite plugin is not open yet.' })
     res.json({ key: await createKey(req.user.id) })
   } catch (err) {
     next(err)
