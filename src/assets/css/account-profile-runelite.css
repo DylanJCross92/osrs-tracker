@@ -1,0 +1,26 @@
+/* Used by: components/account/AccountProfileRunelite.vue */
+.apr { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.apr-head { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.apr-state { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+.apr-state i { flex: none; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--border-strong); }
+.apr.is-on .apr-state { color: #6fcf8e; }
+.apr.is-on .apr-state i { border: 0; background: #6fcf8e; box-shadow: 0 0 10px rgba(111, 207, 142, 0.6); }
+.apr-sub { min-width: 0; color: var(--muted); font-size: 0.82rem; }
+.apr-link { margin-left: auto; color: var(--gold-bright); font-size: 0.84rem; font-weight: 600; text-decoration: none; }
+.apr-link:hover { color: var(--text); text-decoration: none; }
+.apr-updates { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.apr-updates li { display: flex; align-items: baseline; gap: 6px 10px; min-width: 0; font-size: 0.84rem; line-height: 1.4; }
+.apr-kind { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.06); }
+.apr-kind.k-finished { color: #6fcf8e; background: rgba(111, 207, 142, 0.14); }
+.apr-kind.k-started, .apr-kind.k-points, .apr-kind.k-first { color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.15); }
+.apr-kind.k-stats { color: #6fb3e8; background: rgba(111, 179, 232, 0.15); }
+.apr-kind.k-timer { color: #e8a36f; background: rgba(232, 163, 111, 0.15); }
+.apr-kind.k-diary { color: #b592ee; background: rgba(181, 146, 238, 0.15); }
+.apr-text { min-width: 0; overflow-wrap: anywhere; }
+.apr-updates time { flex: none; margin-left: auto; color: var(--muted); font-size: 0.76rem; }
+
+@media (max-width: 520px) {
+.apr-link { margin-left: 0; flex-basis: 100%; padding: 4px 0; }
+.apr-updates li { flex-wrap: wrap; }
+.apr-text { flex-basis: 100%; order: 3; }
+}

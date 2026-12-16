@@ -129,3 +129,17 @@
 .ov-fact-go { margin-left: auto; color: var(--muted); font-size: 1.1rem; transition: transform 0.15s, color 0.15s; }
 .ov-week.is-flat .ov-fact-challenge:hover b, .ov-week.is-flat .ov-fact-challenge:hover svg, .ov-week.is-flat .ov-fact-challenge:hover .ov-fact-go { color: var(--gold-bright); }
 .ov-week.is-flat .ov-fact-challenge:hover .ov-fact-go { transform: translateX(3px); }
+
+/* The claim window before a claim is started: the pitch in short, so the form fits on screen with it. */
+.cpitch.compact .cpitch-hero { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 2px 16px; margin: 0; padding: 6px 8px 8px; text-align: left; background: radial-gradient(ellipse closest-side at 12% 50%, rgba(var(--gold-rgb), 0.16), transparent 100%); }
+.cpitch.compact .cpitch-shield { grid-row: span 2; width: 46px; height: 46px; box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.16), 0 6px 20px rgba(var(--gold-rgb), 0.35); }
+.cpitch.compact .cpitch-shield svg { width: 25px; height: 25px; }
+.cpitch.compact .cpitch-shield::after { inset: -7px; }
+.cpitch.compact .cpitch-title { margin: 0; align-self: end; font-size: 1.25rem; min-width: 0; }
+.cpitch.compact .cpitch-sub { align-self: start; font-size: 0.84rem; line-height: 1.4; }
+.cpitch.compact .cpitch-spark { display: none; }
+.cpitch.compact .cpitch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 8px 0 12px; padding: 10px 0; border-block: 1px solid var(--border); }
+.cpitch.compact .cpitch-tiles li { grid-template-columns: 26px minmax(0, 1fr); column-gap: 9px; align-content: center; align-items: center; padding: 0; border: 0; }
+.cpitch.compact .cpitch-tiles li > .cpitch-ico { grid-row: auto; width: 26px; height: 26px; }
+.cpitch.compact .cpitch-tiles li .cpitch-ico svg { width: 16px; height: 16px; }
+.cpitch.compact .cpitch-tiles li b { font-size: 0.82rem; line-height: 1.25; }

@@ -222,6 +222,8 @@ async function setUser(u, { fresh = false } = {}) {
     // Planner plans, recent searches and similar data follow the account. Awaited so a screen opened right after
     // signing in already sees them.
     await linkAccountData()
+    // After the account's own answers have arrived, so what the game says lands on top of them. Admins only until the plugin is public.
+    if (u.roles?.some((r) => r === 'admin' || r === 'owner')) import('@/composables/useRuneliteSync').then((m) => user.value?.id === u.id && m.startRuneliteSync()).catch(() => {})
     // Signing in opens on the default profile; a page reload keeps whichever one was selected.
     if (fresh) {
       await loaded
@@ -290,6 +292,7 @@ export async function logOut() {
     rivals.value = []
     period.value = 'week'
     unlinkAccountData()
+    import('@/composables/useRuneliteSync').then((m) => m.stopRuneliteSync()).catch(() => {})
     lastSaved = ''
   }
 }

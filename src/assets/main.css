@@ -1471,6 +1471,8 @@ a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none;
 /* Taller than the window: start at the top and scroll, instead of being centered with the top cut off. */
 .modal-overlay:has(> .claim-modal) { align-items: flex-start; }
 .modal-overlay > .claim-modal { margin: auto; }
+/* With the code / RuneLite tabs the top stays put: centered for the usual height, whatever height the open tab is. */
+.modal-overlay > .claim-modal.has-tabs { margin: max(0px, calc((100dvh - 730px) / 2)) auto auto; }
 .claim-modal.is-pitch.share-modal-card.modal-card { max-width: 560px; }
 @keyframes cpitch-glow { 0%, 100% { box-shadow: 0 0 0 6px rgba(var(--gold-rgb), 0.16), 0 10px 30px rgba(var(--gold-rgb), 0.4); } 50% { box-shadow: 0 0 0 9px rgba(var(--gold-rgb), 0.1), 0 10px 40px rgba(var(--gold-rgb), 0.65); } }
 @keyframes cpitch-ring { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
@@ -3002,6 +3004,17 @@ body:has(.gsb) .fb { bottom: calc(54px + env(safe-area-inset-bottom)); }
 .claim-hours-dot.on { background: var(--xp-green); opacity: 1; box-shadow: 0 0 0 4px rgba(124, 184, 105, 0.18); }
 .claim-hours-sub { margin: 3px 0 0 18px; max-width: none; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 .claim-ping-start { margin: 10px 0 0; text-align: center; }
+.claim-steps.claim-steps-tight { margin-bottom: 12px; font-size: 0.86rem; line-height: 1.45; }
+.claim-steps.claim-steps-tight li { margin-bottom: 3px; }
+.claim-when { margin: 0 0 14px; }
+.claim-when summary { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--text); font-size: 0.88rem; font-weight: 600; cursor: pointer; list-style: none; }
+.claim-when summary::-webkit-details-marker { display: none; }
+.claim-when summary::before { content: '+'; flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.16); color: var(--gold-bright); font-size: 1rem; line-height: 1; }
+.claim-when[open] summary::before { content: '−'; }
+.claim-when summary em { color: var(--muted); font-size: 0.72rem; font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
+.claim-when summary:hover { color: var(--gold-bright); text-decoration: none; }
+.claim-when .claim-avail { margin: 0; padding: 0 0 4px; border-bottom: 0; }
+.claim-when .claim-avail-title { display: none; }
 .claim-ping-start .btn { width: 100%; height: auto; min-height: 44px; padding-block: 8px; white-space: normal; line-height: 1.25; }
 /* Dashboard: claims that are still waiting for their code, kept flat (a gold rule, rows split by hairlines) */
 .doc { margin: 0 0 18px; padding: 4px 0 6px 16px; border-left: 3px solid var(--gold); }

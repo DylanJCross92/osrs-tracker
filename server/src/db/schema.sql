@@ -815,3 +815,47 @@ CREATE TABLE IF NOT EXISTS images (
   bytes BYTEA NOT NULL,
   fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The RuneLite plugin (see routes/runelite.routes.js). One sync key per account (only its hash is kept), and what each of the account's characters last
+-- sent: quests, diaries and quest points. Private to the account. account_key is a hash of the game's account hash; changed_at moves only when the data does.
+CREATE TABLE IF NOT EXISTS runelite_keys (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  key_hash TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_used_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS runelite_characters (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  account_key TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  data JSONB NOT NULL,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  synced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, account_key)
+);
+
+-- When a character first synced, and what each sync since has changed (newest first, see utils/runeliteSync.js historyEntry).
+ALTER TABLE runelite_characters ADD COLUMN IF NOT EXISTS first_synced_at TIMESTAMPTZ;
+UPDATE runelite_characters SET first_synced_at = changed_at WHERE first_synced_at IS NULL;
+ALTER TABLE runelite_characters ALTER COLUMN first_synced_at SET DEFAULT now();
+ALTER TABLE runelite_characters ADD COLUMN IF NOT EXISTS history JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+-- Claiming a profile with the RuneLite plugin (see services/runeliteClaim.service.js): one row per attempt. xp is what the plugin read before
+-- it was published, baseline what the hiscores showed at the time.
+ALTER TABLE profile_claims ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'code';
+CREATE TABLE IF NOT EXISTS runelite_claim_proofs (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  account_key TEXT NOT NULL,
+  xp JSONB NOT NULL,
+  baseline JSONB NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'armed', 'verified', 'failed')),
+  message TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  armed_at TIMESTAMPTZ,
+  checked_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS runelite_claim_proofs_user_idx ON runelite_claim_proofs (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS runelite_claim_proofs_player_idx ON runelite_claim_proofs (player_id, created_at DESC);

@@ -96,6 +96,12 @@ export function useRequirements() {
       characterLabel.value = String(to).trim()
     }
   }
+  /** Answers read from the game (the RuneLite plugin) for one character, whether or not they are the one in use. */
+  function applySynced(name, patch) {
+    const key = characterKey(name)
+    if (!key) return
+    store.value = withView(store.value, key, { ...viewFor(store.value, key), ...patch })
+  }
   /** Forget every answer of the active character. */
   function clearAnswers() {
     confirmations.value = {}
@@ -136,5 +142,5 @@ export function useRequirements() {
     setMany(patch)
     if (extra.length) useToast().showToast(`Also marked ${extra.length === 1 ? extra[0] : `${extra.length} quests it needs first`} as done.`, 3600)
   }
-  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, clearAnswers, prettyCharacter, setAnswer, setMany, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
+  return { confirmations, respect, character, characterLabel: label, characters, setCharacter, renameCharacter, copyAnswersFrom, applySynced, clearAnswers, prettyCharacter, setAnswer, setMany, questStats: stats, diaryStats: diaries, questState, setQuestDone, setDiaryDone }
 }

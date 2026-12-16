@@ -1,9 +1,15 @@
 <template>
   <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-card share-modal-card claim-modal" :class="{ 'is-pitch': pitching }" role="dialog" aria-modal="true" :aria-label="`Claim ${displayName}`">
+    <div class="modal-card share-modal-card claim-modal" :class="{ 'is-pitch': pitching, 'has-tabs': canRunelite }" role="dialog" aria-modal="true" :aria-label="`Claim ${displayName}`">
       <div class="share-modal-header">
         <h2>{{ title }}</h2>
         <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
+      </div>
+
+      <!-- Two ways to prove it: the code, or the RuneLite plugin -->
+      <div v-if="canRunelite" class="claim-how" role="group" aria-label="How to claim">
+        <button type="button" :class="{ on: method === 'code' }" :aria-pressed="method === 'code'" @click="method = 'code'">With a code</button>
+        <button type="button" :class="{ on: method === 'runelite' }" :aria-pressed="method === 'runelite'" @click="method = 'runelite'">With RuneLite</button>
       </div>
 
       <!-- Not signed in -->
@@ -14,6 +20,8 @@
           <RouterLink class="btn btn-ghost" :to="{ name: 'signup', query: { next } }" @click="$emit('close')">Create an account</RouterLink>
         </div>
       </template>
+
+      <ClaimWithRunelite v-else-if="canRunelite && method === 'runelite'" :username="username" :display-name="displayName" @verified="onVerified" />
 
       <!-- Already yours -->
       <template v-else-if="state.mine === 'owner' && state.provisionalUntil">
@@ -64,24 +72,26 @@
 
       <!-- Not started yet -->
       <template v-else>
-        <ClaimPitch :display-name="displayName" />
-        <ol class="claim-steps">
+        <ClaimPitch :display-name="displayName" compact />
+        <ol class="claim-steps claim-steps-tight">
           <li>Start the claim to get a short code.</li>
           <li>Send that code in game to <b class="claim-contact">{{ state.contact }}</b> from {{ displayName }}.</li>
           <li>Once the code is checked you will get an email, and the profile becomes yours.</li>
         </ol>
         <ClaimHours :contact="state.contact" />
-        <ClaimAvailability :contact="state.contact" @change="draft = $event" />
+        <details class="claim-when">
+          <summary>Add when you’ll be online <em>Optional</em></summary>
+          <ClaimAvailability :contact="state.contact" @change="draft = $event" />
+        </details>
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
         <button class="btn btn-primary claim-start" type="button" :disabled="busy" @click="start(false)">{{ busy ? 'Starting…' : 'Start claim' }}</button>
         <div class="claim-ping claim-ping-start">
-          <button class="btn btn-ghost" type="button" :disabled="busy" @click="start(true)">I'm online now, start and ping {{ state.contact }}</button>
-          <p class="claim-ping-hint">Starts the claim and notifies {{ state.contact }} on Discord and in the TickGains app, so they can log on and check your code.</p>
+          <button class="btn btn-ghost" type="button" :disabled="busy" :title="`Starts the claim and notifies ${state.contact} on Discord and in the TickGains app, so they can log on and check your code.`" @click="start(true)">I'm online now, start and ping {{ state.contact }}</button>
         </div>
       </template>
 
       <!-- Another way to reach the owner, for anyone still waiting on the code check -->
-      <p v-if="loggedIn && (state.provisionalUntil || (!state.claimed && state.mine === 'none'))" class="claim-discord">
+      <p v-if="loggedIn && method !== 'runelite' && (state.provisionalUntil || (!state.claimed && state.mine === 'none'))" class="claim-discord">
         Prefer Discord? <a :href="DISCORD_URL" target="_blank" rel="noopener">Join the TickGains Discord</a> and message {{ state.contact }} there to arrange a time.
       </p>
     </div>
@@ -95,10 +105,11 @@ import ClaimChat from '@/components/claims/ClaimChat.vue'
 import ClaimAvailability from '@/components/profile/ClaimAvailability.vue'
 import ClaimHours from '@/components/profile/ClaimHours.vue'
 import ClaimPitch from '@/components/profile/ClaimPitch.vue'
+import ClaimWithRunelite from '@/components/profile/ClaimWithRunelite.vue'
 import { DISCORD_URL } from '@/config'
 import { ApiError } from '@/api/client'
 import { claimsApi } from '@/api/claims'
-import { refreshNotifications } from '@/composables/useAuth'
+import { refreshNotifications, refreshProfiles, useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
 import { tryClaim } from '@/utils/themeTryOn'
@@ -111,6 +122,22 @@ const props = defineProps({
 })
 const emit = defineEmits(['close', 'update'])
 const { showToast } = useToast()
+
+// Claiming with the plugin is for admins only until the plugin is public. Offered while there is still something to prove.
+const { isAdmin } = useAuth()
+const method = ref('code')
+const canRunelite = computed(() => props.loggedIn && isAdmin?.value && (props.state.provisionalUntil || (!props.state.claimed && props.state.mine !== 'owner')))
+async function onVerified() {
+  refreshNotifications()
+  refreshProfiles?.()
+  track('claim_runelite_verified')
+  showToast(`${props.displayName} is yours!`)
+  try {
+    emit('update', await claimsApi.get(props.username))
+  } catch {
+    /* the page shows it on its next load */
+  }
+}
 
 const busy = ref(false)
 const chatOpen = ref(false)

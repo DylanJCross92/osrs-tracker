@@ -10,6 +10,12 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-16',
+    items: [
+      { kind: 'improved', text: 'The window for claiming a profile is much shorter and fits on one screen, with the time you will be online as an optional extra.' },
+    ],
+  },
+  {
     date: '2026-12-15',
     items: [
       { kind: 'new', text: 'Method comparisons: put two ways to train a skill side by side, such as Chaos Altar vs Gilded Altar or Wintertodt vs burning logs, with XP an hour, gp, effort and requirements at every level, plus which is quicker for your own account. Find them under Plan guides and filter by skill.' },

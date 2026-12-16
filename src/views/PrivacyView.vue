@@ -36,6 +36,20 @@
       delete your account (ask us on the contact page), your claims are removed and the profile becomes unclaimed. Claiming does not
       change anything on the OSRS account, and we never ask for your OSRS password.
     </p>
+    <h2>RuneLite plugin</h2>
+    <p>
+      TickGains has an optional plugin for the RuneLite game client. It sends nothing until you turn syncing on in the plugin and paste in a
+      sync key from your TickGains account. While syncing is on it sends your character's name, account type, RuneLite's ID for the character
+      (we keep only a one-way hash of it), your quests, quest points and completed achievement diaries, that you logged out or hopped worlds, and
+      that you planted a crop (with the seed's name) or filled a bird house. We use it to fill in your quest and diary tracker, start timers in
+      your account and fetch your new hiscores. If you type the claim command in game, it also sends your XP in each skill, which we keep with
+      that claim attempt to check that the profile is yours.
+    </p>
+    <p>
+      It never sends your login details, chat, bank, inventory, gear or location, or anything about other players. What it syncs is private to
+      your account. You can delete a synced character or your sync key on the account page at any time, turn syncing off in the plugin, or ask
+      us to delete everything from the contact page. Deleting your account deletes all of it.
+    </p>
     <h2>Customised profiles</h2>
     <p>
       The owner of a claimed profile can add a short bio, public

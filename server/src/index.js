@@ -62,6 +62,7 @@ import { injectCardMeta, escapeHtml } from './utils/cardMeta.js'
 import { isKnownRoute } from './utils/knownRoutes.js'
 import { rateLimit } from './utils/rateLimit.js'
 import { imagesRouter } from './routes/images.routes.js'
+import { runeliteRouter } from './routes/runelite.routes.js'
 import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } from './utils/pageCards.js'
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
@@ -108,6 +109,7 @@ app.use('/api', clansRouter)
 app.use('/api', statsRouter)
 app.use('/api', geRouter)
 app.use('/api', imagesRouter)
+app.use('/api', runeliteRouter)
 app.get('/api/home', async (req, res, next) => {
   try {
     res.json(await getHome())

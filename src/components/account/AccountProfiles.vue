@@ -62,6 +62,8 @@
             </div>
             </div>
           </div>
+
+          <AccountProfileRunelite v-if="isAdmin && runelite" :name="c.player.displayName" :status="runelite" />
         </li>
 
         <li v-for="c in waiting" :key="c.id" class="acp-wait">
@@ -88,6 +90,8 @@ import { computed, onMounted, ref } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import AccountRename from '@/components/account/AccountRename.vue'
+import AccountProfileRunelite from '@/components/account/AccountProfileRunelite.vue'
+import { startRuneliteSync, useRuneliteSync } from '@/composables/useRuneliteSync'
 import { claimsApi } from '@/api/claims'
 import { chooseProfile, setDefaultProfile, useAuth } from '@/composables/useAuth'
 import { MAX_PLAY_HOURS, MIN_PLAY_HOURS } from '@/composables/usePlayHours'
@@ -100,8 +104,10 @@ import { track } from '@/utils/analytics'
 const claims = ref([])
 const contact = ref('')
 const loading = ref(true)
-const { selectedProfile, defaultProfileChoice } = useAuth()
+const { selectedProfile, defaultProfileChoice, isAdmin } = useAuth()
 const settings = useProfileSettings()
+// RuneLite is for admins only until the plugin is public.
+const { status: runelite } = useRuneliteSync()
 
 // The first profile claimed comes first, the same order as the account menu.
 const claimedAt = (c) => new Date(c.decidedAt || c.createdAt || 0).getTime()
@@ -144,5 +150,8 @@ async function load() {
 }
 // After a rename the profiles are read again, so the new name shows.
 const reload = () => load()
-onMounted(load)
+onMounted(() => {
+  load()
+  if (isAdmin.value) startRuneliteSync()
+})
 </script>

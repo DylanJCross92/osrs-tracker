@@ -1,5 +1,5 @@
 <template>
-  <div class="cpitch">
+  <div class="cpitch" :class="{ compact }">
     <div class="cpitch-hero">
       <span class="cpitch-spark s1" aria-hidden="true" />
       <span class="cpitch-spark s2" aria-hidden="true" />
@@ -19,7 +19,7 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" v-html="ICONS[b.key]" />
         </span>
         <b>{{ b.title }}</b>
-        <span>{{ b.text }}</span>
+        <span v-if="!compact">{{ b.text }}</span>
       </li>
     </ul>
   </div>
@@ -31,6 +31,8 @@ import { CLAIM_BENEFITS } from '@/data/claimBenefits'
 defineProps({
   displayName: { type: String, required: true },
   signedOut: { type: Boolean, default: false },
+  // A short version for when the claim form sits underneath: the shield beside the name, and the benefits as titles only.
+  compact: { type: Boolean, default: false },
 })
 
 // Static icon paths, never user input.

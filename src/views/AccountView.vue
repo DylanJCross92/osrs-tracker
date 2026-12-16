@@ -21,6 +21,7 @@
       <main class="hub-main">
         <AccountProfiles v-if="tab === 'profiles'" />
         <AccountNotifications v-else-if="tab === 'notifications'" @unread="onUnread" />
+        <AccountRunelite v-else-if="tab === 'runelite'" />
 
         <div v-else class="hub-stack">
           <section class="card hub-card">
@@ -74,6 +75,7 @@ import ChangePasswordModal from '@/components/ChangePasswordModal.vue'
 import RoleBadges from '@/components/RoleBadges.vue'
 import AccountProfiles from '@/components/account/AccountProfiles.vue'
 import AccountNotifications from '@/components/account/AccountNotifications.vue'
+import AccountRunelite from '@/components/account/AccountRunelite.vue'
 import { logOut, useAuth, waitForAuth } from '@/composables/useAuth'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
@@ -88,7 +90,7 @@ setPageMeta({ title: 'Your account', description: 'Your TickGains account and se
 // Plans, goals, records and quests live on their own pages (the planner, the profile page, the quest tracker).
 const router = useRouter()
 const route = useRoute()
-const { user, syncState, profiles, notifications } = useAuth()
+const { user, isAdmin, syncState, profiles, notifications } = useAuth()
 const { period } = useGainPeriod()
 const { me, rivals } = useRivals()
 const { unfollow } = useFollowing()
@@ -97,13 +99,14 @@ const since = computed(() => (user.value?.createdAt ? new Date(user.value.create
 const statusText = computed(() => ({ idle: '', saving: 'Saving…', saved: 'Saved to your account', error: 'Could not save, check your connection' })[syncState.value])
 
 // --- sections -------------------------------------------------------------------------------------------------------
-const TABS = [
+// RuneLite is for admins only until the plugin is public.
+const TABS = computed(() => [
   { key: 'profiles', label: 'Profiles' },
   { key: 'notifications', label: 'Notifications' },
+  ...(isAdmin.value ? [{ key: 'runelite', label: 'RuneLite' }] : []),
   { key: 'settings', label: 'Settings' },
-]
-const KEYS = TABS.map((t) => t.key)
-const fromRoute = () => (KEYS.includes(route.query.tab) ? route.query.tab : 'profiles')
+])
+const fromRoute = () => (TABS.value.some((t) => t.key === route.query.tab) ? route.query.tab : 'profiles')
 const tab = ref(fromRoute())
 watch(() => [route.query.tab, route.hash], () => {
   tab.value = fromRoute()
