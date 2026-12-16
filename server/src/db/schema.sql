@@ -859,3 +859,14 @@ CREATE TABLE IF NOT EXISTS runelite_claim_proofs (
 );
 CREATE INDEX IF NOT EXISTS runelite_claim_proofs_user_idx ON runelite_claim_proofs (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS runelite_claim_proofs_player_idx ON runelite_claim_proofs (player_id, created_at DESC);
+
+-- Each player's year in review boiled down to their title and XP, so a Wrapped can say where it stands ("More XP than 91% of players"). Refreshed
+-- nightly (see jobs/wrappedStandings.js). persona is null for a player looked at who has not got enough of the year yet.
+CREATE TABLE IF NOT EXISTS wrapped_standings (
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  year INTEGER NOT NULL,
+  persona TEXT,
+  total_xp BIGINT,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (player_id, year)
+);

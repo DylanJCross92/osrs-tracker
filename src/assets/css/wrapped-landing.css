@@ -1,2 +1,5 @@
 /* Used by: views/WrappedLandingView.vue */
 .wl-claim .ppb { min-width: 0; }
+
+.wl-more { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
+.wl-more a { color: var(--gold-bright); }

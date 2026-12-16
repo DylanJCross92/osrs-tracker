@@ -4,7 +4,8 @@
     <p class="wr-big is-green" aria-label="XP gained">{{ countText }}</p>
     <p class="wr-unit">XP</p>
     <p class="wr-lede">{{ data.daily ? `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day` : rangeLabel(data.from, data.to) }}</p>
-    <p v-if="data.ninetyNineWorths >= 0.5" class="wr-fun">That is {{ data.ninetyNineWorths }} skills' worth of 99</p>
+    <p v-if="data.brag?.xp" class="wr-brag">{{ data.brag.xp }}</p>
+    <p v-else-if="data.ninetyNineWorths >= 0.5" class="wr-fun">That is {{ data.ninetyNineWorths }} skills' worth of 99</p>
     <div class="wr-months" role="img" :aria-label="monthsLabel">
       <span v-for="m in data.months" :key="m.key" class="wr-month" :class="{ peak: data.busiestMonth && m.key === data.busiestMonth.key }">
         <i :style="{ height: `${barHeight(m.xp, topMonth)}%` }" />
@@ -109,6 +110,7 @@
     <p class="wr-kicker">{{ data.displayName }}, you are</p>
     <h2 class="wr-title is-persona">{{ data.persona.title }}</h2>
     <p class="wr-lede">{{ data.persona.line }}</p>
+    <p v-if="data.brag?.persona" class="wr-brag">{{ data.brag.persona }}</p>
     <dl class="wr-facts">
       <div><dt>XP gained</dt><dd class="is-green">+{{ formatXp(data.totalXp) }}</dd></div>
       <div v-if="data.daily"><dt>Days trained</dt><dd>{{ data.activeDays }}</dd></div>

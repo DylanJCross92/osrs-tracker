@@ -12,6 +12,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-16',
     items: [
+      { kind: 'new', text: 'Challenge a friend from the end of your Wrapped: they type their name and see both of your years side by side, with a winner.' },
+      { kind: 'new', text: 'Your Wrapped can show where your year stands, such as more XP than 91% of players on TickGains, or how rare your player title is.' },
+      { kind: 'new', text: 'Share your Wrapped as a Story-sized picture for Instagram, TikTok and Snap, and on a phone send the picture straight to another app.' },
+      { kind: 'improved', text: 'A link to your Wrapped shows a wide preview with your name, title and XP, instead of a cropped picture.' },
       { kind: 'improved', text: 'The window for claiming a profile is much shorter and fits on one screen, with the time you will be online as an optional extra.' },
     ],
   },

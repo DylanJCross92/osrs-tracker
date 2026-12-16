@@ -110,7 +110,7 @@ describe('where new people came from', () => {
   }).origins
 
   it('counts new people by source and says how many came back', () => {
-    expect(res.sources).toEqual([{ source: 'discord', label: 'Discord', people: 1, back: 1, of: 1 }])
+    expect(res.sources).toEqual([{ source: 'discord', label: 'Discord', signups: 0, claimed: 0, people: 1, back: 1, of: 1 }])
     expect(res.sites[0]).toMatchObject({ site: 'discord.com', people: 1 })
     expect(res.unknown).toBe(1)
   })
@@ -119,6 +119,19 @@ describe('where new people came from', () => {
     expect(res.players.find((p) => p.player === 'zezima')).toMatchObject({ people: 1, via: ['Wrapped'], from: ['Discord'], sharers: [{ key: 'a:1' }] })
     expect(res.players.find((p) => p.player === 'lynx titan')).toMatchObject({ via: ['Profile page'], sharers: [] })
     expect(res.sharers).toEqual([{ key: 'a:1', people: 1, back: 1, of: 1 }])
+  })
+
+  it('says how many of a source\'s new people signed up, and how many of those claimed a player', () => {
+    const made = [
+      row('a:7', '2026-12-02', '2026-12-02', 1),
+      row('a:8', '2026-12-02', '2026-12-02', 1),
+      row(b, '2026-12-02', '2026-12-02', 1),
+      // An old account: it came from ChatGPT once, but was not new in this time.
+      row('a:9', '2026-12-02', '2026-10-01', 9),
+    ]
+    const landings = ['a:7', 'a:8', b, 'a:9'].map((pk) => ({ pk, at: at('2026-12-02'), source: 'chatgpt' }))
+    const out = summarizeAudience({ rows: made, landings, accounts: [{ id: 7, claimed: true }, { id: 8, claimed: false }, { id: 99, claimed: true }], days: 7, today })
+    expect(out.origins.sources).toEqual([expect.objectContaining({ source: 'chatgpt', people: 3, signups: 2, claimed: 1 })])
   })
 
   it('reads the player from a first page', () => {

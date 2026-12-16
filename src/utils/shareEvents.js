@@ -67,7 +67,7 @@ export function sharedLinkItem(path) {
   // A shared fire names the player whose part it shows, then the skill.
   m = /^\/campfires\/([^/?#]+)\?(?:[^#]*&)?player=([^&#]+)/i.exec(p)
   if (m) return `${decode(m[2].replace(/\+/g, ' '))} · ${decode(m[1])}`
-  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped|level-99|milestone|top-gainer)(?:\/|$|\?)/i.exec(p)
+  m = /^\/player\/([^/?#]+)\/(?:goals|card\/weekly|wrapped|level-99|milestone|top-gainer)(?:\/|$|\?)/i.exec(p) || /^\/wrapped\/vs\/([^/?#]+)/i.exec(p)
   return m ? decode(m[1]) : ''
 }
 
@@ -82,7 +82,7 @@ export function sharedLinkKind(path, query = {}) {
   if (/^\/player\/[^/]+\/records\/[^/]+/i.test(p)) return 'record'
   if (/^\/player\/[^/]+\/goals\/[^/]+/i.test(p)) return 'goal'
   if (/^\/player\/[^/]+\/card\/weekly/i.test(p)) return 'weekly_card'
-  if (/^\/player\/[^/]+\/wrapped(?:\/|$)/i.test(p)) return 'wrapped'
+  if (/^\/player\/[^/]+\/wrapped(?:\/|$)/i.test(p) || /^\/wrapped\/vs\/[^/]+/i.test(p)) return 'wrapped'
   if (/^\/player\/[^/]+\/level-99\/[^/]+/i.test(p)) return 'level99'
   if (/^\/player\/[^/]+\/milestone\/[^/]+/i.test(p)) return 'milestone'
   if (/^\/player\/[^/]+\/top-gainer(?:\/|$)/i.test(p)) return 'top_gainer'

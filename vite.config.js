@@ -66,6 +66,8 @@ function calculatorMeta() {
         // The Wrapped page's questions.
         const wrapped = await loader.ssrLoadModule('/src/data/wrappedFaq.js')
         writeFileSync(`${dir}/wrapped-faq.json`, JSON.stringify(wrapped.WRAPPED_FAQ))
+        const alternatives = await loader.ssrLoadModule('/src/data/wrappedAlternatives.js')
+        writeFileSync(`${dir}/wrapped-alternatives.json`, JSON.stringify(alternatives.WRAPPED_ALTERNATIVES))
         const table = await loader.ssrLoadModule('/src/data/xpTable.js')
         writeFileSync(`${dir}/xp-table.json`, JSON.stringify(table.buildXpTable()))
       } finally {

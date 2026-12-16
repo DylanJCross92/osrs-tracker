@@ -14,7 +14,7 @@
 
         <div class="wrs-body">
           <div class="wrs-pic">
-            <SharePreview :src="imageUrl" :alt="`${wrapped.displayName}'s ${wrapped.year} Wrapped`" :filename="`${wrapped.username}-wrapped-${wrapped.year}-${picked}.png`" loading-text="Drawing your Wrapped…" @download="sent('download')" />
+            <SharePreview :src="imageUrl" :alt="`${wrapped.displayName}'s ${wrapped.year} Wrapped`" :filename="filename" loading-text="Drawing your Wrapped…" @download="sent('download')" />
           </div>
 
           <div class="wrs-side">
@@ -22,16 +22,21 @@
               <button v-for="s in wrapped.slides" :key="s" type="button" class="wr-pick-chip" :class="{ on: picked === s }" :aria-pressed="picked === s" @click="picked = s">{{ slideName(s) }}</button>
             </div>
 
+            <div class="wrs-size" role="group" aria-label="Picture size">
+              <button v-for="o in SIZES" :key="o.key" type="button" :class="{ on: size === o.key }" :aria-pressed="size === o.key" @click="size = o.key">{{ o.label }}<small>{{ o.note }}</small></button>
+            </div>
+
             <p class="wrs-text">{{ text }}</p>
 
             <div class="wrs-actions">
-              <CopyButton class="btn btn-primary wrs-copy" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
+              <button v-if="canShareImage" class="btn btn-primary wrs-copy" type="button" :disabled="!file" @click="shareImage"><ShareIcon name="share" />{{ file ? 'Share image' : 'Getting the picture ready…' }}</button>
+              <CopyButton class="btn wrs-copy" :class="canShareImage ? 'btn-ghost' : 'btn-primary'" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
               <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
               <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
               <CopyButton v-if="canCopyImage" class="btn btn-ghost" :action="copyImage" busy-label="Copying…"><ShareIcon name="image" />Copy image</CopyButton>
-              <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
+              <button v-if="canNativeShare && !canShareImage" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
             </div>
-            <p class="wrs-hint">The link shows your summary card in Discord, X and Reddit. To share one of the other pictures, download or copy it.</p>
+            <p class="wrs-hint">The link shows a preview card in Discord, X and Reddit. To post the picture itself, {{ canShareImage ? 'use Share image' : 'download or copy it' }}.</p>
           </div>
         </div>
       </div>
@@ -41,7 +46,7 @@
 
 <script setup>
 import CopyButton from '@/components/CopyButton.vue'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SharePreview from '@/components/SharePreview.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { cardsApi } from '@/api/cards'
@@ -62,14 +67,52 @@ const SLIDE_NAMES = { summary: 'Summary', xp: 'XP', skill: 'Skill', day: 'Best d
 const slideName = (s) => (s === 'extras' ? props.wrapped.activities?.extras?.short : null) || SLIDE_NAMES[s]
 const picked = ref(props.wrapped.slides.includes(props.slide) ? props.slide : 'summary')
 
-const imageUrl = computed(() => cardsApi.wrappedImageUrl(props.wrapped.username, picked.value, props.wrapped.year, props.mode))
+const SIZES = [{ key: 'post', label: 'Post', note: 'Discord, Reddit, X' }, { key: 'story', label: 'Story', note: 'Instagram, TikTok, Snap' }]
+const size = ref('post')
+const imageUrl = computed(() => cardsApi.wrappedImageUrl(props.wrapped.username, picked.value, props.wrapped.year, props.mode, false, size.value === 'story' ? 'story' : ''))
+const filename = computed(() => `${props.wrapped.username}-wrapped-${props.wrapped.year}-${picked.value}${size.value === 'story' ? '-story' : ''}.png`)
 const link = computed(() => cardsApi.wrappedShareUrl(props.wrapped.username, props.wrapped.year, props.mode))
 const text = computed(() => shareText(props.wrapped))
 const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text.value)}&url=${encodeURIComponent(link.value)}&hashtags=OSRS`)
 const redditUrl = computed(() => `https://www.reddit.com/submit?url=${encodeURIComponent(link.value)}&title=${encodeURIComponent(text.value)}`)
 const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 const canCopyImage = typeof navigator !== 'undefined' && !!navigator.clipboard?.write && typeof window !== 'undefined' && typeof window.ClipboardItem !== 'undefined'
-const sent = (method) => track('wrapped_share', { method, slide: picked.value, item: props.wrapped.username.toLowerCase() })
+const sent = (method) => track('wrapped_share', { method, slide: picked.value, size: size.value, item: props.wrapped.username.toLowerCase() })
+
+// On a phone the picture itself can go to the share sheet (Instagram, Snapchat, Messages, Discord). It is fetched ahead of the tap: a browser only
+// opens the sheet straight from one, and would refuse after waiting for a download.
+const canShareImage =
+  typeof navigator !== 'undefined' &&
+  typeof navigator.canShare === 'function' &&
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(pointer: coarse)').matches &&
+  navigator.canShare({ files: [new File([''], 'wrapped.png', { type: 'image/png' })] })
+const file = ref(null)
+watch(
+  imageUrl,
+  async (url) => {
+    if (!canShareImage) return
+    file.value = null
+    try {
+      const res = await fetch(url)
+      if (!res.ok) throw new Error('bad response')
+      const blob = await res.blob()
+      if (imageUrl.value === url) file.value = new File([blob], filename.value, { type: 'image/png' })
+    } catch {
+      // The button stays waiting; the download on the picture still works.
+    }
+  },
+  { immediate: true },
+)
+async function shareImage() {
+  if (!file.value) return
+  sent('native')
+  try {
+    await navigator.share({ files: [file.value], text: `${text.value} ${link.value}` })
+  } catch {
+    // Dismissed.
+  }
+}
 
 async function copyLink() {
   sent('copy_link')

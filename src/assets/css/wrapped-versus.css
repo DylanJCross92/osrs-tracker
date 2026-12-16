@@ -1,0 +1,55 @@
+/* Used by: views/WrappedVersusView.vue */
+.wvs { display: grid; gap: 28px; width: min(100%, 620px); margin: 0 auto; padding: 18px 0 48px; }
+.wvs h1, .wvs h2 { margin: 0; text-align: center; overflow-wrap: break-word; text-wrap: balance; }
+.wvs h1 { font-size: clamp(1.7rem, 5.4vw, 2.7rem); line-height: 1.1; letter-spacing: -0.02em; }
+.wvs h1 span { color: var(--gold-bright); }
+.wvs h2 { font-size: clamp(1.15rem, 3vw, 1.4rem); }
+.wvs-head { display: grid; gap: 10px; }
+.wvs-kicker { margin: 0; text-align: center; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.wvs-note { margin: 48px 0; text-align: center; color: var(--muted); }
+.wvs-msg { display: grid; gap: 14px; justify-items: center; padding: 40px 0; text-align: center; }
+.wvs-msg p { margin: 0; max-width: 46ch; color: var(--muted); line-height: 1.55; }
+
+.wvs-face { display: block; width: 84px; height: 84px; border: 2px solid var(--gold-bright); border-radius: 26px; overflow: hidden; box-shadow: 0 0 34px rgba(var(--gold-bright-rgb), 0.3); }
+.wvs-face > * { display: block; width: 100%; height: 100%; }
+.wvs-name { max-width: 100%; font-size: 1.15rem; overflow-wrap: anywhere; }
+.wvs-title { color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }
+
+.wvs-one { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.wvs-one .wvs-face { margin-bottom: 6px; }
+.wvs-xp { color: var(--xp-green); font-size: clamp(2.6rem, 10vw, 3.8rem); font-weight: 800; line-height: 1; margin-top: 6px; }
+.wvs-xp small { color: var(--muted); font-size: 0.34em; }
+.wvs-brag { margin-top: 4px; padding: 7px 15px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }
+
+.wvs-pick { display: grid; gap: 12px; padding-top: 26px; border-top: 1px solid var(--border); }
+.wvs-sub { margin: 0; text-align: center; color: var(--muted); line-height: 1.5; }
+.wvs-or { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: 0.84rem; }
+.wvs-pick .ppb { min-width: 0; }
+.wvs-me { justify-self: center; min-height: 46px; }
+
+.wvs-pair { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.wvs-side { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; padding: 18px 8px; border-radius: 22px; text-align: center; }
+.wvs-side.won { background: radial-gradient(circle at 50% 0%, rgba(var(--gold-bright-rgb), 0.16), transparent 75%); }
+.wvs-side .wvs-face { margin-bottom: 4px; }
+.wvs-side:not(.won) .wvs-face { border-color: var(--border-strong); box-shadow: none; }
+.wvs-vs { position: absolute; left: 50%; top: 61px; transform: translate(-50%, -50%); color: var(--muted); font-size: 1.1rem; font-weight: 800; letter-spacing: 0.08em; pointer-events: none; }
+
+.wvs-rows { list-style: none; margin: 0; padding: 0; }
+.wvs-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'label label' 'a b' 'bar bar'; gap: 6px 12px; padding: 16px 0; border-top: 1px solid var(--border); }
+.wvs-rows li:last-child { border-bottom: 1px solid var(--border); }
+.wvs-label { grid-area: label; text-align: center; color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.wvs-rows b { min-width: 0; color: var(--muted); font-size: clamp(1.15rem, 4.6vw, 1.55rem); line-height: 1.1; overflow-wrap: anywhere; }
+.wvs-rows b.is-a { grid-area: a; }
+.wvs-rows b.is-b { grid-area: b; text-align: right; }
+.wvs-rows b.lead { color: var(--xp-green); }
+.wvs-bar { grid-area: bar; display: flex; gap: 3px; height: 6px; }
+.wvs-bar i { flex-basis: 0; border-radius: 3px; background: rgba(255, 255, 255, 0.1); }
+.wvs-bar i.lead { background: var(--xp-green); }
+.wvs-uneven { margin: -10px 0 0; text-align: center; color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+
+.wvs-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.wvs-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; text-decoration: none; }
+.wvs-actions .btn:hover { text-decoration: none; }
+.wvs-stories { margin: -8px 0 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.wvs-stories a { color: var(--gold-bright); font-weight: 700; text-decoration: none; }
+.wvs-stories a:hover { color: var(--gold); text-decoration: none; }

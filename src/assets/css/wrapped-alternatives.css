@@ -1,0 +1,54 @@
+/* Used by: views/WrappedAlternativesView.vue */
+.walt { display: grid; gap: 48px; width: min(100%, 860px); margin: 0 auto; padding: 8px 0 40px; }
+.walt h1, .walt h2, .walt h3 { margin: 0; overflow-wrap: break-word; }
+.walt h1 { font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.08; letter-spacing: -0.02em; }
+.walt h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.15; }
+.walt h3 { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.walt-head { display: grid; gap: 16px; }
+.walt-lead { margin: 0; max-width: 64ch; color: var(--muted); font-size: 1.08rem; line-height: 1.6; }
+
+.walt-picks { list-style: none; margin: 14px 0 0; padding: 0; }
+.walt-picks li { border-top: 1px solid var(--border); }
+.walt-picks li:last-child { border-bottom: 1px solid var(--border); }
+.walt-picks a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; align-items: baseline; padding: 14px 2px; color: inherit; text-decoration: none; transition: background-color 0.15s; }
+.walt-picks a:hover, .walt-picks a:focus-visible { text-decoration: none; background: rgba(var(--gold-bright-rgb), 0.06); }
+.walt-picks span { color: var(--muted); }
+.walt-picks b { color: var(--gold-bright); text-align: right; }
+
+.walt-opt { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; padding-top: 36px; border-top: 1px solid var(--border); scroll-margin-top: 90px; }
+.walt-n { color: var(--gold-bright); font-size: 3.2rem; font-weight: 800; line-height: 0.95; text-align: center; font-variant-numeric: tabular-nums; }
+.walt-body { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.walt-best { margin: 0; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.walt-sum { margin: 0; max-width: 66ch; line-height: 1.6; }
+.walt-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; width: 100%; }
+.walt-cols ul { list-style: none; display: grid; gap: 9px; margin: 10px 0 0; padding: 0; }
+.walt-cols li { position: relative; padding-left: 24px; color: var(--muted); line-height: 1.5; }
+.walt-cols li::before { position: absolute; left: 0; top: 0; font-weight: 800; }
+.walt-cols .is-good li::before { content: '✓'; color: #6fcf7f; }
+.walt-cols .is-mind li::before { content: '!'; left: 4px; color: var(--gold-bright); }
+.walt-cta { text-decoration: none; }
+.walt-cta:hover { text-decoration: none; }
+.walt-out { color: var(--gold-bright); font-weight: 700; text-decoration: none; padding: 6px 0; }
+.walt-out:hover { color: var(--gold); text-decoration: none; }
+
+.walt-faq h2 { margin-bottom: 8px; }
+.walt-faq details { border-top: 1px solid var(--border); }
+.walt-faq details:last-of-type { border-bottom: 1px solid var(--border); }
+.walt-faq summary { position: relative; padding: 16px 36px 16px 0; font-weight: 700; cursor: pointer; list-style: none; }
+.walt-faq summary::-webkit-details-marker { display: none; }
+.walt-faq summary::after { content: '+'; position: absolute; right: 4px; top: 50%; margin-top: -14px; color: var(--gold-bright); font-size: 1.5rem; font-weight: 400; transition: transform 0.2s; }
+.walt-faq details[open] summary::after { transform: rotate(45deg); }
+.walt-faq details p { margin: 0 0 16px; max-width: 70ch; color: var(--muted); line-height: 1.55; }
+.walt-fine { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+@media (max-width: 600px) {
+  .walt { gap: 38px; }
+  .walt-picks a { grid-template-columns: minmax(0, 1fr); }
+  .walt-picks b { text-align: left; }
+  .walt-opt { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 28px; }
+  .walt-n { font-size: 2.2rem; text-align: left; }
+  .walt-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walt-picks a, .walt-faq summary::after { transition: none; }
+}

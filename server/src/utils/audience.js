@@ -79,8 +79,12 @@ function sharerOf(landing, pk, shares) {
   return best?.pk || null
 }
 
-/** Where new people came from, whose links and pages brought them, and who shared those links. `fresh` are the new people. */
-function origins(fresh, landings, shares, today) {
+/**
+ * Where new people came from, whose links and pages brought them, and who shared those links. `fresh` are the new people. `accounts` are
+ * the accounts made in the range, so a source can also say how many of its people signed up and how many of those claimed a player.
+ */
+function origins(fresh, landings, shares, today, accounts) {
+  const made = new Map(accounts.map((a) => [`a:${a.id}`, a]))
   // In the 24 hour view a first visit is an hour, so compare the day it fell on.
   const before = (p) => p.firstDay.slice(0, 10) < today
   const first = new Map(landings.map((l) => [l.pk, l]))
@@ -103,7 +107,12 @@ function origins(fresh, landings, shares, today) {
     const l = first.get(p.pk)
     if (!l) continue
     if (l.source && SOURCE_LABELS[l.source]) {
-      tally(sources, l.source, { source: l.source, label: SOURCE_LABELS[l.source] }, p)
+      const from = tally(sources, l.source, { source: l.source, label: SOURCE_LABELS[l.source], signups: 0, claimed: 0 }, p)
+      const account = made.get(p.pk)
+      if (account) {
+        from.signups++
+        if (account.claimed) from.claimed++
+      }
       if (l.site) tally(sites, l.site, { site: l.site }, p)
     } else unknown++
     const hit = landingPlayer(l)
@@ -152,9 +161,10 @@ function people(rows, shipAt) {
 /**
  * rows: see people(). whatRows: [{ pk, name, area, n }] within the range ('spa_page_view' rows carry the part of the site). landings:
  * [{ pk, area, path, at, source, site, linkKind, linkItem }], each person's first page in the range (the last five only on visits
- * recorded since sources were kept). shares: [{ pk, kind, item, at }]. since: the first day anything was recorded.
+ * recorded since sources were kept). shares: [{ pk, kind, item, at }]. accounts: [{ id, claimed }], made within the range. since: the first
+ * day anything was recorded.
  */
-export function summarizeAudience({ rows, whatRows = [], landings = [], shares = [], days, today, since = null, shipAt = null, untrackedViews = 0 }) {
+export function summarizeAudience({ rows, whatRows = [], landings = [], shares = [], accounts = [], days, today, since = null, shipAt = null, untrackedViews = 0 }) {
   const all = people(rows, shipAt)
   const hourly = isHourly(days)
   const dates = bucketLabels(days, today)
@@ -262,6 +272,6 @@ export function summarizeAudience({ rows, whatRows = [], landings = [], shares =
     areas,
     actions,
     landings: [...starts.values()].sort((a, b) => b.people - a.people),
-    origins: origins(fresh, landings, shares, today),
+    origins: origins(fresh, landings, shares, today, accounts),
   }
 }

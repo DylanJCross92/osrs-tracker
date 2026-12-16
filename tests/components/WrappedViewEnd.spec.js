@@ -65,6 +65,19 @@ describe('Wrapped: load failures and the last slide', () => {
     expect(w.text()).not.toContain('View my profile')
   })
 
+  it("offers a challenge at the end of anyone's: to beat theirs, or to send your own", async () => {
+    getWrapped.mockResolvedValue(story())
+    let w = await open()
+    await toEnd(w)
+    expect(links(w)).toContainEqual({ name: 'wrappedVersus', params: { a: 'zezima' }, query: { year: 2026 } })
+    expect(w.text()).toContain('Think you can beat this?')
+    me.value = { username: 'Zezima' }
+    w = await open()
+    await toEnd(w)
+    expect(w.text()).toContain('Challenge a friend')
+    expect(w.text()).not.toContain('Think you can beat this?')
+  })
+
   it('points at the profile and planner at the end of your own', async () => {
     me.value = { username: 'Zezima' }
     getWrapped.mockResolvedValue(story())

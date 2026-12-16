@@ -47,6 +47,11 @@ const sharesSql = (h) => `
   SELECT ${PERSON} AS pk, e.props->>'shared_kind' AS kind, e.props->>'shared_item' AS item, e.at
   ${FROM} WHERE ${KNOWN} AND e.at >= ${startOf(1, h)} - interval '30 days' AND e.props ? 'shared_item'`
 
+// The accounts made in the range, and whether each has a verified claim: what "signed up" and "claimed" by source are counted from.
+const accountsSql = (h) => `
+  SELECT u.id, EXISTS (SELECT 1 FROM profile_claims c WHERE c.user_id = u.id AND c.status = 'verified') AS claimed
+  FROM users u WHERE u.created_at >= ${startOf(1, h)}`
+
 /** Names for the sharers and the players on the links: people as the other owner pages name them, players as they spell themselves. */
 async function nameOrigins(origins) {
   const keys = [...new Set([...origins.sharers.map((s) => s.key), ...origins.players.flatMap((p) => p.sharers.map((s) => s.key))])]
@@ -82,11 +87,12 @@ export async function audience(days) {
   const from = hourly ? hourStart(23).toISOString() : new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * 86_400_000).toISOString().slice(0, 10)
   // The hourly view needs the 24 hours before as well, to compare with.
   const rowsFrom = hourly ? statsHour(hourStart(47)) : audienceStart(days, today)
-  const [{ rows }, { rows: whatRows }, { rows: landings }, { rows: shares }, { rows: info }] = await Promise.all([
+  const [{ rows }, { rows: whatRows }, { rows: landings }, { rows: shares }, { rows: accounts }, { rows: info }] = await Promise.all([
     pool.query(peopleSql(days), [rowsFrom]),
     pool.query(whatSql(hourly), [from]),
     pool.query(landingsSql(hourly), [from]),
     pool.query(sharesSql(hourly), [from]),
+    pool.query(accountsSql(hourly), [from]),
     pool.query(
       `SELECT (SELECT ${sqlStatsDay('min(e.at)')}::text ${FROM} WHERE ${KNOWN}) AS since,
               (SELECT min(at) FROM events WHERE name = '${INTERACTION_EVENT}') AS ship_at,
@@ -94,6 +100,6 @@ export async function audience(days) {
       [from],
     ),
   ])
-  const summary = summarizeAudience({ rows, whatRows, landings, shares, days, today, since: info[0]?.since || null, shipAt: info[0]?.ship_at || null, untrackedViews: info[0]?.untracked })
+  const summary = summarizeAudience({ rows, whatRows, landings, shares, accounts, days, today, since: info[0]?.since || null, shipAt: info[0]?.ship_at || null, untrackedViews: info[0]?.untracked })
   return { ...summary, origins: await nameOrigins(summary.origins) }
 }

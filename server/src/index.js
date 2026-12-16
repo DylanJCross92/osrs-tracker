@@ -37,6 +37,7 @@ import { currentSweep, startScheduler } from './jobs/sync.js'
 import { startCompetitionJob } from './jobs/competitions.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
+import { startWrappedStandingsJob } from './jobs/wrappedStandings.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
@@ -244,6 +245,10 @@ const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
 const methodExtras = readBuilt('method-extras.json', { picks: {}, collections: [], rateNote: '' })
 // Skill guide maps (/guides/farming), written at build time too.
 const wrappedFaq = readBuilt('wrapped-faq.json', [])
+const wrappedAlternatives = readBuilt('wrapped-alternatives.json', null)
+// Both are written with `{year}` where the Wrapped season's year goes.
+const fillYear = (value, year) => JSON.parse(JSON.stringify(value).replaceAll('{year}', String(year)))
+const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })
 // Each calculator's opening answer and tables, by skill, written at build time.
 const skillSummaries = readBuilt('calculator-summaries.json', {})
 const guidePages = readBuilt('guide-pages.json', [])
@@ -313,7 +318,8 @@ app.get('/sitemap.xml', async (req, res) => {
     ...clans.map((c) => ({ path: `/clans/${encodeURIComponent(c.slug)}`, changefreq: 'weekly', priority: '0.5', lastmod: c.lastmod })),
     // The Grand Exchange pages (about 4,500 items, well under the 50,000 a sitemap file may list).
     ...items.slugs.map((slug) => ({ path: `/items/${slug}`, changefreq: 'daily', priority: '0.4', lastmod: items.updatedAt ? items.updatedAt.slice(0, 10) : undefined })),
-    { path: '/wrapped', changefreq: 'monthly', priority: '0.6', lastmod: builtOn },
+    { path: '/wrapped', changefreq: 'weekly', priority: '0.8', lastmod: builtOn },
+    ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
     { path: '/release-notes', changefreq: 'weekly', priority: '0.3' },
@@ -484,8 +490,35 @@ if (distExists) {
           description: wrapped
             ? `${player.displayName} gained ${formatXp(wrapped.totalXp)} XP in ${year}${wrapped.daily ? `, on ${wrapped.activeDays} days,` : ''} and is ${wrapped.persona.title}. See your own year in review on TickGains.`
             : `Your Old School RuneScape year in review: XP, levels, streaks and your skill of the year, on TickGains.`,
-          imageUrl: wrapped ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/wrapped/image.png?year=${year}${hw}` : `${SITE_URL}/og-default.png`,
+          imageUrl: wrapped ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/wrapped/image.png?year=${year}${hw}&shape=wide` : `${SITE_URL}/og-default.png`,
           pageUrl: `${base}?year=${year}${hw}`,
+          noindex: true,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // A challenge link ("can you beat this year?") and, with a second name, two years side by side. The SPA draws the page; this gives the link its preview.
+  app.get('/wrapped/vs/:a/:b?', async (req, res, next) => {
+    try {
+      const [first, second] = await Promise.all([getPlayerByUsername(req.params.a), req.params.b ? getPlayerByUsername(req.params.b) : null])
+      if (!first) return res.sendFile(path.join(distPath, 'index.html'))
+      const year = wantedYear(req.query.year)
+      const [a, b] = await Promise.all([getWrapped(first, year).catch(() => null), second ? getWrapped(second, year).catch(() => null) : null])
+      const name = (p) => encodeURIComponent(p.username)
+      let image = '/og-default.png'
+      if (a && b) image = `/api/players/${name(first)}/wrapped/vs/${name(second)}/image.png?year=${year}`
+      else if (a) image = `/api/players/${name(first)}/wrapped/image.png?year=${year}&shape=wide`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: second ? `${first.displayName} vs ${second.displayName}: ${year} OSRS Wrapped | TickGains` : `Can you beat ${first.displayName}'s ${year}? | TickGains`,
+          description: second
+            ? `Two Old School RuneScape years side by side: XP, levels, streaks and more. See who had the bigger ${year}.`
+            : `${a ? `${first.displayName} gained ${formatXp(a.totalXp)} XP in ${year} and is ${a.persona.title}. ` : ''}Type your name and put your year next to theirs.`,
+          imageUrl: `${SITE_URL}${image}`,
+          pageUrl: `${SITE_URL}/wrapped/vs/${[first, second].filter(Boolean).map(name).join('/')}?year=${year}`,
           noindex: true,
         }),
       )
@@ -698,6 +731,7 @@ if (distExists) {
     ['/plans', 'Plan guides'],
     ['/vs', 'Method comparisons'],
     ['/wrapped', 'OSRS Wrapped'],
+    ['/osrs-wrapped-alternatives', 'OSRS Wrapped alternatives'],
   ]
   const pageBody = (h1, paragraphs, skip = '', faq = []) =>
     `<main><h1>${escapeHtml(h1)}</h1>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${faq.length ? `<h2>Questions</h2>${faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}` : ''}<nav>${OTHER_PAGES.filter(([href]) => href !== skip)
@@ -747,19 +781,45 @@ if (distExists) {
   )
   app.get('/wrapped', (req, res) => {
     const year = seasonYear()
+    const faq = fillYear(wrappedFaq, year)
     plainPage(res, {
-      title: `OSRS Wrapped ${year}: Your RuneScape Year in Review | TickGains`,
-      description: `See your ${year} in OSRS: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. Free, no sign-up.`,
+      title: `OSRS Wrapped ${year} | OSRS Year in Review ${year} | TickGains`,
+      description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,
+      jsonLd: faq.length ? [faqLd(faq)] : undefined,
       path: '/wrapped',
       image: '/api/wrapped/image.png',
       h1: `Your ${year} OSRS Wrapped`,
       paragraphs: [
-        `TickGains Wrapped turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
+        `TickGains Wrapped is a free OSRS Year in Review ${year}. It turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
         'No history with TickGains yet? We pull your history from Wise Old Man when it was tracked regularly, and start tracking you from today. Free, no sign-up.',
       ],
-      faq: wrappedFaq,
+      faq,
     })
   })
+  if (wrappedAlternatives) {
+    app.get(wrappedAlternatives.path, (req, res) => {
+      const page = fillYear(wrappedAlternatives, seasonYear())
+      const pageUrl = `${SITE_URL}${page.path}`
+      const list = (items) => `<ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: `${SITE_URL}/api/wrapped/image.png`,
+          pageUrl,
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'ItemList', name: page.h1, url: pageUrl, itemListElement: page.options.map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: o.name, url: o.link.to ? `${SITE_URL}${o.link.to}` : o.link.href })) },
+            faqLd(page.faq),
+          ],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>The short answer</h2>${list(page.picks.map((p) => `${p.want}: ${p.use}`))}${page.options
+            .map((o, i) => `<h2>${i + 1}. ${escapeHtml(o.name)}</h2><p>${escapeHtml(o.best)}${o.ours ? ' (made by us)' : ''}. ${escapeHtml(o.summary)}</p><h3>Good</h3>${list(o.good)}<h3>Keep in mind</h3>${list(o.mind)}<p><a href="${escapeHtml(o.link.to || o.link.href)}">${escapeHtml(o.link.label)}</a></p>`)
+            .join('')}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p>${escapeHtml(page.checked)}.</p><nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
+            .map(([href, label]) => `<a href="${href}">${label}</a>`)
+            .join(' ')}</nav></main>`,
+        }),
+      )
+    })
+  }
   app.get('/about', (req, res) =>
     plainPage(res, {
       title: 'About TickGains: Free OSRS XP Tracker | TickGains',
@@ -1770,6 +1830,7 @@ loadWatch.start()
 startScheduler()
 startCompetitionJob()
 startEventsPurgeJob()
+startWrappedStandingsJob()
 startClaimReminderJob()
 startClaimNudgeJob()
 startGePricesJob()

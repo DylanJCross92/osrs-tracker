@@ -1258,6 +1258,8 @@ export async function renderCompetitionCardPng(data) {
 // The pictures from the year in review are the story itself: the same 480 x 780 card the site shows (views/WrappedView.vue, the .wr-* styles),
 // laid out in the site's own pixels and drawn out at 1080 wide so it stays sharp.
 const STORY = { width: 480, height: 780, out: 1080 }
+// The same slide at 9:16 (1080 x 1920), for Instagram, TikTok and Snapchat Stories, with room top and bottom for those apps' own buttons.
+const STORY_TALL = { width: 480, height: 853, out: 1080 }
 const FIRE = ['M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z']
 const STORY_COLORS = { gold: '#d9af52', goldBright: '#f0c976', border: '#40361f', borderStrong: '#5c4e2a' }
 const dayLong = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })
@@ -1301,7 +1303,7 @@ function storyFrame(data, slide, body, { extras = [], footLeft = data.displayNam
   const at = Math.max(data.slides.indexOf(slide), 0)
   return node(
     'div',
-    { width: STORY.width, height: STORY.height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', padding: '16px 22px 18px', backgroundColor: '#16130e', backgroundImage: 'radial-gradient(circle at 80% 8%, #3a2e14 0%, #1d1810 48%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream, position: 'relative' },
+    { width: STORY.width, height: (data.tall ? STORY_TALL : STORY).height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', padding: data.tall ? '54px 22px 58px' : '16px 22px 18px', backgroundColor: '#16130e', backgroundImage: 'radial-gradient(circle at 80% 8%, #3a2e14 0%, #1d1810 48%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream, position: 'relative' },
     [
       ...extras,
       row({ gap: 5, marginBottom: 14 }, data.slides.map((s, i) => node('div', { display: 'flex', flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? STORY_COLORS.goldBright : 'rgba(255,255,255,0.14)' }, []))),
@@ -1385,7 +1387,7 @@ async function storySummary(data) {
       column({ marginTop: 12, gap: 6, width: 340, padding: '12px 18px', borderRadius: 18, border: `1px solid ${STORY_COLORS.gold}`, backgroundColor: 'rgba(217,175,82,0.1)' }, [
         row({ justifyContent: 'center', gap: 10 }, icons.map((uri) => (uri ? image(uri, 28, 28) : null))),
         text(data.persona.title, { fontSize: 24, fontWeight: 800, color: STORY_COLORS.goldBright }),
-        top[0] ? text(`Most time in ${top[0].skill}`, { fontSize: 13, color: COLORS.muted }) : null,
+        data.brag?.xp ? text(data.brag.xp, { fontSize: 13, fontWeight: 700, color: COLORS.cream }) : top[0] ? text(`Most time in ${top[0].skill}`, { fontSize: 13, color: COLORS.muted }) : null,
       ]),
       data.fullYear ? null : sub(`Counted from ${dayShort(data.from)}`),
     ],
@@ -1404,7 +1406,7 @@ async function buildWrappedStoryTree(data, slide) {
       bigText(formatXp(data.totalXp), 108, COLORS.green),
       unit('XP'),
       lede(data.daily ? `on ${data.activeDays} days, about ${formatXp(data.xpPerActiveDay)} a day` : rangeText(data.from, data.to)),
-      data.ninetyNineWorths >= 0.5 ? fun(`That is ${data.ninetyNineWorths} skills' worth of 99`) : null,
+      data.brag?.xp ? fun(data.brag.xp) : data.ninetyNineWorths >= 0.5 ? fun(`That is ${data.ninetyNineWorths} skills' worth of 99`) : null,
       monthBars(data.months),
       data.busiestMonth ? sub(`Biggest month: ${data.busiestMonth.label}, +${formatXp(data.busiestMonth.xp)} XP`) : null,
       data.busiestWeekday ? sub(`You trained most on ${data.busiestWeekday.weekday}s`) : null,
@@ -1533,6 +1535,7 @@ async function buildWrappedStoryTree(data, slide) {
       kicker(`${data.displayName}, you are`),
       title(data.persona.title, 62),
       lede(data.persona.line),
+      data.brag?.persona ? fun(data.brag.persona) : null,
       row({ justifyContent: 'center', gap: 14, marginTop: 14 }, icons.map((uri) => (uri ? image(uri, 48, 48) : null))),
       column({ marginTop: 16 }, [facts([['XP gained', `+${formatXp(data.totalXp)}`, COLORS.green], data.daily ? ['Days trained', String(data.activeDays)] : null, ['Levels', `+${data.levelsGained}`]])]),
     ]
@@ -1540,9 +1543,9 @@ async function buildWrappedStoryTree(data, slide) {
   return storyFrame(data, slide, body, { extras })
 }
 
-/** data: see services/wrapped.service.js (plus `photo`, a data URI, for an uploaded picture); slide: one of data.slides -> PNG Buffer. */
-export async function renderWrappedCardPng(data, slide = 'summary') {
-  return renderPng(await wear(await buildWrappedStoryTree(data, slide), data.theme), STORY)
+/** data: see services/wrapped.service.js (plus `photo`, a data URI, for an uploaded picture); slide: one of data.slides; `tall` draws it 9:16 -> PNG Buffer. */
+export async function renderWrappedCardPng(data, slide = 'summary', { tall = false } = {}) {
+  return renderPng(await wear(await buildWrappedStoryTree({ ...data, tall }, slide), data.theme), tall ? STORY_TALL : STORY)
 }
 
 // --- Campfire card: today's fire for one skill, in the same story shape as a Wrapped slide ---------------------------------------------
@@ -1716,6 +1719,77 @@ export async function renderWrappedPromoCardPng(year = new Date().getFullYear())
     ]),
     node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
       node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, 'Type your name. See your year.'),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
+    ]),
+  ])
+  return renderPng(tree)
+}
+
+// The picture a link to a player's Wrapped unfurls into. Discord, X and Reddit show link previews wide, so the story's tall pictures get their
+// middle cut out there: this says who it is, what they were and what they gained in that shape.
+export async function renderWrappedLinkPng(data) {
+  const face = (size) => node('div', { display: 'flex', width: size, height: size, flexShrink: 0, borderRadius: Math.round(size * 0.3), border: `3px solid ${COLORS.gold}`, overflow: 'hidden' }, [data.photo ? image(data.photo, size - 6, size - 6) : pixelAvatar(data.username, size - 6)])
+  const icons = await Promise.all(data.skills.slice(0, 3).map((s) => pixelIconDataUri(s.skill, 96)))
+  const fact = (label, value) =>
+    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }, [
+      node('div', { display: 'flex', fontSize: 40, fontWeight: 800, color: COLORS.gold }, value),
+      node('div', { display: 'flex', fontSize: 17, fontWeight: 700, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }, label),
+    ])
+  const title = data.persona.title
+  const brag = data.brag?.xp || data.brag?.persona || data.persona.line
+  const xp = `+${formatXp(data.totalXp)}`
+  const tree = wrappedBackdrop(WIDTH, HEIGHT, [
+    wrappedHeader(data),
+    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 40 }, [
+      node('div', { display: 'flex', flexDirection: 'column', width: 600 }, [
+        node('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
+          face(96),
+          node('div', { display: 'flex', flexDirection: 'column' }, [
+            node('div', { display: 'flex', fontSize: data.displayName.length > 10 ? 42 : 50, fontWeight: 800, color: COLORS.cream, lineHeight: 1.1 }, data.displayName),
+            node('div', { display: 'flex', fontSize: 28, fontWeight: 700, color: COLORS.muted }, data.fullYear ? `was, in ${data.year},` : `is, so far in ${data.year},`),
+          ]),
+        ]),
+        node('div', { display: 'flex', fontSize: title.length > 16 ? 72 : 82, fontWeight: 800, color: COLORS.gold, lineHeight: 1.02, marginTop: 24 }, title),
+        node('div', { display: 'flex', fontSize: 28, color: '#d8ccae', fontWeight: 700, marginTop: 16, lineHeight: 1.3 }, brag),
+      ]),
+      node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 440, padding: '30px 20px', borderRadius: 30, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}` }, [
+        node('div', { display: 'flex', gap: 16 }, icons.filter(Boolean).map((uri) => image(uri, 54, 54))),
+        node('div', { display: 'flex', fontSize: xp.length > 7 ? 100 : 118, fontWeight: 800, color: COLORS.green, lineHeight: 1, marginTop: 14 }, xp),
+        node('div', { display: 'flex', fontSize: 26, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.1em' }, 'XP GAINED'),
+        node('div', { display: 'flex', gap: 34, marginTop: 24 }, [
+          data.daily ? fact('Days', String(data.activeDays)) : null,
+          fact('Levels', `+${data.levelsGained}`),
+          data.streak.days >= 2 ? fact('Streak', String(data.streak.days)) : null,
+        ].filter(Boolean)),
+      ]),
+    ]),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, 'Think you can beat it?'),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
+    ]),
+  ])
+  return renderPng(await wear(tree, data.theme))
+}
+
+/** The picture a link to two players' years side by side unfurls into. a and b: as renderWrappedLinkPng takes. */
+export async function renderWrappedVersusPng(a, b) {
+  const side = (w, ahead) =>
+    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 450, padding: '26px 16px', borderRadius: 30, backgroundColor: COLORS.panel, border: `2px solid ${ahead ? COLORS.gold : COLORS.border}` }, [
+      node('div', { display: 'flex', width: 104, height: 104, borderRadius: 32, border: `3px solid ${COLORS.gold}`, overflow: 'hidden' }, [w.photo ? image(w.photo, 98, 98) : pixelAvatar(w.username, 98)]),
+      node('div', { display: 'flex', fontSize: 40, fontWeight: 800, color: COLORS.cream, marginTop: 14 }, w.displayName),
+      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold, marginTop: 2 }, w.persona.title),
+      node('div', { display: 'flex', fontSize: 92, fontWeight: 800, color: COLORS.green, lineHeight: 1, marginTop: 14 }, `+${formatXp(w.totalXp)}`),
+      node('div', { display: 'flex', fontSize: 22, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.1em' }, 'XP GAINED'),
+    ])
+  const tree = wrappedBackdrop(WIDTH, HEIGHT, [
+    wrappedHeader(a),
+    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
+      side(a, a.totalXp > b.totalXp),
+      node('div', { display: 'flex', fontSize: 60, fontWeight: 800, color: COLORS.muted }, 'VS'),
+      side(b, b.totalXp > a.totalXp),
+    ]),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, `Who had the bigger ${a.year}?`),
       node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
     ]),
   ])

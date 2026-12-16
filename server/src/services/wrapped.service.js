@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { APP_TIMEZONE, DAY_START_HOUR } from '../utils/dates.js'
 import { computeWrapped, wrappedSlides } from '../utils/wrapped.js'
 import { wrappedActivities } from '../utils/wrappedActivities.js'
+import { bragOf } from './wrappedStandings.service.js'
 
 // A year in review only moves when new snapshots land (about hourly), and every story view and share picture asks for it.
 const CACHE_MS = 120_000
@@ -35,7 +36,7 @@ async function activityYear(playerId, year) {
 }
 
 /** The year in numbers for a player (see utils/wrapped.js) with who it is for, or null when there is not a year to show yet. */
-export async function getWrapped(player, year, { fresh = false } = {}) {
+export async function getWrapped(player, year, { fresh = false, keep = true } = {}) {
   const key = `${player.id}:${year}`
   const hit = cache.get(key)
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.value
@@ -55,9 +56,10 @@ export async function getWrapped(player, year, { fresh = false } = {}) {
   if (data) {
     data.activities = await activityYear(player.id, year)
     value = { ...data, username: player.username, displayName: player.displayName, slides: wrappedSlides(data) }
+    value.brag = await bragOf(player, value)
   }
   // While the Wise Old Man history is still coming in the answer changes by the second, so it is not kept.
-  if (player.womImportStatus === 'pending' || player.womImportStatus === 'running') return value
+  if (!keep || player.womImportStatus === 'pending' || player.womImportStatus === 'running') return value
   cache.set(key, { at: Date.now(), value })
   if (cache.size > 500) cache.delete(cache.keys().next().value)
   return value

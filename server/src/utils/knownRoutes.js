@@ -54,6 +54,8 @@ export const KNOWN_ROUTES = [
   '/planner/:id/:skill',
   '/plan/:slug',
   '/wrapped',
+  '/osrs-wrapped-alternatives',
+  '/wrapped/vs/:a/:b?',
   '/player/:username',
   '/player/:username/wrapped',
   '/player/:username/top-gainer',

@@ -70,7 +70,7 @@
     <!-- What is inside -->
     <section class="wl-sec" aria-labelledby="wl-in">
       <p class="wl-kicker">What is inside</p>
-      <h2 id="wl-in">A year, one slide at a time</h2>
+      <h2 id="wl-in">Your OSRS Year in Review {{ year }}, one slide at a time</h2>
       <WrappedExamples :year="year" />
     </section>
 
@@ -86,10 +86,11 @@
     <section class="wl-sec wl-faq" aria-labelledby="wl-q">
       <p class="wl-kicker">Questions</p>
       <h2 id="wl-q">Good to know</h2>
-      <details v-for="f in WRAPPED_FAQ" :key="f.q">
+      <details v-for="f in faq" :key="f.q">
         <summary>{{ f.q }}</summary>
         <p>{{ f.a }}</p>
       </details>
+      <p class="wl-more">Looking around first? Here are <RouterLink to="/osrs-wrapped-alternatives">the other ways to see your OSRS year in review</RouterLink>.</p>
     </section>
 
     <!-- How it works, and where the history comes from -->
@@ -152,7 +153,7 @@ import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import WrappedExamples from '@/components/wrapped/WrappedExamples.vue'
 import WrappedTitles from '@/components/wrapped/WrappedTitles.vue'
 import { playersApi } from '@/api/players'
-import { WRAPPED_FAQ } from '@/data/wrappedFaq'
+import { WRAPPED_FAQ, fillYear } from '@/data/wrappedFaq'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { track } from '@/utils/analytics'
 import { skillIconSrc } from '@/utils/osrsSkills'
@@ -163,9 +164,10 @@ import { wrappedSeason } from '@/utils/wrapped'
 // someone we have not tracked yet), and the same name box as everywhere else. Typing a name (or picking one) adds the player in one step and opens the story.
 const router = useRouter()
 const year = wrappedSeason().year
+const faq = fillYear(WRAPPED_FAQ, year)
 setPageMeta({
-  title: `OSRS Wrapped ${year}: Your RuneScape Year in Review`,
-  description: `See your ${year} in OSRS: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. Free, no sign-up.`,
+  title: `OSRS Wrapped ${year} | OSRS Year in Review ${year}`,
+  description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,
   path: '/wrapped',
 })
 const { player, loading, error, load, clear } = useTrackerPlayer()

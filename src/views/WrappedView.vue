@@ -64,8 +64,10 @@
               <template #end>
                 <!-- Someone else's year ends on making your own; your own ends on where to go next -->
                 <div class="wr-end">
-                  <RouterLink v-if="!isMe" class="btn btn-primary wr-own" :to="{ name: 'wrappedLanding' }" @click="track('wrapped_cta')">See your own Wrapped</RouterLink>
+                  <RouterLink v-if="!isMe && versus" class="btn btn-primary wr-beat" :to="versus" @click="track('wrapped_versus_open', { own: 0 })">Think you can beat this?</RouterLink>
+                  <RouterLink v-if="!isMe" class="btn wr-own" :class="versus ? 'btn-ghost' : 'btn-primary'" :to="{ name: 'wrappedLanding' }" @click="track('wrapped_cta')">See your own Wrapped</RouterLink>
                   <button class="btn" :class="isMe ? 'btn-primary' : 'btn-ghost'" type="button" @click="openShare('summary')"><ShareIcon name="share" :size="16" />Share {{ isMe ? 'your' : 'this' }} Wrapped</button>
+                  <RouterLink v-if="isMe && versus" class="btn btn-ghost wr-beat" :to="versus" @click="track('wrapped_versus_open', { own: 1 })">Challenge a friend</RouterLink>
                   <button class="btn btn-ghost" type="button" @click="pick(0)">Watch again</button>
                 </div>
                 <p v-if="isMe" class="wr-cta wr-next-up">
@@ -124,6 +126,8 @@ const year = computed(() => wrappedYear(route.query.year))
 const mode = computed(() => (route.query.mode === 'hardcore' ? 'hardcore' : 'main'))
 const isMe = computed(() => !!myPlayer.value && myPlayer.value.username?.toLowerCase() === name.value.toLowerCase())
 
+// Putting this year next to someone else's. Normal characters only: a challenge link names players, not characters.
+const versus = computed(() => (mode.value === 'main' ? { name: 'wrappedVersus', params: { a: name.value }, query: { year: year.value } } : null))
 const myProfile = computed(() => profileLocation({ username: name.value, mode: mode.value, hasBoth: true }))
 
 const loading = ref(true)

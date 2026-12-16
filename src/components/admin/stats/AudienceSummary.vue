@@ -79,6 +79,30 @@
           </div>
         </div>
 
+        <div v-if="data.origins.sources.length" class="au-convert">
+          <h3 class="au-next">Do they sign up?</h3>
+          <p class="au-ai">
+            <b>ChatGPT:</b>{{ ' ' }}
+            <template v-if="chatgpt.people">{{ count(chatgpt.people, 'new person', 'new people') }}, {{ fmt(chatgpt.signups) }} signed up ({{ percent(chatgpt.signups, chatgpt.people) }}), {{ fmt(chatgpt.claimed) }} claimed a player.</template>
+            <template v-else>no new people in this time.</template>
+            <template v-if="otherAi.people"> Other AI tools: {{ count(otherAi.people, 'new person', 'new people') }}, {{ fmt(otherAi.signups) }} signed up, {{ fmt(otherAi.claimed) }} claimed.</template>
+          </p>
+          <div class="st-table-wrap">
+            <table class="st-table au-starts au-rates">
+              <thead><tr><th scope="col">Came from</th><th scope="col">New people</th><th scope="col">Signed up</th><th scope="col">Claimed a player</th></tr></thead>
+              <tbody>
+                <tr v-for="s in data.origins.sources" :key="s.source" :class="{ 'is-ai': AI.includes(s.source) }">
+                  <th scope="row">{{ s.label }}</th>
+                  <td>{{ fmt(s.people) }}</td>
+                  <td>{{ fmt(s.signups) }}<small v-if="s.signups"> · {{ percent(s.signups, s.people) }}</small></td>
+                  <td>{{ fmt(s.claimed) }}<small v-if="s.claimed"> · {{ percent(s.claimed, s.people) }}</small></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="st-note">New people whose first visit was in this time, by where that visit came from, and how many of them have made an account since. Someone who signs up on another device or blocks tracking is not matched, so these are at least.</p>
+        </div>
+
         <template v-if="data.origins.players.length">
           <h3 class="au-next">Players whose pages and links brought new people</h3>
           <div class="st-table-wrap">
@@ -244,6 +268,15 @@ const takeaway = computed(() => {
   const did = best.label.charAt(0).toLowerCase() + best.label.slice(1)
   return `New people who ${did} came back the most: ${percent(best.newBack, best.newPeople)}, against ${percent(t.value.newCameBack.n, t.value.newCameBack.of)} of all new people.`
 })
+
+// ChatGPT on its own, and the other AI tools added together.
+const AI = ['chatgpt', 'perplexity', 'claude', 'gemini', 'copilot']
+const total = (keys) =>
+  (data.value?.origins.sources || [])
+    .filter((s) => keys.includes(s.source))
+    .reduce((sum, s) => ({ people: sum.people + s.people, signups: sum.signups + s.signups, claimed: sum.claimed + s.claimed }), { people: 0, signups: 0, claimed: 0 })
+const chatgpt = computed(() => total(['chatgpt']))
+const otherAi = computed(() => total(AI.slice(1)))
 
 const allAreas = ref(false)
 const areas = computed(() => (allAreas.value ? data.value.areas : data.value.areas.slice(0, AREAS)))

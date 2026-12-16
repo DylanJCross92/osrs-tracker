@@ -92,6 +92,18 @@
 .vz-gist { display: block; color: var(--text); font-style: normal; font-weight: 600; }
 .au-from .stt .st-card-head h3 { margin: 0; }
 .au-origins + .au-next, .au-from > h3.au-next { margin-top: 26px; }
+.au-convert { display: grid; gap: 12px; min-width: 0; }
+.au-convert h3.au-next { margin-bottom: 0; }
+.au-convert .st-note { margin: 0; }
+.au-ai { margin: 0; line-height: 1.5; }
+.au-ai b { color: var(--gold-bright); }
+.au-rates td small { color: var(--muted); }
+.au-rates tr.is-ai th[scope="row"] { color: var(--gold-bright); }
+@media (max-width: 480px) {
+  .au-rates th, .au-rates td { padding-left: 4px !important; padding-right: 4px !important; font-size: 0.8rem; }
+  .au-rates th, .au-rates thead th { white-space: normal !important; min-width: 0; }
+  .au-rates td small { display: block; }
+}
 .au-who { margin: 0; padding: 0; list-style: none; }
 .au-who li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
 .au-who span { color: var(--muted); }

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedPromoCardPng } from '../services/cardImage.service.js'
+import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedLinkPng, renderWrappedPromoCardPng, renderWrappedVersusPng } from '../services/cardImage.service.js'
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
 import { getMilestoneCard } from '../services/milestoneCard.service.js'
@@ -121,7 +121,32 @@ cardsRouter.get('/players/:username/wrapped', async (req, res, next) => {
   }
 })
 
-// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|bosses|extras|persona, ?year=). Every one is the story's own portrait shape; the summary is also the link preview.
+// A player's own uploaded picture as a data URI, for the share pictures (a WebP upload falls back to the generated avatar).
+async function photoOf(player) {
+  const avatar = await getAvatar(player.id)
+  return avatar && (avatar.type === 'image/jpeg' || avatar.type === 'image/png') ? `data:${avatar.type};base64,${Buffer.from(avatar.data).toString('base64')}` : null
+}
+
+// Two players' years side by side: the picture a challenge link with both names unfurls into.
+cardsRouter.get('/players/:username/wrapped/vs/:other/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const [player, other] = await Promise.all([getPlayerByUsername(req.params.username), getPlayerByUsername(req.params.other)])
+    if (!player || !other) return res.status(404).end()
+    const year = wantedYear(req.query.year)
+    const [a, b] = await Promise.all([getWrapped(player, year), getWrapped(other, year)])
+    if (!a || !b) return res.status(404).end()
+    const [photoA, photoB] = await Promise.all([photoOf(player), photoOf(other)])
+    const png = await renderWrappedVersusPng({ ...a, photo: photoA }, { ...b, photo: photoB })
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=300')
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One picture from the year in review (?slide=summary|xp|skill|day|streak|levels|nines|milestones|bosses|extras|persona, ?year=). A slide is the story's own
+// portrait shape, or 9:16 with ?shape=story. ?shape=wide is the landscape card a shared link unfurls into.
 cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req, res, next) => {
   try {
     const player = await resolvePlayer(req, res)
@@ -130,9 +155,10 @@ cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req
     if (!data) return res.status(404).end()
     const slide = data.slides.includes(req.query.slide) ? req.query.slide : 'summary'
     // The start slide shows the player's own uploaded picture, as the story does (a WebP upload falls back to the generated one).
-    const avatar = slide === 'summary' ? await getAvatar(player.id) : null
-    const photo = avatar && (avatar.type === 'image/jpeg' || avatar.type === 'image/png') ? `data:${avatar.type};base64,${Buffer.from(avatar.data).toString('base64')}` : null
-    const png = await renderWrappedCardPng({ ...data, photo, theme: await wornThemeOf(player.id) }, slide)
+    const wide = req.query.shape === 'wide'
+    const photo = slide === 'summary' || wide ? await photoOf(player) : null
+    const card = { ...data, photo, theme: await wornThemeOf(player.id) }
+    const png = wide ? await renderWrappedLinkPng(card) : await renderWrappedCardPng(card, slide, { tall: req.query.shape === 'story' })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-wrapped-${data.year}-${slide}.png"`)
