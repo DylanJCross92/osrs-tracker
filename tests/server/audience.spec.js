@@ -77,6 +77,8 @@ describe('the visitor summary', () => {
     expect(actionGroup('session_link_copy')).toBe('share')
     expect(actionGroup('record_share_open')).toBeNull()
     expect(actionGroup('quest_tracker_toggled')).toBe('quests')
+    // Fired by every box that loads a typed name (Wrapped, quick tools, clan join), so it says nothing about the quest tracker.
+    expect(actionGroup('tracker_player_loaded')).toBeNull()
     expect(actionGroup('search_suggestions_shown')).toBeNull()
   })
 
