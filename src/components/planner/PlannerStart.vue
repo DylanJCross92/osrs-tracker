@@ -41,8 +41,9 @@
       </ul>
     </section>
 
-    <!-- Quests can be narrowed by how hard and how long the Wiki says they are, and to free or members -->
+    <!-- Quests can be narrowed to finished or not, by how hard and how long the Wiki says they are, and to free or members -->
     <div v-if="type === 'quests'" class="pf-filters">
+      <SiteSelect v-model="status" :options="STATUSES" aria-label="Completed or not" align="left" />
       <SiteSelect v-model="difficulty" :options="DIFFICULTIES" aria-label="How hard" align="left" />
       <SiteSelect v-model="length" :options="LENGTHS" aria-label="How long" align="left" />
       <SiteSelect v-if="members" v-model="access" :options="ACCESS" aria-label="Free or members" align="left" />
@@ -144,7 +145,8 @@
         </li>
       </ul>
     </section>
-    <p v-if="!home && !found.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <p v-if="status === 'done' && !doneQuests.size" class="pf-none">No quests are marked complete yet. Tick them off in <RouterLink :to="{ name: 'quests' }">Quests &amp; diaries</RouterLink>.</p>
+    <p v-else-if="!home && !found.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
     <!-- Long lists carry on as they are scrolled -->
     <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
     <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
@@ -277,6 +279,12 @@ const ACCESS = [
   { value: 'M', label: 'Members' },
   { value: 'MQ', label: 'Miniquests' },
 ]
+// Finished means ticked off in the quest tracker.
+const STATUSES = [
+  { value: '', label: 'Not completed' },
+  { value: 'done', label: 'Completed' },
+  { value: 'all', label: 'All quests' },
+]
 const PAGE = 10
 const typeFrom = (key) => (CHOICES.some((c) => c.key === key) ? key : '')
 const type = ref(typeFrom(props.initialType))
@@ -286,6 +294,7 @@ const sort = ref('')
 const difficulty = ref('')
 const length = ref('')
 const access = ref('')
+const status = ref('')
 const shown = ref(PAGE)
 const loadMore = () => (shown.value += PAGE)
 const { sentinel, canObserve } = useMoreOnScroll(loadMore, shown)
@@ -303,11 +312,12 @@ function clearFilters() {
   difficulty.value = ''
   length.value = ''
   access.value = ''
+  status.value = ''
 }
 // Pressing the open one closes it.
 const choose = (key) => pickType(type.value === key ? '' : key)
 const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search, or type “93 ranged”')
-watch([query, group, sort, difficulty, length, access], () => (shown.value = PAGE))
+watch([query, group, sort, difficulty, length, access, status], () => (shown.value = PAGE))
 watch(
   () => props.initialQuery,
   (text) => text && (query.value = text),
@@ -429,24 +439,30 @@ function readyRow(plan) {
   }
 }
 
-const questFiltered = computed(() => !!(difficulty.value || length.value || access.value))
+const questFiltered = computed(() => !!(difficulty.value || length.value || access.value || status.value))
 function questFits(q) {
-  if (!questFiltered.value) return true
+  if (!difficulty.value && !length.value && !access.value) return true
   const data = getQuest(q.slug)
   return (!difficulty.value || data.difficulty === difficulty.value) && (!length.value || LENGTH_CLASS[data.length] === length.value) && (!access.value || q.type === access.value)
 }
 // Anything narrowing the open list.
 const filtered = computed(() => (type.value === 'quests' ? questFiltered.value : type.value === 'items' && !!group.value))
 
-const openQuests = computed(() => questsInOrder.value.filter((q) => questFits(q) && !doneQuests.value.has(q.slug)))
-const doneFits = computed(() => questsInOrder.value.filter((q) => questFits(q) && doneQuests.value.has(q.slug)))
+const fitting = computed(() => questsInOrder.value.filter(questFits))
+const doneFits = computed(() => fitting.value.filter((q) => doneQuests.value.has(q.slug)))
+const listedQuests = computed(() => {
+  if (status.value === 'all') return fitting.value
+  if (status.value === 'done') return doneFits.value
+  // Unfinished only, though a search still finds a finished one, after the rest, so it is not taken to be missing.
+  const open = fitting.value.filter((q) => !doneQuests.value.has(q.slug))
+  return words.value.length ? [...open, ...doneFits.value] : open
+})
 
 // Each kind's candidates, as { title text to search, make() } so only the rows on show are worked out.
 const sources = computed(() => ({
   skills: SKILL_NAMES.map((s) => ({ key: `skill-${s}`, text: s, make: () => skillRow(s) })),
   ready: readyPlans.value.map((p) => ({ text: `${p.title} personalized smart recommended ready made plan`, make: () => readyRow(p) })),
-  // (a search still finds a finished one, after the rest, so it is not taken to be missing)
-  quests: [...openQuests.value, ...(words.value.length ? doneFits.value : [])].map((q) => ({ key: `quest-${q.slug}`, text: `${q.name} quest`, make: () => questRow(q) })),
+  quests: listedQuests.value.map((q) => ({ key: `quest-${q.slug}`, text: `${q.name} quest`, make: () => questRow(q) })),
   items: ITEM_GOALS.filter((i) => !group.value || i.group === group.value).map((i) => ({ key: `item-${i.id}`, text: `${i.name} ${i.source} ${i.group} item`, rank: difficultyRank(i), make: () => itemRow(i) })),
 }))
 // --- what suits this account: each kind ranked from the player's own levels and kill counts, the first of them recommended ---
@@ -715,7 +731,7 @@ const found = computed(() => {
   // The Skills list is always whole.
   const cap = k === 'skills' ? rest.length : shown.value
   const label = order ? order.label : k === 'quests' && filtered.value ? `${rest.length} matching quest${rest.length === 1 ? '' : 's'}` : k === 'skills' ? (props.hasPlayer ? 'To your next milestone' : 'From level 1. Add your name above to see yours') : picks.length ? `All ${k}` : ''
-  const note = k === 'quests' && !searching && doneFits.value.length ? `${doneFits.value.length} completed, hidden` : ''
+  const note = k === 'quests' && !searching && !status.value && doneFits.value.length ? `${doneFits.value.length} completed, hidden` : ''
   add(k, rest.slice(0, cap).map(make), { label, note, total: rest.length })
   return groups
 })

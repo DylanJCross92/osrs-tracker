@@ -204,6 +204,27 @@ describe('the planner start page: one search, one list, one plan', () => {
     clearAnswers()
   })
 
+  it('filters quests to completed or not', async () => {
+    const { setAnswer, clearAnswers } = useRequirements()
+    const w = await mountIt({ initialType: 'quests' })
+    const pick = async (label) => {
+      await w.find('.pf-filters button[aria-label="Completed or not"]').trigger('click')
+      await w.findAll('.pf-filters .ssel-opt').find((o) => o.text().includes(label)).trigger('click')
+    }
+    expect(w.find('.pf-filters .ssel-label').text()).toBe('Not completed')
+    await pick('Completed')
+    expect(w.findAll('.pf-row.is-quest')).toHaveLength(0)
+    expect(w.find('.pf-none').text()).toContain('No quests are marked complete yet')
+    setAnswer('quest:dragon-slayer-i', 'have')
+    await flushPromises()
+    expect(names(w)).toEqual(['Dragon Slayer I'])
+    await pick('Not completed')
+    expect(names(w)).not.toContain('Dragon Slayer I')
+    await pick('All quests')
+    expect(names(w)).toContain('Dragon Slayer I')
+    clearAnswers()
+  })
+
   it('leads each kind with what is closest for this player, listed once', async () => {
     const hours = { Attack: 9, Fishing: 0.2, Cooking: 0.5 }
     const estimate = (s) => ({ level: 60, cap: 99, target: 70, xp: 1000, hours: hours[s] ?? 20, netGp: 0 })
@@ -244,13 +265,14 @@ describe('the planner start page: one search, one list, one plan', () => {
       await w.findAll('.ssel-btn')[i].trigger('click')
       await w.findAll('.ssel-opt').find((o) => o.text().startsWith(label)).trigger('click')
     }
-    await pick(0, 'Easy')
-    await pick(1, 'Short')
-    await pick(2, 'Free-to-play')
+    // The first dropdown is completed or not (below).
+    await pick(1, 'Easy')
+    await pick(2, 'Short')
+    await pick(3, 'Free-to-play')
     expect(w.findAll('.pf-row.is-rec')).toHaveLength(0)
     expect(w.find('.pf-group-head h3').text()).toContain('matching quest')
     for (const sub of w.findAll('.pf-row .pf-main small').map((n) => n.text())) expect(sub).toMatch(/^Free · Novice · (Very )?Short$/)
-    await pick(0, 'Grandmaster')
+    await pick(1, 'Grandmaster')
     expect(w.text()).toContain('Nothing matches')
     await w.find('.pf-none button').trigger('click')
     expect(w.findAll('.pf-row.is-rec')).toHaveLength(2)

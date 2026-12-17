@@ -69,6 +69,7 @@
 .is-rec .pf-main .pf-why { color: var(--gold-bright); font-weight: 700; }
 .pf-chasing { justify-self: center; color: var(--green, #8fd18f); font-size: 0.82rem; font-weight: 800; text-decoration: none; }
 .pf-none { margin: 4px 0; color: var(--muted); }
+.pf-none a, .pf-none a:hover { color: var(--gold-bright); font-weight: 700; text-decoration: none; }
 /* A typed goal: its rows have no button of their own, the buttons under them act on all of them. */
 .pf-row.pf-goal { grid-template-columns: 48px minmax(0, 1fr) auto auto; }
 /* The whole row opens the plan: the name's button is stretched over it. */
