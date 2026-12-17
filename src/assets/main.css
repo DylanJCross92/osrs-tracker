@@ -1939,12 +1939,18 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .whatsnew-close { position: absolute; top: 50%; right: 4px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: -16px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; opacity: 0.75; }
 .whatsnew-close svg { display: block; }
 .whatsnew-close:hover, .whatsnew-close:focus-visible { background: rgba(255, 255, 255, 0.08); color: var(--text); opacity: 1; }
+/* the OSRS Twins note: two circles that overlap, one gold and one green like the twin page */
+.whatsnew-venn { flex: none; }
+.whatsnew-venn circle { fill-opacity: 0.16; stroke-width: 1.5; }
+.whatsnew-venn .wv-a { fill: var(--gold-bright); stroke: var(--gold-bright); }
+.whatsnew-venn .wv-b { fill: #7cb869; stroke: #7cb869; }
 @keyframes whatsnew-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
 .whatsnew { animation: none; }
 .whatsnew-go i { transition: none; }
 }
 @media (max-width: 640px) {
+.whatsnew-venn { grid-area: 1 / 1; align-self: center; width: 52px; height: 33px; }
 .whatsnew { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: stretch; column-gap: 14px; row-gap: 10px; padding: 14px 36px 14px 2px; }
 .whatsnew-art { grid-area: 1 / 1; align-self: center; }
 .whatsnew-art i:not(:nth-child(2)) { display: none; }

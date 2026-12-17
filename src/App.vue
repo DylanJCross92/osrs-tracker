@@ -3,6 +3,7 @@
     <SiteHeader />
     <MyPlayerBar />
     <main class="app-main">
+      <TwinNotice />
       <FeatureNotice />
       <RouterView />
     </main>
@@ -40,6 +41,7 @@ import { useRoute } from 'vue-router'
 import MyPlayerBar from '@/components/MyPlayerBar.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import FeatureNotice from '@/components/FeatureNotice.vue'
+import TwinNotice from '@/components/TwinNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
 import AuthModal from '@/components/AuthModal.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'

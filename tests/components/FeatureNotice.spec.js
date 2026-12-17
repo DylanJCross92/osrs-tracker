@@ -25,13 +25,14 @@ const player = (name, { capes = [], claimed = false, theme = null } = {}) => ({
 })
 
 // The note remembers what was seen as soon as it loads, so each test starts from a fresh copy of it.
-async function open({ name = 'discover', username = 'Lynx', me, seen, claimed = [], now = '2026-12-04T12:00:00Z' } = {}) {
+async function open({ name = 'discover', username = 'Lynx', me, seen, twinSeen, claimed = [], now = '2026-12-04T12:00:00Z' } = {}) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(now))
   vi.resetModules()
   localStorage.clear()
   if (me) localStorage.setItem('tickgains:me', JSON.stringify(me))
   if (seen) localStorage.setItem('tickgains:notice-seen', seen)
+  if (twinSeen) localStorage.setItem('tickgains:twin-notice-seen', twinSeen)
   account.claimed = claimed.map((u) => ({ username: u }))
   Object.assign(route, { name, params: name === 'playerDetail' ? { username } : {}, query: {} })
   const FeatureNotice = (await import('../../src/components/FeatureNotice.vue')).default
@@ -81,6 +82,12 @@ describe('the note about profile themes', () => {
     // Someone else's claimed profile cannot be tried on, so the saved name is used.
     const taken = await open({ name: 'playerDetail', username: 'Taken', me: 'Zezima' })
     expect(taken.text()).toContain('Zezima has earned 1 skill cape.')
+  })
+
+  it('waits for the OSRS Twins note, then shows once that has been seen', async () => {
+    // Once Twins is out (from 17 December) its note comes first.
+    expect((await open({ me: 'Zezima', now: '2026-12-18T12:00:00Z' })).find('aside').exists()).toBe(false)
+    expect((await open({ me: 'Zezima', now: '2026-12-18T12:00:00Z', twinSeen: 'twins-2026-12' })).find('aside').exists()).toBe(true)
   })
 
   it('says where to look when there is no one to count for', async () => {
