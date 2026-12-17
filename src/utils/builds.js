@@ -8,7 +8,7 @@ import { methodsForSkill } from '@/data/trainingMethods'
 import { combatLevel } from '@/utils/combat'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { MAX_XP, levelAtXp, xpAtLevel } from '@/utils/planner'
-import { F2P_SKILLS } from '@/data/plannerMilestones'
+import { F2P_SKILLS, LEVEL_STEPS } from '@/data/plannerMilestones'
 import { questBySlug } from '@/data/questList'
 import { questSlug } from '@/utils/questSlug'
 
@@ -42,6 +42,8 @@ export const lockedSkills = (build) => SKILL_NAMES.filter((s) => isLocked(build,
 export const trainableSkills = (build) => SKILL_NAMES.filter((s) => !isLocked(build, s))
 /** The total level the build can reach: every skill at its cap. */
 export const buildMaxTotal = (build) => SKILL_NAMES.reduce((sum, s) => sum + skillCap(build, s), 0)
+/** The next level worth aiming for (30, 40 ... 99, or a build's limit), or null once a skill is there. */
+export const nextMilestone = (level, cap = MAX) => LEVEL_STEPS.find((step) => step > level && step <= cap) ?? (level < cap ? cap : null)
 /** The XP at which the build stops a skill. */
 export const capXp = (build, skill) => xpAtLevel(skillCap(build, skill))
 

@@ -12,6 +12,15 @@ import { useRivals } from '@/composables/useRivals'
 import { authReady, useAuth } from '@/composables/useAuth'
 import { openAuthModal } from '@/composables/useAuthModal'
 
+// Whether any item is being chased on this device (read straight from storage: the router is set up before the composables run).
+function chasingItems() {
+  try {
+    return (JSON.parse(localStorage.getItem('tickgains-item-goals-v1') || '[]') || []).length > 0
+  } catch {
+    return false
+  }
+}
+
 const routes = [
   {
     path: '/',
@@ -97,7 +106,8 @@ const routes = [
   // /planner/<id>/edit/<skill> (that skill open for editing). All of them are one page that reads the address.
   { path: '/planner', name: 'planner', component: () => import('@/views/PlannerView.vue') },
   { path: '/planner/new', name: 'plannerNew', component: () => import('@/views/PlannerView.vue') },
-  { path: '/planner/items', name: 'itemGoals', component: () => import('@/views/ItemGoalsView.vue') },
+  // Item goals live on "My plan" now: the old address goes there, or to the items on the start page while there is nothing being chased.
+  { path: '/planner/items', name: 'itemGoals', redirect: () => (chasingItems() ? { name: 'planner', hash: '#items' } : { name: 'plannerNew', query: { type: 'items' } }) },
   { path: '/planner/:id', name: 'plannerPlan', component: () => import('@/views/PlannerView.vue') },
   // There is no whole-plan edit page: each skill is edited on the plan's page. The old address goes to the plan.
   { path: '/planner/:id/edit', name: 'plannerEdit', redirect: (to) => ({ name: 'plannerPlan', params: { id: to.params.id } }) },

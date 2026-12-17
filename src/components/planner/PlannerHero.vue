@@ -3,7 +3,8 @@
     <div class="pgh">
       <div class="pgh-title">
         <div class="pgh-eyebrow">
-          <RouterLink v-if="backTo" class="hero-back" :to="backTo">← Your plans</RouterLink>
+          <button v-if="searchBack" type="button" class="hero-back" @click="$emit('back')">← Back to search</button>
+          <RouterLink v-else-if="backTo" class="hero-back" :to="backTo">← My plan</RouterLink>
           <span v-else class="pt-badge">Your plan</span>
         </div>
         <h1>{{ name }}</h1>
@@ -44,6 +45,8 @@ defineProps({
   strategyLabel: { type: String, default: '' },
   hoursPerDay: { type: Number, required: true },
   goalCount: { type: Number, default: 0 },
+  // An unsaved plan goes back to the page it was made on.
+  searchBack: { type: Boolean, default: false },
   // A link back to the overview of plans.
   backTo: { type: Object, default: null },
   // The Smart Planner answers a plan was made from, in words (empty for other plans).

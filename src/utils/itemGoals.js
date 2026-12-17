@@ -79,6 +79,15 @@ export function difficultyOf(item) {
   return { level: 5, label: 'Ultra rare', hint }
 }
 
+/**
+ * Where an item sits from easiest to hardest, for sorting: by its pips, then by its drop rate, with a challenge after the drops that share its pips.
+ * Null for an item whose rate is not one number, which has no place in the order.
+ */
+export function difficultyRank(item) {
+  const { level } = difficultyOf(item)
+  return level ? level * 1e7 + (Number(item.rate) || 5e6) : null
+}
+
 /** "63%" for a chance, with "99%+" rather than a rounded-up 100 when it is not quite certain. */
 export function percentText(p) {
   if (p == null) return ''

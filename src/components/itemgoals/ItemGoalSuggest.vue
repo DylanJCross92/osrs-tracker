@@ -30,7 +30,7 @@ async function send() {
   if (item.value.length < 3 || state.value === 'sending') return
   state.value = 'sending'
   try {
-    await feedbackApi.send({ kind: 'idea', message: `Item goal suggestion: ${item.value}`, page: '/planner/items', website: website.value })
+    await feedbackApi.send({ kind: 'idea', message: `Item goal suggestion: ${item.value}`, page: '/planner/new', website: website.value })
     track('item_goal_suggest')
     state.value = 'sent'
     item.value = ''

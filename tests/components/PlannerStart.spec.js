@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { ref } from 'vue'
+
+const player = ref(null)
+vi.mock('@/composables/useTrackerPlayer', () => ({ useTrackerPlayer: () => ({ player }) }))
+vi.mock('@/api/players', () => ({ playersApi: { activities: vi.fn(async () => ({ items: [{ name: 'General Graardor', score: 40 }] })) } }))
+vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
+
+import PlannerStart from '@/components/planner/PlannerStart.vue'
+import { reloadItemGoals, useItemGoals } from '@/composables/useItemGoals'
+import { resetPlanTray } from '@/composables/usePlanTray'
+
+const stubs = { AccountSetup: true, SmartPlanner: true, TrackerLink: true, ItemGoalSuggest: true, RouterLink: { props: ['to'], template: '<a><slot /></a>' } }
+const mountIt = async (props = {}) => {
+  const w = mount(PlannerStart, { props, global: { stubs } })
+  await flushPromises()
+  return w
+}
+const choice = (w, key) => w.find(`.pf-choice.is-${key}`)
+const names = (w) => w.findAll('.pf-name').map((n) => n.text())
+
+describe('the planner start page: one search, one list, one plan', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    reloadItemGoals()
+    resetPlanTray()
+    player.value = null
+  })
+
+  it('opens on one question: four ways to start and three suggestions, no lists', async () => {
+    const w = await mountIt()
+    expect(w.findAll('.pf-choice').map((b) => b.text())).toEqual(['Level a skill', 'Finish a quest', 'Get an item', 'Personalized Plans'])
+    expect(w.findAll('.pf-step')).toHaveLength(3)
+    expect(w.findAll('.pf-row')).toHaveLength(0)
+    expect(w.find('.pf-tray').isVisible()).toBe(false)
+  })
+
+  it('opens a list under the same search and buttons, and closes it again', async () => {
+    const w = await mountIt()
+    await choice(w, 'quests').trigger('click')
+    expect(w.findAll('.pf-choice')).toHaveLength(4)
+    expect(choice(w, 'quests').attributes('aria-pressed')).toBe('true')
+    expect(w.findAll('.pf-group-head h3').map((h) => h.text())).toEqual(['Recommended', 'All quests'])
+    expect(w.findAll('.pf-row.is-quest.is-rec')).toHaveLength(2)
+    expect(w.findAll('.pf-row.is-quest')).toHaveLength(12)
+    expect(w.find('input[type="search"]').attributes('placeholder')).toBe('Search quests')
+    await choice(w, 'quests').trigger('click')
+    expect(w.findAll('.pf-row')).toHaveLength(0)
+    expect(w.findAll('.pf-step')).toHaveLength(3)
+  })
+
+  it('adds a suggestion to the plan from the start', async () => {
+    const w = await mountIt()
+    await w.find('.pf-step.is-skill .pf-go').trigger('click')
+    expect(w.findAll('.pf-chips li')).toHaveLength(1)
+    expect(w.find('.pf-step.is-skill .pf-go').attributes('aria-pressed')).toBe('true')
+    await w.find('.pf-step.is-ready .pf-go').trigger('click')
+    expect(w.emitted('use')[0][0].goals.length).toBeGreaterThan(0)
+  })
+
+  it('finds skills, quests and items from the one search', async () => {
+    const w = await mountIt()
+    await w.find('input[type="search"]').setValue('slayer')
+    expect(names(w)).toContain('Slayer')
+    expect(names(w).some((n) => n.startsWith('Dragon Slayer'))).toBe(true)
+    await w.find('input[type="search"]').setValue('twisted')
+    expect(names(w)).toContain('Twisted bow')
+    await w.find('input[type="search"]').setValue('ready made plan')
+    expect(w.findAll('.pf-row.is-ready')).toHaveLength(3)
+    await w.find('button[aria-label="See all personalized plans"]').trigger('click')
+    expect(w.findAll('.pf-row.is-ready').length).toBeGreaterThan(3)
+    await w.find('input[type="search"]').setValue('zzzz')
+    expect(w.text()).toContain('Nothing matches')
+  })
+
+  it('collects a skill and a quest, and hands them on as one plan', async () => {
+    const w = await mountIt({ initialType: 'skills' })
+    await w.find('button[aria-label="Add Attack"]').trigger('click')
+    await choice(w, 'quests').trigger('click')
+    await w.find('button[aria-label="Add Dragon Slayer II"]').trigger('click')
+    expect(w.findAll('.pf-chips li').map((li) => li.find('span').text())).toEqual(['Attack', 'Dragon Slayer II'])
+    await w.find('.pf-tray-act .btn-primary').trigger('click')
+    expect(w.emitted('build')[0][0]).toEqual({ skills: ['Attack'], quests: ['dragon-slayer-ii'] })
+  })
+
+  it('lists every skill with what its next milestone takes', async () => {
+    const estimate = (skill) =>
+      skill === 'Mining' ? { level: 99, cap: 99, target: null } : { level: 60, cap: 99, target: 70, xp: 463_000, hours: 9, netGp: -1_200_000 }
+    const w = await mountIt({ initialType: 'skills', hasPlayer: true, estimate })
+    expect(w.findAll('.pf-row')).toHaveLength(24)
+    const row = (name) => w.findAll('.pf-row').find((r) => r.find('.pf-name').text() === name)
+    expect(row('Attack').find('.pf-main small').text()).toBe('Level 60 → 70 · 463,000 XP · 5 days at 2 h/day')
+    expect(row('Attack').find('.pf-fig').text()).toContain('costs 1.2M gp')
+    expect(row('Mining').text()).toContain('Level 99 reached')
+    expect(row('Mining').find('button').attributes('disabled')).toBeDefined()
+  })
+
+  it('leaves the days out of a milestone that fits in one day of play', async () => {
+    const estimate = () => ({ level: 1, cap: 99, target: 30, xp: 13_363, hours: 8 / 60, netGp: 0 })
+    const w = await mountIt({ initialType: 'skills', hasPlayer: true, hoursPerDay: 6, estimate })
+    expect(w.find('.pf-row .pf-main small').text()).toBe('Level 1 → 30 · 13,363 XP')
+  })
+
+  it('suggests the closest 99, which goes into the plan as a 99', async () => {
+    const estimate = (skill, to) => {
+      if (to === 99) return { level: 80, cap: 99, target: 99, xp: skill === 'Fishing' ? 1_000_000 : 9_000_000, hours: 14, netGp: 0 }
+      return { level: 80, cap: 99, target: 90, xp: 1000, hours: skill === 'Attack' ? 1 : 20, netGp: 0 }
+    }
+    const w = await mountIt({ hasPlayer: true, estimate })
+    const step = () => w.findAll('.pf-step').find((r) => r.find('.pf-name').text() === 'Fishing to 99')
+    expect(step().find('small').text()).toContain('Your closest 99 · 1,000,000 XP')
+    await step().find('.pf-go').trigger('click')
+    expect(step().find('.pf-go').attributes('aria-pressed')).toBe('true')
+    expect(w.find('.pf-chips').text()).toContain('Fishing to 99')
+    await w.find('.pf-tray-act .btn-primary').trigger('click')
+    expect(w.emitted('build')[0][0]).toEqual({ skills: ['Fishing'], quests: [], max: ['Fishing'] })
+    await step().find('.pf-go').trigger('click')
+    expect(w.find('.pf-chips').exists()).toBe(false)
+  })
+
+  it('leads each kind with what is closest for this player, listed once', async () => {
+    const hours = { Attack: 9, Fishing: 0.2, Cooking: 0.5 }
+    const estimate = (s) => ({ level: 60, cap: 99, target: 70, xp: 1000, hours: hours[s] ?? 20, netGp: 0 })
+    const w = await mountIt({ initialType: 'skills', hasPlayer: true, estimate })
+    const rec = w.findAll('.pf-row.is-rec')
+    expect(rec.map((r) => r.find('.pf-name').text())).toEqual(['Fishing', 'Cooking'])
+    expect(rec[0].find('.pf-why').text()).toBe('Your quickest milestone')
+    expect(names(w).filter((n) => n === 'Fishing')).toHaveLength(1)
+  })
+
+  it('recommends drops from what the player already kills', async () => {
+    player.value = { id: 7, username: 'tester' }
+    const w = await mountIt({ initialType: 'items', hasPlayer: true })
+    const first = w.find('.pf-row.is-rec')
+    expect(first.find('.pf-why').text()).toBe("You've done General Graardor 40 times")
+  })
+
+  it('puts the items in order of how hard they are to get, and back again', async () => {
+    const w = await mountIt({ initialType: 'items' })
+    const order = async (label) => {
+      await w.findAll('.ssel-btn')[1].trigger('click')
+      await w.findAll('.ssel-opt').find((o) => o.text().includes(label)).trigger('click')
+    }
+    const usual = names(w)
+    await order('Easiest first')
+    expect(w.findAll('.pf-row.is-rec')).toHaveLength(0)
+    expect(w.findAll('.pf-group-head h3').map((h) => h.text())).toEqual(['Easiest first'])
+    expect(w.find('.pf-row .idf').text()).toBe('Uncommon')
+    await order('Hardest first')
+    expect(names(w)[0]).toBe('Infernal cape')
+    await order('Recommended first')
+    expect(names(w)).toEqual(usual)
+  })
+
+  it('narrows the quests by difficulty, length and membership', async () => {
+    const w = await mountIt({ initialType: 'quests' })
+    const pick = async (i, label) => {
+      await w.findAll('.ssel-btn')[i].trigger('click')
+      await w.findAll('.ssel-opt').find((o) => o.text().startsWith(label)).trigger('click')
+    }
+    await pick(0, 'Easy')
+    await pick(1, 'Short')
+    await pick(2, 'Free-to-play')
+    expect(w.findAll('.pf-row.is-rec')).toHaveLength(0)
+    expect(w.find('.pf-group-head h3').text()).toContain('matching quest')
+    for (const sub of w.findAll('.pf-row .pf-main small').map((n) => n.text())) expect(sub).toMatch(/^Free · Novice · (Very )?Short$/)
+    await pick(0, 'Grandmaster')
+    expect(w.text()).toContain('Nothing matches')
+    await w.find('.pf-none button').trigger('click')
+    expect(w.findAll('.pf-row.is-rec')).toHaveLength(2)
+  })
+
+  it('carries a long list on as it is scrolled', async () => {
+    let seen = null
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb) {
+          seen = cb
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const w = await mountIt({ initialType: 'quests' })
+    expect(w.find('.pf-sentinel').exists()).toBe(true)
+    expect(w.find('.pf-more').exists()).toBe(false)
+    seen([{ isIntersecting: true }])
+    await flushPromises()
+    expect(w.findAll('.pf-row')).toHaveLength(22)
+    vi.unstubAllGlobals()
+  })
+
+  it('saves an item as a goal as soon as it is added, and takes it off again', async () => {
+    const w = await mountIt({ initialType: 'items' })
+    const { goals } = useItemGoals()
+    expect(w.find('.pf-more').text()).toContain('more')
+    await w.find('input[type="search"]').setValue('bandos chestplate')
+    await w.find('button[aria-label="Add Bandos chestplate"]').trigger('click')
+    expect(goals.value.map((g) => g.id)).toEqual(['bandos-chestplate'])
+    expect(w.find('.pf-tray').text()).toContain('See item odds')
+    expect(w.find('.pf-tray-act button').exists()).toBe(false)
+    await w.find('button[aria-label="Remove Bandos chestplate"]').trigger('click')
+    expect(goals.value).toEqual([])
+  })
+
+  it('says an item is already being chased rather than offering to remove it', async () => {
+    useItemGoals().add('twisted-bow', null, 'test')
+    const w = await mountIt({ initialType: 'items' })
+    const row = w.findAll('.pf-row').find((r) => r.text().includes('Twisted bow'))
+    expect(row.find('.pf-chasing').text()).toBe('Chasing')
+    expect(row.find('button').exists()).toBe(false)
+  })
+
+  it('uses a ready-made plan straight away', async () => {
+    const w = await mountIt({ initialType: 'plans' })
+    expect(choice(w, 'plans').attributes('aria-pressed')).toBe('true')
+    expect(w.findAll('.pf-row.is-ready').length).toBeGreaterThan(3)
+    expect(w.findAll('.pf-row.is-ready.is-rec')).toHaveLength(1)
+    await w.find('.pf-row.is-ready .pf-add').trigger('click')
+    expect(w.emitted('use')[0][0].goals.length).toBeGreaterThan(0)
+    await w.find('.pf-open').trigger('click')
+    expect(w.emitted('open')).toHaveLength(1)
+  })
+})

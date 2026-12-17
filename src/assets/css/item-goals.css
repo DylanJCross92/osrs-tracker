@@ -1,5 +1,5 @@
 /* Used by: views/ItemGoalsView.vue and components/itemgoals/. A flat page: space and hairlines, no boxes. */
-.ig { padding: 0 0 56px; max-width: 880px; }
+.ig { margin-top: 36px; scroll-margin-top: 80px; }
 .ig-head h1 { margin: 16px 0 8px; font-size: clamp(1.5rem, 5vw, 2.1rem); overflow-wrap: anywhere; }
 .ig-head .calc-lead { max-width: 62ch; }
 .ig section { margin-top: 34px; }
@@ -76,19 +76,6 @@
 .ig-share-box small { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 .ig-who-error { flex-basis: 100%; margin: 0; }
 
-/* a few popular items to start from (components/itemgoals/ItemQuickPick.vue: the new plan page and the Smart Planner) */
-.iqp-h { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.iqp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px; }
-.iqp-grid button { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; text-align: left; color: var(--text); font: inherit; cursor: pointer; background: rgba(var(--gold-rgb), 0.05); border: 1px solid rgba(var(--gold-rgb), 0.22); border-radius: 12px; }
-.iqp-grid button:hover { border-color: rgba(var(--gold-rgb), 0.55); text-decoration: none; }
-.iqp-grid button.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.14); }
-.iqp-grid img { max-width: 48px; max-height: 46px; width: auto; height: auto; justify-self: center; image-rendering: pixelated; }
-.iqp-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.iqp-text b { overflow-wrap: anywhere; }
-.iqp-text small { color: var(--muted); font-size: 0.76rem; }
-.iqp-mark { color: var(--gold-bright); font-weight: 800; font-size: 1.1rem; }
-.iqp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 0; }
-.iqp-foot small { color: var(--muted); }
 
 /* how hard an item is to get (components/itemgoals/ItemDifficulty.vue): five pips and a word, warmer the rarer it is */
 .idf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; max-width: 100%; padding: 3px 11px 3px 10px; font-size: 0.8rem; line-height: 1.2; color: var(--muted); border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 400; }
@@ -101,4 +88,11 @@
 .idf-4 { color: #e07f4a; } .idf-4 .on { background: #e07f4a; }
 .idf-5 { color: #e0645a; } .idf-5 .on { background: #e0645a; }
 .ig-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.ig-pick-main .idf, .iqp-text .idf { margin-top: 5px; align-self: flex-start; }
+.ig-pick-main .idf { margin-top: 5px; align-self: flex-start; }
+
+/* the items half of "My plan" */
+.ig-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.ig-sec-head .sec-title { flex: 1 1 200px; margin: 0; }
+.ig-got-h { margin: 22px 0 0; color: var(--muted); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ig .gw { justify-content: flex-start; margin-top: 14px; }
+.ig .gw-find { width: min(420px, 100%); }

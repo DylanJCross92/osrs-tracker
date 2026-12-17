@@ -1,145 +1,164 @@
 <template>
-  <section class="ps" aria-label="Start a plan">
+  <section class="ps pf" aria-label="Start a plan">
     <div v-if="$slots.saved" class="ps-saved"><slot name="saved" /></div>
 
-    <!-- What kind of account the plans are for: asked before any plan is shown -->
-    <AccountSetup v-if="!seen" :account="account" :skills="skills" :player-label="playerLabel" @change="(patch) => $emit('account', patch)" @done="markSeen" />
-
-    <!-- Recommended plans: the top three, always shown; every plan is in the Ready-made plan window -->
-    <div id="ps-start" class="ps-block">
-      <header class="ps-head">
-        <h2 class="sec-title">Recommended plans</h2>
-      </header>
-      <p class="rp-sub">Pick one and every goal is set up for you, worked out from {{ hasPlayer ? `${playerLabel}'s` : 'your' }} stats{{ hasPlayer ? '' : ' (every skill starts from level 1 until you add your name)' }}. Change anything afterwards.</p>
-      <RecommendedPlans
-        quiet
-        :account="account"
-        featured
-        :skills="skills"
-        :has-player="hasPlayer"
-        :player-label="playerLabel"
-        :hours-per-day="hoursPerDay"
-        :global-strategy="globalStrategy"
-        :gp-value="gpValue"
-        @use="(r) => $emit('use', r)"
-        @open="(r) => $emit('open', r)"
-      />
-      <p v-if="canShowAll" class="ps-seemore"><button class="ps-all-toggle" type="button" aria-haspopup="dialog" @click="showAll = true">See all ready-made plans</button></p>
-    </div>
-
-    <!-- Two ways side by side: build one from a skill, or let the Smart Planner decide -->
-    <div class="ps-split">
-      <section id="ps-skill" class="ps-split-col ps-split-skill" aria-labelledby="ps-skill-h">
-        <h2 id="ps-skill-h" class="ps-split-h">Or build your own</h2>
-        <p class="ps-split-sub">Pick a skill and set your own goal, then fine-tune the route.{{ hasPlayer ? ` The number is ${playerLabel}'s level now.` : '' }}</p>
-        <div class="byo byo-split">
-          <div class="byo-skills" role="group" aria-label="Start with a skill">
-            <button v-for="s in SKILL_NAMES" :key="s" class="byo-skill" :class="{ 'is-locked': locked.has(s) }" type="button" :disabled="locked.has(s)" :title="locked.has(s) ? lockText(s) : s" :aria-label="locked.has(s) ? `${s}, locked for your account` : `Start with ${s}`" @click="$emit('custom', s)">
-              <img :src="skillIconSrc(s)" alt="" width="26" height="26" />
-              <span>{{ s }}</span>
-              <i v-if="levelOf(s) != null" class="byo-lvl" :class="{ maxed: levelOf(s) >= 99 }" :title="`${playerLabel || 'Your'} level ${levelOf(s)}`">{{ levelOf(s) }}</i>
-            </button>
-          </div>
-        </div>
-      </section>
-      <section class="ps-split-col ps-split-smart" aria-labelledby="ps-smart-h">
-        <h2 id="ps-smart-h" class="ps-split-h">Or let the Smart Planner decide</h2>
-        <p class="ps-split-sub">Not sure where to start? A few questions and your real levels.</p>
-        <SmartPlanner :skills="skills" :has-player="hasPlayer" :player-label="playerLabel" @start="(profile) => $emit('smart', profile)" @ready-made="showPlans(true)" @open-change="(open) => $emit('smart-open', open)">
-          <template #name-box><slot name="name-box" /></template>
-        </SmartPlanner>
-      </section>
-    </div>
-
-    <!-- Or start from a quest: its levels become the goals -->
-    <section class="ps-quest" aria-labelledby="ps-quest-h">
-      <header class="ps-quest-head">
-        <span class="start-icon" aria-hidden="true">
-          <QuestScrollIcon :size="24" />
-        </span>
-        <div>
-          <span class="start-eyebrow">Quest journal</span>
-          <h2 id="ps-quest-h" class="ps-quest-title">Plan around a quest</h2>
-          <p class="ps-quest-sub">Pick a quest. Its levels, and the quests before it, become your goals.</p>
-        </div>
-      </header>
-      <PlannerQuestPick :skills="hasPlayer ? skills : null" :members="account.members !== false" @plan="(slug) => $emit('quest', slug)" />
-    </section>
-
-    <!-- Or chase an item: the odds from your kill count, and what it costs to just buy it -->
-    <section class="ps-quest ps-item" aria-labelledby="ps-item-h">
-      <header class="ps-quest-head">
-        <span class="start-icon" aria-hidden="true">
-          <img :src="itemImage('', 'Twisted bow')" alt="" width="26" height="24" />
-        </span>
-        <div>
-          <span class="start-eyebrow">Item goals</span>
-          <h2 id="ps-item-h" class="ps-quest-title">Plan around an item</h2>
-          <p class="ps-quest-sub">Pick a rare drop. See how likely you are to have had it by now, how dry the run has been, and the price to buy it instead.</p>
-        </div>
-      </header>
-      <ItemQuickPick />
-    </section>
-
-    <TrackerLink class="ps-tracker" place="start" />
-
-    <PlannerPlansModal
-      v-if="showAll"
-      :skills="skills"
-      :account="account"
-      :has-player="hasPlayer"
-      :player-label="playerLabel"
-      :hours-per-day="hoursPerDay"
-      :global-strategy="globalStrategy"
-      :gp-value="gpValue"
-      @close="showAll = false"
-      @use="onModalUse"
-      @open="onModalOpen"
-    />
-
-    <!-- What a finished estimate looks like (only before there are stats to show a real one) -->
-    <aside v-if="!hasPlayer && example" class="ps-example" aria-label="Example plan">
-      <div class="ps-example-head">
-        <span class="ps-example-tag">Example plan</span>
-        <h3>{{ example.title }}</h3>
+    <!-- One search for every kind of goal, and the four kinds under it. Choosing one opens its list right here, below the same search and buttons,
+         and choosing it again closes it, so there is no other page to find a way back from. -->
+    <div id="ps-start" class="pf-find">
+      <label class="pf-search">
+        <span class="sr-only">Search a skill, quest, item or personalized plan</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" />
+      </label>
+      <div class="pf-choices" role="group" aria-label="What to plan">
+        <button v-for="c in CHOICES" :key="c.key" type="button" class="pf-choice" :class="[`is-${c.key}`, { on: type === c.key }]" :aria-pressed="type === c.key" @click="choose(c.key)">
+          <PlanKindIcon :kind="c.icon" :size="18" />
+          <span>{{ c.label }}</span>
+          <span v-if="type === c.key" class="pf-x" aria-hidden="true">✕</span>
+        </button>
       </div>
-      <dl class="ps-example-totals">
-        <div><dt>Time</dt><dd>{{ formatHours(example.totalHours) }}</dd></div>
-        <div v-if="example.netGp != null" class="gp-figure"><dt>{{ example.netGp >= 0 ? 'Profit' : 'GP cost' }}</dt><dd :class="example.netGp >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(example.netGp) }}</dd></div>
-        <div v-if="example.days != null"><dt>At {{ hoursPerDay }} h/day</dt><dd>{{ example.days.toLocaleString('en-US') }} day{{ example.days === 1 ? '' : 's' }}</dd></div>
-      </dl>
-      <ul class="ps-example-rows">
-        <li v-for="e in example.rows" :key="e.skill">
-          <img :src="skillIconSrc(e.skill)" alt="" width="18" height="18" />
-          <span>{{ e.skill }}</span>
-          <small>1 to {{ e.to }}</small>
-          <i :style="{ width: `${e.share}%` }" aria-hidden="true" />
-          <b>{{ formatHours(e.hours) }}</b>
+    </div>
+
+    <section v-if="nextSteps.length" class="pf-next" aria-labelledby="pf-next-h">
+      <h2 id="pf-next-h">Good next steps{{ hasPlayer ? ' for you' : '' }}</h2>
+      <ul class="pf-list">
+        <li v-for="r in nextSteps" :key="r.key" class="pf-step" :class="`is-${r.kind}`">
+          <span class="pf-pic" aria-hidden="true">
+            <PlanKindIcon v-if="r.kind === 'ready'" kind="plan" :size="24" />
+            <img v-else-if="r.image" :src="r.image" alt="" width="28" height="28" loading="lazy" />
+            <QuestScrollIcon v-else :size="24" />
+          </span>
+          <span class="pf-main">
+            <button v-if="r.kind === 'ready'" type="button" class="pf-name pf-open" aria-haspopup="dialog" :title="`Open ${r.title} without saving it`" @click="$emit('open', r.plan)">{{ r.title }}</button>
+            <b v-else class="pf-name">{{ r.title }}</b>
+            <small>{{ r.line }}</small>
+          </span>
+          <button v-if="r.kind === 'ready'" type="button" class="pf-go" :aria-label="`Use ${r.title}`" @click="$emit('use', r.plan)"><span aria-hidden="true">→</span></button>
+          <button v-else type="button" class="pf-go" :class="{ on: r.added }" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.label}`" @click="toggle(r)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="r.added ? 'm5 12 5 5L19 7' : 'M12 5v14M5 12h14'" /></svg>
+          </button>
         </li>
       </ul>
-      <p class="ps-example-note">Only an example, worked out from level 1. Yours uses your own stats and training choices.</p>
+    </section>
+
+    <!-- Quests can be narrowed by how hard and how long the Wiki says they are, and to free or members -->
+    <div v-if="type === 'quests'" class="pf-filters">
+      <SiteSelect v-model="difficulty" :options="DIFFICULTIES" aria-label="How hard" align="left" />
+      <SiteSelect v-model="length" :options="LENGTHS" aria-label="How long" align="left" />
+      <SiteSelect v-if="members" v-model="access" :options="ACCESS" aria-label="Free or members" align="left" />
+    </div>
+
+    <!-- Items can be narrowed to where they drop, and put in order of how hard they are to get -->
+    <div v-if="type === 'items'" class="pf-filters">
+      <SiteSelect v-model="group" :options="GROUP_OPTIONS" aria-label="Where it drops" align="left" />
+      <SiteSelect v-model="sort" :options="SORTS" aria-label="Sort by difficulty" align="left" />
+    </div>
+
+    <!-- A kind's own list leads with its recommended goals; a search from the start shows a few of every kind -->
+    <section v-for="g in found" :key="g.id" class="pf-group" :class="`is-${g.key}`">
+      <header v-if="g.label" class="pf-group-head" :class="{ 'is-rec': g.icon === 'ready' }">
+        <h3><PlanKindIcon :kind="g.icon" />{{ g.label }}</h3>
+        <button v-if="g.see" type="button" class="pf-see" :aria-label="`See all ${g.label.toLowerCase()}`" @click="pickType(g.tab)">See all<template v-if="words.length"> {{ g.total }}</template> <span aria-hidden="true">→</span></button>
+      </header>
+      <ul class="pf-list">
+        <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec }]">
+          <span class="pf-pic" aria-hidden="true">
+            <PlanKindIcon v-if="r.kind === 'ready'" :kind="r.rec ? 'ready' : 'plan'" :size="24" />
+            <img v-else-if="r.image" :src="r.image" alt="" width="40" height="40" loading="lazy" />
+            <QuestScrollIcon v-else :size="24" />
+            <span v-if="r.rec && r.kind !== 'ready'" class="pf-spark"><PlanKindIcon kind="ready" :size="12" /></span>
+          </span>
+          <span class="pf-main">
+            <button v-if="r.kind === 'ready'" type="button" class="pf-name pf-open" aria-haspopup="dialog" :title="`Open ${r.title} without saving it`" @click="$emit('open', r.plan)">{{ r.title }}</button>
+            <b v-else class="pf-name">{{ r.title }}</b>
+            <small>{{ r.sub }}</small>
+            <small v-if="r.why" class="pf-why">{{ r.why }}</small>
+            <small v-if="r.needs" class="pf-needs">{{ r.needs }}</small>
+          </span>
+          <span class="pf-fig">
+            <ItemDifficulty v-if="r.item" :item="r.item" />
+            <template v-else>{{ r.figure }}</template>
+            <small v-if="r.cost" :class="{ profit: r.profit }">{{ r.cost }}</small>
+          </span>
+          <button v-if="r.kind === 'ready'" type="button" class="btn btn-ghost pf-add" :aria-label="`Use ${r.title}`" @click="$emit('use', r.plan)">Use plan</button>
+          <RouterLink v-else-if="r.chasing" class="pf-chasing" :to="{ name: 'planner', hash: '#items' }">Chasing</RouterLink>
+          <button v-else type="button" class="btn pf-add" :class="r.added ? 'btn-primary' : 'btn-ghost'" :disabled="r.disabled" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="toggle(r)">{{ r.added ? 'Added' : 'Add' }}</button>
+        </li>
+      </ul>
+    </section>
+    <p v-if="!home && !found.length" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <!-- Long lists carry on as they are scrolled -->
+    <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
+    <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
+    <ItemGoalSuggest v-if="type === 'items'" />
+
+    <!-- What has been picked. It stays in reach at the foot of the screen while there is something in it. -->
+    <aside v-show="tray.count.value" class="pf-tray full" aria-label="Your plan" aria-live="polite">
+      <div class="pf-tray-head">
+        <h2>Your plan <span v-if="tray.count.value">({{ tray.count.value }})</span></h2>
+      </div>
+      <ul v-if="picked.length" class="pf-chips">
+        <li v-for="c in picked" :key="c.key">
+          <img v-if="c.image" :src="c.image" alt="" width="18" height="18" />
+          <QuestScrollIcon v-else :size="16" />
+          <span>{{ c.label }}</span>
+          <button type="button" :aria-label="`Remove ${c.label}`" @click="c.remove">✕</button>
+        </li>
+      </ul>
+      <div v-if="tray.count.value" class="pf-tray-act">
+        <button v-if="tray.skills.value.length || tray.quests.value.length" type="button" class="btn btn-primary" @click="build">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+        <RouterLink v-if="tray.items.value.length" class="btn" :class="tray.skills.value.length || tray.quests.value.length ? 'btn-ghost' : 'btn-primary'" :to="{ name: 'planner', hash: '#items' }">See item odds <span class="pf-arrow" aria-hidden="true">→</span></RouterLink>
+        <small v-if="tray.items.value.length">{{ tray.items.value.length === 1 ? 'Your item is' : 'Your items are' }} already saved.</small>
+      </div>
     </aside>
+
+    <!-- What kind of account the plans are for: one quiet line until it is wanted, so the form never stands in front of a list -->
+    <template v-if="!seen">
+      <AccountSetup v-if="setupOpen" :account="account" :skills="skills" :player-label="playerLabel" @change="(patch) => $emit('account', patch)" @done="markSeen" />
+      <p v-else class="pf-account">Ironman, free-to-play or a special build? <button type="button" class="btn-text" @click="setupOpen = true">Set up your account</button></p>
+    </template>
+
+    <div class="pf-smart">
+      <SmartPlanner :skills="skills" :has-player="hasPlayer" :player-label="playerLabel" @start="(profile) => $emit('smart', profile)" @ready-made="showPlans(true)" @items="pickType('items')" @open-change="(open) => $emit('smart-open', open)">
+        <template #name-box><slot name="name-box" /></template>
+      </SmartPlanner>
+    </div>
+
+    <TrackerLink v-if="type === 'quests'" class="ps-tracker" place="start" />
   </section>
 </template>
 
 <script setup>
-import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
-import { computed, nextTick, ref } from 'vue'
+import '@/assets/css/planner-find.css'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AccountSetup from '@/components/planner/AccountSetup.vue'
-import RecommendedPlans from '@/components/planner/RecommendedPlans.vue'
-import { buildOf } from '@/data/builds'
-import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
-import { lockReason, lockedSkills } from '@/utils/builds'
+import PlanKindIcon from '@/components/planner/PlanKindIcon.vue'
+import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
+import SiteSelect from '@/components/SiteSelect.vue'
 import SmartPlanner from '@/components/planner/SmartPlanner.vue'
-import PlannerPlansModal from '@/components/planner/PlannerPlansModal.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
-import PlannerQuestPick from '@/components/planner/PlannerQuestPick.vue'
-import ItemQuickPick from '@/components/itemgoals/ItemQuickPick.vue'
+import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
+import ItemGoalSuggest from '@/components/itemgoals/ItemGoalSuggest.vue'
+import { buildOf } from '@/data/builds'
+import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
+import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
+import { QUEST_CAPE, getQuest } from '@/data/quests'
+import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
+import { useItemGoals } from '@/composables/useItemGoals'
+import { useMoreOnScroll } from '@/composables/useMoreOnScroll'
+import { usePlanTray } from '@/composables/usePlanTray'
+import { usePlayerActivities } from '@/composables/usePlayerActivities'
+import { useRequirements } from '@/composables/useRequirements'
+import { applyRules, lockReason, lockedSkills } from '@/utils/builds'
 import { itemImage } from '@/utils/geFormat'
+import { difficultyRank, killsFor, rateText } from '@/utils/itemGoals'
+import { freeMethodIds } from '@/utils/membership'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
-import { formatGp, formatHours, levelAtXp, planGoal } from '@/utils/planner'
-import { resolveGoal } from '@/utils/plannerTools'
-import { levelPlan, recommendedPlans, skillStates } from '@/utils/recommendedPlans'
+import { formatDays, formatGp, formatHours, formatNum } from '@/utils/planner'
+import { summarizePlan } from '@/utils/plannerTools'
+import { featuredPlans, recommendedPlans } from '@/utils/recommendedPlans'
+import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
+import { track } from '@/utils/analytics'
 
 const props = defineProps({
   // The player's hiscores skills ({ Mining: { xp, level } }), or null with no player.
@@ -151,52 +170,378 @@ const props = defineProps({
   gpValue: { type: Number, default: 2_000_000 },
   // What kind of account the plans are for (the loaded player's own settings): { members, iron, ironKind, build }.
   account: { type: Object, default: () => ({ members: true, iron: false, ironKind: 'standard', world: 'normal', build: 'main' }) },
+  // What a skill's next milestone takes: (skill, to?) => { level, cap, target, xp, hours, netGp }, or null for a skill that is locked.
+  estimate: { type: Function, default: null },
+  // The kind of goal to start on, from the address (/planner/new?type=items).
+  initialType: { type: String, default: '' },
 })
-const emit = defineEmits(['use', 'open', 'custom', 'smart', 'smart-open', 'account', 'quest'])
-// The ready-made plans are at the top of the page; the links that point at them scroll there.
+const emit = defineEmits(['use', 'open', 'build', 'smart', 'smart-open', 'account'])
+
+// The four ways to start. None chosen ('') shows the few suggestions instead of a list.
+const CHOICES = [
+  { key: 'skills', icon: 'skills', label: 'Level a skill', find: 'Search skills' },
+  { key: 'quests', icon: 'quests', label: 'Finish a quest', find: 'Search quests' },
+  { key: 'items', icon: 'items', label: 'Get an item', find: 'Search items' },
+  { key: 'plans', icon: 'plan', label: 'Personalized Plans', find: 'Search personalized plans' },
+]
+const GROUP_OPTIONS = [{ value: '', label: 'Everywhere' }, ...ITEM_GROUPS.map((g) => ({ value: g, label: g }))]
+const SORTS = [
+  { value: '', label: 'Recommended first' },
+  { value: 'easy', label: 'Easiest first' },
+  { value: 'hard', label: 'Hardest first' },
+]
+// The Wiki's own words for quests, with the lengths put together into three.
+const DIFFICULTIES = [
+  { value: '', label: 'Any difficulty' },
+  { value: 'Novice', label: 'Easy (Novice)' },
+  ...['Intermediate', 'Experienced', 'Master', 'Grandmaster'].map((d) => ({ value: d, label: d })),
+]
+const LENGTHS = [
+  { value: '', label: 'Any length' },
+  { value: 'short', label: 'Short' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'long', label: 'Long' },
+]
+const LENGTH_CLASS = { 'Very Short': 'short', Short: 'short', Medium: 'medium', Long: 'long', 'Very Long': 'long' }
+const ACCESS = [
+  { value: '', label: 'Free and members' },
+  { value: 'F', label: 'Free-to-play' },
+  { value: 'M', label: 'Members' },
+  { value: 'MQ', label: 'Miniquests' },
+]
+const PAGE = 10
+const typeFrom = (key) => (CHOICES.some((c) => c.key === key) ? key : '')
+const type = ref(typeFrom(props.initialType))
+const query = ref('')
+const group = ref('')
+const sort = ref('')
+const difficulty = ref('')
+const length = ref('')
+const access = ref('')
+const shown = ref(PAGE)
+const loadMore = () => (shown.value += PAGE)
+const { sentinel, canObserve } = useMoreOnScroll(loadMore, shown)
+const setupOpen = ref(false)
+const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean))
+const matches = (text) => words.value.every((w) => text.toLowerCase().includes(w))
+function pickType(key) {
+  type.value = key
+  clearFilters()
+  shown.value = PAGE
+}
+function clearFilters() {
+  group.value = ''
+  sort.value = ''
+  difficulty.value = ''
+  length.value = ''
+  access.value = ''
+}
+// Pressing the open one closes it.
+const choose = (key) => pickType(type.value === key ? '' : key)
+const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search a skill, quest or item')
+watch([query, group, sort, difficulty, length, access], () => (shown.value = PAGE))
+watch(
+  () => props.initialType,
+  (key) => key && pickType(typeFrom(key)),
+)
+
+// Nothing chosen and nothing searched: the suggestions.
+const home = computed(() => !type.value && !words.value.length)
+// The links that point at recommended plans show all of them and scroll there.
 async function showPlans(scroll = false) {
+  pickType('plans')
+  query.value = ''
   if (!scroll) return
   await nextTick()
   document.getElementById('ps-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
-defineExpose({ showPlans })
+// The open kind is read by the page when it leaves for a plan, so Back returns to the same list.
+defineExpose({ showPlans, type })
+
+const { seen, markSeen } = useAccountSetupSeen()
+const tray = usePlanTray()
+const { goals: itemGoals, has: chasingItem, add: addItemGoal, remove: removeItemGoal } = useItemGoals()
+const { activities } = usePlayerActivities()
+const { confirmations } = useRequirements()
 
 // Skills the chosen build never trains are shown but cannot be picked.
-const { seen, markSeen } = useAccountSetupSeen()
 const locked = computed(() => new Set(lockedSkills(props.account)))
-const build = computed(() => props.account.build)
-const lockText = (s) => (lockReason(props.account, s) === 'members' ? `${s} is members-only` : `${s} is locked for a ${buildOf(build.value).short.toLowerCase()}`)
-
-// The player's current level in a skill, when a player is chosen
-const levelOf = (skill) => (props.hasPlayer ? props.skills?.[skill]?.level ?? null : null)
-const allCount = computed(() => recommendedPlans(props.skills, props.account).length)
-const canShowAll = computed(() => allCount.value > 3)
-const showAll = ref(false)
-function onModalOpen(r) {
-  showAll.value = false
-  emit('open', r)
-}
-function onModalUse(r) {
-  showAll.value = false
-  emit('use', r)
-}
-
-// A small, real calculation from level 1, so the example is the same kind of estimate the planner gives.
-const EXAMPLE_SKILLS = ['Woodcutting', 'Fishing', 'Mining']
-const EXAMPLE_LEVEL = 70
-const example = computed(() => {
-  const goals = levelPlan(skillStates(null), EXAMPLE_LEVEL, EXAMPLE_SKILLS)
-  const plans = goals.map((g) => planGoal(resolveGoal(g, props.globalStrategy, props.gpValue)))
-  const totalHours = plans.reduce((sum, p) => sum + (p.hours || 0), 0)
-  if (!goals.length || !(totalHours > 0)) return null
-  const gpPlans = plans.filter((p) => p.netGp != null)
-  const hpd = Number(props.hoursPerDay) > 0 ? Number(props.hoursPerDay) : null
+const lockText = (s) => (lockReason(props.account, s) === 'members' ? `${s} is members-only` : `${s} is locked for a ${buildOf(props.account.build).short.toLowerCase()}`)
+// --- each kind of goal as rows ---
+const gpText = (netGp) => (netGp == null ? '' : netGp === 0 ? 'no cost' : `${netGp > 0 ? 'profit' : 'costs'} ${formatGp(Math.abs(netGp)).replace(/^\+/, '')}`)
+// A skill says what its next milestone still takes: levels and XP, then hours and days at the chosen pace, then the gold.
+function skillRow(s) {
+  const added = tray.skills.value.includes(s)
+  const row = { key: `skill-${s}`, kind: 'skill', id: s, title: s, image: skillIconSrc(s), added, sub: 'Skill', figure: '', disabled: false }
+  if (locked.value.has(s)) return { ...row, sub: lockText(s), disabled: true }
+  const e = props.estimate?.(s)
+  if (!e) return row
+  if (e.target == null) return { ...row, sub: e.cap < 99 ? `Level ${e.level}, your build's limit` : 'Level 99 reached', figure: 'Done', disabled: !added }
+  // Days only say something once it is more than one day's play; for less, the time beside the row is the answer.
+  const days = props.hoursPerDay && e.hours > props.hoursPerDay ? ` · ${formatDays(Math.ceil(e.hours / props.hoursPerDay))} at ${props.hoursPerDay} h/day` : ''
   return {
-    title: `${EXAMPLE_SKILLS.slice(0, -1).join(', ')} and ${EXAMPLE_SKILLS.at(-1)} to ${EXAMPLE_LEVEL}`,
-    rows: goals.map((g, i) => ({ skill: g.skill, to: levelAtXp(g.targetXp, true), hours: plans[i].hours || 0, share: Math.max(6, Math.round(((plans[i].hours || 0) / totalHours) * 100)) })),
-    totalHours,
-    netGp: gpPlans.length ? gpPlans.reduce((sum, p) => sum + p.netGp, 0) : null,
-    days: hpd ? Math.ceil(totalHours / hpd) : null,
+    ...row,
+    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}`,
+    figure: e.hours ? formatHours(e.hours) : 'No rate yet',
+    cost: e.hours ? gpText(e.netGp) : '',
+    profit: e.netGp > 0,
   }
+}
+
+// Quests the Wiki data covers (only the free ones on a free-to-play account), with every quest at once as the cape.
+const members = computed(() => props.account.members !== false)
+const CAPE = { name: 'Quest cape', type: 'C', slug: QUEST_CAPE }
+const questPool = computed(() => [...(members.value ? [CAPE] : []), ...QUEST_LIST.filter((q) => getQuest(q.slug) && (members.value || q.type === 'F'))])
+const POPULAR_QUESTS = ['Quest cape', 'Dragon Slayer II', 'Song of the Elves', 'Monkey Madness II', 'Recipe for Disaster', 'Desert Treasure II - The Fallen Empire', 'Dragon Slayer I']
+const questsInOrder = computed(() => {
+  const popular = POPULAR_QUESTS.map((n) => questPool.value.find((q) => q.name === n)).filter(Boolean)
+  return [...popular, ...questPool.value.filter((q) => !popular.includes(q))]
 })
+const xp = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.xp])) : null))
+// The levels a quest still asks for is only worked out for the rows on show (a picked quest also lists them).
+function questRow(q) {
+  const req = questRequirements(q.slug, confirmations.value)
+  const levels = goalsForLevels(req.skills, xp.value)
+  const added = tray.quests.value.includes(q.slug)
+  return {
+    key: `quest-${q.slug}`,
+    kind: 'quest',
+    id: q.slug,
+    title: q.name,
+    sub: q.type === 'C' ? 'Every quest' : [QUEST_TYPES[q.type], getQuest(q.slug).difficulty, getQuest(q.slug).length].filter(Boolean).join(' · '),
+    needs: added && levels.length ? `Still to train: ${levels.map((g) => g.skill).join(', ')}` : '',
+    figure: levels.length ? `${levels.length} skill${levels.length === 1 ? '' : 's'} to train` : 'No levels needed',
+    added,
+    disabled: !levels.length && !added,
+  }
+}
+
+const itemName = (i) => i.name.replace(' (uncharged)', '')
+const itemRow = (i) => ({
+  key: `item-${i.id}`,
+  kind: 'item',
+  id: i.id,
+  item: i,
+  title: itemName(i),
+  image: itemImage(i.icon || '', i.name),
+  sub: `${i.source}${i.rate ? ` · ${rateText(i.rate, i.approx)}` : ''}`,
+  added: tray.items.value.includes(i.id),
+  chasing: chasingItem(i.id) && !tray.items.value.includes(i.id),
+})
+
+const rules = computed(() => ({ members: props.account.members, build: props.account.build, iron: props.account.iron, ironKind: props.account.ironKind, world: props.account.world }))
+const readyPlans = computed(() => {
+  const all = recommendedPlans(props.skills, props.account)
+  const first = featuredPlans(all)
+  return [...first, ...all.filter((p) => !first.includes(p))]
+})
+function readyRow(plan) {
+  const s = summarizePlan({ goals: applyRules(plan.goals, rules.value, null, freeMethodIds), globalStrategy: props.globalStrategy, gpValue: props.gpValue, hoursPerDay: props.hoursPerDay })
+  const gp = s.netGp != null ? ` · ${gpText(s.netGp)}` : ''
+  return {
+    key: `ready-${plan.id}`,
+    kind: 'ready',
+    id: plan.id,
+    plan,
+    title: plan.title,
+    sub: `${plan.skillCount} skill${plan.skillCount === 1 ? '' : 's'}${s.days != null ? ` · ${formatDays(s.days)} at ${props.hoursPerDay} h/day` : ''}${gp}`,
+    figure: formatHours(s.totalHours),
+    days: s.days,
+  }
+}
+
+const questFiltered = computed(() => !!(difficulty.value || length.value || access.value))
+function questFits(q) {
+  if (!questFiltered.value) return true
+  const data = getQuest(q.slug)
+  return (!difficulty.value || data.difficulty === difficulty.value) && (!length.value || LENGTH_CLASS[data.length] === length.value) && (!access.value || q.type === access.value)
+}
+// Anything narrowing the open list.
+const filtered = computed(() => (type.value === 'quests' ? questFiltered.value : type.value === 'items' && !!group.value))
+
+// Each kind's candidates, as { title text to search, make() } so only the rows on show are worked out.
+const sources = computed(() => ({
+  skills: SKILL_NAMES.map((s) => ({ key: `skill-${s}`, text: s, make: () => skillRow(s) })),
+  ready: readyPlans.value.map((p) => ({ text: `${p.title} personalized smart recommended ready made plan`, make: () => readyRow(p) })),
+  quests: questsInOrder.value.filter(questFits).map((q) => ({ key: `quest-${q.slug}`, text: `${q.name} quest`, make: () => questRow(q) })),
+  items: ITEM_GOALS.filter((i) => !group.value || i.group === group.value).map((i) => ({ key: `item-${i.id}`, text: `${i.name} ${i.source} ${i.group} item`, rank: difficultyRank(i), make: () => itemRow(i) })),
+}))
+// --- what suits this account: each kind ranked from the player's own levels and kill counts, the first of them recommended ---
+const KINDS = [
+  { key: 'ready', label: 'Personalized Plans', icon: 'plan' },
+  { key: 'skills', label: 'Skills' },
+  { key: 'quests', label: 'Quests' },
+  { key: 'items', label: 'Items' },
+]
+// How many are recommended in a kind's own list.
+const PICKS = 2
+// How many of each kind a search from the start shows before "See all".
+const FOUND = 3
+// What stands in with no player to go on.
+const POPULAR_SKILLS = ['Slayer', 'Herblore', 'Agility', 'Mining', 'Woodcutting', 'Attack', 'Cooking']
+const POPULAR_ITEMS = ['twisted-bow', 'bandos-chestplate', 'fire-cape', 'abyssal-whip']
+
+// Each ranking is { id, why (why it is recommended) }.
+// Skills: the milestones that are closest.
+const skillRanked = computed(() => {
+  const open = SKILL_NAMES.filter((s) => !locked.value.has(s))
+  if (props.hasPlayer && props.estimate) {
+    return open
+      .map((s) => ({ id: s, e: props.estimate(s) }))
+      .filter((x) => x.e?.target != null && x.e.hours > 0)
+      .sort((x, y) => x.e.hours - y.e.hours)
+      .map((x, i) => ({ id: x.id, why: i ? 'Your next quickest milestone' : 'Your quickest milestone' }))
+  }
+  return POPULAR_SKILLS.filter((s) => open.includes(s) && (!props.estimate || props.estimate(s)?.target != null)).map((id) => ({ id }))
+})
+// Quests: the well known ones that ask for the fewest skills from here (the cape, every quest at once, is not a suggestion).
+const questRanked = computed(() => {
+  const known = POPULAR_QUESTS.map((n) => questPool.value.find((q) => q.name === n)).filter((q) => q && q.slug !== QUEST_CAPE)
+  const short = known.map((q) => ({ q, n: goalsForLevels(questRequirements(q.slug, confirmations.value).skills, xp.value).length })).filter((x) => x.n)
+  if (props.hasPlayer) short.sort((x, y) => x.n - y.n)
+  return short.map((x, i) => ({ id: x.q.slug, why: !props.hasPlayer ? '' : i ? 'Also close for you' : 'The closest big quest for you' }))
+})
+// Items: drops from what the player already kills (but not so far past the drop rate that they will have it), then well known ones.
+const itemRanked = computed(() => {
+  const free = (i) => !chasingItem(i.id) || tray.items.value.includes(i.id)
+  const picks = []
+  const sourcesSeen = new Set()
+  const done = ITEM_GOALS.filter((i) => i.activity && i.rate && free(i))
+    .map((i) => ({ i, kc: killsFor({}, i, activities.value) || 0 }))
+    .filter((x) => x.kc > 0 && x.kc <= x.i.rate * 2)
+    .sort((x, y) => y.kc / y.i.rate - x.kc / x.i.rate)
+  for (const { i, kc } of done) {
+    if (sourcesSeen.has(i.source)) continue
+    sourcesSeen.add(i.source)
+    const said = `You've done ${i.source} ${formatNum(kc)} time${kc === 1 ? '' : 's'}`
+    picks.push({ id: i.id, why: said })
+  }
+  for (const id of POPULAR_ITEMS) {
+    const i = itemGoalById(id)
+    if (i && free(i) && !picks.some((p) => p.id === id)) picks.push({ id })
+  }
+  return picks
+})
+
+const ranked = { skills: skillRanked, quests: questRanked, items: itemRanked }
+const rowFor = (kind, id) => (kind === 'skills' ? skillRow(id) : kind === 'quests' ? questRow(questPool.value.find((q) => q.slug === id)) : itemRow(itemGoalById(id)))
+// The first `top` of a kind, as recommendations.
+const suggested = (kind, top) => ranked[kind].value.slice(0, top).map((p) => ({ ...rowFor(kind, p.id), rec: true, why: p.why || '' }))
+const make = (c) => c.make()
+// The first plan is the recommended one, wherever it is listed.
+const planRows = (hits) => hits.map((c) => c.make()).map((r) => ({ ...r, rec: r.id === readyPlans.value[0]?.id }))
+
+// The skill with the least XP left to 99. Without a player every skill is at level 1, so none is closer than another.
+const closest99 = computed(() => {
+  if (!props.hasPlayer || !props.estimate) return null
+  return (
+    SKILL_NAMES.filter((s) => !locked.value.has(s))
+      .map((s) => ({ s, e: props.estimate(s, 99) }))
+      .filter((x) => x.e?.target === 99 && x.e.xp > 0)
+      .sort((x, y) => x.e.xp - y.e.xp)[0] || null
+  )
+})
+// The start's few suggestions, one line each: the closest milestone, the closest 99, the closest quest and the plan that suits the account.
+const nextSteps = computed(() => {
+  if (!home.value) return []
+  const steps = []
+  const skill = suggested('skills', 1)[0]
+  const to99 = closest99.value
+  let milestone = null
+  if (skill) {
+    const e = props.estimate?.(skill.id)
+    milestone = { skill: skill.id, target: e?.target }
+    const line = [skill.why || 'A popular skill to train', e?.hours ? formatHours(e.hours) : ''].filter(Boolean).join(' · ')
+    const added = skill.added && !tray.maxed.value.includes(skill.id)
+    steps.push({ ...skill, added, label: skill.title, title: e?.target ? `${skill.title} to ${e.target}` : skill.title, line })
+  }
+  // Left out when the quickest milestone already is that 99.
+  if (to99 && !(milestone?.skill === to99.s && milestone.target === 99)) {
+    const { s, e } = to99
+    const line = ['Your closest 99', `${formatNum(e.xp)} XP`, e.hours ? formatHours(e.hours) : ''].filter(Boolean).join(' · ')
+    steps.push({ ...skillRow(s), key: `skill-99-${s}`, to99: true, added: tray.maxed.value.includes(s), label: `${s} to 99`, title: `${s} to 99`, line })
+  }
+  const quest = suggested('quests', 1)[0]
+  if (quest) steps.push({ ...quest, label: quest.title, line: `${quest.why || 'A popular quest'} · ${quest.figure}` })
+  const plan = planRows(sources.value.ready.slice(0, 1))[0]
+  if (plan) steps.push({ ...plan, line: `Personalized plan · ${plan.days > 1 ? `${formatDays(plan.days)} at ${props.hoursPerDay} h a day` : plan.figure}` })
+  return steps
+})
+
+// Sections of rows. With a kind chosen: its recommended goals and then everything else. Searching with none: a few of every kind.
+const found = computed(() => {
+  const searching = words.value.length > 0
+  const hits = (k) => sources.value[k].filter((c) => matches(c.text))
+  const rowsOf = (k, list) => (k === 'ready' ? planRows(list) : list.map(make))
+  const groups = []
+  const add = (k, rows, extra = {}) => rows.length && groups.push({ id: k, key: k, icon: k, label: '', see: false, total: rows.length, rows, ...extra })
+
+  if (!type.value) {
+    if (!searching) return groups
+    for (const k of KINDS) {
+      const list = hits(k.key)
+      // the plans' button is called 'plans'; their rows are 'ready'
+      add(k.key, rowsOf(k.key, list.slice(0, FOUND)), { key: k.key, label: k.label, icon: k.icon || k.key, see: list.length > FOUND, total: list.length, tab: k.key === 'ready' ? 'plans' : k.key })
+    }
+    return groups
+  }
+
+  const k = type.value
+  if (k === 'plans') {
+    add('ready', planRows(hits('ready')))
+    return groups
+  }
+  // In order of difficulty there is one list, so nothing is held out of it as a recommendation.
+  const order = k === 'items' ? SORTS.find((o) => o.value && o.value === sort.value) : null
+  const picks = searching || order || filtered.value ? [] : suggested(k, PICKS)
+  add(k, picks, { id: `${k}-rec`, icon: 'ready', label: props.hasPlayer ? 'Recommended for you' : 'Recommended' })
+  const picked = new Set(picks.map((r) => r.key))
+  // (a picked row's key is its kind and id, so the same goal is not listed twice)
+  const rest = hits(k).filter((c) => !picked.has(c.key))
+  // Easiest or hardest first, with the items that have no single rate at the end either way.
+  if (order) rest.sort((x, y) => (x.rank === null) - (y.rank === null) || (order.value === 'easy' ? x.rank - y.rank : y.rank - x.rank))
+  // The Skills list is always whole.
+  const cap = k === 'skills' ? rest.length : shown.value
+  const label = order ? order.label : k === 'quests' && filtered.value ? `${rest.length} matching quest${rest.length === 1 ? '' : 's'}` : k === 'skills' ? (props.hasPlayer ? 'To your next milestone' : 'From level 1. Add your name above to see yours') : picks.length ? `All ${k}` : ''
+  add(k, rest.slice(0, cap).map(make), { label, total: rest.length })
+  return groups
+})
+const hidden = computed(() => {
+  const k = type.value
+  if (!k || k === 'plans' || k === 'skills') return 0
+  const listed = found.value.reduce((sum, g) => sum + g.rows.length, 0)
+  return Math.max(sources.value[k].filter((c) => matches(c.text)).length - listed, 0)
+})
+
+function toggle(r) {
+  if (r.to99) return tray.toggleMax(r.id)
+  // A skill picked for 99 and then for its milestone changes target rather than leaving the plan.
+  if (r.kind === 'skill') return !r.added && tray.maxed.value.includes(r.id) ? tray.unmax(r.id) : tray.toggleSkill(r.id)
+  if (r.kind === 'quest') return tray.toggleQuest(r.id)
+  if (r.added) return dropItem(r.id)
+  // The kill count now, so the goal can say how many kills have gone into it since it was set.
+  addItemGoal(r.id, r.item.activity && activities.value.length ? killsFor({}, r.item, activities.value) : null, 'planner_start')
+  tray.addItem(r.id)
+}
+function dropItem(id) {
+  removeItemGoal(id)
+  tray.dropItem(id)
+}
+// An item taken off somewhere else is not "added" any more.
+watch(itemGoals, () => tray.items.value.filter((id) => !chasingItem(id)).forEach(tray.dropItem), { deep: true })
+
+const picked = computed(() => [
+  ...tray.skills.value.map((s) => ({ key: `s-${s}`, label: tray.maxed.value.includes(s) ? `${s} to 99` : s, image: skillIconSrc(s), remove: () => tray.toggleSkill(s) })),
+  ...tray.quests.value.map((slug) => ({ key: `q-${slug}`, label: slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug, image: '', remove: () => tray.toggleQuest(slug) })),
+  ...tray.items.value.map((id) => {
+    const i = itemGoalById(id)
+    return { key: `i-${id}`, label: itemName(i), image: itemImage(i.icon || '', i.name), remove: () => dropItem(id) }
+  }),
+])
+
+function build() {
+  track('planner_tray_build', { skills: tray.skills.value.length, quests: tray.quests.value.length, items: tray.items.value.length })
+  emit('build', { skills: [...tray.skills.value], quests: [...tray.quests.value], ...(tray.maxed.value.length && { max: [...tray.maxed.value] }) })
+}
+onMounted(() => tray.items.value.filter((id) => !chasingItem(id)).forEach(tray.dropItem))
 </script>

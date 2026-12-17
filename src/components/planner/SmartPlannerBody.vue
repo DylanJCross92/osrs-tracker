@@ -150,7 +150,7 @@
     <footer class="spw-nav">
       <button v-if="step > 0" class="btn btn-ghost" type="button" @click="go(step - 1)">Back</button>
       <span class="spw-grow" />
-      <a v-if="current === 'plan'" class="spl-alt" href="#ps-start" @click.prevent="$emit('ready-made')">or pick a ready-made plan</a>
+      <a v-if="current === 'plan'" class="spl-alt" href="#ps-start" @click.prevent="$emit('ready-made')">or pick a personalized plan</a>
       <button v-if="current === 'goal' && itemsGoal" class="btn btn-primary" type="button" @click="openItems">Choose my items <span aria-hidden="true">→</span></button>
       <button v-else-if="current !== 'plan'" class="btn btn-primary" type="button" :disabled="current === 'who' && !hasPlayer" @click="current === 'time' ? showPlan() : go(step + 1)">{{ current === 'time' ? 'Show my plan' : 'Continue' }}</button>
       <button v-else class="btn btn-primary" type="button" :disabled="thinking || shown.empty" @click="start">Start this plan</button>
@@ -168,7 +168,6 @@ import CoinStack from '@/components/planner/CoinStack.vue'
 import SmartPlanReport from '@/components/planner/SmartPlanReport.vue'
 import { formatGp, formatHours } from '@/utils/planner'
 import { track } from '@/utils/analytics'
-import { useRouter } from 'vue-router'
 import { itemImage } from '@/utils/geFormat'
 
 // The skills that stand for each goal, drawn beside it
@@ -190,7 +189,7 @@ const props = defineProps({
   hasPlayer: { type: Boolean, default: false },
   playerLabel: { type: String, default: '' },
 })
-const emit = defineEmits(['start', 'ready-made'])
+const emit = defineEmits(['start', 'ready-made', 'items'])
 
 const STEPS = [
   { key: 'who', label: 'You' },
@@ -219,11 +218,10 @@ const lower = (t) => (/^[A-Z]{2}/.test(t) ? t : `${t.charAt(0).toLowerCase()}${t
 // "Make money" is not offered to an ironman (nothing can be sold).
 const goalChoices = computed(() => GOALS.filter((g) => !(profile.value.iron && g.key === 'money') && !(profile.value.build === 'skiller' && g.key === 'combat')))
 const itemsGoal = computed(() => profile.value.goal === 'items')
-const router = useRouter()
-// Item planning is not a plan of levels: it goes to the item goals page.
+// Item planning is not a plan of levels: it goes to the items on the page behind.
 function openItems() {
   track('smart_planner_start', { goal: 'items', members: profile.value.members, experience: profile.value.experience, iron: profile.value.iron, hasPlayer: props.hasPlayer, goals: 0 })
-  router.push({ name: 'itemGoals' })
+  emit('items')
 }
 const goalLabel = computed(() => GOALS.find((g) => g.key === profile.value.goal)?.label || '')
 const gpLabel = computed(() => GP_LEVELS.find((g) => g.key === profile.value.gp)?.label || '')

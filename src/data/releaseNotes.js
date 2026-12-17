@@ -12,6 +12,13 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'improved', text: 'Planning now starts from one page. Search for a skill, quest or item, or press Level a skill, Finish a quest, Get an item or Personalized Plans, then collect what you want and make one plan from it.' },
+      { kind: 'new', text: 'Good next steps on the new plan page: your quickest milestone, your closest 99, the closest big quest and a plan that suits your account.' },
+      { kind: 'new', text: 'Filter quests by difficulty, length, and free, members or miniquests, and sort items from easiest to hardest to get.' },
+      { kind: 'improved', text: 'A plan made from your picks now says which quests, skills and items it is for, with the levels each quest needs a click away.' },
+      { kind: 'improved', text: 'Plans and item goals now live together on My plan, and the lists on the new plan page load more as you scroll.' },
+      { kind: 'fixed', text: 'Back from a new plan returns to the search page with your picks still there.' },
+      { kind: 'fixed', text: 'Reaching a first Slayer master no longer shows as a requirement you are missing.' },
       { kind: 'new', text: 'Item goals: pick the rare items you are chasing (Twisted bow, Scythe, Bandos, Fire cape and more) at Planner, Item goals. See your odds from your own kill count, how dry you have been, how hard each one is to get, and what it costs to just buy it. Mark it when you get it.' },
       { kind: 'new', text: 'Your item goals can show on your profile: turn on "Show on my profile" on the Item goals page and visitors see them on your Goals tab, with your odds.' },
       { kind: 'new', text: 'The Smart Planner has an Item planning goal, and the new plan page has a "Plan around an item" section with popular items to start from.' },

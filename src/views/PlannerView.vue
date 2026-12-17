@@ -5,41 +5,43 @@
 
     <!-- No plan yet: the player, then a recommended plan or a skill to start from -->
     <template v-else-if="showStart">
-      <section class="card planner-top is-start">
-        <div class="pt-head">
-          <div class="pt-title">
-            <div class="pt-toprow"><span class="pt-badge">Account Planner</span><GePriceBadge class="pt-live" /></div>
-            <h1>How long until 99, and what will it cost?</h1>
-            <p>Enter your RuneScape name for the fastest route, the time and the cost, from your real stats and live Grand Exchange prices.</p>
+      <section class="planner-top is-start is-flat">
+        <div class="pt-head-row">
+          <div class="pt-head">
+            <div class="pt-title">
+              <h1>What are you working towards?</h1>
+            </div>
           </div>
+          <PlannerPlayerBox
+            compact
+            :username="smartOpen ? '' : username"
+            :player="player"
+            :editing="editingPlayer"
+            :looking-up="lookingUp"
+            :lookup-error="smartOpen ? '' : lookupError"
+            :suggestions="smartOpen ? [] : suggestions"
+            @update:username="(v) => !smartOpen && (username = v)"
+            :show-recent="searchFocused && !smartOpen && !username.trim()"
+            @submit="loadPlayer({ typed: true })"
+            @change="startChangePlayer"
+            @cancel="editingPlayer = false"
+            @pick="pickSuggestion"
+            @focus="searchFocused = true"
+            @blur="onSearchBlur"
+          >
+            <!-- Once the account has been settled on the page below, it is one small option that belongs to the player -->
+            <template v-if="setupSeen" #account>
+              <AccountMenu :account="accountNow" :detected="detectedBuild" :player-label="player?.displayName || ''" @change="applyAccountPatch" />
+            </template>
+            <template #hint>
+              <p class="pt-hint pt-hint-start">
+                <template v-if="lookingUp">Loading stats…</template>
+                <button v-else-if="editingPlayer && player" class="btn-text" type="button" @click="editingPlayer = false">Cancel</button>
+                <template v-else>No sign-up needed</template>
+              </p>
+            </template>
+          </PlannerPlayerBox>
         </div>
-        <PlannerPlayerBox
-          :username="smartOpen ? '' : username"
-          :player="player"
-          :editing="editingPlayer"
-          :looking-up="lookingUp"
-          :lookup-error="smartOpen ? '' : lookupError"
-          :suggestions="smartOpen ? [] : suggestions"
-          @update:username="(v) => !smartOpen && (username = v)"
-          :show-recent="searchFocused && !smartOpen && !username.trim()"
-          @submit="loadPlayer({ typed: true })"
-          @change="startChangePlayer"
-          @cancel="editingPlayer = false"
-          @pick="pickSuggestion"
-          @focus="searchFocused = true"
-          @blur="onSearchBlur"
-        >
-          <!-- Once the account has been settled on the page below, it is one small option that belongs to the player -->
-          <template v-if="setupSeen" #account>
-            <AccountMenu :account="accountNow" :detected="detectedBuild" :player-label="player?.displayName || ''" @change="applyAccountPatch" />
-          </template>
-          <template #hint>
-            <p class="pt-hint pt-hint-start">
-              <template v-if="lookingUp">Loading stats…</template>
-              <template v-else>No sign-up required · <a href="#ps-start" @click.prevent="scrollToStart">Browse ready-made plans without a name</a></template>
-            </p>
-          </template>
-        </PlannerPlayerBox>
       </section>
 
       <PlannerStart
@@ -51,11 +53,12 @@
         :hours-per-day="hoursPerDay"
         :global-strategy="globalStrategy"
         :gp-value="gpValue"
+        :estimate="skillEstimate"
         @use="startFromPlan"
         @open="(r) => startFromPlan(r, { save: false })"
-        @custom="startCustom"
+        :initial-type="startType"
+        @build="startFromTray"
         @smart="startSmart"
-        @quest="startFromQuest"
         @smart-open="(open) => (smartOpen = open)"
         @account="applyAccountPatch"
       >
@@ -85,7 +88,7 @@
       <h1>We could not find that plan</h1>
       <p>Plans are saved in this browser, or on your account when you are logged in. It may have been deleted, or it may be saved on another device.</p>
       <div class="po-missing-actions">
-        <RouterLink class="btn btn-primary" :to="{ name: 'planner' }">Your plans</RouterLink>
+        <RouterLink class="btn btn-primary" :to="{ name: 'planner' }">My plan</RouterLink>
         <RouterLink v-if="!loggedIn" class="btn btn-ghost" :to="{ name: 'login', query: { next: route.fullPath } }">Log in</RouterLink>
       </div>
     </section>
@@ -93,9 +96,12 @@
 
     <!-- The finished plan: clean and read-only -->
     <template v-else>
-      <PlannerHero :name="readyName || 'My training plan'" :back-to="{ name: 'planner' }" :player="player" :strategy-label="strategyName" :hours-per-day="hoursPerDay" :goal-count="goals.length" :tailored="tailoredText" @settings="openSettings()">
+      <PlannerHero :name="readyName || 'My training plan'" :back-to="mode === 'new' ? null : { name: 'planner' }" :search-back="mode === 'new'" @back="backToSearch" :player="player" :strategy-label="strategyName" :hours-per-day="hoursPerDay" :goal-count="goals.length" :tailored="tailoredText" @settings="openSettings()">
         <template #actions><PlannerSavedPlans v-bind="savedPlansProps" hide-switcher v-on="savedPlansOn" /></template>
-        <template #summary><PlannerFinishLine v-if="!progress" :timeline="timeline" :hours-per-day="hoursPerDay" @see-route="scrollToPath" @see-skill="goToSkill" /></template>
+        <template #summary>
+          <PlanPicks v-if="picks" :picks="picks" :goals="goals" :live-goals="liveGoals" />
+          <PlannerFinishLine v-if="!progress" :timeline="timeline" :hours-per-day="hoursPerDay" @see-route="scrollToPath" @see-skill="goToSkill" />
+        </template>
         <!-- A plan that does not know who it is for yet: say what adding a name gives you, with one clear button -->
         <div v-if="template && templatePending" class="callout callout-name" role="status">
           <div class="callout-text">
@@ -279,6 +285,8 @@ import { buildSteps, withCompleted } from '@/utils/planSteps'
 import { planNext, planLevels } from '@/utils/planNext'
 import PlannerAddGoal from '@/components/planner/PlannerAddGoal.vue'
 import PlannerFinishLine from '@/components/planner/PlannerFinishLine.vue'
+import PlanPicks from '@/components/planner/PlanPicks.vue'
+import { cleanPicks } from '@/utils/planPicks'
 import PlannerProgress from '@/components/planner/PlannerProgress.vue'
 import { recommendedPlans, planTitle } from '@/utils/recommendedPlans'
 import SharePlanModal from '@/components/planner/SharePlanModal.vue'
@@ -289,6 +297,8 @@ import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { dropProfilePlan, useProfilePlan } from '@/composables/useProfilePlan'
 import { useRequirements } from '@/composables/useRequirements'
 import { useDoneQuests } from '@/composables/useDoneQuests'
+import { useItemGoals } from '@/composables/useItemGoals'
+import { usePlanTray } from '@/composables/usePlanTray'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { blockedMethodIds, methodAvailability } from '@/utils/requirements'
 import { TRAINING_METHODS } from '@/data/trainingMethods'
@@ -337,7 +347,7 @@ import AccountMenu from '@/components/planner/AccountMenu.vue'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
 import { useProfileSettings } from '@/composables/useProfileSettings'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
-import { applyRules, detectBuild, isLocked, questFitsBuild, skillCap, startLevel } from '@/utils/builds'
+import { applyRules, detectBuild, isLocked, nextMilestone, questFitsBuild, skillCap, startLevel } from '@/utils/builds'
 import { buildOf, cleanBuild, cleanIronKind, cleanWorld } from '@/data/builds'
 import { buildPref, ironKindPref, ironPref, membersPref, setIronMode, useAccountType, worldPref } from '@/composables/useAccountType'
 import { ironStrategy } from '@/utils/ironman'
@@ -367,7 +377,6 @@ import {
 } from '@/utils/plannerTools'
 import { planStartInfo } from '@/utils/planStart'
 import { useLivePrices } from '@/composables/useLivePrices'
-import GePriceBadge from '@/components/GePriceBadge.vue'
 import { priceVersion } from '@/utils/priceBook'
 import { activeBoosts } from '@/utils/xpBoostContext'
 
@@ -376,6 +385,9 @@ import { activeBoosts } from '@/utils/xpBoostContext'
 useLivePrices()
 const store = usePlayersStore()
 const route = useRoute()
+// The items being chased (they are part of "My plan"), and what has been picked on the start page.
+const { goals: itemGoals } = useItemGoals()
+const tray = usePlanTray()
 const router = useRouter()
 const { showToast } = useToast()
 
@@ -1043,8 +1055,11 @@ const routeSkill = computed(() => {
 const isEditSkillRoute = computed(() => route.name === 'plannerEditSkill')
 const planMissing = ref(false)
 const pathOpen = ref('')
-const showOverview = computed(() => mode.value === 'overview' && savedPlans.value.length > 0)
-const showStart = computed(() => (mode.value === 'overview' && !savedPlans.value.length) || (mode.value === 'new' && !goals.value.length))
+// "My plan" is there as soon as there is anything on it: a saved plan, or an item being chased.
+const hasMyPlan = computed(() => savedPlans.value.length > 0 || itemGoals.value.length > 0)
+const showOverview = computed(() => mode.value === 'overview' && hasMyPlan.value)
+const showStart = computed(() => (mode.value === 'overview' && !hasMyPlan.value) || (mode.value === 'new' && !goals.value.length))
+const startType = computed(() => (typeof route.query.type === 'string' ? route.query.type : ''))
 const showPlan = computed(() => goals.value.length > 0 && (mode.value === 'new' || (mode.value === 'plan' && currentPlanId.value === routeId.value)))
 
 const planLocation = (id, { edit = false, skill = '' } = {}) => ({
@@ -1135,7 +1150,7 @@ function cancelSkillEditor() {
 // A saved plan keeps at least one skill: with none it cannot be saved, and its page would have nothing to show.
 function keepsLastSkill() {
   if (mode.value !== 'plan' || goals.value.length > 1) return false
-  showToast('A plan needs at least one skill. To get rid of it, delete the plan from Your plans.')
+  showToast('A plan needs at least one skill. To get rid of it, delete the plan from My plan.')
   return true
 }
 function removeSkill(i) {
@@ -1430,7 +1445,7 @@ function gpClass(gp) {
 
 // --- Share ------------------------------------------------------------------------
 function planState() {
-  return { username: player.value?.username || username.value, hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: statsAt.value, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value }
+  return { username: player.value?.username || username.value, hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: statsAt.value, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value, picks: picks.value }
 }
 // --- Saved plans (browser storage) ---------------------------------------------------
 const savedPlans = ref(listSavedPlans())
@@ -1484,6 +1499,8 @@ const refreshSaved = () => (savedPlans.value = listSavedPlans())
 const smartProfile = ref(null)
 // Whose plan this one was copied from, when it was ({ username, displayName, planName }): the original creator stays credited on the plan.
 const origin = ref(null)
+// What this plan was made from on the start page ({ quests, skills, items }), shown at the top of it (utils/planPicks.js). Null for any other plan.
+const picks = ref(null)
 // A copy counts as used once it is saved (not just opened): once, and only a count.
 watch(
   () => [currentPlanId.value, origin.value?.username],
@@ -1508,6 +1525,7 @@ function currentSnapshotState() {
     world: world.value,
     smart: smartProfile.value,
     origin: origin.value,
+    picks: picks.value,
     goals: goals.value,
   }
 }
@@ -1653,6 +1671,7 @@ function useRecommended(rec, { save = true } = {}) {
   template.value = { slug: '', name: rec.title, rsn: '', recommendedId: rec.id }
   smartProfile.value = null
   origin.value = null
+  picks.value = null
   keepSmart.value = true
   templatePending.value = !player.value?.latest
   expanded.value = new Set() // goals stay collapsed; only a goal you add yourself opens
@@ -1705,6 +1724,7 @@ async function startSmart(profile) {
   // The plan is for the account chosen above, whatever the Smart Planner last remembered.
   const plan = planFromProfile({ ...profile, ...accountRules() }, player.value?.latest?.skills || null, { done: new Set(doneQuestIds.value) })
   if (!plan.goals.length) return showToast('Nothing to plan for those answers. Change one and try again.')
+  await leaveStart()
   useSmartPlan(plan)
 }
 
@@ -1733,6 +1753,7 @@ function applyCopiedPlan(share, templateInfo, credit) {
   template.value = templateInfo
   smartProfile.value = null
   origin.value = credit
+  picks.value = null
   templatePending.value = true
   expanded.value = new Set()
   // Someone who has saved their own name elsewhere on the site is taken straight to their own numbers.
@@ -1796,7 +1817,7 @@ function linkSummary() {
   }
 }
 const paceShareLink = computed(() => {
-  const params = encodePlan({ summary: linkSummary(), username: '', hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: null, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value })
+  const params = encodePlan({ summary: linkSummary(), username: '', hoursPerDay: hoursPerDay.value, goals: goals.value, strategy: globalStrategy.value, gpValue: gpValue.value, budget: null, statsAt: null, members: members.value, iron: iron.value, build: build.value, ironKind: ironKind.value, world: world.value, picks: picks.value && { ...picks.value, items: [] } })
   params.set('from', 'share')
   params.set('of', 'pace')
   return `${window.location.origin}/planner/new?${planQuery(params)}`
@@ -1859,6 +1880,7 @@ async function loadSaved(stored, { silent = false } = {}) {
   template.value = null
   smartProfile.value = res.plan.smart || null
   origin.value = res.plan.origin || null
+  picks.value = res.plan.picks || null
   templatePending.value = false
   if (res.plan.player.rsn) {
     username.value = res.plan.player.rsn
@@ -1887,11 +1909,22 @@ function startNew() {
   template.value = null
   smartProfile.value = null
   origin.value = null
+  picks.value = null
   templatePending.value = false
   expanded.value = new Set()
   statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
   scratch.value = true
   track('planner_new_plan')
+}
+function refillTray(made) {
+  for (const skill of made.skills || []) {
+    if (tray.skills.value.includes(skill)) continue
+    const toMax = goals.value.some((g) => g.skill === skill && g.targetXp >= xpAtLevel(99))
+    if (toMax) tray.toggleMax(skill)
+    else tray.toggleSkill(skill)
+  }
+  for (const slug of made.quests || []) if (!tray.quests.value.includes(slug)) tray.toggleQuest(slug)
+  for (const id of made.items || []) tray.addItem(id)
 }
 // A new, blank plan: the start screen at /planner/new.
 function goNew() {
@@ -1909,8 +1942,26 @@ function afterCreate(name) {
     router.replace({ name: 'plannerNew' })
   }
 }
+// A plan made on the start page gets a history entry of its own, so Back returns to the page it was made on (and Forward to the plan again). It is pushed
+// before the plan is filled in: the address is rewritten to carry the plan as soon as there is one (see the watcher below), and that must land on the new entry.
+const startRef = ref(null)
+let openingDraft = false
+async function leaveStart() {
+  if (!showStart.value) return
+  // The start page keeps the list that was open. `current` is what the router puts back on this entry when it adds the next one.
+  const type = startRef.value?.type
+  const here = type ? `${route.path}?type=${type}` : route.path
+  window.history.replaceState({ ...window.history.state, current: here }, '', here)
+  openingDraft = true
+  await router.push({ name: 'plannerNew', query: { draft: Date.now().toString(36) } })
+}
+// "Back to search" on an unsaved plan: the same as the browser's Back where the start page is what is behind it.
+function backToSearch() {
+  if (String(window.history.state?.current || '').includes('draft=')) return router.back()
+  router.push({ name: 'plannerNew' })
+}
 // Set just before a plan made from the start page moves to /planner/new, so that arrival keeps it. Arriving there some other way with a plan left
-// in memory (the New plan link on Your plans) starts a blank one instead.
+// in memory (the New plan link on My plan) starts a blank one instead.
 let draftJustMade = false
 function openPlan(stored) {
   router.push(planLocation(stored.id))
@@ -1994,34 +2045,60 @@ async function startFromPlan(rec, { save = true } = {}) {
     plan = recommendedPlans(player.value.latest.skills, accountRules()).find((r) => r.id === rec.id)
     if (!plan) return showToast('That plan is already done for this player. Pick another.')
   }
+  await leaveStart()
   useRecommended(plan, { save })
 }
 // "Or build your own": a skill tile makes a plan for that skill and opens the plan page with its editor, the same page the ready-made plans open on. There is no
 // separate form first: the goal (from where the player is now to 99, or the build's limit) starts at a sensible value, and the editor changes it, with the route
 // updating as it is changed. More skills are added from the plan page.
-async function startCustom(skill) {
-  markSetupSeen()
-  await loadTyped()
+// The goal a picked skill starts as: from where the player is now to 99 (or the build's limit). Null when there is nothing left to train.
+// A skill picked on the start page aims at its next milestone; one already there aims a virtual level on.
+function skillGoal(skill, to) {
   const rules = accountRules()
-  if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return openAdd(skill)
+  if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return null
   const cur = Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0)
   const cap = skillCap(rules, skill)
   const curLevel = levelAtXp(cur, true)
-  const target = Math.min(xpAtLevel(curLevel < cap ? cap : Math.min(curLevel + 1, 126)), MAX_XP)
-  if (target <= cur) return openAdd(skill)
+  // To the next milestone, or to the level asked for where the build allows it.
+  const level = to ? Math.min(to, cap) : (nextMilestone(curLevel, cap) ?? Math.min(curLevel + 1, 126))
+  const target = Math.min(xpAtLevel(level), MAX_XP)
+  if (target <= cur) return null
+  const base = { skill, currentXp: cur, targetXp: target, methodId: GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
+  return applyAccountRules([withSuggestedQuests(base)])[0] || null
+}
+// What that milestone takes, worked out from the very goal that picking the skill would make, so the row and the plan agree.
+function skillEstimate(skill, to) {
+  const rules = accountRules()
+  if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return null
+  const level = levelAtXp(Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0), true)
+  const cap = skillCap(rules, skill)
+  const aim = to ? Math.min(to, cap) : null
+  const target = aim == null ? nextMilestone(level, cap) : level < aim ? aim : null
+  const goal = target == null ? null : skillGoal(skill, to)
+  if (!goal) return { level: Math.min(level, cap), cap, target: null }
+  const g = withBlocked(resolveGoal(goal, globalStrategy.value, gpValue.value))
+  const plan = memo(planCache, goalKey(g, true), () => planGoal(g))
+  return { level, cap, target, xp: goal.targetXp - goal.currentXp, hours: plan.hours, netGp: plan.netGp }
+}
+async function startCustom(skill, to) {
+  markSetupSeen()
+  await loadTyped()
+  const goal = skillGoal(skill, to)
+  if (!goal) return openAdd(skill)
+  await leaveStart()
   const name = player.value ? `${player.value.displayName}'s ${skill} plan` : `${skill} plan`
   keepCurrentPlanBefore(name)
   unsavedShareId.value = ''
   tab.value = 'overview'
   goalFilter.value = 'all'
-  const base = { skill, currentXp: cur, targetXp: target, methodId: GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
-  goals.value = applyAccountRules([withSuggestedQuests(base)])
+  goals.value = [goal]
   statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
   currentPlanId.value = ''
   currentPlanName.value = name.slice(0, 60)
   template.value = null
   smartProfile.value = null
   origin.value = null
+  picks.value = null
   keepSmart.value = false
   templatePending.value = false
   expanded.value = new Set([skill])
@@ -2049,6 +2126,7 @@ async function startFromQuest(slug) {
   const quest = getQuest(slug)
   const found = applyAccountRules(questGoalsFor(slug).map(withSuggestedQuests))
   if (!quest || !found.length) return showToast(`You already have every level ${quest?.name || 'that quest'} needs.`)
+  await leaveStart()
   const name = `${quest.name} levels`
   keepCurrentPlanBefore(name)
   unsavedShareId.value = ''
@@ -2061,10 +2139,61 @@ async function startFromQuest(slug) {
   template.value = null
   smartProfile.value = null
   origin.value = null
+  picks.value = null
   keepSmart.value = false
   templatePending.value = !player.value?.latest
   expanded.value = new Set()
   track('planner_quest_started', { quest: slug, goals: goals.value.length, hasPlayer: !!player.value?.latest })
+  afterCreate(name)
+  window.scrollTo({ top: 0 })
+}
+// "Make my plan" on the start page: every skill and quest picked there, as one plan. One skill or one quest on its own opens the way it always has; with more,
+// a skill asked for twice (two quests, or a skill and a quest) keeps the higher goal.
+async function startFromTray({ skills = [], quests = [], max = [] } = {}) {
+  if (!skills.length && !quests.length) return
+  // The items are saved on their own list already; the plan notes them so it can say they are chased alongside.
+  const made = { skills, quests, items: [...tray.items.value] }
+  if (skills.length === 1 && !quests.length) {
+    tray.clearPlan()
+    await startCustom(skills[0], max.includes(skills[0]) ? 99 : undefined)
+    if (goals.value.length) picks.value = cleanPicks(made)
+    return
+  }
+  if (quests.length === 1 && !skills.length) {
+    await startFromQuest(quests[0])
+    if (goals.value.length) {
+      picks.value = cleanPicks(made)
+      tray.clearPlan()
+    }
+    return
+  }
+  markSetupSeen()
+  await loadTyped()
+  const bySkill = new Map()
+  const put = (g) => (!bySkill.has(g.skill) || g.targetXp > bySkill.get(g.skill).targetXp) && bySkill.set(g.skill, g)
+  for (const slug of quests) applyAccountRules(questGoalsFor(slug).map(withSuggestedQuests)).forEach(put)
+  skills.map((s) => skillGoal(s, max.includes(s) ? 99 : undefined)).filter(Boolean).forEach(put)
+  if (!bySkill.size) return showToast('You already have every level those need. Pick something else.')
+  await leaveStart()
+  const name = player.value ? `${player.value.displayName}'s training plan` : 'My training plan'
+  keepCurrentPlanBefore(name)
+  unsavedShareId.value = ''
+  tab.value = 'overview'
+  goalFilter.value = 'all'
+  goals.value = smartOrderGoals([...bySkill.values()], smartOpts()).goals
+  statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
+  currentPlanId.value = ''
+  currentPlanName.value = name.slice(0, 60)
+  template.value = null
+  smartProfile.value = null
+  origin.value = null
+  picks.value = null
+  keepSmart.value = false
+  templatePending.value = !player.value?.latest
+  expanded.value = new Set()
+  picks.value = cleanPicks(made)
+  tray.clearPlan()
+  track('planner_tray_started', { skills: skills.length, quests: quests.length, goals: goals.value.length, hasPlayer: !!player.value?.latest })
   afterCreate(name)
   window.scrollTo({ top: 0 })
 }
@@ -2086,6 +2215,7 @@ function addQuestLevels(slug) {
       raised++
     }
   }
+  if (raised || fresh.length) picks.value = cleanPicks({ ...picks.value, quests: [...(picks.value?.quests || []), slug] })
   const first = !goals.value.length
   if (fresh.length) {
     const orderOpts = smartOpts()
@@ -2099,11 +2229,6 @@ function addQuestLevels(slug) {
   track('planner_quest_levels_added', { quest: slug, added: fresh.length, raised })
   showToast(`Added the levels ${quest.name} needs: ${fresh.length} new skill${fresh.length === 1 ? '' : 's'}${raised ? `, ${raised} raised` : ''}.`)
   if (first && !currentPlanId.value) afterCreate(`${quest.name} levels`)
-}
-const startRef = ref(null)
-function scrollToStart() {
-  // The ready-made plans, wherever the page was left.
-  startRef.value?.showPlans(true)
 }
 
 // --- Persistence ----------------------------------------------------------------------
@@ -2119,7 +2244,7 @@ function setRobots(content) {
 }
 
 watch(
-  [goals, hoursPerDay, members, iron, build, ironKind, world, player, globalStrategy, gpValue, statsAt, currentPlanId, currentPlanName, unsavedShareId, scratch, loggedIn],
+  [goals, hoursPerDay, members, iron, build, ironKind, world, player, globalStrategy, gpValue, statsAt, currentPlanId, currentPlanName, unsavedShareId, scratch, loggedIn, picks],
   () => {
     calcAt.value = new Date()
     const state = planState()
@@ -2140,6 +2265,10 @@ watch(
         // Its name goes with it, so a reload does not lose it.
         else if (currentPlanName.value) params.set('name', currentPlanName.value)
         qs = `?${planQuery(params)}`
+      } else if (!goals.value.length) {
+        // The start page's open list stays in its address, for coming back to it again.
+        const type = new URLSearchParams(window.location.search).get('type')
+        if (type) qs = `?type=${encodeURIComponent(type)}`
       }
       window.history.replaceState(window.history.state, '', `${route.path}${qs}`)
     }
@@ -2255,6 +2384,7 @@ function applyRestored(restored, keepScratch) {
   ironKind.value = cleanIronKind(restored.ironKind)
   world.value = cleanWorld(restored.world)
   goals.value = applyAccountRules(restored.goals || [])
+  picks.value = cleanPicks(restored.picks)
   hoursPerDay.value = restored.hoursPerDay || 2
   username.value = restored.username || ''
   if (GLOBAL_STRATEGIES.includes(restored.strategy)) globalStrategy.value = restored.strategy
@@ -2321,6 +2451,11 @@ watch(ownName, (now, was) => {
 async function applyNewRoute(first) {
   const q = route.query
   planMissing.value = false
+  // The new entry a plan is about to be filled into (see leaveStart): nothing to load from it.
+  if (openingDraft) {
+    openingDraft = false
+    return
+  }
   if (q.g) return restoreFromQuery()
   if (typeof q.template === 'string') return loadTemplate(q.template)
   if (typeof q.copy === 'string') return loadCopiedGoal(q)
@@ -2336,8 +2471,13 @@ async function applyNewRoute(first) {
   // a draft just made keeps its place, and going back to its own address (which carries it) restores it.
   const keepDraft = draftJustMade
   draftJustMade = false
-  if (currentPlanId.value || (goals.value.length && !keepDraft && !first)) startNew()
-  else if (!goals.value.length && first) await restoreScratchFromStorage()
+  if (currentPlanId.value || (goals.value.length && !keepDraft && !first)) {
+    // Back from a plan to the page it was made on: what was picked there is picked again, to change or add to.
+    if (picks.value && String(window.history.state?.forward || '').includes('draft=')) refillTray(picks.value)
+    startNew()
+  }
+  // Asked for one kind of goal (?type=items): the start page itself, leaving any unsaved draft where it is.
+  else if (!goals.value.length && first && !q.type) await restoreScratchFromStorage()
   if (!goals.value.length) await prefillOwnProfile()
 }
 // A saved plan's own address: open it (waiting for the account's plans to arrive if need be), and open its skill if one is named.
@@ -2387,7 +2527,7 @@ async function applyRoute(first = false) {
     if (typeof q.plan === 'string' && savedPlans.value.some((p) => p.id === q.plan)) return router.replace(planLocation(q.plan))
     if (q.g || typeof q.template === 'string' || typeof q.fromProfile === 'string' || typeof q.u === 'string') return router.replace({ name: 'plannerNew', query: q })
     planMissing.value = false
-    if (!savedPlans.value.length && !goals.value.length) await prefillOwnProfile()
+    if (!hasMyPlan.value && !goals.value.length) await prefillOwnProfile()
     return
   }
   if (route.name === 'plannerNew') return applyNewRoute(first)

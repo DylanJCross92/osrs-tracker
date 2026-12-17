@@ -2,6 +2,7 @@
 // optimiser, the sequential training timeline and saved-plan storage/validation.
 // Everything here reads the existing method dataset and quest list, it never changes them.
 
+import { cleanPicks } from '@/utils/planPicks'
 import { hoursForXp } from '@/utils/methodRates'
 import { getMethod } from '@/data/trainingMethods'
 import { getQuest } from '@/data/quests'
@@ -633,6 +634,7 @@ export function snapshotPlan(state, name, existing = {}) {
     ...(state.smart ? { smart: cleanProfile(state.smart) } : {}),
     // Whose plan this was copied from, so the original creator stays credited: { username, displayName, planName }.
     ...(cleanOrigin(state.origin ?? existing.origin) ? { origin: cleanOrigin(state.origin ?? existing.origin) } : {}),
+    ...(cleanPicks(state.picks ?? existing.picks) ? { picks: cleanPicks(state.picks ?? existing.picks) } : {}),
     goals: state.goals.map((g) => ({
       skill: g.skill,
       currentXp: g.currentXp,
@@ -786,6 +788,7 @@ export function validatePlan(raw) {
     ...(src.iron !== true && cleanWorld(src.world) === 'hardcore' ? { world: 'hardcore' } : {}),
     ...(src.smart && typeof src.smart === 'object' ? { smart: cleanProfile(src.smart) } : {}),
     ...(cleanOrigin(src.origin) ? { origin: cleanOrigin(src.origin) } : {}),
+    ...(cleanPicks(src.picks) ? { picks: cleanPicks(src.picks) } : {}),
     goals,
   }
   return { plan, warnings }

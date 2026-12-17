@@ -1,7 +1,0 @@
-/* Used by: components/planner/PlannerTabs.vue (the Plans and Item goals pages). */
-/* the planner's sections: Plans and Item goals (components/planner/PlannerTabs.vue), the same bar in the same place on both pages */
-.pl-tabs { display: flex; gap: 22px; margin: 0; border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
-.pl-tabs a { padding: 6px 0 9px; color: var(--muted); font-weight: 700; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.pl-tabs a:hover { color: var(--text); text-decoration: none; }
-.pl-tabs a.is-on { color: var(--gold-bright); border-bottom-color: var(--gold); }
-.pl-count { font-weight: 600; opacity: 0.8; }

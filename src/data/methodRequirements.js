@@ -25,8 +25,9 @@ const SKILL_FIRST = new RegExp(`^(${SKILL_RE}) (?:level )?(\\d{1,3})\\b`, 'i')
 const EQUIPMENT_RE = /\b(mace|hammer|blowpipe|bow|halberd|sceptre|robes?|pendant|gauntlets|gloves|rod|fire cape|ring|shards?|bones|tar|herb|ingredients|pouch(es)?|catalyst|hull|greegree|hat|cape|weapon|coins|bolts?|rune|protection)\b/i
 const UNLOCK_RE = /(access|guild|spellbook|ancient magicks|tick manipulation|player-owned house|gilded altar|superior garden|demon butler|altar|patch|library|slayer master|protect from|spell\b|teleport|zeah|karamja|varlamore|desert|favour|kitchen)/i
 
-// Places that nothing gates (the wiki lists no level, quest or item to get there). They are shown as a note, never asked about.
-const FREE_ACCESS = new Set(['zeah access', 'piscarilius access', 'port piscarilius access', 'desert access', 'wilderness access', 'kourend library access', 'herb patch access'])
+// Places that nothing gates (the wiki lists no level, quest or item to get there). They are shown as a note, never asked about. A Slayer master is one:
+// Turael takes anyone, and the others open up as combat and quests go.
+const FREE_ACCESS = new Set(['zeah access', 'piscarilius access', 'port piscarilius access', 'desert access', 'wilderness access', 'kourend library access', 'herb patch access', 'slayer master access'])
 // Places that only want a level, which the hiscores already tell us. They are checked as a plain skill level, never asked about.
 const LEVEL_ACCESS = {
   'mining guild access': ['Mining', 60],

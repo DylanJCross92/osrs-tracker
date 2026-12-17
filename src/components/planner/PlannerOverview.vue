@@ -1,14 +1,14 @@
 <template>
   <section class="po" aria-labelledby="po-h">
-    <PlannerTabs :refresh="plans.length" />
     <header class="pgh">
       <div class="pgh-title">
-        <h1 id="po-h">Account Planner</h1>
-        <p class="pgh-sub">Open a plan to see your training path, or start a new one.</p>
+        <h1 id="po-h">My plan</h1>
+        <p class="pgh-sub">Your training plans and the items you are chasing.</p>
       </div>
       <PlansPlayerFilter :model-value="filter" :players="players" :viewer="viewer" @update:model-value="(v) => emit('update:filter', v)" />
     </header>
 
+    <h2 class="sec-title po-plans-h">Training plans <span v-if="plans.length">({{ plans.length }})</span></h2>
     <template v-for="sec in sections" :key="sec.id">
     <header v-if="sec.id === 'done'" class="po-hist-head">
       <h2 class="sec-title">Completed <span>{{ sec.rows.length }}</span></h2>
@@ -19,7 +19,7 @@
         <RouterLink class="po-new-link" :to="{ name: 'plannerNew' }">
           <span class="po-new-plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></span>
           <b>New plan</b>
-          <small>Start from a ready-made plan, a skill or the Smart Planner</small>
+          <small>A skill, a quest, an item or a personalized plan</small>
         </RouterLink>
       </li>
       <li v-for="p in sec.rows" :key="p.id" class="po-card" :class="{ 'is-done': sec.id === 'done' }">
@@ -88,6 +88,8 @@
     </ul>
     </template>
 
+    <ItemGoalsSection />
+
     <!-- Deleting asks first, in a window -->
     <Teleport to="body">
       <div v-if="pending" class="modal-overlay" @click.self="pending = null">
@@ -108,7 +110,7 @@
 </template>
 
 <script setup>
-import PlannerTabs from '@/components/planner/PlannerTabs.vue'
+import ItemGoalsSection from '@/components/itemgoals/ItemGoalsSection.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { formatDays, formatGp, formatHours } from '@/utils/planner'

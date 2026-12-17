@@ -2467,7 +2467,7 @@ html.modal-open { padding-right: var(--scrollbar-gap, 0px); }
 .hero { display: flex; flex-direction: column; gap: 10px; }
 .pgh { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding: 4px 2px 0; }
 .pgh-title { min-width: 0; }
-.hero-back { color: var(--muted); font-size: 0.86rem; text-decoration: none; }
+.hero-back { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.86rem; text-decoration: none; cursor: pointer; }
 .hero-back:hover, .hero-back:focus-visible { color: var(--gold-bright); text-decoration: none; }
 .pgh h1 { margin: 4px 0 4px; font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
 .pgh-sub { display: flex; flex-wrap: wrap; gap: 4px 8px; min-height: 1.4em; margin: 0; color: var(--muted); font-size: 0.95rem; }

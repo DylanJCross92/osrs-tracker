@@ -4,9 +4,9 @@
     <ul class="ig-list">
       <ItemGoalRow v-for="r in rows" :key="r.item.id" :row="r" readonly />
     </ul>
-    <RouterLink v-if="isOwner" class="btn-text pig-manage" :to="{ name: 'itemGoals' }">Change your item goals <span aria-hidden="true">→</span></RouterLink>
+    <RouterLink v-if="isOwner" class="btn-text pig-manage" :to="{ name: 'planner', hash: '#items' }">Change your item goals <span aria-hidden="true">→</span></RouterLink>
   </section>
-  <p v-else-if="isOwner && loaded" class="pig-prompt">Chasing a Twisted bow or a Bandos chestplate? <RouterLink :to="{ name: 'itemGoals' }">Track the odds and show them here</RouterLink>.</p>
+  <p v-else-if="isOwner && loaded" class="pig-prompt">Chasing a Twisted bow or a Bandos chestplate? <RouterLink :to="{ name: 'plannerNew', query: { type: 'items' } }">Track the odds and show them here</RouterLink>.</p>
 </template>
 
 <script setup>

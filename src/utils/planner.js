@@ -1,4 +1,5 @@
 import { getMethod, methodsForSkill } from '@/data/trainingMethods'
+import { addPickParams, picksFromQuery } from '@/utils/planPicks'
 import { requirementsFor } from '@/data/methodRequirements'
 import { questId } from '@/utils/questSlug'
 import { cleanBuild, cleanIronKind, cleanWorld } from '@/data/builds'
@@ -521,7 +522,7 @@ export const planQuery = (params) => params.toString().replace(/%7E/gi, '~').rep
 
 // --- Shareable-URL encoding: ?u=name&h=3&g=Agility~6400000~13034431~agility-ardougne,... ---
 // Optional extras (older links simply lack them): s = global strategy, v = gp value per hour, b = gp budget.
-export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, budget, statsAt, members = true, iron = false, build = 'main', ironKind = 'standard', world = 'normal', summary = null }) {
+export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, budget, statsAt, members = true, iron = false, build = 'main', ironKind = 'standard', world = 'normal', summary = null, picks = null }) {
   const params = new URLSearchParams()
   if (username) params.set('u', username)
   params.set('h', String(hoursPerDay))
@@ -553,7 +554,8 @@ export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, bu
   // When the goals' starting stats were captured: the baseline live progress is measured from.
   const at = statsAt ? new Date(statsAt).getTime() : NaN
   if (Number.isFinite(at)) params.set('t', String(at))
-  return params
+  // What the plan was made from (utils/planPicks.js).
+  return addPickParams(params, picks)
 }
 
 export function decodePlan(query, validSkills) {
@@ -578,7 +580,7 @@ export function decodePlan(query, validSkills) {
   const budget = Math.min(Math.max(parseInt(query.b, 10) || 0, 0), 100_000_000_000)
   const t = parseInt(query.t, 10)
   const statsAt = Number.isFinite(t) && t > 0 && t <= Date.now() + 86_400_000 ? new Date(t).toISOString() : null
-  return { username: typeof query.u === 'string' ? query.u.slice(0, 12) : '', hoursPerDay: hours, goals, strategy, gpValue, budget: budget || null, statsAt, members: query.m !== '0', iron: query.i === '1', build: cleanBuild(query.bd), ironKind: cleanIronKind(query.ik), world: query.i !== '1' && query.hw === '1' ? 'hardcore' : 'normal' }
+  return { username: typeof query.u === 'string' ? query.u.slice(0, 12) : '', hoursPerDay: hours, goals, strategy, gpValue, budget: budget || null, statsAt, members: query.m !== '0', iron: query.i === '1', build: cleanBuild(query.bd), ironKind: cleanIronKind(query.ik), world: query.i !== '1' && query.hw === '1' ? 'hardcore' : 'normal', picks: picksFromQuery(query) }
 }
 
 /**

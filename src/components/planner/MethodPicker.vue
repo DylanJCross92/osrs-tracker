@@ -71,10 +71,10 @@
                 <span v-for="(o, k) in opensUp(m)" :key="o.short" class="mpick-req-item">{{ o.short }} {{ o.level }}<template v-if="k < opensUp(m).length - 1">, </template></span>
               </small>
             </span>
-            <span v-else-if="!m.runBased && avail(m).items.length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
-              <small v-if="avail(m).items.length" class="mpick-req">
+            <span v-else-if="!m.runBased && needs(m).length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
+              <small v-if="needs(m).length" class="mpick-req">
                 <span class="mpick-ladder-h">Needs</span>
-                <span v-for="(i, k) in avail(m).items" :key="i.req.id" class="mpick-req-item" :class="[`is-${i.status}`, { 'has-how': i.req.how && i.status !== 'met' }]">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><span v-if="i.req.how && i.status !== 'met'" class="mpick-req-how">{{ i.req.how }}</span><template v-else-if="k < avail(m).items.length - 1">, </template></span>
+                <span v-for="(i, k) in needs(m)" :key="i.req.id" class="mpick-req-item" :class="[`is-${i.status}`, { 'has-how': i.req.how && i.status !== 'met' }]">{{ i.req.label }}<template v-if="i.req.quests?.length"> ({{ i.req.quests.map((x) => x.label).join(' + ') }})</template><span v-if="i.req.how && i.status !== 'met'" class="mpick-req-how">{{ i.req.how }}</span><template v-else-if="k < needs(m).length - 1">, </template></span>
               </small>
             </span>
           </button>
@@ -210,6 +210,8 @@ const farmGp = (m) => {
 }
 // The kinds of farming patch still to open, with the level each needs, from the level the plan starts at (all of them when no levels are given).
 const opensUp = () => FARM_PATCHES.map((p) => ({ short: p.short, level: p.crops[0][0] })).filter((o) => o.level > (hasLevels.value ? props.fromLevel : 0)).sort((a, b) => a.level - b.level)
+// What the method asks for. A place anyone can walk into (a Slayer master) asks for nothing.
+const needs = (m) => avail(m).items.filter((i) => !i.req.free)
 // What is shown: a range for a method whose rate rises with level ('98K-170K'), otherwise the plain figure.
 const rateText = (m) => {
   // Farming runs are paced by the calendar, so their rate is shown for a day.
