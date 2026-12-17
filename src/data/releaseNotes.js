@@ -22,6 +22,9 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Account twin says how reliable a match is, and says so plainly when there is not enough history.' },
       { kind: 'improved', text: 'The More ways to match section on Account twin is now a row of lively tiles with a face, a big number and a bar for each kind of match.' },
       { kind: 'fixed', text: 'On a pair or a kind of match, the Gielinor Prophecy no longer shows a player who is not one of the two on the page.' },
+      { kind: 'improved', text: 'The Account twin share picture has a new layout: a headline for the moment (such as I found my OSRS twin!), a big match percentage, one thing that unites you and one that divides you, and where to find your own twin. Square and Story pictures follow it.' },
+      { kind: 'improved', text: 'Account twin closeness now has friendlier names: Identical twins, Long-lost twins, Grinding soulmates, Distant cousins and Questionable relatives. A match with little history says it is an early guess.' },
+      { kind: 'fixed', text: 'The share picture for a skill or evil twin now shows how many players it was picked from, instead of the number for the XP curve match.' },
     ],
   },
   {

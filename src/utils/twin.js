@@ -139,10 +139,11 @@ export const seenTwins = new Set()
 
 /** The closeness steps, from a stranger up to an identical twin (the same as the server's, for the ladder on the page). */
 export const TIER_STEPS = [
-  { key: 'strangers', label: 'Strangers' },
+  { key: 'relatives', label: 'Relatives' },
   { key: 'cousins', label: 'Cousins' },
-  { key: 'twins', label: 'Twins' },
-  { key: 'identical', label: 'Identical twins' },
+  { key: 'soulmates', label: 'Soulmates' },
+  { key: 'longlost', label: 'Long-lost' },
+  { key: 'identical', label: 'Identical' },
 ]
 
 /** The page wording for each kind of match. */

@@ -176,7 +176,7 @@ const confidenceLine = computed(() => {
   const c = d.value.confidence
   if (!c || !byCurve.value) return ''
   const base = `${c.marks} milestones over ${spanWords(c.span)}, ${Math.max(0, c.pool - 1).toLocaleString('en-US')} players compared.`
-  return c.level === 'thin' ? `Not enough history for a reliable match: ${base} Treat it as a rough guess.` : c.level === 'fair' ? `A fair match: ${base}` : `A strong match: ${base}`
+  return c.level === 'thin' ? `Not enough history for a reliable match: ${base} Treat it as a rough guess.` : c.level === 'fair' ? `Fair amount of history: ${base}` : `Plenty of history: ${base}`
 })
 const showdownText = computed(() => showdownLine(d.value.showdown, youName.value, d.value.twin.displayName))
 const tierIndex = computed(() => Math.max(0, TIER_STEPS.findIndex((s) => s.key === d.value.match.tier.key)))

@@ -9,7 +9,7 @@ const payload = (over = {}) => ({
   player: { username: 'khint', displayName: 'khint' },
   twin: { username: 'Settled', displayName: 'Settled' },
   asked: false,
-  match: { score: 86, tier: { key: 'twins', label: 'Twins' }, lag: 120, marks: 13, span: 1500, pool: 823 },
+  match: { score: 86, tier: { key: 'longlost', label: 'Long-lost twins' }, lag: 120, marks: 13, span: 1500, pool: 823 },
   nickname: { name: 'The Twins', skill: null },
   split: { a: { skill: 'Prayer', diff: 1_000_000, phrase: 'bone burying' }, b: null },
   rows: [{ key: 'first99', label: 'First 99', a: { at: 1 }, b: { at: 2 }, lag: 5, quip: 'Different first loves, same path.' }],
@@ -38,6 +38,19 @@ describe('the account twin share card', () => {
     const style = (key, label, combatPct) => ({ key, label, combatPct, top: { skill: 'Fishing', name: 'Angler' } })
     expect(isPng(await renderTwinPng(payload({ style: { a: style('skiller', 'Skiller', 8), b: style('skiller', 'Skiller', 12) }, first99: { a: 'Fishing', b: 'Fishing' } })))).toBe(true)
     expect(isPng(await renderTwinPng(payload({ style: { a: style('allrounder', 'All-rounder', 38), b: style('fighter', 'Fighter', 61) }, first99: { a: 'Fishing', b: 'Thieving' } })))).toBe(true)
+  })
+
+  it("draws a thin-history match, a neutral wording for someone else's page and a skill pool count", async () => {
+    const thin = payload({ confidence: { level: 'thin' }, kindPool: 40 })
+    for (const shape of ['wide', 'square', 'story']) {
+      expect(isPng(await renderTwinPng(thin, { shape }))).toBe(true)
+      expect(isPng(await renderTwinPng(payload({ kind: 'skill', likeness: 80, kindPool: 40 }), { shape, firstPerson: false }))).toBe(true)
+    }
+  })
+
+  it('draws a very long name and personality without failing', async () => {
+    const long = payload({ player: { username: 'Averyveryveryverylongname', displayName: 'Averyveryveryverylongname' }, style: { a: { key: 'x', label: 'x', archetype: { key: 'a', label: 'The Mahogany Homer And More' } }, b: null } })
+    for (const shape of ['wide', 'square', 'story']) expect(isPng(await renderTwinPng(long, { shape }))).toBe(true)
   })
 
   it('draws the simple square and story pictures, with personalities, for every kind of match', async () => {

@@ -217,6 +217,8 @@ async function work(player, withName, kindWanted) {
   }
   const myStyle = styleOf(player.id)
   const picks = []
+  // How many accounts this kind of match was picked from: the skill pool for a skill or evil twin, the XP-curve pool for the rest.
+  const skillPool = [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).length + 1
   const taken = () => new Set([chosen.id, ...picks.map((k) => k.id)])
   if (mySkills) {
     const kinds = skillKinds(mySkills, myTotal, [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).map(([id, sk]) => ({ id, skills: sk, total: totalOf(sk) })))
@@ -283,6 +285,7 @@ async function work(player, withName, kindWanted) {
     twin: nameOf.get(chosen.id),
     asked: !!asked,
     match: { score: chosen.score, tier: tierOf(chosen.score), lag: chosen.lag, marks: chosen.marks, span: chosen.span, pool: everyone.length + 1 },
+    kindPool: kindWanted === 'skill' || kindWanted === 'evil' ? skillPool : everyone.length + 1,
     confidence: confidenceOf({ marks: chosen.marks, span: chosen.span, pool: everyone.length + 1 }),
     likeness: skillLikeness(mySkills, theirSkills),
     alike: sharedSkill(mySkills, theirSkills),

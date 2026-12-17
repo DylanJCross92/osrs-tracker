@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, archetypeOf, balanceOf, biggestDay, confidenceOf, daysToXp, levelOf, pairName, playStyle, quipFor, showdown, skillKinds, skillLikeness, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
+import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, archetypeOf, balanceOf, biggestDay, confidenceOf, daysToXp, levelOf, pairName, playStyle, quipFor, showdown, skillKinds, skillLikeness, twinHeadline, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
 
 const DAY = 86_400_000
 // An account that gains `perDay` XP a day from `start`, read once a week.
@@ -66,7 +66,7 @@ describe('rankTwins', () => {
 
 describe('tierOf', () => {
   it('names the closeness', () => {
-    expect([95, 80, 60, 10].map((s) => tierOf(s).key)).toEqual(['identical', 'twins', 'cousins', 'strangers'])
+    expect([97, 90, 80, 70, 50, 10].map((s) => tierOf(s).key)).toEqual(['identical', 'longlost', 'soulmates', 'cousins', 'relatives', 'strangers'])
   })
 })
 
@@ -109,6 +109,32 @@ describe('playStyle', () => {
 
 const NAMES = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction']
 const mix = (base, over = {}) => Object.fromEntries(NAMES.map((n) => [n, { xp: over[n] ?? base }]))
+
+describe('twinHeadline', () => {
+  const base = (over = {}) => ({ kind: 'xp', asked: false, player: { displayName: 'khint' }, twin: { displayName: 'Settled' }, match: { score: 80 }, confidence: { level: 'strong' }, alike: null, style: null, ...over })
+  it('says the player found their twin, or names them when it is someone else\'s', () => {
+    expect(twinHeadline(base())).toBe('I found my OSRS twin!')
+    expect(twinHeadline(base(), { firstPerson: false })).toBe('Meet the OSRS twin of khint')
+  })
+  it('picks a themed line from the data', () => {
+    expect(twinHeadline(base({ match: { score: 96 } }))).toBe('Separated at Tutorial Island.')
+    expect(twinHeadline(base({ alike: { skill: 'Agility', aPct: 18, bPct: 20 } }))).toBe('Running in circles together.')
+    expect(twinHeadline(base({ alike: { skill: 'Runecraft', aPct: 18, bPct: 20 } }))).toBe('United by suffering.')
+    expect(twinHeadline(base({ alike: { skill: 'Mining', aPct: 18, bPct: 20 } }))).toBe('Different accounts. Same grind.')
+    expect(twinHeadline(base({ alike: { skill: 'Agility', aPct: 5, bPct: 20 } }))).toBe('I found my OSRS twin!')
+    expect(twinHeadline(base({ style: { a: { key: 'skiller' }, b: { key: 'fighter' } } }))).toBe('One grinds skills. The other grinds monsters.')
+  })
+  it('does not claim a twin for a thin match or when nobody is close', () => {
+    expect(twinHeadline(base({ confidence: { level: 'thin' } }))).toBe('Maybe I found my OSRS twin?')
+    expect(twinHeadline(base({ match: { score: 30 } }))).toBe('Nobody has grown quite like me.')
+  })
+  it('words evil, future and chosen pairs on their own', () => {
+    expect(twinHeadline(base({ kind: 'evil' }))).toBe('I found my evil twin.')
+    expect(twinHeadline(base({ kind: 'evil' }), { firstPerson: false })).toBe('khint and Settled: evil twins')
+    expect(twinHeadline(base({ kind: 'future' }), { firstPerson: false })).toBe("Settled is khint's future self")
+    expect(twinHeadline(base({ asked: true }))).toBe('khint and Settled, side by side')
+  })
+})
 
 describe('levelOf', () => {
   it('turns skill XP into a level', () => {

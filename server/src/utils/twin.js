@@ -74,11 +74,14 @@ export function rankTwins(days, pool) {
 }
 
 // How close a match is, from a stranger up to an identical twin.
+// Draft cut-offs: they are for the wording only and are not calibrated match quality. Under 45 there is no close twin and the page says so.
 export const TIERS = [
-  { key: 'identical', label: 'Identical twins', min: 88 },
-  { key: 'twins', label: 'Twins', min: 72 },
-  { key: 'cousins', label: 'Cousins', min: 45 },
-  { key: 'strangers', label: 'Strangers', min: 0 },
+  { key: 'identical', label: 'Identical twins', short: 'Identical', min: 95 },
+  { key: 'longlost', label: 'Long-lost twins', short: 'Long-lost', min: 85 },
+  { key: 'soulmates', label: 'Grinding soulmates', short: 'Soulmates', min: 75 },
+  { key: 'cousins', label: 'Distant cousins', short: 'Cousins', min: 65 },
+  { key: 'relatives', label: 'Questionable relatives', short: 'Relatives', min: 45 },
+  { key: 'strangers', label: 'Strangers', short: 'Strangers', min: 0 },
 ]
 export const tierOf = (score) => TIERS.find((t) => score >= t.min) || TIERS[TIERS.length - 1]
 
@@ -469,4 +472,31 @@ export function showdown(a, b) {
   const score = { a: rounds.filter((r) => r.winner === 'a').length, b: rounds.filter((r) => r.winner === 'b').length }
   const scored = rounds.filter((r) => r.winner).length
   return { rounds, score, scored, winner: !scored ? null : score.a > score.b ? 'a' : score.b > score.a ? 'b' : 'tie' }
+}
+
+/** The share headline for a match, from fixed templates chosen by the data, never free-form. firstPerson is for the player's own match ("I found..."), otherwise it is written about them. */
+export function twinHeadline(d, { firstPerson = true } = {}) {
+  const a = d.player.displayName
+  const b = d.twin.displayName
+  const kind = ['skill', 'evil', 'future'].includes(d.kind) ? d.kind : 'xp'
+  const byCurve = kind === 'xp' || kind === 'future'
+  const score = d.match.score
+  if (byCurve && score < 45) return firstPerson ? 'Nobody has grown quite like me.' : `Nobody has grown quite like ${a}.`
+  if (d.asked && kind === 'xp') return `${a} and ${b}, side by side`
+  if (kind === 'evil') return firstPerson ? 'I found my evil twin.' : `${a} and ${b}: evil twins`
+  if (kind === 'future') return firstPerson ? 'I met my future self.' : `${b} is ${a}'s future self`
+  if (kind === 'skill') {
+    if (d.asked) return 'Different accounts. Same grind.'
+    return firstPerson ? 'I found my skill twin!' : `Meet ${a}'s skill twin`
+  }
+  if (d.confidence?.level === 'thin') return firstPerson ? 'Maybe I found my OSRS twin?' : `Maybe ${a} found their OSRS twin`
+  if (score >= 95) return 'Separated at Tutorial Island.'
+  const shared = d.alike && Math.min(d.alike.aPct, d.alike.bPct) >= 15 ? d.alike.skill : null
+  if (shared === 'Agility') return 'Running in circles together.'
+  if (shared === 'Runecraft') return 'United by suffering.'
+  const ka = d.style?.a?.key
+  const kb = d.style?.b?.key
+  if ((ka === 'skiller' && kb === 'fighter') || (ka === 'fighter' && kb === 'skiller')) return 'One grinds skills. The other grinds monsters.'
+  if (shared) return 'Different accounts. Same grind.'
+  return firstPerson ? 'I found my OSRS twin!' : `Meet the OSRS twin of ${a}`
 }

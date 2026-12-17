@@ -91,11 +91,12 @@
 .tw-confetti i { position: absolute; width: var(--size, 8px); height: calc(var(--size, 8px) * 0.55); border-radius: 2px; animation: tw-burst 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay, 0ms) both; }
 
 /* How close: a ladder from strangers to identical twins */
-.tm-ladder { display: flex; gap: 8px; width: min(100%, 560px); margin: 4px 0 0; padding: 0; list-style: none; text-align: left; }
+.tm-ladder { display: flex; gap: 6px; width: min(100%, 560px); margin: 4px 0 0; padding: 0; list-style: none; text-align: left; }
 .tm-ladder li { flex: 1 1 0; min-width: 0; }
 .tm-ladder i { display: block; height: 7px; border-radius: 4px; background: var(--border); }
 .tm-ladder li.on i { background: var(--gold-bright); transform-origin: left; animation: tw-fill 0.55s ease-out calc(1.9s + var(--i) * 0.2s) both; }
-.tm-ladder span { display: block; margin-top: 7px; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.tm-ladder span { display: block; margin-top: 7px; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .tm-ladder { gap: 4px; } .tm-ladder span { font-size: 0.6rem; overflow-wrap: normal; } }
 .tm-ladder li.here span { color: var(--gold-bright); font-weight: 800; }
 
 /* A round: it fades up when it scrolls into view */

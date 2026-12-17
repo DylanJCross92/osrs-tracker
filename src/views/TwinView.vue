@@ -92,7 +92,7 @@
         </template>
       </TwinMatch>
       <p class="tw-foot">Matched against {{ (data.match.pool - 1).toLocaleString('en-US') }} tracked players with at least {{ data.minDays }} days of history. Not a science, just a fun way to see your own curve.</p>
-      <TwinShareModal v-if="shareOpen" :data="data" :with-name="withName" :kind="kindName" :link="link" :text="message" @close="shareOpen = false" />
+      <TwinShareModal v-if="shareOpen" :data="data" :with-name="withName" :kind="kindName" :link="link" :text="message" :neutral="!isMine" @close="shareOpen = false" />
     </template>
   </div>
 </template>
@@ -139,7 +139,7 @@ const scanning = ref(false)
 const isMine = computed(() => !!data.value && !!ownName.value && (sameName(data.value.player.displayName, ownName.value) || sameName(data.value.player.username, ownName.value)))
 const lonely = computed(() => !!data.value && (data.value.kind === 'skill' || data.value.kind === 'evil' ? false : data.value.match.score < 45))
 const shareOpen = ref(false)
-const cardUrl = computed(() => twinApi.imageUrl(data.value.player.username, withName.value, { kind: kindName.value }))
+const cardUrl = computed(() => twinApi.imageUrl(data.value.player.username, withName.value, { kind: kindName.value, neutral: !isMine.value }))
 
 let timer = null
 let tries = 0

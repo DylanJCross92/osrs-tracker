@@ -57,6 +57,7 @@ const props = defineProps({
   data: { type: Object, required: true },
   withName: { type: String, default: '' },
   kind: { type: String, default: '' },
+  neutral: { type: Boolean, default: false },
   link: { type: String, required: true },
   text: { type: String, required: true },
 })
@@ -70,7 +71,7 @@ const SIZES = [
 ]
 const size = ref('wide')
 const player = computed(() => props.data.player.username)
-const imageUrl = computed(() => twinApi.imageUrl(player.value, props.withName, { shape: size.value, kind: props.kind }))
+const imageUrl = computed(() => twinApi.imageUrl(player.value, props.withName, { shape: size.value, kind: props.kind, neutral: props.neutral }))
 const filename = computed(() => `tickgains-twin-${player.value}${size.value === 'wide' ? '' : `-${size.value}`}.png`)
 const alt = computed(() => `${props.data.player.displayName} and ${props.data.twin.displayName}`)
 const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(props.text)}&url=${encodeURIComponent(props.link)}&hashtags=OSRS`)

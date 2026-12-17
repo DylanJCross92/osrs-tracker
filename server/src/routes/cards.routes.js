@@ -156,7 +156,8 @@ cardsRouter.get('/players/:username/twin/image.png', imageLimiter, async (req, r
     const other = await getPlayerByUsername(data.twin.username)
     const photos = await Promise.all([photoOf(player), other ? photoOf(other) : null])
     const shape = req.query.shape === 'square' || req.query.shape === 'story' ? req.query.shape : 'wide'
-    const png = await renderTwinPng({ ...data, photos }, { shape })
+    // Worded as the player's own find unless the link says it is someone else's (me=0), or it is a chosen pair.
+    const png = await renderTwinPng({ ...data, photos }, { shape, firstPerson: req.query.me !== '0' })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
     if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-twin-${player.username}${shape === 'wide' ? '' : `-${shape}`}.png"`)
