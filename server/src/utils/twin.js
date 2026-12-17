@@ -274,3 +274,199 @@ export function spanWords(days) {
   if (d < 730) return `${Math.round(d / 30.4)} months`
   return `${(d / 365).toFixed(1)} years`
 }
+
+// --- Personalities, skill likeness, the showdown and how much to trust a match ---------------------------------------------------
+
+export const LEVEL_99_XP = 13_034_431
+const XP_TABLE = (() => {
+  const t = [0]
+  let points = 0
+  for (let lvl = 1; lvl < 99; lvl++) {
+    points += Math.floor(lvl + 300 * 2 ** (lvl / 7))
+    t.push(Math.floor(points / 4))
+  }
+  return t
+})()
+/** The level (1 to 99) an amount of skill XP gives. */
+export function levelOf(xp) {
+  let lvl = 1
+  for (let l = 1; l <= 99; l++) if (xp >= XP_TABLE[l - 1]) lvl = l
+  return lvl
+}
+
+/** Total XP over the 23 skills of a reading. */
+export const totalXpOf = (skills) => SKILLS.reduce((n, k) => n + xpOf(skills, k), 0)
+
+const shareOf = (skills) => {
+  const total = SKILLS.reduce((n, k) => n + xpOf(skills, k), 0)
+  return total ? { total, share: SKILLS.map((k) => xpOf(skills, k) / total) } : null
+}
+
+/** How much two skill mixes overlap, 0 to 100: the XP share the two put into the same skills (100 would be exactly the same split). */
+export function skillLikeness(a, b) {
+  const x = shareOf(a)
+  const y = shareOf(b)
+  if (!x || !y) return null
+  return Math.round(x.share.reduce((n, s, i) => n + Math.min(s, y.share[i]), 0) * 1000) / 10
+}
+
+/** The skill both lean on most: the one where the smaller of the two XP shares is largest, as { skill, aPct, bPct }, or null when there is none worth naming. */
+export function sharedSkill(a, b) {
+  const x = shareOf(a)
+  const y = shareOf(b)
+  if (!x || !y) return null
+  let best = null
+  SKILLS.forEach((skill, i) => {
+    const m = Math.min(x.share[i], y.share[i])
+    if (!best || m > best.m) best = { m, skill, aPct: Math.round(x.share[i] * 100), bPct: Math.round(y.share[i] * 100) }
+  })
+  return best && best.m >= 0.06 ? { skill: best.skill, aPct: best.aPct, bPct: best.bPct } : null
+}
+
+/** How evenly an account's XP is spread over the 23 skills, 0 to 100 (100 would be exactly the same in every skill). */
+export function balanceOf(skills) {
+  const x = shareOf(skills)
+  if (!x) return null
+  const entropy = -x.share.reduce((n, s) => (s > 0 ? n + s * Math.log(s) : n), 0)
+  return Math.round((entropy / Math.log(SKILLS.length)) * 1000) / 10
+}
+
+// What each way of training is called, and the line that goes with it. `skills` are the ones whose XP share makes it the account's personality.
+const SINGLE = {
+  Agility: ['The Rooftop Resident', 'Apparently, running in circles is a lifestyle.'],
+  Slayer: ['The Slayer Addict', 'One more task. It is never one more task.'],
+  Thieving: ['The Pickpocket', 'Five-finger discount, zero shame.'],
+  Fishing: ['The Angler', 'A bucket, patience and a lot of raw sharks.'],
+  Woodcutting: ['The Lumberjack', 'Logs. So many logs.'],
+  Mining: ['The Rock Collector', 'Every rock is a personal challenge.'],
+  Firemaking: ['The Pyromaniac', 'Wintertodt knows them by name.'],
+  Farming: ['The Gardener', 'Patch checks are a way of life.'],
+  Hunter: ['The Trapper', 'Birdhouse runs, forever.'],
+  Construction: ['The Mahogany Homer', 'Home is where the Mahogany Homes is.'],
+  Prayer: ['The Bone Burier', 'Altars fear them.'],
+  Magic: ['The Spellslinger', 'Runes are the real currency.'],
+  Ranged: ['The Archer', 'Everything is a ranged problem.'],
+  Herblore: ['The Potion Brewer', 'Everything is a potion if you try hard enough.'],
+  Cooking: ['The Chef', 'Burns nothing, eats everything.'],
+  Smithing: ['The Blacksmith', 'Hammers things for fun.'],
+  Fletching: ['The Fletcher', 'Whittles away the hours.'],
+  Crafting: ['The Crafter', 'Has a mould for every occasion.'],
+  Runecraft: ['The Masochist', 'Voluntarily trains Runecrafting.'],
+}
+const GROUPS = [
+  { key: 'bankstander', label: 'The Bankstander', blurb: 'Why leave the Grand Exchange?', skills: ['Crafting', 'Fletching', 'Cooking', 'Smithing', 'Herblore'], words: 'production skills' },
+  { key: 'gatherer', label: 'The Gatherer', blurb: 'Trees, rocks and fish are the whole personality.', skills: ['Woodcutting', 'Mining', 'Fishing'], words: 'gathering skills' },
+  { key: 'melee', label: 'The Melee Maniac', blurb: 'Hit it until it stops moving.', skills: ['Attack', 'Strength', 'Defence'], words: 'melee skills' },
+]
+
+/**
+ * The personality of an account, from where its XP went: { key, label, blurb, evidence } or null with nothing to go on. Only what the skills show is
+ * claimed; `evidence` says what it was based on. skills is the newest reading ({ Agility: { xp } }).
+ */
+export function archetypeOf(skills) {
+  const x = shareOf(skills)
+  if (!x) return null
+  const lvl = (k) => levelOf(xpOf(skills, k))
+  const pct = (n) => `${Math.round(n * 100)}%`
+  if (x.total < 2_000_000) return { key: 'fresh', label: 'The Fresh Face', blurb: 'Just getting started, and already tracked.', evidence: `${Math.round(x.total / 1000)}k XP so far` }
+  const levels = SKILLS.map((k) => ({ k, l: lvl(k) }))
+  const lowest = levels.reduce((m, c) => (c.l < m.l ? c : m), levels[0])
+  if (lowest.l >= 90) return { key: 'completionist', label: 'The Completionist', blurb: 'Every skill is a problem waiting to be solved.', evidence: `Every skill is level ${lowest.l} or more` }
+  const melee = Math.max(lvl('Attack'), lvl('Strength'))
+  if (melee >= 60 && lvl('Defence') <= 45) return { key: 'pure', label: 'The Pure', blurb: 'Defence is for other people.', evidence: `${lvl('Attack') >= lvl('Strength') ? 'Attack' : 'Strength'} ${melee}, Defence ${lvl('Defence')}` }
+  const index = (k) => SKILLS.indexOf(k)
+  // How far a skill stands out: its XP against the middle skill of the account (an average would be pulled up by a few huge skills).
+  const sorted = SKILLS.map((k) => xpOf(skills, k)).sort((p, q) => p - q)
+  const median = Math.max(1, sorted[Math.floor(sorted.length / 2)])
+  const ratio = (k) => xpOf(skills, k) / median
+  if (lvl('Runecraft') >= 80 && ratio('Runecraft') >= 2) return { key: 'masochist', label: SINGLE.Runecraft[0], blurb: SINGLE.Runecraft[1], evidence: `Runecraft level ${lvl('Runecraft')}, ${pct(x.share[index('Runecraft')])} of all XP` }
+  const combat = ['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Slayer'].reduce((n, k) => n + x.share[index(k)], 0)
+  if (combat <= 0.12 && lvl('Attack') <= 60 && lvl('Strength') <= 60 && lvl('Defence') <= 60) return { key: 'skiller', label: 'The Peaceful Skiller', blurb: 'Monsters are somebody else’s problem.', evidence: `${pct(combat)} of XP in combat` }
+
+  let best = null
+  for (const [k, [label, blurb]] of Object.entries(SINGLE)) {
+    if (k === 'Runecraft') continue
+    const r = ratio(k)
+    if (r >= 2 && (!best || r > best.r)) best = { r, key: k.toLowerCase(), label, blurb, evidence: `${k} is ${pct(x.share[index(k)])} of all XP`, skill: k }
+  }
+  for (const g of GROUPS) {
+    const share = g.skills.reduce((n, k) => n + x.share[index(k)], 0)
+    const r = g.skills.reduce((n, k) => n + xpOf(skills, k), 0) / g.skills.length / median
+    if (r >= 1.8 && (!best || r > best.r)) best = { r, key: g.key, label: g.label, blurb: g.blurb, evidence: `${pct(share)} of XP in ${g.words}` }
+  }
+  if (best) return { key: best.key, label: best.label, blurb: best.blurb, evidence: best.evidence, ...(best.skill ? { skill: best.skill } : {}) }
+  return { key: 'balanced', label: 'The Balanced Adventurer', blurb: 'A bit of everything and no regrets.', evidence: `XP spread over every skill, top skill ${pct(Math.max(...x.share))}` }
+}
+
+/**
+ * From a pool of { id, skills, total }: the account whose skill mix is most like `skills` (the skill twin), and the one that is least like it among accounts
+ * of a similar size (the evil twin). Each is { id, likeness } or null.
+ */
+export function skillKinds(skills, total, pool) {
+  let skill = null
+  let evil = null
+  for (const p of pool) {
+    const likeness = skillLikeness(skills, p.skills)
+    if (likeness == null) continue
+    if (p.total >= 1_000_000 && (!skill || likeness > skill.likeness)) skill = { id: p.id, likeness }
+    if (p.total >= total * 0.3 && p.total <= total * 3 && p.total >= 1_000_000 && (!evil || likeness < evil.likeness)) evil = { id: p.id, likeness }
+  }
+  return { skill, evil }
+}
+
+/** How far to trust a match: strong, fair or thin, from the milestones both share and how long the history is. */
+export function confidenceOf({ marks, span, pool }) {
+  const level = marks >= 10 && span >= 365 ? 'strong' : marks >= 7 && span >= 120 ? 'fair' : 'thin'
+  return { level, marks, span, pool }
+}
+
+const DAYS_MS = 86_400_000
+/** Days from the first reading to the first time the total reached `xp`, or null when it was already there at the start or never got there. points: [{ t, xp }]. */
+export function daysToXp(points, xp) {
+  if (points.length < 2 || points[0].xp >= xp) return null
+  for (let i = 1; i < points.length; i++) {
+    if (points[i].xp >= xp) {
+      const p0 = points[i - 1]
+      const gap = points[i].xp - p0.xp
+      const t = gap > 0 ? p0.t + ((xp - p0.xp) / gap) * (points[i].t - p0.t) : points[i].t
+      return (t - points[0].t) / DAYS_MS
+    }
+  }
+  return null
+}
+
+/** The most XP gained across two readings no more than a day and a half apart, as { xp, at }, or null when no two readings are that close. */
+export function biggestDay(points) {
+  let best = null
+  for (let i = 1; i < points.length; i++) {
+    const gap = points[i].t - points[i - 1].t
+    const gain = points[i].xp - points[i - 1].xp
+    if (gap > 0 && gap <= 1.5 * DAYS_MS && gain > 0 && (!best || gain > best.xp)) best = { xp: gain, at: points[i].t }
+  }
+  return best
+}
+
+/**
+ * The four rounds between two accounts, one point each: the first 99, the first 10m XP (both counted from the first day each was tracked, so an older
+ * account does not simply win), how evenly the skills are spread and the biggest day. A round with too little to go on is left out of the score.
+ * a and b: { points: [{ t, xp }], skills, first99At (ms or null) }.
+ */
+export function showdown(a, b) {
+  const rounds = []
+  const add = (key, title, ra, rb, { lowerWins = false, tie, unit, why }) => {
+    if (ra == null || rb == null) return rounds.push({ key, title, a: ra, b: rb, winner: null, unit, why })
+    const diff = ra - rb
+    const winner = tie(ra, rb) ? 'tie' : (diff < 0) === lowerWins ? 'a' : 'b'
+    rounds.push({ key, title, a: ra, b: rb, winner, unit })
+  }
+  const elapsed = (side) => (side.first99At != null && side.points.length && side.first99At - side.points[0].t >= DAYS_MS ? (side.first99At - side.points[0].t) / DAYS_MS : null)
+  add('first99', 'Fastest first 99', elapsed(a), elapsed(b), { lowerWins: true, tie: (x, y) => Math.abs(x - y) <= 2, unit: 'days', why: 'One of them already had a 99 when we first saw them.' })
+  add('tenm', 'Fastest to 10m XP', daysToXp(a.points, 10_000_000), daysToXp(b.points, 10_000_000), { lowerWins: true, tie: (x, y) => Math.abs(x - y) <= 2, unit: 'days', why: 'One of them was past 10m when we first saw them.' })
+  add('balance', 'Most balanced skills', balanceOf(a.skills), balanceOf(b.skills), { tie: (x, y) => Math.abs(x - y) < 1, unit: 'percent' })
+  const da = biggestDay(a.points)
+  const db = biggestDay(b.points)
+  add('bigday', 'Biggest XP day', da?.xp ?? null, db?.xp ?? null, { tie: (x, y) => Math.abs(x - y) <= Math.max(x, y) * 0.01, unit: 'xp' })
+  const score = { a: rounds.filter((r) => r.winner === 'a').length, b: rounds.filter((r) => r.winner === 'b').length }
+  const scored = rounds.filter((r) => r.winner).length
+  return { rounds, score, scored, winner: !scored ? null : score.a > score.b ? 'a' : score.b > score.a ? 'b' : 'tie' }
+}

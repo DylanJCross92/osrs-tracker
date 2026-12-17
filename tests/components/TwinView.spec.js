@@ -79,7 +79,8 @@ describe('the twin page', () => {
     expect(w.text()).toContain('nobody follows your path more closely')
     expect(w.text()).toContain('Identical twins')
     expect(w.text()).toContain('The Lumberjack Twins')
-    expect(w.find('.tw-yours').exists()).toBe(false)
+    expect(w.text()).not.toContain('Now find yours')
+    expect(w.text()).toContain('Think a friend is more like you?')
   })
 
   it('tells someone else\'s twin in the third person and offers to find the visitor\'s own', async () => {
@@ -95,7 +96,7 @@ describe('the twin page', () => {
       answer({
         style: { a: { key: 'skiller', label: 'Skiller', combatPct: 8, top: { skill: 'Fishing', name: 'Angler' } }, b: { key: 'fighter', label: 'Fighter', combatPct: 61, top: { skill: 'Ranged', name: 'Archer' } } },
         first99: { a: 'Fishing', b: 'Fishing' },
-        kindred: [{ kind: 'style', label: 'Closest skiller', username: 'Reed_Cutter', displayName: 'Reed_Cutter', score: 70, lag: 20, style: 'Skiller' }],
+        kinds: [{ kind: 'archetype', label: 'Another Rooftop Resident', username: 'Reed_Cutter', displayName: 'Reed_Cutter', note: '70% curve match' }],
       }),
     )
     const w = await mountView()
@@ -104,17 +105,98 @@ describe('the twin page', () => {
     expect(round.text()).toContain('Fighter')
     expect(round.text()).toContain('8% of XP in combat')
     expect(round.get('.tm-first').text()).toBe('Both got their first 99 in Fishing.')
-    expect(w.text()).toContain('Closest skiller')
+    expect(w.text()).toContain('Another Rooftop Resident')
     expect(w.text()).toContain('Reed_Cutter')
+  })
+
+  it('opens one share window from the top and from the picture, with the three sizes and the link', async () => {
+    get.mockResolvedValue(answer({ kinds: [{ kind: 'evil', label: 'Evil twin', username: 'Zezima', displayName: 'Zezima', note: '7% alike' }] }))
+    const w = await mountView()
+    expect(document.body.querySelector('.wrs')).toBeNull()
+    await w.get('.tw-actions .btn').trigger('click')
+    const modal = document.body.querySelector('.wrs')
+    expect(modal).not.toBeNull()
+    expect(modal.textContent).toContain('Share this match')
+    for (const size of ['Post', 'Square', 'Story']) expect(modal.textContent).toContain(size)
+    expect(modal.textContent).toContain('Copy link')
+    modal.querySelector('.wrs-close').click()
+    await flushPromises()
+    expect(document.body.querySelector('.wrs')).toBeNull()
+    await w.get('.tm-card-btn').trigger('click')
+    expect(document.body.querySelector('.wrs')).not.toBeNull()
+  })
+
+  it('shows the other ways to match as their own tiles, each saying what kind it is', async () => {
+    get.mockResolvedValue(answer({ kinds: [{ kind: 'skill', label: 'Skill twin', username: 'Lynx', displayName: 'Lynx', note: '66% the same skill mix' }, { kind: 'evil', label: 'Evil twin', username: 'Zezima', displayName: 'Zezima', note: '7% alike' }] }))
+    const w = await mountView()
+    const tiles = w.findAll('.tm-kinds li')
+    expect(tiles).toHaveLength(2)
+    expect(tiles[1].classes()).toContain('is-evil')
+    expect(tiles[1].text()).toContain('Evil twin')
+    expect(tiles[1].text()).toContain('Zezima')
   })
 
   it('shows a round for each thing there is to show, and leaves out the ones with nothing in them', async () => {
     get.mockResolvedValue(answer())
     let w = await mountView()
-    expect(w.findAll('.tm-sec h2').map((h) => h.text())).toEqual(['The race', 'Same moves, same order', 'Same shape, different road', "Peek at Mossback's future", 'Show it off'])
+    expect(w.findAll('.tm-sec h2').map((h) => h.text())).toEqual(['The race', 'The Gielinor Prophecy', 'Same moves, same order', 'Same shape, different road', 'Show it off'])
     get.mockResolvedValue(answer({ rows: [], peek: null }))
     w = await mountView()
     expect(w.findAll('.tm-sec h2').map((h) => h.text())).toEqual(['The race', 'Same shape, different road', 'Show it off'])
+  })
+
+  it('holds a scored showdown, leaving out a round with too little history', async () => {
+    get.mockResolvedValue(
+      answer({
+        showdown: {
+          scored: 3,
+          score: { a: 2, b: 1 },
+          winner: 'a',
+          rounds: [
+            { key: 'first99', title: 'Fastest first 99', a: 200, b: 260, winner: 'a', unit: 'days' },
+            { key: 'tenm', title: 'Fastest to 10m XP', a: null, b: 90, winner: null, unit: 'days', why: 'One of them was past 10m when we first saw them.' },
+            { key: 'balance', title: 'Most balanced skills', a: 80, b: 85.5, winner: 'b', unit: 'percent' },
+            { key: 'bigday', title: 'Biggest XP day', a: 4_000_000, b: 3_000_000, winner: 'a', unit: 'xp' },
+          ],
+        },
+      }),
+    )
+    own.value = 'Mossback'
+    const w = await mountView()
+    const sd = w.findAll('.tm-sec').find((x) => x.text().includes('Who wins?'))
+    expect(sd.findAll('.tm-sd li')).toHaveLength(4)
+    expect(sd.text()).toContain('One of them was past 10m')
+    expect(sd.get('.tm-score').text()).toBe('You 2 – 1 Crag_Hollow')
+    expect(sd.text()).toContain('You take it 2 to 1. Same journey, different strengths.')
+  })
+
+  it('shows personalities with their evidence, the confidence of the match and a way to follow the twin', async () => {
+    get.mockResolvedValue(
+      answer({
+        style: {
+          a: { key: 'allrounder', label: 'All-rounder', combatPct: 30, archetype: { key: 'agility', label: 'The Rooftop Resident', blurb: 'Apparently, running in circles is a lifestyle.', evidence: 'Agility is 27% of all XP' } },
+          b: { key: 'fighter', label: 'Fighter', combatPct: 60, archetype: { key: 'slayer', label: 'The Slayer Addict', blurb: 'One more task.', evidence: 'Slayer is 20% of all XP' } },
+        },
+        confidence: { level: 'thin', marks: 6, span: 100, pool: 40 },
+        follow: { who: { username: 'Ashen_Pike', displayName: 'Ashen_Pike' }, goals: [{ skill: 'Fletching', currentXp: 5_000_000, targetXp: 13_034_431 }] },
+      }),
+    )
+    const w = await mountView()
+    expect(w.text()).toContain('The Rooftop Resident')
+    expect(w.text()).toContain('Agility is 27% of all XP')
+    expect(w.get('.tm-conf').text()).toContain('Not enough history for a reliable match')
+    expect(w.text()).toContain("Follow Ashen_Pike's path")
+  })
+
+  it('names the kind of match for a skill twin and shows the skill mix instead of the curve match', async () => {
+    route.query = { with: 'Crag_Hollow', kind: 'skill' }
+    get.mockResolvedValue(answer({ kind: 'skill', asked: true, likeness: 88 }))
+    const w = await mountView()
+    expect(get).toHaveBeenCalledWith('Mossback', 'Crag_Hollow', 'skill')
+    expect(w.get('h1').text()).toBe("Crag_Hollow is Mossback's skill twin")
+    expect(w.text()).toContain('88% of the skill mix is the same')
+    expect(w.find('.tm-ladder').exists()).toBe(false)
+    expect(w.find('.tm-conf').exists()).toBe(false)
   })
 
   it('shows the gap between the two for every milestone', async () => {
@@ -128,7 +210,7 @@ describe('the twin page', () => {
     route.query = { with: 'Crag_Hollow' }
     get.mockResolvedValue(answer({ asked: true }))
     await mountView()
-    expect(get).toHaveBeenCalledWith('Mossback', 'Crag_Hollow')
+    expect(get).toHaveBeenCalledWith('Mossback', 'Crag_Hollow', '')
   })
 
   it('says the curves are still being worked out, and looks again by itself, rather than saying nobody matches', async () => {

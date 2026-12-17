@@ -1,5 +1,6 @@
 // The account twin page (views/TwinView.vue): wording, the two circles and the race track. Pure, so it is easy to test.
 import { formatXp } from '@/utils/osrsSkills'
+import { AUTO_FAST, encodePlan } from '@/utils/planner'
 
 /** A gap in days in words: "3 days", "5 months", "2.4 years". */
 export function spanWords(days) {
@@ -15,12 +16,20 @@ export function lagPhrase(lag) {
   return `${spanWords(lag)} ${lag > 0 ? 'behind' : 'ahead'}`
 }
 
-/** Two play styles in a sentence: "Both are skillers." or "khint is a Skiller, Settled is a Fighter." you / twin are the names to use (or "You"). */
-export function styleSentence(a, b, you, twin) {
+/**
+ * Two play styles in a sentence. With personalities it names them ("khint is The Rooftop Resident, Settled is The Chef"); without, the plain styles
+ * ("both are skillers"). you / twin are the names to use (or "You"); likeness is how much of the skill mix is the same (0 to 100), when known.
+ */
+export function styleSentence(a, b, you, twin, likeness = null) {
   if (!a || !b) return ''
-  if (a.key === b.key) return `${you} and ${twin} play the same way: both are ${a.label.toLowerCase()}s.`
+  const mix = likeness == null ? '' : ` Their skill mixes overlap by ${Math.round(likeness)}%.`
+  if (a.archetype && b.archetype) {
+    if (a.archetype.key === b.archetype.key) return `${you} and ${twin} are the same kind of player: ${a.archetype.label}.${mix}`
+    return `${you} ${you === 'You' ? 'are' : 'is'} ${a.archetype.label} and ${twin} is ${b.archetype.label}. The same growth curve, a different way of playing.${mix}`
+  }
+  if (a.key === b.key) return `${you} and ${twin} play the same way: both are ${a.label.toLowerCase()}s.${mix}`
   const be = you === 'You' ? 'are' : 'is'
-  return `${you} ${be} a ${a.label.toLowerCase()} and ${twin} is a ${b.label.toLowerCase()}. The same growth curve, a different way of playing.`
+  return `${you} ${be} a ${a.label.toLowerCase()} and ${twin} is a ${b.label.toLowerCase()}. The same growth curve, a different way of playing.${mix}`
 }
 
 /** The first 99 of each in a line, or '' when either has none yet. */
@@ -79,16 +88,24 @@ function xpAt(series, t) {
   return series[series.length - 1][1]
 }
 
+const DAY = 86_400_000
+
 /**
  * The race: both accounts run along a track from their first XP to their latest, on a log scale (so the early months are not squashed against the
- * start). `flags` are the XP marks along the track; `at(f)` says where each runner is, and what day it is, f of the way through the real time
- * the history covers (0 to 1). chart is { a, b }: [[ms, xp], ...] oldest first.
+ * start). `flags` are the XP marks along the track; `at(f)` says where each runner is, f of the way through (0 to 1). chart is { a, b }: [[ms, xp], ...] oldest first.
+ * mode 'real': both on the real calendar, an account not tracked yet is missing (not zero). mode 'equal': both start on their own first tracked day, so an older
+ * account has no head start. at(f) is { t, a, b, xpA, xpB, missA, missB }: t is ms in real mode and the days since the start in equal mode.
  */
-export function raceTrack(chart) {
+export function raceTrack(chart, mode = 'real') {
   const { a, b } = chart
   if (!a || !b || a.length < 2 || b.length < 2) return null
-  const t0 = Math.min(a[0][0], b[0][0])
-  const t1 = Math.max(a[a.length - 1][0], b[b.length - 1][0])
+  const equal = mode === 'equal'
+  const startA = a[0][0]
+  const startB = b[0][0]
+  const endA = a[a.length - 1][0]
+  const endB = b[b.length - 1][0]
+  const t0 = equal ? 0 : Math.min(startA, startB)
+  const t1 = equal ? Math.max(endA - startA, endB - startB) : Math.max(endA, endB)
   const lo = 300_000
   const top = Math.max(a[a.length - 1][1], b[b.length - 1][1])
   const hi = Math.max(top * 1.12, 3_000_000)
@@ -97,15 +114,22 @@ export function raceTrack(chart) {
   const flags = []
   for (const v of [500_000, 1_000_000, 5_000_000, 10_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000, 2_000_000_000]) {
     const at = scale(v)
-    if (v > lo && v < hi * 0.97 && at - (flags[flags.length - 1]?.at ?? -1) >= 0.13) flags.push({ label: formatXp(v), at })
+    if (v > lo && v < hi * 0.97 && at - (flags[flags.length - 1]?.at ?? -1) >= 0.13) flags.push({ label: formatXp(v), at, xp: v })
   }
   return {
+    mode: equal ? 'equal' : 'real',
     t0,
     t1,
     flags,
     at: (f) => {
       const t = t0 + clamp01(f) * (t1 - t0)
-      return { t, a: scale(xpAt(a, t)), b: scale(xpAt(b, t)) }
+      const ta = equal ? startA + t : t
+      const tb = equal ? startB + t : t
+      const missA = ta < startA
+      const missB = tb < startB
+      const xpA = missA ? 0 : xpAt(a, ta)
+      const xpB = missB ? 0 : xpAt(b, tb)
+      return { t, a: missA ? 0 : scale(xpA), b: missB ? 0 : scale(xpB), xpA, xpB, missA, missB }
     },
   }
 }
@@ -120,3 +144,37 @@ export const TIER_STEPS = [
   { key: 'twins', label: 'Twins' },
   { key: 'identical', label: 'Identical twins' },
 ]
+
+/** The page wording for each kind of match. */
+export const KIND_COPY = {
+  xp: { stamp: 'Twin found', label: 'XP twin' },
+  skill: { stamp: 'Skill twin found', label: 'Skill twin' },
+  evil: { stamp: 'Evil twin found', label: 'Evil twin' },
+  future: { stamp: 'Future self found', label: 'Future self' },
+}
+
+/** A showdown value in words: days as a span, XP in short form, a balance as a percentage. */
+export function roundValue(round, side) {
+  const v = round[side]
+  if (v == null) return '—'
+  if (round.unit === 'days') return spanWords(v)
+  if (round.unit === 'xp') return formatXp(Math.round(v))
+  return `${Math.round(v * 10) / 10}%`
+}
+
+/** Who won the showdown, in a line with the score. you / twin are the names (or "You"). */
+export function showdownLine(sd, you, twin) {
+  if (!sd || !sd.scored) return 'Not enough shared history to hold a showdown yet.'
+  const hi = Math.max(sd.score.a, sd.score.b)
+  const lo = Math.min(sd.score.a, sd.score.b)
+  if (sd.winner === 'tie') return `All square, ${sd.score.a} to ${sd.score.b}. Same journey, same strengths.`
+  const winner = sd.winner === 'a' ? you : twin
+  return `${winner} ${winner === 'You' ? 'take' : 'takes'} it ${hi} to ${lo}. Same journey, different strengths.`
+}
+
+/** The planner address for "follow my twin's path": the 99s the twin has and you do not yet, as goals. */
+export function followPlan(follow, username) {
+  if (!follow?.goals?.length) return null
+  const params = encodePlan({ username, hoursPerDay: 2, goals: follow.goals.map((g) => ({ skill: g.skill, currentXp: g.currentXp, targetXp: g.targetXp, methodId: AUTO_FAST, customXpPerHour: 0 })), members: true })
+  return { name: 'plannerNew', query: Object.fromEntries(params) }
+}

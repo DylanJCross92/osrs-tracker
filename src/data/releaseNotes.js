@@ -14,6 +14,12 @@ export const RELEASE_NOTES = [
     items: [
       { kind: 'new', text: 'Account twin now tells you if the two of you play the same way (skiller, all-rounder or fighter), whether your first 99 was in the same skill, and who else plays like you.' },
       { kind: 'improved', text: 'The Account twin share picture is much fuller: both faces, the two XP curves laid on top of each other, your play styles, and a line to find your own twin.' },
+      { kind: 'improved', text: 'The Account twin share picture now says what you are (twins, cousins, evil twin) and shows where the two of you are most alike and most different. Share it from one window, as a post, a square or a Story.' },
+      { kind: 'new', text: 'Account twin gives each account a personality, such as The Rooftop Resident or The Slayer Addict, with the numbers behind it.' },
+      { kind: 'new', text: 'Account twin has a scored showdown: fastest first 99, fastest to 10M XP, most balanced skills and biggest XP day. Each round is left out when there is not enough history.' },
+      { kind: 'new', text: 'More ways to match: find your skill twin (the same skills), your evil twin (the opposite way) and your future self (a few months ahead of you), or type a friend\'s name to compare.' },
+      { kind: 'improved', text: 'The Account twin race starts both accounts on their first tracked day so the older one does not win by default, with play, pause, speed and restart. The Gielinor Prophecy can send what your twin did next to the planner.' },
+      { kind: 'improved', text: 'Account twin says how reliable a match is, and says so plainly when there is not enough history.' },
     ],
   },
   {

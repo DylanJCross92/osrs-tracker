@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, pairName, playStyle, quipFor, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
+import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, archetypeOf, balanceOf, biggestDay, confidenceOf, daysToXp, levelOf, pairName, playStyle, quipFor, showdown, skillKinds, skillLikeness, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
 
 const DAY = 86_400_000
 // An account that gains `perDay` XP a day from `start`, read once a week.
@@ -104,6 +104,111 @@ describe('playStyle', () => {
   it('says nothing for an account with no XP to go on', () => {
     expect(playStyle(null)).toBeNull()
     expect(playStyle({})).toBeNull()
+  })
+})
+
+const NAMES = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction']
+const mix = (base, over = {}) => Object.fromEntries(NAMES.map((n) => [n, { xp: over[n] ?? base }]))
+
+describe('levelOf', () => {
+  it('turns skill XP into a level', () => {
+    expect([0, 83, 13_034_430, 13_034_431, 200_000_000].map(levelOf)).toEqual([1, 2, 98, 99, 99])
+  })
+})
+
+describe('archetypeOf', () => {
+  it('names a fresh account, a maxed one and a pure', () => {
+    expect(archetypeOf(mix(50_000)).key).toBe('fresh')
+    expect(archetypeOf(mix(13_034_431)).key).toBe('completionist')
+    expect(archetypeOf(mix(5_000_000, { Attack: 20_000_000, Strength: 20_000_000, Defence: 30_000 })).key).toBe('pure')
+  })
+  it('names an account after the skill most of its XP went into, and says why', () => {
+    const a = archetypeOf(mix(5_000_000, { Agility: 40_000_000 }))
+    expect(a.label).toBe('The Rooftop Resident')
+    expect(a.evidence).toMatch(/Agility is \d+% of all XP/)
+    expect(archetypeOf(mix(5_000_000, { Slayer: 40_000_000 })).label).toBe('The Slayer Addict')
+  })
+  it('calls a Runecrafting grinder the masochist, and an account with little combat a peaceful skiller', () => {
+    expect(archetypeOf(mix(5_000_000, { Runecraft: 40_000_000 })).label).toBe('The Masochist')
+    expect(archetypeOf(mix(5_000_000, { Attack: 100_000, Strength: 100_000, Defence: 100_000, Hitpoints: 100_000, Ranged: 1000, Prayer: 1000, Magic: 1000, Slayer: 1000 })).key).toBe('skiller')
+  })
+  it('falls back to a balanced adventurer and says nothing without XP', () => {
+    expect(archetypeOf(mix(3_000_000)).key).toBe('balanced')
+    expect(archetypeOf(null)).toBeNull()
+  })
+})
+
+describe('skill likeness and balance', () => {
+  it('is 100 for the same mix, lower the more the XP goes to different skills', () => {
+    expect(skillLikeness(mix(3_000_000), mix(1_000_000))).toBe(100)
+    expect(skillLikeness(mix(3_000_000), mix(1_000_000, { Agility: 30_000_000 }))).toBeLessThan(60)
+    expect(skillLikeness(null, mix(1))).toBeNull()
+  })
+  it('scores an even spread 100 and a lopsided one lower', () => {
+    expect(balanceOf(mix(2_000_000))).toBe(100)
+    expect(balanceOf(mix(100_000, { Agility: 50_000_000 }))).toBeLessThan(60)
+  })
+  it('picks the most alike and the least alike account of a similar size', () => {
+    const mine = mix(3_000_000, { Agility: 20_000_000 })
+    const total = Object.values(mine).reduce((n, v) => n + v.xp, 0)
+    const pool = [
+      { id: 1, skills: mix(3_000_000, { Agility: 18_000_000 }), total },
+      { id: 2, skills: mix(3_000_000, { Cooking: 40_000_000 }), total },
+      { id: 3, skills: mix(100, { Cooking: 500 }), total: 3000 },
+    ]
+    const { skill, evil } = skillKinds(mine, total, pool)
+    expect(skill.id).toBe(1)
+    expect(evil.id).toBe(2)
+  })
+})
+
+describe('confidenceOf', () => {
+  it('trusts a long, well-marked history and doubts a short one', () => {
+    expect(confidenceOf({ marks: 13, span: 1500, pool: 800 }).level).toBe('strong')
+    expect(confidenceOf({ marks: 8, span: 200, pool: 800 }).level).toBe('fair')
+    expect(confidenceOf({ marks: 6, span: 40, pool: 800 }).level).toBe('thin')
+  })
+})
+
+describe('daysToXp and biggestDay', () => {
+  const DAY = 86_400_000
+  const points = [0, 1, 2, 3, 10].map((d, i) => ({ t: d * DAY, xp: i * 4_000_000 }))
+  it('counts days from the first reading to the XP, between readings in proportion', () => {
+    expect(daysToXp(points, 6_000_000)).toBeCloseTo(1.5)
+    expect(daysToXp(points, 1e12)).toBeNull()
+  })
+  it('has no answer when the account was already past it at the first reading', () => {
+    expect(daysToXp([{ t: 0, xp: 20_000_000 }, { t: DAY, xp: 21_000_000 }], 10_000_000)).toBeNull()
+  })
+  it('finds the most gained across readings a day apart, ignoring longer gaps', () => {
+    expect(biggestDay(points).xp).toBe(4_000_000)
+    expect(biggestDay([{ t: 0, xp: 0 }, { t: 5 * DAY, xp: 9e9 }])).toBeNull()
+  })
+})
+
+describe('showdown', () => {
+  const DAY = 86_400_000
+  const side = (perDay, first99Days, balanced = 3_000_000) => ({
+    points: Array.from({ length: 200 }, (_, i) => ({ t: i * DAY, xp: 100_000 + i * perDay })),
+    skills: mix(balanced),
+    first99At: first99Days == null ? null : first99Days * DAY,
+  })
+  it('gives a point a round to the faster and bigger, with a winner at the end', () => {
+    const r = showdown(side(200_000, 60), side(100_000, 120, 1_000_000))
+    expect(r.rounds.map((x) => x.key)).toEqual(['first99', 'tenm', 'balance', 'bigday'])
+    expect(r.rounds.find((x) => x.key === 'first99').winner).toBe('a')
+    expect(r.rounds.find((x) => x.key === 'tenm').winner).toBe('a')
+    expect(r.rounds.find((x) => x.key === 'bigday').winner).toBe('a')
+    expect(r.score.a).toBeGreaterThanOrEqual(3)
+    expect(r.winner).toBe('a')
+  })
+  it('leaves a round out when there is too little to go on, rather than guessing', () => {
+    const r = showdown(side(200_000, null), side(100_000, 120))
+    expect(r.rounds.find((x) => x.key === 'first99').winner).toBeNull()
+    expect(r.scored).toBe(r.rounds.filter((x) => x.winner).length)
+  })
+  it('calls an identical pair a tie', () => {
+    expect(showdown(side(100_000, 60), side(100_000, 60)).winner).toBe('tie')
   })
 })
 

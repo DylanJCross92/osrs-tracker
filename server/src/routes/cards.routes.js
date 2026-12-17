@@ -151,14 +151,15 @@ cardsRouter.get('/players/:username/twin/image.png', imageLimiter, async (req, r
   try {
     const player = await getPlayerByUsername(req.params.username)
     if (!player) return res.status(404).end()
-    const data = await getTwin(player, { withName: String(req.query.with || '').slice(0, 30) })
+    const data = await getTwin(player, { withName: String(req.query.with || '').slice(0, 30), kind: String(req.query.kind || '') })
     if (data.status !== 'ok') return res.status(404).end()
     const other = await getPlayerByUsername(data.twin.username)
     const photos = await Promise.all([photoOf(player), other ? photoOf(other) : null])
-    const png = await renderTwinPng({ ...data, photos })
+    const shape = req.query.shape === 'square' || req.query.shape === 'story' ? req.query.shape : 'wide'
+    const png = await renderTwinPng({ ...data, photos }, { shape })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
-    if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-twin-${player.username}.png"`)
+    if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-twin-${player.username}${shape === 'wide' ? '' : `-${shape}`}.png"`)
     res.send(png)
   } catch (err) {
     next(err)

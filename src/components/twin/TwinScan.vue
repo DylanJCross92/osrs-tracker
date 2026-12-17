@@ -22,7 +22,8 @@ const LENGTH = reduced ? 600 : 2600
 const progress = ref(0)
 const chips = ref([])
 const shown = computed(() => Math.round(progress.value * props.total))
-const line = computed(() => (progress.value < 0.4 ? 'Reading XP curves…' : progress.value < 0.8 ? 'Lining up milestones…' : progress.value < 1 ? 'Something is matching…' : 'Match found'))
+const LINES = ['Analyzing your XP history…', 'Comparing your first 99…', 'Studying your questionable life choices…', 'Searching Gielinor for your twin…']
+const line = computed(() => (progress.value >= 1 ? 'Match found' : LINES[Math.min(LINES.length - 1, Math.floor(progress.value * LINES.length))]))
 
 let raf = 0
 let spawn = 0

@@ -9,7 +9,7 @@
       <div class="tw-venn-score">
         <b v-if="idle">?</b>
         <b v-else>{{ shown }}%</b>
-        <span>{{ idle ? 'your twin' : 'overlap' }}</span>
+        <span>{{ idle ? 'your twin' : caption }}</span>
       </div>
     </div>
     <figcaption v-if="!idle && showNames" class="tw-venn-names">
@@ -33,6 +33,7 @@ const props = defineProps({
   play: { type: Boolean, default: true },
   idle: { type: Boolean, default: false },
   showNames: { type: Boolean, default: true },
+  caption: { type: String, default: 'overlap' },
 })
 const emit = defineEmits(['landed'])
 

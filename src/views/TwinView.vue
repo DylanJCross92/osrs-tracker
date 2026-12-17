@@ -48,21 +48,23 @@
 
     <!-- The twin -->
     <template v-else-if="data">
-      <TwinMatch :key="`${data.player.username}|${data.twin.username}`" :data="data" :is-mine="isMine" :card-url="cardUrl">
-        <template #actions>
-          <CopyButton class="btn btn-primary" :action="download" done-label="Saved!" busy-label="Drawing…"><ShareIcon name="download" :size="16" />Show off this match</CopyButton>
-          <CopyButton class="btn btn-ghost" :action="copyLink"><ShareIcon name="link" :size="16" />Copy link</CopyButton>
-          <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" :size="16" />Share</button>
+      <TwinMatch :key="`${data.player.username}|${data.twin.username}`" :data="data" :is-mine="isMine" :card-url="cardUrl" @share="shareOpen = true">
+        <template v-if="data.kinds?.length" #kinds>
+          <p class="tm-eyebrow">Keep digging</p>
+          <h2>{{ isMine ? 'More ways to match' : `More ways to match ${data.player.displayName}` }}</h2>
+          <p class="tm-sub">The closest curve is only one kind of match. These are the other people hiding in the data.</p>
+          <ul class="tm-kinds">
+            <li v-for="k in data.kinds" :key="k.kind" :class="`is-${k.kind}`">
+              <RouterLink :to="pair(k.username, k.kind)">
+                <span class="tm-kind-label">{{ k.label }}</span>
+                <b class="tm-kind-name">{{ k.displayName }}</b>
+                <span class="tm-kind-note">{{ k.note }}</span>
+                <span class="tm-kind-go" aria-hidden="true">See the match →</span>
+              </RouterLink>
+            </li>
+          </ul>
         </template>
         <template #more>
-          <div v-if="data.kindred?.length" class="tw-others">
-            <h3>{{ isMine ? 'More like you' : `More like ${data.player.displayName}` }}</h3>
-            <ul>
-              <li v-for="k in data.kindred" :key="k.kind">
-                <RouterLink :to="pair(k.username)"><b>{{ k.displayName }}</b><span>{{ k.label }}</span><span>{{ Math.round(k.score) }}% match · {{ lagPhrase(k.lag) }}</span></RouterLink>
-              </li>
-            </ul>
-          </div>
           <div v-if="data.others.length" class="tw-others">
             <h3>Other twins</h3>
             <ul>
@@ -70,6 +72,11 @@
                 <RouterLink :to="pair(o.username)"><b>{{ o.displayName }}</b><span>{{ Math.round(o.score) }}% match</span><span>{{ lagPhrase(o.lag) }}</span></RouterLink>
               </li>
             </ul>
+          </div>
+          <div v-if="isMine" class="tw-yours tw-find">
+            <h3>Think a friend is more like you?</h3>
+            <p class="tw-or">Type their name to see how you two compare, with a showdown.</p>
+            <PlannerPlayerBox v-bind="boxProps" placeholder="Their OSRS name" @update:username="typed = $event" @submit="compare(typed)" @pick="(p) => compare(p.displayName || p.username)" @focus="focused = true" @blur="focused = false" />
           </div>
           <div v-if="!isMine" class="tw-yours tw-find">
             <h3>Now find yours</h3>
@@ -80,6 +87,7 @@
         </template>
       </TwinMatch>
       <p class="tw-foot">Matched against {{ (data.match.pool - 1).toLocaleString('en-US') }} tracked players with at least {{ data.minDays }} days of history. Not a science, just a fun way to see your own curve.</p>
+      <TwinShareModal v-if="shareOpen" :data="data" :with-name="withName" :kind="kindName" :link="link" :text="message" @close="shareOpen = false" />
     </template>
   </div>
 </template>
@@ -88,10 +96,9 @@
 import '@/assets/css/twin.css'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import CopyButton from '@/components/CopyButton.vue'
-import ShareIcon from '@/components/ShareIcon.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import TwinMatch from '@/components/twin/TwinMatch.vue'
+import TwinShareModal from '@/components/twin/TwinShareModal.vue'
 import TwinScan from '@/components/twin/TwinScan.vue'
 import TwinVenn from '@/components/twin/TwinVenn.vue'
 import { ApiError } from '@/api/client'
@@ -99,22 +106,21 @@ import { playersApi } from '@/api/players'
 import { twinApi } from '@/api/twin'
 import { recordRecent } from '@/composables/useRecentPlayers'
 import { useMyPlayer } from '@/composables/useMyPlayer'
-import { useToast } from '@/composables/useToast'
 import { usePlayersStore } from '@/stores/players'
 import { track } from '@/utils/analytics'
 import { setPageMeta } from '@/utils/pageMeta'
 import { sameName } from '@/utils/sameName'
-import { lagPhrase, seenTwins } from '@/utils/twin'
+import { KIND_COPY, lagPhrase, seenTwins } from '@/utils/twin'
 
 // /twin is the finder, /twin/<name> is that player's account twin and /twin/<name>?with=<other> is how they match one particular player.
 const route = useRoute()
 const router = useRouter()
 const store = usePlayersStore()
 const { ownName } = useMyPlayer()
-const { showToast } = useToast()
 
 const name = computed(() => String(route.params.username || ''))
 const withName = computed(() => String(route.query.with || ''))
+const kindName = computed(() => (['skill', 'evil', 'future'].includes(route.query.kind) ? String(route.query.kind) : ''))
 
 const loading = ref(false)
 const importing = ref('')
@@ -124,14 +130,16 @@ const data = ref(null)
 const scanning = ref(false)
 
 const isMine = computed(() => !!data.value && !!ownName.value && (sameName(data.value.player.displayName, ownName.value) || sameName(data.value.player.username, ownName.value)))
-const lonely = computed(() => !!data.value && data.value.match.score < 45)
-const cardUrl = computed(() => twinApi.imageUrl(data.value.player.username, withName.value))
+const lonely = computed(() => !!data.value && (data.value.kind === 'skill' || data.value.kind === 'evil' ? false : data.value.match.score < 45))
+const shareOpen = ref(false)
+const cardUrl = computed(() => twinApi.imageUrl(data.value.player.username, withName.value, { kind: kindName.value }))
 
 let timer = null
 let tries = 0
 let asked = 0
 const place = (n) => ({ name: 'twin', params: { username: n } })
-const pair = (other) => ({ name: 'twin', params: { username: name.value }, query: { with: other } })
+const KIND_LINKS = ['skill', 'evil', 'future']
+const pair = (other, kind = '') => ({ name: 'twin', params: { username: name.value }, query: { with: other, ...(KIND_LINKS.includes(kind) ? { kind } : {}) } })
 
 async function load(quiet = false) {
   clearTimeout(timer)
@@ -154,7 +162,7 @@ async function load(quiet = false) {
   }
   let answer
   try {
-    answer = { value: await twinApi.get(name.value, withName.value) }
+    answer = { value: await twinApi.get(name.value, withName.value, kindName.value) }
   } catch (error) {
     answer = { error }
   }
@@ -201,12 +209,12 @@ async function load(quiet = false) {
   scanning.value = !seenTwins.has(key)
   seenTwins.add(key)
   setPageMeta({
-    title: lonely.value ? `${d.player.displayName} is one of a kind: OSRS account twin` : `${d.player.displayName} and ${d.twin.displayName}: OSRS account twins`,
-    description: `${Math.round(d.match.score)}% of their total XP curves overlap. Find your own account twin on TickGains.`,
+    title: lonely.value ? `${d.player.displayName} is one of a kind: OSRS account twin` : `${d.player.displayName} and ${d.twin.displayName}: OSRS ${d.kind && d.kind !== 'xp' && KIND_COPY[d.kind] ? `${KIND_COPY[d.kind].label.toLowerCase()}s` : 'account twins'}`,
+    description: d.kind === 'skill' || d.kind === 'evil' ? `${Math.round(d.likeness ?? 0)}% of their skill mix is the same. Find your own account twin on TickGains.` : `${Math.round(d.match.score)}% of their total XP curves overlap. Find your own account twin on TickGains.`,
     path: `/twin/${encodeURIComponent(d.player.username)}`,
     noindex: true,
   })
-  track('twin_view', { tier: d.match.tier.key })
+  track('twin_view', { tier: d.match.tier.key, kind: d.kind || 'xp' })
 }
 
 // The name box: the same one as everywhere else. A name we do not know yet is added on the way.
@@ -242,12 +250,13 @@ const boxProps = computed(() => ({
   popover: false,
   placeholder: 'Your OSRS name',
 }))
-async function take(raw) {
+// Looks the name up (adding the player on the way) and gives back the tracked player, or null with the reason in findError.
+async function resolveName(raw) {
   const wanted = String(raw || '').trim()
-  if (!wanted || finding.value) return
+  if (!wanted || finding.value) return null
   if (!/^[A-Za-z0-9 _-]{1,12}$/.test(wanted)) {
     findError.value = 'Usernames are 1 to 12 characters: letters, numbers, spaces, hyphens or underscores.'
-    return
+    return null
   }
   finding.value = true
   findError.value = ''
@@ -260,57 +269,37 @@ async function take(raw) {
     if (!found) throw new Error('Could not find that player on the OSRS Hiscores.')
     recordRecent(found)
     typed.value = ''
-    router.push(place(found.username))
+    return found
   } catch (err) {
     findError.value = err?.message || 'Could not find that player on the OSRS Hiscores.'
+    return null
   } finally {
     finding.value = false
   }
 }
+async function take(raw) {
+  const found = await resolveName(raw)
+  if (found) router.push(place(found.username))
+}
+// How this player matches a friend: the pair page, with its showdown.
+async function compare(raw) {
+  const found = await resolveName(raw)
+  if (!found) return
+  track('twin_compare', { item: name.value.toLowerCase() })
+  router.push(pair(found.username))
+}
 
-const link = computed(() => (data.value ? `${window.location.origin}${router.resolve(withName.value ? pair(withName.value) : place(data.value.player.username)).fullPath}` : ''))
-const message = computed(() => (data.value ? `${data.value.player.displayName} and ${data.value.twin.displayName} are ${data.value.match.tier.label.toLowerCase()} in OSRS: ${Math.round(data.value.match.score)}% match. Who is your account twin? #TickGains` : ''))
-const sent = (method) => track('twin_share', { method, item: data.value.player.username.toLowerCase() })
-async function copyLink() {
-  sent('copy_link')
-  try {
-    await navigator.clipboard.writeText(link.value)
-    showToast('Link copied!')
-    return true
-  } catch {
-    showToast('Could not copy the link.')
-    return false
-  }
-}
-async function download() {
-  sent('download')
-  try {
-    const res = await fetch(twinApi.imageUrl(data.value.player.username, withName.value, true))
-    if (!res.ok) throw new Error('no picture')
-    const url = URL.createObjectURL(await res.blob())
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `tickgains-twin-${data.value.player.username}.png`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 2000)
-    return true
-  } catch {
-    showToast('Could not draw the picture. Try again in a moment.')
-    return false
-  }
-}
-const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-async function nativeShare() {
-  sent('native')
-  try {
-    await navigator.share({ title: message.value, text: message.value, url: link.value })
-  } catch {
-    // Dismissed.
-  }
-}
+const link = computed(() => (data.value ? `${window.location.origin}${router.resolve(withName.value ? pair(withName.value, kindName.value) : kindName.value ? { name: 'twin', params: { username: data.value.player.username }, query: { kind: kindName.value } } : place(data.value.player.username)).fullPath}` : ''))
+const message = computed(() => {
+  const d = data.value
+  if (!d) return ''
+  if (d.kind === 'skill') return `${d.player.displayName} and ${d.twin.displayName} train almost the same skills in OSRS: ${Math.round(d.likeness ?? 0)}% the same mix. Who is your twin? #TickGains`
+  if (d.kind === 'evil') return `${d.twin.displayName} is ${d.player.displayName}'s evil twin in OSRS: they train the opposite way. Who is yours? #TickGains`
+  return `${d.player.displayName} and ${d.twin.displayName} are ${d.match.tier.label.toLowerCase()} in OSRS: ${Math.round(d.match.score)}% match. Who is your account twin? #TickGains`
+})
 
 onMounted(() => load())
-watch([name, withName], () => route.name === 'twin' && load())
+watch([name, withName, kindName], () => route.name === 'twin' && load())
 onBeforeUnmount(() => {
   clearTimeout(timer)
   clearTimeout(suggestTimer)

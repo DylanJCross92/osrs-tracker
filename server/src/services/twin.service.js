@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { achievementDefinitions } from './milestones.service.js'
 import { getPlayerByUsername } from './players.service.js'
-import { MIN_MARKS, MIN_SPAN_DAYS, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, playStyle, rankTwins, spanOf, splitOf, thin, tierOf, whatCameNext } from '../utils/twin.js'
+import { LEVEL_99_XP, MIN_MARKS, MIN_SPAN_DAYS, archetypeOf, confidenceOf, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, playStyle, rankTwins, showdown, sharedSkill, skillKinds, skillLikeness, spanOf, spanWords, splitOf, thin, tierOf, totalXpOf, whatCameNext } from '../utils/twin.js'
 
 const DAY_MS = 86_400_000
 
@@ -100,6 +100,31 @@ function titleOf(type, skill, value) {
 }
 const worthAPeek = (m) => (m.milestone_type === 'skill_level' && Number(m.value) === 99) || m.milestone_type === 'total_level' || m.milestone_type === 'total_xp' || (m.milestone_type === 'skill_xp' && Number(m.value) >= 50_000_000)
 
+// Every tracked player's newest skill XP, kept ten minutes, for the skill twin and the evil twin.
+let skillCache = { at: 0, map: new Map() }
+async function loadSkills() {
+  if (Date.now() - skillCache.at < POOL_MS && skillCache.map.size) return skillCache.map
+  const { rows } = await pool.query(
+    `SELECT c.player_id, l.skills FROM player_curves c
+     JOIN players p ON p.id = c.player_id AND p.mode = 'main'
+     JOIN LATERAL (SELECT skills FROM snapshots WHERE player_id = c.player_id ORDER BY captured_at DESC LIMIT 1) l ON true`,
+  )
+  skillCache = { at: Date.now(), map: new Map(rows.map((r) => [r.player_id, r.skills])) }
+  return skillCache.map
+}
+/** The newest skills of some players: from the kept list, and from the database for anyone not on it. */
+async function skillsFor(ids) {
+  const known = await loadSkills()
+  const missing = ids.filter((id) => !known.has(id))
+  const out = new Map(ids.filter((id) => known.has(id)).map((id) => [id, known.get(id)]))
+  if (missing.length) {
+    const { rows } = await pool.query('SELECT DISTINCT ON (player_id) player_id, skills FROM snapshots WHERE player_id = ANY($1) ORDER BY player_id, captured_at DESC', [missing])
+    for (const r of rows) out.set(r.player_id, r.skills)
+  }
+  return out
+}
+const totalOf = totalXpOf
+
 const CACHE_MS = 120_000
 const cache = new Map()
 
@@ -107,11 +132,12 @@ const cache = new Map()
  * The twin of a player as the page and the share picture need it. status is 'ok', or why not: 'importing' (their history is still coming in), 'too_new'
  * (not enough history), 'nobody' (no one to compare with), 'no_pair' (the two asked for share too little), 'unsupported'.
  */
-export async function getTwin(player, { withName = '' } = {}) {
-  const key = `${player.id}:${String(withName).toLowerCase()}`
+export async function getTwin(player, { withName = '', kind = '' } = {}) {
+  const kindWanted = ['skill', 'evil', 'future'].includes(kind) ? kind : ''
+  const key = `${player.id}:${String(withName).toLowerCase()}:${kindWanted}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value
-  const value = await work(player, withName)
+  const value = await work(player, withName, kindWanted)
   if (value.status === 'ok') {
     cache.set(key, { at: Date.now(), value })
     if (cache.size > 300) cache.delete(cache.keys().next().value)
@@ -119,7 +145,7 @@ export async function getTwin(player, { withName = '' } = {}) {
   return value
 }
 
-async function work(player, withName) {
+async function work(player, withName, kindWanted) {
   const who = { username: player.username, displayName: player.displayName }
   if (player.mode === 'hardcore') return { status: 'unsupported', player: who }
   if (player.womImportStatus === 'pending' || player.womImportStatus === 'running') return { status: 'importing', player: who }
@@ -131,14 +157,31 @@ async function work(player, withName) {
   const ranked = rankTwins(mine.days, everyone)
   let chosen = ranked[0] || null
   let asked = null
+  const noMatch = { score: 0, lag: 0, marks: 0, span: 0 }
+  const framed = kindWanted === 'skill' || kindWanted === 'evil'
   if (withName) {
     const other = await getPlayerByUsername(withName)
     if (other && other.id !== player.id && other.mode !== 'hardcore') {
       const theirs = await ensureCurve(other.id)
       const m = theirs && matchCurves(mine.days, theirs.days)
-      if (!m) return { status: 'no_pair', player: who, other: { username: other.username, displayName: other.displayName } }
-      chosen = { id: other.id, ...m }
+      // A skill twin or an evil twin may have grown nothing like this player, so the curves need not line up for those.
+      if (!m && !(framed && theirs)) return { status: 'no_pair', player: who, other: { username: other.username, displayName: other.displayName } }
+      chosen = { id: other.id, ...(m || noMatch) }
       asked = other
+    }
+  } else if (kindWanted === 'future') {
+    chosen = ranked.find((r) => r.lag <= -7 && r.score >= 45) || chosen
+  } else if (framed) {
+    // The skill twin or evil twin straight from the page's own link: the account with the most or the least alike skill mix.
+    const skills = await skillsFor([player.id])
+    const mySkills = skills.get(player.id)
+    const eligible = new Set(everyone.map((e) => e.id))
+    const all = await loadSkills()
+    const pick = skillKinds(mySkills, totalOf(mySkills), [...all].filter(([id]) => eligible.has(id)).map(([id, sk]) => ({ id, skills: sk, total: totalOf(sk) })))[kindWanted]
+    if (pick) {
+      const theirs = await ensureCurve(pick.id)
+      const m = theirs && matchCurves(mine.days, theirs.days)
+      chosen = { id: pick.id, ...(m || noMatch) }
     }
   }
   if (!chosen) return { status: 'nobody', player: who, pool: everyone.length + 1 }
@@ -148,32 +191,47 @@ async function work(player, withName) {
   const others = ranked.filter((r) => r.id !== chosen.id && r.score >= 30).slice(0, 3)
   const scannedIds = everyone.length ? Array.from({ length: Math.min(14, everyone.length) }, () => everyone[Math.floor(Math.random() * everyone.length)].id) : []
 
-  // Who plays like this player, and whose first 99 was the same skill, among the closest few dozen curves.
+  // Everyone who plays like this player, in a few ways: the most alike skill mix, the least alike, a further-along account and the same personality or first 99.
   const candidates = ranked.filter((r) => r.score >= 30).slice(0, 40)
-  const lookIds = [...new Set([player.id, chosen.id, ...candidates.map((r) => r.id)])]
-  const [latest, firsts] = await Promise.all([
-    pool.query('SELECT DISTINCT ON (player_id) player_id, skills FROM snapshots WHERE player_id = ANY($1) ORDER BY player_id, captured_at DESC', [lookIds]),
+  const eligible = new Set(everyone.map((e) => e.id))
+  const allSkills = await loadSkills()
+  const baseIds = [player.id, chosen.id, ahead?.id, ...candidates.map((r) => r.id)].filter(Boolean)
+  const [skillsOf, firsts] = await Promise.all([
+    skillsFor([...new Set(baseIds)]),
     pool.query(
       `SELECT DISTINCT ON (player_id) player_id, skill FROM player_milestones
        WHERE player_id = ANY($1) AND milestone_type = 'skill_level' AND value = 99 AND occurred_at IS NOT NULL
        ORDER BY player_id, occurred_at ASC`,
-      [lookIds],
+      [[...new Set(baseIds)]],
     ),
   ])
-  const skillsOf = new Map(latest.rows.map((r) => [r.player_id, r.skills]))
   const firstOf = new Map(firsts.rows.map((r) => [r.player_id, r.skill]))
-  const styleOf = (id) => playStyle(skillsOf.get(id))
+  const mySkills = skillsOf.get(player.id)
+  const myTotal = totalOf(mySkills)
+  const styleOf = (id) => {
+    const sk = skillsOf.get(id)
+    const base = playStyle(sk)
+    return base ? { ...base, archetype: archetypeOf(sk) } : null
+  }
   const myStyle = styleOf(player.id)
-  const kindredPicks = []
-  if (myStyle && styleOf(chosen.id)?.key !== myStyle.key) {
-    const r = candidates.find((c) => c.id !== chosen.id && styleOf(c.id)?.key === myStyle.key)
-    if (r) kindredPicks.push({ kind: 'style', label: `Closest ${myStyle.label.toLowerCase()}`, r })
+  const picks = []
+  const taken = () => new Set([chosen.id, ...picks.map((k) => k.id)])
+  if (mySkills) {
+    const kinds = skillKinds(mySkills, myTotal, [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).map(([id, sk]) => ({ id, skills: sk, total: totalOf(sk) })))
+    if (kinds.skill && kinds.skill.id !== chosen.id) picks.push({ kind: 'skill', label: 'Skill twin', id: kinds.skill.id, note: `${Math.round(kinds.skill.likeness)}% the same skill mix` })
+    if (kinds.evil && kinds.evil.id !== chosen.id && !taken().has(kinds.evil.id)) picks.push({ kind: 'evil', label: 'Evil twin', id: kinds.evil.id, likeness: kinds.evil.likeness })
+  }
+  if (ahead && ahead.id !== chosen.id && !taken().has(ahead.id)) picks.push({ kind: 'future', label: 'Future self', id: ahead.id, note: `${spanWords(ahead.lag)} further along on the same curve` })
+  if (myStyle?.archetype && styleOf(chosen.id)?.archetype?.key !== myStyle.archetype.key) {
+    const r = candidates.find((c) => !taken().has(c.id) && styleOf(c.id)?.archetype?.key === myStyle.archetype.key)
+    if (r) picks.push({ kind: 'archetype', label: `Another ${myStyle.archetype.label.replace(/^The /, '')}`, id: r.id, note: `${Math.round(r.score)}% curve match` })
   }
   if (firstOf.get(player.id) && firstOf.get(chosen.id) !== firstOf.get(player.id)) {
-    const r = candidates.find((c) => c.id !== chosen.id && !kindredPicks.some((k) => k.r.id === c.id) && firstOf.get(c.id) === firstOf.get(player.id))
-    if (r) kindredPicks.push({ kind: 'first99', label: `First 99 in ${firstOf.get(player.id)} too`, r })
+    const r = candidates.find((c) => !taken().has(c.id) && firstOf.get(c.id) === firstOf.get(player.id))
+    if (r) picks.push({ kind: 'first99', label: `First 99 in ${firstOf.get(player.id)} too`, id: r.id, note: `${Math.round(r.score)}% curve match` })
   }
-  const ids = [...new Set([player.id, chosen.id, ahead?.id, ...others.map((o) => o.id), ...kindredPicks.map((k) => k.r.id), ...scannedIds].filter(Boolean))]
+  const extraSkills = await skillsFor(picks.map((k) => k.id))
+  const ids = [...new Set([player.id, chosen.id, ahead?.id, ...others.map((o) => o.id), ...picks.map((k) => k.id), ...scannedIds].filter(Boolean))]
 
   const [names, miles, mineSeries, twinSeries] = await Promise.all([
     pool.query('SELECT id, username, display_name FROM players WHERE id = ANY($1)', [ids]),
@@ -188,8 +246,10 @@ async function work(player, withName) {
   const nameOf = new Map(names.rows.map((r) => [r.id, { username: r.username, displayName: r.display_name }]))
   const milestonesOf = (id, keep = (m) => m.milestone_type === 'skill_level' ? Number(m.value) === 99 : m.milestone_type === 'total_level' || m.milestone_type === 'total_xp') =>
     miles.rows.filter((m) => m.player_id === id && keep(m)).map((m) => ({ type: m.milestone_type, skill: m.skill, value: Number(m.value), at: new Date(m.occurred_at).getTime() }))
+  const first99At = (id) => milestonesOf(id).filter((m) => m.type === 'skill_level' && m.value === 99).reduce((t, m) => (t == null || m.at < t ? m.at : t), null)
 
   let peek = null
+  let follow = null
   if (ahead) {
     const points = ahead.id === chosen.id ? twinSeries : await readPoints(ahead.id)
     const upcoming = miles.rows
@@ -198,27 +258,49 @@ async function work(player, withName) {
       .filter((m) => m.title)
     const items = whatCameNext(points, mine.totalXp, upcoming)
     if (items.length) peek = { who: nameOf.get(ahead.id), aheadDays: Math.abs(ahead.lag), items }
+    // The 99s the further-along twin has and this player does not yet: goals for the planner, in the order the twin got them.
+    const aheadSkills = skillsOf.get(ahead.id)
+    const goals = miles.rows
+      .filter((m) => m.player_id === ahead.id && m.milestone_type === 'skill_level' && Number(m.value) === 99)
+      .sort((x, y) => new Date(x.occurred_at) - new Date(y.occurred_at))
+      .map((m) => ({ skill: m.skill, currentXp: Number(mySkills?.[m.skill]?.xp) || 0, targetXp: LEVEL_99_XP }))
+      .filter((g) => g.skill && g.currentXp < LEVEL_99_XP && Number(aheadSkills?.[g.skill]?.xp) >= LEVEL_99_XP)
+      .slice(0, 3)
+    if (goals.length) follow = { who: nameOf.get(ahead.id), goals }
   }
 
+  const theirSkills = skillsOf.get(chosen.id)
   const seed = (player.id * 31 + chosen.id) | 0
-  const pair = pairName(skillsOf.get(player.id), skillsOf.get(chosen.id))
+  const pair = pairName(mySkills, theirSkills)
+  const kindOf = kindWanted || 'xp'
   return {
     status: 'ok',
+    kind: kindOf,
     minDays: MIN_SPAN_DAYS,
     player: nameOf.get(player.id) || who,
     twin: nameOf.get(chosen.id),
     asked: !!asked,
     match: { score: chosen.score, tier: tierOf(chosen.score), lag: chosen.lag, marks: chosen.marks, span: chosen.span, pool: everyone.length + 1 },
+    confidence: confidenceOf({ marks: chosen.marks, span: chosen.span, pool: everyone.length + 1 }),
+    likeness: skillLikeness(mySkills, theirSkills),
+    alike: sharedSkill(mySkills, theirSkills),
     nickname: pair,
-    split: splitOf(skillsOf.get(player.id), skillsOf.get(chosen.id)),
+    split: splitOf(mySkills, theirSkills),
     rows: lineUpMilestones(milestonesOf(player.id), milestonesOf(chosen.id), { seed }),
     chart: { a: thin(mineSeries).map((p) => [p.t, p.xp]), b: thin(twinSeries).map((p) => [p.t, p.xp]) },
     style: { a: myStyle, b: styleOf(chosen.id) },
     first99: { a: firstOf.get(player.id) || null, b: firstOf.get(chosen.id) || null },
-    kindred: kindredPicks
-      .map((k) => ({ kind: k.kind, label: k.label, ...nameOf.get(k.r.id), score: k.r.score, lag: k.r.lag, style: styleOf(k.r.id)?.label || null }))
+    showdown: showdown({ points: mineSeries, skills: mySkills, first99At: first99At(player.id) }, { points: twinSeries, skills: theirSkills, first99At: first99At(chosen.id) }),
+    kinds: picks
+      .map((k) => {
+        const them = extraSkills.get(k.id)
+        const split = k.kind === 'evil' ? splitOf(mySkills, them) : null
+        const note = k.kind === 'evil' ? (split?.a && split?.b ? `${Math.round(k.likeness)}% alike. You went big on ${split.a.skill}, they on ${split.b.skill}` : `${Math.round(k.likeness)}% alike`) : k.note
+        return { kind: k.kind, label: k.label, note, ...nameOf.get(k.id) }
+      })
       .filter((k) => k.username),
-    others: others.filter((o) => !kindredPicks.some((k) => k.r.id === o.id)).map((o) => ({ ...nameOf.get(o.id), score: o.score, lag: o.lag })).filter((o) => o.username),
+    follow,
+    others: others.filter((o) => !picks.some((k) => k.id === o.id)).map((o) => ({ ...nameOf.get(o.id), score: o.score, lag: o.lag })).filter((o) => o.username),
     peek,
     scanned: scannedIds.map((id) => nameOf.get(id)?.displayName).filter(Boolean),
   }

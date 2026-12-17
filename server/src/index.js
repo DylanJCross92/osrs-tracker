@@ -537,7 +537,7 @@ if (distExists) {
     try {
       const first = req.params.username ? await getPlayerByUsername(req.params.username) : null
       if (req.params.username && !first) return res.sendFile(path.join(distPath, 'index.html'))
-      const data = first ? await getTwin(first, { withName: String(req.query.with || '').slice(0, 30) }).catch(() => null) : null
+      const data = first ? await getTwin(first, { withName: String(req.query.with || '').slice(0, 30), kind: String(req.query.kind || '') }).catch(() => null) : null
       const ok = data?.status === 'ok'
       const asked = ok && req.query.with ? `?with=${encodeURIComponent(data.twin.username)}` : ''
       res.send(

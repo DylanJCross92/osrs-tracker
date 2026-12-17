@@ -13,7 +13,7 @@ twinRouter.get('/players/:username/twin', limiter, async (req, res, next) => {
   try {
     const player = await getPlayerByUsername(req.params.username)
     if (!player) return res.status(404).json({ error: 'Player not found.' })
-    res.json(await getTwin(player, { withName: String(req.query.with || '').slice(0, 30) }))
+    res.json(await getTwin(player, { withName: String(req.query.with || '').slice(0, 30), kind: String(req.query.kind || '') }))
   } catch (err) {
     next(err)
   }

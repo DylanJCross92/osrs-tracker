@@ -40,6 +40,21 @@ describe('the account twin share card', () => {
     expect(isPng(await renderTwinPng(payload({ style: { a: style('allrounder', 'All-rounder', 38), b: style('fighter', 'Fighter', 61) }, first99: { a: 'Fishing', b: 'Thieving' } })))).toBe(true)
   })
 
+  it('draws the simple square and story pictures, with personalities, for every kind of match', async () => {
+    const arch = (label) => ({ key: label, label, blurb: '', evidence: '' })
+    const style = { a: { key: 'skiller', label: 'Skiller', combatPct: 8, archetype: arch('The Rooftop Resident') }, b: { key: 'fighter', label: 'Fighter', combatPct: 60, archetype: arch('The Slayer Addict') } }
+    for (const shape of ['square', 'story']) {
+      for (const over of [{}, { kind: 'skill', likeness: 88 }, { kind: 'evil', likeness: 30, split: { a: { skill: 'Agility', diff: 1, phrase: '' }, b: { skill: 'Cooking', diff: 1, phrase: '' } } }, { kind: 'future' }, { asked: true }]) {
+        expect(isPng(await renderTwinPng(payload({ style, ...over }), { shape }))).toBe(true)
+      }
+    }
+  })
+
+  it('draws the wide picture for a skill twin and an evil twin', async () => {
+    expect(isPng(await renderTwinPng(payload({ kind: 'skill', likeness: 88 })))).toBe(true)
+    expect(isPng(await renderTwinPng(payload({ kind: 'evil', likeness: 30 })))).toBe(true)
+  })
+
   it('accepts uploaded pictures for either player', async () => {
     const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
     expect(isPng(await renderTwinPng(payload({ photos: [tinyPng, null] })))).toBe(true)
