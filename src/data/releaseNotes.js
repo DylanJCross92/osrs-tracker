@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'On your own profile, hover your picture and press the pencil to change it. It opens Customize.' },
       { kind: 'improved', text: 'The History tab on a profile is much more compact: one tight line per day with a bar for how much was levelled, a total at the top, and earlier days load as you scroll.' },
       { kind: 'fixed', text: 'The 99s list at the top of the History tab no longer makes the page scroll sideways on a small phone.' },
       { kind: 'improved', text: 'Account twin share headlines now follow how alike the two accounts really are, such as "Not much alike, but both love Mining" or "My closest skill twin is only 36% alike", instead of claiming a twin at any score.' },

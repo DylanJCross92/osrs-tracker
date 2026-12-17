@@ -619,6 +619,15 @@
 .ph-avatar-wrap { position: relative; flex: none; margin-bottom: 10px; }
 .ph-avatar { display: flex; align-items: center; justify-content: center; width: 112px; height: 112px; overflow: hidden; border-radius: 28px; background: var(--bg); border: 2px solid var(--gold); box-shadow: 0 0 0 6px rgba(var(--gold-rgb), 0.1), 0 12px 30px rgba(0, 0, 0, 0.45); }
 .ph-avatar .pavatar-photo { width: 100% !important; height: 100% !important; object-fit: cover; }
+.ph-avatar { position: relative; }
+.ph-avatar-edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: inherit; background: rgba(var(--bg-edge-rgb), 0.62); color: var(--gold-bright); cursor: pointer; opacity: 0; transition: opacity 0.15s; }
+.ph-avatar:hover .ph-avatar-edit, .ph-avatar-edit:focus-visible { opacity: 1; }
+.ph-avatar-edit:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -4px; }
+/* no hover on a touch screen, so the pencil is always there, small, in the corner */
+@media (hover: none) {
+.ph-avatar-edit { align-items: flex-end; justify-content: flex-end; padding: 5px; background: none; opacity: 1; }
+.ph-avatar-edit svg { box-sizing: content-box; width: 14px; height: 14px; padding: 5px; border-radius: 50%; background: rgba(var(--bg-edge-rgb), 0.82); border: 1px solid rgba(var(--gold-rgb), 0.5); }
+}
 .ph-info { flex: 1; min-width: 260px; padding-top: 2px; }
 /* When the figures last moved, under the picture. The whole line is the refresh button; its arrow is green while they are fresh. */
 .ph-namerow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }

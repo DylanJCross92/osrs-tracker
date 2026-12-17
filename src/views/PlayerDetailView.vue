@@ -47,8 +47,12 @@
     <div class="ph-main">
       <div class="ph-avatar-col">
         <div class="ph-avatar-wrap">
-          <div class="ph-avatar" aria-hidden="true">
+          <div class="ph-avatar" :aria-hidden="isProfileOwner ? null : 'true'">
             <PlayerAvatar :name="player?.username || usernameParam" />
+            <!-- The owner's own picture: a pencil on hover (always on a touch screen) that opens Customize, where the picture is changed -->
+            <button v-if="player && isProfileOwner" class="ph-avatar-edit" type="button" aria-label="Change your profile picture" @click="customizeOpen = true; track('profile_picture_edit_open')">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+            </button>
           </div>
           <ProfileThemeAura v-if="wornTheme" :theme="wornTheme" />
           <CombatBadge :skills="latest?.skills" />
