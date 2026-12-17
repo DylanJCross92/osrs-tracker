@@ -55,7 +55,7 @@
           <p class="tm-sub">The closest curve is only one kind of match. These are the other people hiding in the data.</p>
           <ul class="tm-kinds">
             <li v-for="(k, i) in data.kinds" :key="k.kind" :class="`is-${k.kind}`" :style="{ '--i': i, '--p': (k.stat?.pct ?? 0) / 100 }">
-              <RouterLink :to="pair(k.username, k.kind)">
+              <RouterLink :to="pair(k.username, k.kind === 'pace' ? '' : k.kind)">
                 <span class="tm-kind-top">
                   <span class="tm-kind-face"><PlayerAvatar :name="k.displayName" /><i class="tm-kind-badge"><TwinKindIcon :kind="k.kind" /></i></span>
                   <span class="tm-kind-label">{{ k.label }}</span>

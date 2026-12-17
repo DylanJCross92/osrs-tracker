@@ -910,7 +910,7 @@ export async function renderMilestoneCardPng(data) {
 // --- Profile preview card (what a pasted profile link unfurls into) -------------------------------------------------
 
 import { avatarFor } from '../utils/avatar.js'
-import { circleGap, lensPath, spanWords, twinHeadline } from '../utils/twin.js'
+import { spanWords, twinHeadline } from '../utils/twin.js'
 
 const SHIELD = ['M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z']
 
@@ -1679,7 +1679,7 @@ function wrappedBackdrop(width, height, children) {
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      padding: width > height ? '44px 56px' : '64px 72px',
+      padding: width > height ? '52px 64px 48px' : '64px 72px',
       backgroundColor: '#16130e',
       backgroundImage: 'radial-gradient(circle at 80% 20%, #3a2e14 0%, #1d1810 45%, #0e0c09 100%)',
       fontFamily: 'Plus Jakarta Sans',
@@ -1833,51 +1833,61 @@ function twinFacts(d, firstPerson = true) {
   return { kind, byCurve, lonely, thin, pct, label, caption, headline, lines: splitHeadline(headline), poolLine, archA: d.style?.a?.archetype?.label || null, archB: d.style?.b?.archetype?.label || null }
 }
 
-// The simple pictures, for feeds (square) and Stories (tall): both names and personalities either side of one big percentage, one line, and where to find yours.
+// The big score on a twin picture: a disc ringed half in each player's colour, the percentage inside, and a soft glow so it is the first thing the eye lands on.
+function twinDisc(D, pct, caption, pctSize, capSize) {
+  const r = D / 2 - 7
+  const c = D / 2
+  const arc = (sweep, color) => ({ type: 'path', props: { d: `M ${c} ${c - r} A ${r} ${r} 0 0 ${sweep} ${c} ${c + r}`, fill: 'none', stroke: color, strokeWidth: 8, strokeLinecap: 'round' } })
+  return node('div', { display: 'flex', position: 'relative', width: D, height: D, borderRadius: D, boxShadow: '0 0 70px rgba(245,209,118,0.28)', backgroundColor: 'rgba(22,19,14,0.85)' }, [
+    { type: 'svg', props: { width: D, height: D, viewBox: `0 0 ${D} ${D}`, children: [arc(0, COLORS.gold), arc(1, COLORS.green)] } },
+    node('div', { display: 'flex', position: 'absolute', left: 0, top: 0, width: D, height: D, alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }, [
+      node('div', { display: 'flex', fontSize: pctSize, fontWeight: 800, color: COLORS.cream, lineHeight: 1 }, `${pct}%`),
+      node('div', { display: 'flex', fontSize: capSize, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.16em', textTransform: 'uppercase', marginTop: 4 }, caption),
+    ]),
+  ])
+}
+
+// The relationship ("Long-lost twins") as a pill under the score.
+const twinPill = (text, size) => node('div', { display: 'flex', padding: `${Math.round(size * 0.3)}px ${Math.round(size * 0.8)}px`, borderRadius: 999, border: `2px solid ${COLORS.gold}`, backgroundColor: 'rgba(245,209,118,0.12)', fontSize: size, fontWeight: 800, color: COLORS.gold, whiteSpace: 'nowrap' }, text)
+
+// The call to action as plain text (no button): the question in cream and the address in gold, side by side or stacked.
+const twinCta = (size, stacked = false) =>
+  node('div', { display: 'flex', flexDirection: stacked ? 'column' : 'row', alignItems: 'center', gap: stacked ? Math.round(size * 0.25) : Math.round(size * 0.7) }, [
+    node('div', { display: 'flex', fontSize: size, fontWeight: 800, color: COLORS.cream, whiteSpace: 'nowrap' }, "Who's your OSRS twin?"),
+    node('div', { display: 'flex', fontSize: Math.round(size * 0.85), fontWeight: 800, color: COLORS.gold, whiteSpace: 'nowrap' }, 'tickgains.com/twin'),
+  ])
+
+// The simple pictures, for feeds (square) and Stories (tall): a headline, both faces either side of the score, and the button to find yours.
 async function renderTwinSimplePng(d, shape, firstPerson) {
   const f = twinFacts(d, firstPerson)
   const story = shape === 'story'
   const W = 1080
   const H = story ? 1920 : 1080
   const [photoA, photoB] = d.photos || []
-  const face = story ? 176 : 168
+  const face = story ? 160 : 176
   const who = (name, username, photo, color, arch) =>
-    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: story ? 900 : 280, flexShrink: 0 }, [
-      node('div', { display: 'flex', width: face, height: face, borderRadius: Math.round(face * 0.3), overflow: 'hidden', border: `6px solid ${color}`, boxSizing: 'border-box', flexShrink: 0 }, [photo ? image(photo, face - 12, face - 12) : pixelAvatar(username, face - 12)]),
-      node('div', { display: 'flex', fontSize: story ? 72 : clip(name, 12).length > 9 ? 38 : 46, fontWeight: 800, color, lineHeight: 1.1, marginTop: 14, whiteSpace: 'nowrap' }, clip(name, 12)),
-      arch ? node('div', { display: 'flex', fontSize: story ? 36 : 26, fontWeight: 700, color: COLORS.muted, marginTop: 6, textAlign: 'center' }, arch) : null,
+    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: story ? 900 : 300, flexShrink: 0 }, [
+      node('div', { display: 'flex', width: face, height: face, borderRadius: Math.round(face * 0.28), overflow: 'hidden', border: `6px solid ${color}`, boxShadow: `0 0 40px ${color}55`, boxSizing: 'border-box', flexShrink: 0 }, [photo ? image(photo, face - 12, face - 12) : pixelAvatar(username, face - 12)]),
+      node('div', { display: 'flex', fontSize: story ? 62 : clip(name, 12).length > 9 ? 40 : 48, fontWeight: 800, color, lineHeight: 1.1, marginTop: 16, whiteSpace: 'nowrap' }, clip(name, 12)),
+      arch ? node('div', { display: 'flex', fontSize: story ? 32 : 26, fontWeight: 700, color: COLORS.muted, marginTop: 6, textAlign: 'center' }, arch) : null,
     ])
-  const R = story ? 128 : 112
-  const VW = story ? 480 : 400
-  const VH = R * 2 + 24
-  const gap = circleGap(f.byCurve ? d.match.score : d.likeness ?? 0, R)
-  const C1 = VW / 2 - gap / 2
-  const C2 = VW / 2 + gap / 2
-  const circle = (cx, color) => ({ type: 'circle', props: { cx, cy: VH / 2, r: R, fill: color, fillOpacity: 0.16, stroke: color, strokeWidth: 5 } })
-  const venn = node('div', { display: 'flex', position: 'relative', width: VW, height: VH, flexShrink: 0 }, [
-    { type: 'svg', props: { width: VW, height: VH, viewBox: `0 0 ${VW} ${VH}`, children: [circle(C1, COLORS.gold), circle(C2, COLORS.green), { type: 'path', props: { d: lensPath(C1, C2, VH / 2, R), fill: COLORS.cream, fillOpacity: 0.22 } }] } },
-    node('div', { display: 'flex', position: 'absolute', left: 0, top: 0, width: VW, height: VH, alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }, [
-      node('div', { display: 'flex', fontSize: story ? 104 : 92, fontWeight: 800, color: COLORS.cream, lineHeight: 1 }, `${f.pct}%`),
-      node('div', { display: 'flex', fontSize: story ? 34 : 28, fontWeight: 800, color: COLORS.cream, letterSpacing: '0.12em', textTransform: 'uppercase' }, f.caption),
-    ]),
+  const disc = twinDisc(story ? 300 : 280, f.pct, f.caption, story ? 104 : 96, story ? 28 : 26)
+  const center = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }, [disc, twinPill(f.label, story ? 36 : 30)])
+  const top = node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+    node('div', { display: 'flex', fontSize: story ? 34 : 26, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, 'OSRS account twin'),
+    brandBadge(),
   ])
-  const stamp = node('div', { display: 'flex', fontSize: story ? 34 : 28, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, 'OSRS account twin')
-  const top = node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [stamp, brandBadge()])
+  const headline = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: story ? 78 : 62, fontWeight: 800, color: COLORS.cream, lineHeight: 1.08, textAlign: 'center' }, f.lines.map((t) => node('div', { display: 'flex' }, t)))
   const names = story
-    ? node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }, [who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA), venn, who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB)])
-    : node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA), venn, who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB)])
-  const line = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }, [
-    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', fontSize: story ? 78 : 56, fontWeight: 800, color: COLORS.cream, lineHeight: 1.08, textAlign: 'center' }, f.lines.map((t) => node('div', { display: 'flex' }, t))),
-    node('div', { display: 'flex', fontSize: story ? 46 : 36, fontWeight: 800, color: COLORS.gold }, f.label),
-  ])
-  const cta = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }, [
-    node('div', { display: 'flex', fontSize: story ? 30 : 24, fontWeight: 700, color: COLORS.muted, textAlign: 'center' }, f.poolLine),
-    node('div', { display: 'flex', fontSize: story ? 50 : 40, fontWeight: 800, color: COLORS.gold }, "Who's your OSRS twin?"),
-    node('div', { display: 'flex', fontSize: story ? 34 : 26, fontWeight: 700, color: COLORS.cream }, 'tickgains.com/twin'),
+    ? node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 34 }, [who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA), center, who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB)])
+    : node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA), center, who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB)])
+  const cta = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20, marginTop: story ? 30 : 0 }, [
+    node('div', { display: 'flex', fontSize: story ? 28 : 24, fontWeight: 700, color: COLORS.muted, textAlign: 'center' }, f.poolLine),
+    twinCta(story ? 44 : 34, story),
   ])
   // A Story keeps clear of the app's own buttons at the top and the bottom.
-  const body = story ? node('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flexGrow: 1, padding: '90px 0 110px' }, [top, line, names, cta]) : null
-  const tree = story ? wrappedBackdrop(W, H, [body]) : wrappedBackdrop(W, H, [top, line, names, cta])
+  const body = story ? node('div', { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flexGrow: 1, padding: '90px 0 110px' }, [top, headline, names, cta]) : null
+  const tree = story ? wrappedBackdrop(W, H, [body]) : wrappedBackdrop(W, H, [top, headline, names, cta])
   return renderPng(tree, { width: W, height: H, out: W })
 }
 
@@ -1893,16 +1903,16 @@ function twinHighlights(d) {
   if (closest) alike.push(Math.abs(closest.lag) <= 1 ? `Both hit ${closest.label} the same day` : `Both hit ${closest.label} within ${spanWords(closest.lag)}`)
   const different = []
   const sides = [d.split?.a && { who: a, ...d.split.a }, d.split?.b && { who: b, ...d.split.b }].filter(Boolean).sort((x, y) => y.diff - x.diff)
-  for (const sd of sides) different.push(`${sd.who} went big on ${sd.skill} (+${formatXp(sd.diff)})`)
+  for (const sd of sides) different.push(`${sd.who} +${formatXp(sd.diff)} in ${sd.skill}`)
   if (different.length < 2 && d.style?.a?.archetype && d.style?.b?.archetype && d.style.a.archetype.key !== d.style.b.archetype.key) different.push(`${d.style.a.archetype.label} vs ${d.style.b.archetype.label}`)
   if (different.length < 2 && d.first99?.a && d.first99?.b && d.first99.a !== d.first99.b) different.push(`First 99s: ${d.first99.a} vs ${d.first99.b}`)
   return { alike: alike.slice(0, 2), different: different.slice(0, 2) }
 }
 
 /**
- * Two accounts that grew along the same curve (services/twin.service.js). The default is the wide picture a link unfurls into, in the order a feed reads it:
- * a headline for the moment, both faces and personalities around the big match percentage and how the two are related, one thing that unites them and one
- * that divides them, then the pool it was picked from and where to find your own. shape 'square' and 'story' are the simpler ones for feeds and Stories.
+ * Two accounts that grew along the same curve (services/twin.service.js). The default is the wide picture a link unfurls into, built to make someone want
+ * their own: a headline for the moment, both faces either side of one big glowing score with how the two are related, one thing that unites them and one
+ * that divides them, and a gold button to find yours. shape 'square' and 'story' are the simpler ones for feeds and Stories.
  * d.photos is [a, b]: each player's own uploaded picture, or null for the generated face. firstPerson (the default) words it as the player's own find.
  */
 export async function renderTwinPng(d, { shape = 'wide', firstPerson = true } = {}) {
@@ -1914,51 +1924,37 @@ export async function renderTwinPng(d, { shape = 'wide', firstPerson = true } = 
   // One account: a face, its name and its personality.
   const who = (name, username, photo, color, arch) =>
     node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 340, flexShrink: 0 }, [
-      node('div', { display: 'flex', width: 106, height: 106, borderRadius: 24, overflow: 'hidden', border: `3px solid ${color}`, boxSizing: 'border-box', flexShrink: 0 }, [photo ? image(photo, 100, 100) : pixelAvatar(username, 100)]),
-      node('div', { display: 'flex', fontSize: clip(name, 14).length > 10 ? 30 : 36, fontWeight: 800, color, lineHeight: 1.1, marginTop: 8, whiteSpace: 'nowrap' }, clip(name, 14)),
-      arch ? node('div', { display: 'flex', fontSize: 21, fontWeight: 700, color: COLORS.muted, marginTop: 2 }, arch) : null,
+      node('div', { display: 'flex', width: 120, height: 120, borderRadius: 30, overflow: 'hidden', border: `4px solid ${color}`, boxShadow: `0 0 36px ${color}55`, boxSizing: 'border-box', flexShrink: 0 }, [photo ? image(photo, 112, 112) : pixelAvatar(username, 112)]),
+      node('div', { display: 'flex', fontSize: clip(name, 14).length > 10 ? 30 : 36, fontWeight: 800, color, lineHeight: 1.1, marginTop: 12, whiteSpace: 'nowrap' }, clip(name, 14)),
+      arch ? node('div', { display: 'flex', fontSize: 20, fontWeight: 700, color: COLORS.muted, marginTop: 4 }, arch) : null,
     ])
 
-  // The two circles are decoration: the closer the match the more they overlap.
-  const R = 68
-  const VW = 380
-  const VH = 142
-  const gap = circleGap(f.byCurve ? d.match.score : d.likeness ?? 0, R)
-  const C1 = VW / 2 - gap / 2
-  const C2 = VW / 2 + gap / 2
-  const circle = (cx, color) => ({ type: 'circle', props: { cx, cy: VH / 2, r: R, fill: color, fillOpacity: 0.1, stroke: color, strokeWidth: 2 } })
-  const reveal = node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 380, flexShrink: 0 }, [
-    node('div', { display: 'flex', position: 'relative', width: VW, height: VH }, [
-      { type: 'svg', props: { width: VW, height: VH, viewBox: `0 0 ${VW} ${VH}`, children: [circle(C1, COLORS.gold), circle(C2, COLORS.green), { type: 'path', props: { d: lensPath(C1, C2, VH / 2, R), fill: COLORS.cream, fillOpacity: 0.18 } }] } },
-      node('div', { display: 'flex', position: 'absolute', left: 0, top: 0, width: VW, height: VH, alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }, [
-        node('div', { display: 'flex', fontSize: 76, fontWeight: 800, color: COLORS.cream, lineHeight: 1 }, `${f.pct}%`),
-        node('div', { display: 'flex', fontSize: 20, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.14em', textTransform: 'uppercase', marginTop: 2 }, f.caption),
-      ]),
-    ]),
-    node('div', { display: 'flex', fontSize: 24, fontWeight: 800, color: COLORS.gold, marginTop: 10, textAlign: 'center' }, f.label),
-  ])
-
-  // One thing that unites the two and one that divides them.
+  // One thing that unites the two and one that divides them, each with a coloured bar down its side.
   const panel = (title, color, text) =>
-    node('div', { display: 'flex', flexDirection: 'column', width: 524, flexShrink: 0 }, [
-      node('div', { display: 'flex', fontSize: 18, fontWeight: 800, color, letterSpacing: '0.14em', textTransform: 'uppercase' }, title),
-      node('div', { display: 'flex', fontSize: 27, fontWeight: 700, color: COLORS.cream, marginTop: 6 }, clip(text, 40)),
+    node('div', { display: 'flex', width: 520, flexShrink: 0 }, [
+      node('div', { display: 'flex', width: 5, borderRadius: 3, backgroundColor: color, marginRight: 16 }),
+      node('div', { display: 'flex', flexDirection: 'column' }, [
+        node('div', { display: 'flex', fontSize: 16, fontWeight: 800, color, letterSpacing: '0.14em', textTransform: 'uppercase' }, title),
+        node('div', { display: 'flex', fontSize: 26, fontWeight: 700, color: COLORS.cream, marginTop: 6 }, clip(text, 38)),
+      ]),
     ])
 
   const size = f.headline.length <= 28 ? 50 : f.headline.length <= 38 ? 44 : 38
   const tree = wrappedBackdrop(WIDTH, HEIGHT, [
     node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
-      node('div', { display: 'flex', fontSize: 20, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.12em', textTransform: 'uppercase' }, 'OSRS account twin'),
+      node('div', { display: 'flex', fontSize: 20, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, 'OSRS account twin'),
       brandBadge(),
     ]),
     node('div', { display: 'flex', justifyContent: 'center', fontSize: size, fontWeight: 800, color: COLORS.cream, lineHeight: 1.05, textAlign: 'center' }, f.headline),
-    node('div', { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }, [who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA), reveal, who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB)]),
-    node('div', { display: 'flex', height: 1, background: COLORS.border }),
+    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' }, [
+      who(d.player.displayName, d.player.username, photoA, COLORS.gold, f.archA),
+      node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, width: 300, flexShrink: 0 }, [twinDisc(176, f.pct, f.caption, 66, 16), twinPill(f.label, 20)]),
+      who(d.twin.displayName, d.twin.username, photoB, COLORS.green, f.archB),
+    ]),
     node('div', { display: 'flex', justifyContent: 'space-between' }, [panel('What unites us', COLORS.green, hi.alike[0] || 'Not much, and that is the fun of it'), panel('What divides us', '#e7a08e', hi.different[0] || 'Almost nothing')]),
-    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 20px', borderRadius: 18, backgroundColor: 'rgba(235,201,126,0.09)' }, [
-      node('div', { display: 'flex', fontSize: 19, fontWeight: 700, color: COLORS.muted }, f.poolLine),
-      node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: COLORS.gold, marginTop: 2 }, "Who's your OSRS twin?"),
-      node('div', { display: 'flex', fontSize: 19, fontWeight: 700, color: COLORS.cream }, 'tickgains.com/twin'),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 18, fontWeight: 700, color: COLORS.muted, maxWidth: 460 }, f.poolLine),
+      twinCta(24),
     ]),
   ])
   return renderPng(tree)

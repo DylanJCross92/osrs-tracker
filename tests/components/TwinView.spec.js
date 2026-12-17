@@ -76,7 +76,7 @@ describe('the twin page', () => {
     const w = await mountView()
     expect(w.get('h1').text()).toBe('Meet your twin, Crag_Hollow')
     expect(w.text()).toContain('about 41 days later')
-    expect(w.text()).toContain('nobody follows your path more closely')
+    expect(w.text()).toContain('this is the best fit for how you grew and what you train')
     expect(w.text()).toContain('Identical twins')
     expect(w.text()).toContain('The Lumberjack Twins')
     expect(w.text()).not.toContain('Now find yours')
@@ -131,6 +131,14 @@ describe('the twin page', () => {
     const w = await mountView()
     const sec = w.findAll('.tm-sec').find((x) => x.text().includes('Gielinor Prophecy'))
     expect(sec.text()).toContain('Another close match, Ashen_Pike, is')
+  })
+
+  it('says so when the twin matches by pace but plays a different way', async () => {
+    get.mockResolvedValue(answer({ likeness: 12 }))
+    const w = await mountView()
+    expect(w.text()).toContain('Same pace, different style: your skill mixes overlap by 12%')
+    get.mockResolvedValue(answer({ likeness: 80 }))
+    expect((await mountView()).text()).not.toContain('Same pace, different style')
   })
 
   it('shows the other ways to match as their own tiles, each saying what kind it is', async () => {

@@ -15,6 +15,7 @@
       <h1 v-else-if="isMine">Meet your {{ kindWord }}, <span>{{ d.twin.displayName }}</span></h1>
       <h1 v-else><span>{{ d.twin.displayName }}</span> is {{ d.player.displayName }}'s {{ kindWord }}</h1>
       <p class="tm-lead">{{ lead }}</p>
+      <p v-if="paceNote" class="tm-conf thin"><i aria-hidden="true" />{{ paceNote }}</p>
       <p v-if="confidenceLine" class="tm-conf" :class="d.confidence.level"><i aria-hidden="true" />{{ confidenceLine }}</p>
       <p v-if="!lonely && d.nickname.skill" class="tm-nick">{{ d.nickname.name }}</p>
       <ol v-if="showLadder" class="tm-ladder" aria-label="Twin tier">
@@ -172,6 +173,8 @@ const showLadder = computed(() => byCurve.value)
 const heroScore = computed(() => (byCurve.value ? d.value.match.score : d.value.likeness ?? 0))
 const heroCaption = computed(() => (byCurve.value ? 'overlap' : 'alike'))
 const followTo = computed(() => followPlan(d.value.follow, d.value.player.username))
+// A twin by pace whose skills are nothing like this player's: said plainly, not hidden behind the word twin.
+const paceNote = computed(() => (kind.value === 'xp' && !lonely.value && d.value.likeness != null && d.value.likeness < 40 ? `Same pace, different style: your skill mixes overlap by ${Math.round(d.value.likeness)}%. Look under More ways to match for a skill twin.` : ''))
 const confidenceLine = computed(() => {
   const c = d.value.confidence
   if (!c || !byCurve.value) return ''
@@ -234,6 +237,6 @@ const lead = computed(() => {
   if (lonely.value) return `Nobody has grown quite like ${you}. The nearest is ${x.twin.displayName}, at ${Math.round(x.match.score)}%.`
   const lag = x.match.lag
   const gap = Math.abs(lag) <= 1 ? `${x.twin.displayName} kept pace with ${you} almost to the day.` : `${x.twin.displayName} hit the same milestones as ${you}, about ${spanWords(lag)} ${lag > 0 ? 'later' : 'earlier'}.`
-  return x.asked ? gap : `${gap} Out of ${(x.match.pool - 1).toLocaleString('en-US')} other tracked players, nobody follows ${your} path more closely.`
+  return x.asked ? gap : `${gap} Out of ${(x.match.pool - 1).toLocaleString('en-US')} other tracked players, this is the best fit for how ${you} grew and what ${you} train.`
 })
 </script>

@@ -276,6 +276,7 @@
 .tm-kinds .is-skill { --k: #9fd18b; }
 .tm-kinds .is-evil { --k: #e0806a; }
 .tm-kinds .is-future { --k: #8ec5ee; }
+.tm-kinds .is-pace { --k: #c9a2e8; }
 .tm-kinds .is-archetype, .tm-kinds .is-first99 { --k: var(--gold-bright); }
 .tm-kinds a { position: relative; display: grid; align-content: start; gap: 8px; height: 100%; padding: 18px 18px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); border-radius: 18px; color: var(--text); text-decoration: none; background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--k) 16%, transparent), transparent 62%), rgba(255, 255, 255, 0.015); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
 .tm-kinds a:hover, .tm-kinds a:focus-visible { transform: translateY(-4px); border-color: var(--k); box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--k) 55%, transparent); text-decoration: none; outline: none; }

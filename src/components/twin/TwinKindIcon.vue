@@ -6,6 +6,8 @@
     <template v-else-if="kind === 'evil'"><path d="M5 4c0 4 1 6 4 7M19 4c0 4-1 6-4 7" /><path d="M7 13h10l-1 6a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z" /></template>
     <!-- Future self: a step forward in time -->
     <template v-else-if="kind === 'future'"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></template>
+    <!-- Pace twin: a gauge -->
+    <template v-else-if="kind === 'pace'"><path d="M4 17a8 8 0 1 1 16 0" /><path d="M12 17l4-5" /></template>
     <!-- Same personality: a mask -->
     <template v-else-if="kind === 'archetype'"><path d="M4 6c5 2 11 2 16 0v6c0 5-3.5 8-8 8s-8-3-8-8z" /><path d="M8.5 11h.01M15.5 11h.01M9 15c2 1.3 4 1.3 6 0" /></template>
     <!-- Same first 99: a star -->

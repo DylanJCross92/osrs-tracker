@@ -376,15 +376,16 @@ export function archetypeOf(skills) {
   const levels = SKILLS.map((k) => ({ k, l: lvl(k) }))
   const lowest = levels.reduce((m, c) => (c.l < m.l ? c : m), levels[0])
   if (lowest.l >= 90) return { key: 'completionist', label: 'The Completionist', blurb: 'Every skill is a problem waiting to be solved.', evidence: `Every skill is level ${lowest.l} or more` }
-  const melee = Math.max(lvl('Attack'), lvl('Strength'))
-  if (melee >= 60 && lvl('Defence') <= 45) return { key: 'pure', label: 'The Pure', blurb: 'Defence is for other people.', evidence: `${lvl('Attack') >= lvl('Strength') ? 'Attack' : 'Strength'} ${melee}, Defence ${lvl('Defence')}` }
   const index = (k) => SKILLS.indexOf(k)
+  const combat = ['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Slayer'].reduce((n, k) => n + x.share[index(k)], 0)
+  // A pure is defined by how it fights, so it has to actually spend its time fighting: low Defence alone, on an account with nearly all its XP in skills, is not one.
+  const melee = Math.max(lvl('Attack'), lvl('Strength'))
+  if (melee >= 60 && lvl('Defence') <= 45 && combat >= 0.2) return { key: 'pure', label: 'The Pure', blurb: 'Defence is for other people.', evidence: `${lvl('Attack') >= lvl('Strength') ? 'Attack' : 'Strength'} ${melee}, Defence ${lvl('Defence')}` }
   // How far a skill stands out: its XP against the middle skill of the account (an average would be pulled up by a few huge skills).
   const sorted = SKILLS.map((k) => xpOf(skills, k)).sort((p, q) => p - q)
   const median = Math.max(1, sorted[Math.floor(sorted.length / 2)])
   const ratio = (k) => xpOf(skills, k) / median
   if (lvl('Runecraft') >= 80 && ratio('Runecraft') >= 2) return { key: 'masochist', label: SINGLE.Runecraft[0], blurb: SINGLE.Runecraft[1], evidence: `Runecraft level ${lvl('Runecraft')}, ${pct(x.share[index('Runecraft')])} of all XP` }
-  const combat = ['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Slayer'].reduce((n, k) => n + x.share[index(k)], 0)
   if (combat <= 0.12 && lvl('Attack') <= 60 && lvl('Strength') <= 60 && lvl('Defence') <= 60) return { key: 'skiller', label: 'The Peaceful Skiller', blurb: 'Monsters are somebody else’s problem.', evidence: `${pct(combat)} of XP in combat` }
 
   let best = null
@@ -491,6 +492,8 @@ export function twinHeadline(d, { firstPerson = true } = {}) {
     return firstPerson ? 'I found my skill twin!' : `Meet ${a}'s skill twin`
   }
   if (d.confidence?.level === 'thin') return firstPerson ? 'Maybe I found my OSRS twin?' : `Maybe ${a} found their OSRS twin`
+  // The same pace but not the same way of playing: say so rather than claim a twin.
+  if (d.likeness != null && d.likeness < 40) return 'Same pace. Different style.'
   if (score >= 95) return 'Separated at Tutorial Island.'
   const shared = d.alike && Math.min(d.alike.aPct, d.alike.bPct) >= 15 ? d.alike.skill : null
   if (shared === 'Agility') return 'Running in circles together.'

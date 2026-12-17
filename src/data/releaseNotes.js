@@ -12,6 +12,9 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'improved', text: 'Your Account twin is now picked by how you play as well as how fast you grew, so a skiller is no longer matched with a fighter. The closest match by pure pace is still there as a Pace twin tile, and the page says so plainly when you grew at the same pace but play differently.' },
+      { kind: 'fixed', text: 'A skiller with low Defence is no longer called The Pure. That label now needs a real share of your XP in combat.' },
+      { kind: 'improved', text: 'The Account twin share picture is more eye-catching: a big glowing match score between both faces, the relationship in a pill, clear spacing, and a plain line at the bottom to find your own twin.' },
       { kind: 'new', text: 'Account twin now tells you if the two of you play the same way (skiller, all-rounder or fighter), whether your first 99 was in the same skill, and who else plays like you.' },
       { kind: 'improved', text: 'The Account twin share picture is much fuller: both faces, the two XP curves laid on top of each other, your play styles, and a line to find your own twin.' },
       { kind: 'improved', text: 'The Account twin share picture now says what you are (twins, cousins, evil twin) and shows where the two of you are most alike and most different. Share it from one window, as a post, a square or a Story.' },

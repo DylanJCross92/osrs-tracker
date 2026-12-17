@@ -125,6 +125,10 @@ describe('twinHeadline', () => {
     expect(twinHeadline(base({ alike: { skill: 'Agility', aPct: 5, bPct: 20 } }))).toBe('I found my OSRS twin!')
     expect(twinHeadline(base({ style: { a: { key: 'skiller' }, b: { key: 'fighter' } } }))).toBe('One grinds skills. The other grinds monsters.')
   })
+  it('says same pace, different style when the skills barely overlap', () => {
+    expect(twinHeadline(base({ likeness: 12 }))).toBe('Same pace. Different style.')
+    expect(twinHeadline(base({ likeness: 70 }))).toBe('I found my OSRS twin!')
+  })
   it('does not claim a twin for a thin match or when nobody is close', () => {
     expect(twinHeadline(base({ confidence: { level: 'thin' } }))).toBe('Maybe I found my OSRS twin?')
     expect(twinHeadline(base({ match: { score: 30 } }))).toBe('Nobody has grown quite like me.')
@@ -148,6 +152,11 @@ describe('archetypeOf', () => {
     expect(archetypeOf(mix(50_000)).key).toBe('fresh')
     expect(archetypeOf(mix(13_034_431)).key).toBe('completionist')
     expect(archetypeOf(mix(5_000_000, { Attack: 20_000_000, Strength: 20_000_000, Defence: 30_000 })).key).toBe('pure')
+  })
+  it('does not call a skiller a pure just because Defence is low', () => {
+    const skiller = mix(3_000_000, { Attack: 273_742, Strength: 100_000, Defence: 1_154, Hitpoints: 100_000, Ranged: 1_000, Prayer: 1_000, Magic: 1_000, Slayer: 1_000, Agility: 13_100_000 })
+    expect(archetypeOf(skiller).key).toBe('skiller')
+    expect(archetypeOf(skiller).label).toBe('The Peaceful Skiller')
   })
   it('names an account after the skill most of its XP went into, and says why', () => {
     const a = archetypeOf(mix(5_000_000, { Agility: 40_000_000 }))

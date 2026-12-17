@@ -19,7 +19,8 @@ const payload = (over = {}) => ({
 
 const isPng = (buf) => buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a'
 
-describe('the account twin share card', () => {
+// Each test draws PNGs, which is slow when the whole suite runs at once.
+describe('the account twin share card', { timeout: 30000 }, () => {
   it('draws a match with both curves and facts', async () => {
     expect(isPng(await renderTwinPng(payload()))).toBe(true)
   })

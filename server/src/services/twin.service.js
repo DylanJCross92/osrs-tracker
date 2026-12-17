@@ -154,7 +154,21 @@ async function work(player, withName, kindWanted) {
 
   const everyone = (await loadPool()).filter((p) => p.id !== player.id)
   if (!everyone.length && !withName && curvesBuilding()) return { status: 'building', player: who }
-  const ranked = rankTwins(mine.days, everyone)
+  const byPace = rankTwins(mine.days, everyone)
+  let ranked = byPace
+  // The plain twin is the account that grew at your pace AND plays like you, so a skiller is not matched with a fighter who merely passed the same milestones.
+  // The close curve matches are re-ordered by how much their skill mix looks like this player's; the pure pace match is offered separately.
+  const plainPage = !withName && (!kindWanted || kindWanted === 'xp')
+  if (plainPage) {
+    const mineSkills = (await skillsFor([player.id])).get(player.id)
+    const everySkills = mineSkills ? await loadSkills() : null
+    const close = byPace.filter((r) => r.score >= 45).slice(0, 40)
+    if (close.length > 1 && everySkills) {
+      const fit = (r) => r.score * (0.4 + 0.6 * ((skillLikeness(mineSkills, everySkills.get(r.id)) ?? 50) / 100))
+      const order = [...close].sort((x, y) => fit(y) - fit(x) || y.score - x.score)
+      ranked = [...order, ...byPace.filter((r) => !order.includes(r))]
+    }
+  }
   let chosen = ranked[0] || null
   let asked = null
   const noMatch = { score: 0, lag: 0, marks: 0, span: 0 }
@@ -188,7 +202,6 @@ async function work(player, withName, kindWanted) {
 
   // The twin that is clearly further along than this player (a week or more), for the peek at what is coming. On the plain twin page another close match may stand in
   // when the twin is not ahead; on a pair or a kind of match only the two on the page are used, never a stranger.
-  const plainPage = !withName && (!kindWanted || kindWanted === 'xp')
   const ahead = chosen.lag <= -7 ? chosen : plainPage ? ranked.find((r) => r.lag <= -7 && r.score >= 45) || null : null
   const others = ranked.filter((r) => r.id !== chosen.id && r.score >= 30).slice(0, 3)
   const scannedIds = everyone.length ? Array.from({ length: Math.min(14, everyone.length) }, () => everyone[Math.floor(Math.random() * everyone.length)].id) : []
@@ -220,6 +233,8 @@ async function work(player, withName, kindWanted) {
   // How many accounts this kind of match was picked from: the skill pool for a skill or evil twin, the XP-curve pool for the rest.
   const skillPool = [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).length + 1
   const taken = () => new Set([chosen.id, ...picks.map((k) => k.id)])
+  // Whoever grew at exactly your pace but plays differently stays one click away.
+  if (plainPage && byPace[0] && byPace[0].id !== chosen.id && byPace[0].score >= 45) picks.push({ kind: 'pace', label: 'Pace twin', id: byPace[0].id, note: `${Math.round(byPace[0].score)}% curve match`, score: byPace[0].score })
   if (mySkills) {
     const kinds = skillKinds(mySkills, myTotal, [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).map(([id, sk]) => ({ id, skills: sk, total: totalOf(sk) })))
     if (kinds.skill && kinds.skill.id !== chosen.id) picks.push({ kind: 'skill', label: 'Skill twin', id: kinds.skill.id, note: `${Math.round(kinds.skill.likeness)}% the same skill mix`, likeness: kinds.skill.likeness })
@@ -303,7 +318,7 @@ async function work(player, withName, kindWanted) {
         const note = k.kind === 'evil' ? (split?.a && split?.b ? `${Math.round(k.likeness)}% alike. You went big on ${split.a.skill}, they on ${split.b.skill}` : `${Math.round(k.likeness)}% alike`) : k.note
         // The big number on the tile: how alike, or how far ahead, with a 0-100 bar where there is a percentage.
         const stat = k.kind === 'future' ? { value: spanWords(ahead.lag), label: 'ahead of you' } : k.kind === 'skill' ? { value: `${Math.round(k.likeness ?? 0)}%`, label: 'same skill mix', pct: k.likeness } : k.kind === 'evil' ? { value: `${Math.round(k.likeness)}%`, label: 'alike', pct: k.likeness } : { value: `${Math.round(k.score ?? 0)}%`, label: 'curve match', pct: k.score }
-        const detail = k.kind === 'evil' ? (split?.a && split?.b ? `You went big on ${split.a.skill}, they on ${split.b.skill}` : 'Nothing like your mix') : k.kind === 'skill' ? 'Trains almost the same skills as you' : k.kind === 'future' ? 'Further along on the same curve. See what they did next' : k.kind === 'archetype' ? 'The same kind of player, on a different road' : 'Got their first 99 in the same skill'
+        const detail = k.kind === 'evil' ? (split?.a && split?.b ? `You went big on ${split.a.skill}, they on ${split.b.skill}` : 'Nothing like your mix') : k.kind === 'skill' ? 'Trains almost the same skills as you' : k.kind === 'future' ? 'Further along on the same curve. See what they did next' : k.kind === 'pace' ? 'Grew at the same pace, with a different mix of skills' : k.kind === 'archetype' ? 'The same kind of player, on a different road' : 'Got their first 99 in the same skill'
         return { kind: k.kind, label: k.label, note, stat, detail, ...nameOf.get(k.id) }
       })
       .filter((k) => k.username),
