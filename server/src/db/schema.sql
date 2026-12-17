@@ -891,3 +891,11 @@ CREATE TABLE IF NOT EXISTS profile_item_goals (
   goals JSONB NOT NULL DEFAULT '[]'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The site's built files (/assets/...), gzipped, from recent deploys (utils/buildAssets.js), so that during a deploy either server can serve the other's.
+-- seen_at is when a starting server last had the file; rows not seen for a few days are removed.
+CREATE TABLE IF NOT EXISTS build_assets (
+  name TEXT PRIMARY KEY,
+  body BYTEA NOT NULL,
+  seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

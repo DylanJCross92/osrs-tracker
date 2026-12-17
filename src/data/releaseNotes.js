@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'fixed', text: 'Pages should no longer fail to load just after the site is updated.' },
       { kind: 'new', text: 'Item goals now say what each item is: hover its name or picture for a short description from the OSRS Wiki, and click it to open the full page in a new tab.' },
       { kind: 'new', text: 'Items show the levels you still need to use them, with one button to add that training to your plan.' },
       { kind: 'new', text: 'Planning a level now suggests quests that give XP in that skill or open a way to train it.' },

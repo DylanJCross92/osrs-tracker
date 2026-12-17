@@ -33,6 +33,8 @@ import { getItemIndex, getItemPage, listItemsForSitemap } from './services/ge.se
 import { itemFigures, priceTime } from './utils/itemSeo.js'
 import { pickMovers } from './utils/ge.js'
 import { getPublicShare } from './services/sharedPlans.service.js'
+import { pool } from './db.js'
+import { buildAssetFallback, publishBuildAssets } from './utils/buildAssets.js'
 import { currentSweep, startScheduler } from './jobs/sync.js'
 import { startCompetitionJob } from './jobs/competitions.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
@@ -1825,9 +1827,9 @@ if (distExists) {
       },
     }),
   )
-  // A missing built file (an old tab asking for last deploy's chunk) must be a real 404. Answering with index.html and
-  // a 200 makes the browser treat HTML as JavaScript and hides the cause from the app.
-  app.get(/^\/assets\/.*/, (req, res) => res.status(404).type('text/plain').send('Not found'))
+  // A built file this server does not have comes from another recent deploy (see utils/buildAssets.js). One that is nowhere must be a real 404:
+  // answering with index.html and a 200 makes the browser treat HTML as JavaScript and hides the cause from the app.
+  app.get(/^\/assets\/.*/, buildAssetFallback(pool))
   // SPA fallback: any non-API GET (e.g. /players/3) resolves client-side,
   // so it all serves the same index.html.
   app.get(/^(?!\/api\/).*/, (req, res) => {
@@ -1852,6 +1854,15 @@ app.use((err, req, res, next) => {
   console.error(err)
   res.status(500).json({ error: 'Something went wrong.' })
 })
+
+// Saved before taking traffic: during a deploy the server still running must be able to find this build's files the moment a page asks for them.
+// (Only the built site in production; a slow database never holds up the start for long.)
+if (distExists && process.env.NODE_ENV === 'production') {
+  const saving = publishBuildAssets(path.join(distPath, 'assets'), pool)
+    .then((n) => console.log(`[assets] saved ${n} new files for other servers`))
+    .catch((err) => console.error(`[assets] could not save this build: ${err.message}`))
+  await Promise.race([saving, new Promise((resolve) => setTimeout(resolve, 20_000).unref())])
+}
 
 const port = process.env.PORT || 4000
 app.listen(port, () => {
