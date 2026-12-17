@@ -23,6 +23,7 @@ export const SHARE_EVENT_KINDS = {
   competition_share: 'competition',
   pace_share: 'pace',
   route_share: 'route',
+  twin_share: 'twin',
   calc_share: 'calculator',
   compare_share_copy: 'compare',
   shared_plan_link_copied: 'plan',

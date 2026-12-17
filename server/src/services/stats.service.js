@@ -5,6 +5,7 @@ import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { SQL_HOUR_START, isHourly, sqlSince, sqlStatsHour } from '../utils/statsRange.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
 import { playersByDay } from '../utils/dailyPlayers.js'
+import { originOf } from '../utils/playerOrigin.js'
 import { adminPlanShare, groupPlansByPlayer } from '../utils/adminPlans.js'
 
 const today = () => statsDay()
@@ -178,9 +179,24 @@ export async function recentPlayers(limit = 25) {
   const [{ rows }, { rows: total }] = await Promise.all([
     pool.query(
       `SELECT p.username, p.display_name, p.badge, p.created_at, p.mode, s.overall_level, s.overall_xp,
-              EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed
+              EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
+              land.source, land.link_kind
        FROM players p
        LEFT JOIN LATERAL (SELECT overall_level, overall_xp FROM snapshots WHERE player_id = p.id ORDER BY captured_at DESC LIMIT 1) s ON true
+       -- How they got here: the browser that added this player (the site logs player_added with the name, a moment after the player is
+       -- created), and the first page of that browser's latest visit before then.
+       LEFT JOIN LATERAL (
+         SELECT a.visitor_id, a.at FROM events a
+         WHERE a.name = 'player_added' AND a.visitor_id IS NOT NULL AND a.at BETWEEN p.created_at - interval '10 minutes' AND p.created_at + interval '10 minutes'
+           AND lower(regexp_replace(a.props->>'player_name', '[_-]', ' ', 'g')) IN (lower(regexp_replace(p.username, '[_-]', ' ', 'g')), lower(regexp_replace(p.display_name, '[_-]', ' ', 'g')))
+         ORDER BY abs(extract(epoch FROM a.at - p.created_at)) LIMIT 1
+       ) added ON true
+       LEFT JOIN LATERAL (
+         SELECT l.props->>'source' AS source, l.props->>'link_kind' AS link_kind FROM events l
+         WHERE added.visitor_id IS NOT NULL AND l.visitor_id = added.visitor_id AND l.name = 'spa_page_view' AND l.props->>'landing' = 'true'
+           AND l.at <= added.at AND l.at > added.at - interval '1 day'
+         ORDER BY l.at DESC LIMIT 1
+       ) land ON true
        WHERE ${COUNTED_PLAYER}
        ORDER BY p.created_at DESC, p.id DESC
        LIMIT $1`,
@@ -197,6 +213,7 @@ export async function recentPlayers(limit = 25) {
       badge: r.badge,
       claimed: Boolean(r.claimed),
       trackedAt: r.created_at,
+      origin: originOf({ source: r.source, linkKind: r.link_kind }),
       level: r.overall_level ?? null,
       xp: r.overall_xp == null ? null : Number(r.overall_xp),
     })),

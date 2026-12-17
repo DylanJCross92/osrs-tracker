@@ -2,8 +2,9 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedLinkPng, renderWrappedPromoCardPng, renderWrappedVersusPng } from '../services/cardImage.service.js'
+import { renderWeeklyCardPng, renderTwinPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedLinkPng, renderWrappedPromoCardPng, renderWrappedVersusPng } from '../services/cardImage.service.js'
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
+import { getTwin } from '../services/twin.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
 import { getMilestoneCard } from '../services/milestoneCard.service.js'
 import { getProfileCardData } from '../services/profileCard.service.js'
@@ -139,6 +140,23 @@ cardsRouter.get('/players/:username/wrapped/vs/:other/image.png', imageLimiter, 
     const png = await renderWrappedVersusPng({ ...a, photo: photoA }, { ...b, photo: photoB })
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=300')
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// A player and their account twin: the picture a twin link unfurls into (?with=<name> for a chosen pair). 404 until there is a twin to show.
+cardsRouter.get('/players/:username/twin/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const player = await getPlayerByUsername(req.params.username)
+    if (!player) return res.status(404).end()
+    const data = await getTwin(player, { withName: String(req.query.with || '').slice(0, 30) })
+    if (data.status !== 'ok') return res.status(404).end()
+    const png = await renderTwinPng(data)
+    res.set('Content-Type', 'image/png')
+    res.set('Cache-Control', 'public, max-age=300')
+    if (req.query.download === '1') res.set('Content-Disposition', `attachment; filename="tickgains-twin-${player.username}.png"`)
     res.send(png)
   } catch (err) {
     next(err)

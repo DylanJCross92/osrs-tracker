@@ -17,6 +17,7 @@ export const ICONS = {
   star: 'M12 4l2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z',
   plus: 'M12 5v14M5 12h14',
   gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 3 10 3c1 0 2 2 2 4 0-2 1-4 2-4 3 0 1 4-2 4',
+  twins: 'M9 6a6 6 0 100 12 6 6 0 000-12zM15 6a6 6 0 100 12 6 6 0 000-12z',
   coin: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M15 9c-1-1.5-6-1.5-6 1s6 1.5 6 4-5 2.5-6 1',
 }
 
@@ -29,13 +30,14 @@ export const MENUS = [
     to: { name: 'discover' },
     icon: ICONS.eye,
     blurb: 'See what everyone is doing and where you stand among them.',
-    routes: ['discover', 'campfires', 'leaderboard', 'compare', 'wrappedLanding', 'wrapped'],
+    routes: ['discover', 'campfires', 'leaderboard', 'compare', 'wrappedLanding', 'wrapped', 'twin'],
     pages: [
       { name: 'Live activity', note: 'Level-ups and big days as they land', icon: ICONS.eye, to: { name: 'discover' } },
       { name: 'Leaderboards', note: 'Every account type, build and boss', icon: ICONS.cup, to: { name: 'leaderboard' } },
       { name: 'Campfires', note: 'Who is training what today', icon: ICONS.fire, to: { name: 'campfires' } },
       { name: 'Compare players', note: 'Two names, side by side', icon: ICONS.scales, to: { name: 'compare' } },
       { name: 'Wrapped', note: 'Your year in one story', icon: ICONS.gift, to: { name: 'wrappedLanding' } },
+      { name: 'Account twin', note: 'Who grew just like you', icon: ICONS.twins, to: { name: 'twin' } },
     ],
   },
   {

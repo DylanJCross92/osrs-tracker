@@ -112,6 +112,7 @@ const routes = [
   // A player's year in review (Wrapped): the server gives the link its summary card, then the story opens.
   // The Wrapped landing page: a link to hand people who want to see their year, with a name box.
   { path: '/wrapped', name: 'wrappedLanding', component: () => import('@/views/WrappedLandingView.vue') },
+  { path: '/twin/:username?', name: 'twin', component: () => import('@/views/TwinView.vue') },
   { path: '/wrapped/vs/:a/:b?', name: 'wrappedVersus', component: () => import('@/views/WrappedVersusView.vue') },
   { path: '/osrs-wrapped-alternatives', name: 'wrappedAlternatives', component: () => import('@/views/WrappedAlternativesView.vue') },
   { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },

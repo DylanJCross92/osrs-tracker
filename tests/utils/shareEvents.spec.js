@@ -7,6 +7,7 @@ describe('shareFromEvent', () => {
     expect(shareFromEvent('goal_share', { method: 'copy_image' })).toEqual({ kind: 'goal', method: 'image' })
     expect(shareFromEvent('challenge_share', { method: 'download' })).toEqual({ kind: 'challenge', method: 'image' })
     expect(shareFromEvent('challenge_share', { method: 'x' })).toEqual({ kind: 'challenge', method: 'social' })
+    expect(shareFromEvent('twin_share', { method: 'download', item: 'Mossback' })).toEqual({ kind: 'twin', method: 'image', item: 'Mossback' })
     expect(shareFromEvent('plan_share', { method: 'native' })).toEqual({ kind: 'plan', method: 'social' })
     expect(shareFromEvent('share_card', { method: 'live' })).toEqual({ kind: 'weekly_card', method: 'link' })
     expect(shareFromEvent('share_card', { method: 'download' })).toEqual({ kind: 'weekly_card', method: 'image' })
@@ -35,6 +36,8 @@ describe('shareFromEvent', () => {
 describe('sharedLinkKind', () => {
   it('recognises the shared pages', () => {
     expect(sharedLinkKind('/challenge/Zezima')).toBe('challenge')
+    expect(sharedLinkKind('/twin/Mossback')).toBe('twin')
+    expect(sharedLinkKind('/twin')).toBeNull()
     expect(sharedLinkKind('/player/Zezima/records/biggest-day')).toBe('record')
     expect(sharedLinkKind('/player/Zezima/goals/12')).toBe('goal')
     expect(sharedLinkKind('/player/Zezima/card/weekly/abc123')).toBe('weekly_card')
@@ -151,6 +154,7 @@ describe('what was shared', () => {
     expect(sharedLinkItem('/player/Zezima/goals/12')).toBe('zezima')
     expect(sharedLinkItem('/player/Zezima/records/Biggest-Day')).toBe('zezima · biggest-day')
     expect(sharedLinkItem('/challenge/Lynx%20Titan')).toBe('lynx titan')
+    expect(sharedLinkItem('/twin/Lynx%20Titan?with=x')).toBe('lynx titan')
   })
   it('names nothing for links that are private or not about one player', () => {
     expect(sharedLinkItem('/join/bEYPONY4aTuUMmZgGBx-TA')).toBe('')

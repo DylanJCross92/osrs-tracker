@@ -32,6 +32,7 @@ const SHARE_EVENTS = {
   competition_share: 'competition',
   pace_share: 'pace',
   route_share: 'route',
+  twin_share: 'twin',
 }
 // Events that are always a copied link.
 const LINK_EVENTS = { calc_share: 'calculator', compare_share_copy: 'compare', shared_plan_link_copied: 'plan' }
@@ -61,7 +62,7 @@ export function sharedLinkItem(path) {
       return String(v).toLowerCase()
     }
   }
-  let m = /^\/challenge\/([^/?#]+)/i.exec(p)
+  let m = /^\/(?:challenge|twin)\/([^/?#]+)/i.exec(p)
   if (m) return decode(m[1])
   m = /^\/player\/([^/?#]+)\/records\/([^/?#]+)/i.exec(p)
   if (m) return `${decode(m[1])} · ${decode(m[2])}`
@@ -80,6 +81,7 @@ export function sharedLinkItem(path) {
 export function sharedLinkKind(path, query = {}) {
   const p = String(path || '')
   if (/^\/challenge\/[^/]+/i.test(p)) return 'challenge'
+  if (/^\/twin\/[^/]+/i.test(p)) return 'twin'
   if (/^\/player\/[^/]+\/records\/[^/]+/i.test(p)) return 'record'
   if (/^\/player\/[^/]+\/goals\/[^/]+/i.test(p)) return 'goal'
   if (/^\/player\/[^/]+\/card\/weekly/i.test(p)) return 'weekly_card'

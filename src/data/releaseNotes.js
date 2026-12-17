@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-16',
     items: [
+      { kind: 'new', text: 'Account twin: find the player whose XP grew along the same curve as yours, race the two of you through your history, see the milestones you hit in the same order, and peek at what they did next. Open it from the Discover menu or the Twin button on any profile.' },
       { kind: 'improved', text: 'The RuneLite page shows ::tickgains claim as a command you type in the game chat.' },
       { kind: 'new', text: 'Challenge a friend from the end of your Wrapped: they type their name and see both of your years side by side, with a winner.' },
       { kind: 'new', text: 'Your Wrapped can show where your year stands, such as more XP than 91% of players on TickGains, or how rare your player title is.' },

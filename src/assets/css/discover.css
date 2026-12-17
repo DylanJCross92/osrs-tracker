@@ -94,6 +94,9 @@
 .adm-list { margin: 8px 0 0; padding: 0; list-style: none; max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
 .adm-row { display: flex; align-items: center; gap: 12px; padding: 9px 6px; border-radius: 10px; color: var(--text); text-decoration: none; }
 a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-decoration: none; outline: none; }
+.adm-origin { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; white-space: nowrap; }
+.adm-origin.is-organic { border-color: rgba(124, 184, 105, 0.55); color: #9fd18b; }
+.adm-origin.is-referred { border-color: rgba(var(--gold-rgb), 0.55); color: var(--gold-bright); }
 .adm-when { flex: none; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
 .adm-xp { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .adm-xp-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }

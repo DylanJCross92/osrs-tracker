@@ -20,6 +20,7 @@ export const KIND_LABELS = {
   competition: 'Competition',
   pace: 'Pace chart',
   route: 'Route',
+  twin: 'Account twin',
 }
 export const KINDS = Object.keys(KIND_LABELS)
 

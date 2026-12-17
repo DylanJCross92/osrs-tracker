@@ -870,3 +870,15 @@ CREATE TABLE IF NOT EXISTS wrapped_standings (
   computed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (player_id, year)
 );
+
+-- Each tracked account's total XP curve boiled down for finding account twins (utils/twin.js): the day (days since 1970) it first passed each XP mark,
+-- null when that cannot be told. as_of is the newest reading it was worked out from. Built by the nightly job and, for one player, when they are looked up.
+CREATE TABLE IF NOT EXISTS player_curves (
+  player_id INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+  marks JSONB NOT NULL,
+  first_day INTEGER NOT NULL,
+  last_day INTEGER NOT NULL,
+  total_xp BIGINT NOT NULL,
+  as_of TIMESTAMPTZ NOT NULL,
+  built_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

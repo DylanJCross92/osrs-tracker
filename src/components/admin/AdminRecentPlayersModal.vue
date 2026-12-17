@@ -21,7 +21,7 @@
           <RouterLink class="adm-row" :to="{ name: 'playerDetail', params: { username: p.username } }" @click="$emit('close')">
             <span class="adm-av" aria-hidden="true"><PlayerAvatar :name="p.username" /></span>
             <span class="adm-main">
-              <b><span class="adm-name">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /><HardcoreTag v-if="p.mode === 'hardcore'" short /></b>
+              <b><span class="adm-name">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /><HardcoreTag v-if="p.mode === 'hardcore'" short /><span v-if="p.origin" class="adm-origin" :class="`is-${p.origin.kind}`" :title="p.origin.detail">{{ ORIGIN_LABELS[p.origin.kind] }}</span></b>
               <small>{{ p.level ? `Overall ${p.level.toLocaleString('en-US')} · ${formatXp(p.xp)} XP` : 'Not synced yet' }}</small>
             </span>
             <span class="adm-when" :title="new Date(p.trackedAt).toLocaleString()">{{ formatRelative(p.trackedAt) }}</span>
@@ -43,8 +43,10 @@ import { statsApi } from '@/api/stats'
 import { formatXp } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 
-// For admins: a chart of how many players are tracked each day, then the players added most recently. Opened from the player count on Discover.
+// For admins: a chart of how many players are tracked each day, then the players added most recently, each with a badge for how that person
+// came to the site (direct, organic search or referred, which includes shared links). Opened from the player count on Discover.
 const emit = defineEmits(['close'])
+const ORIGIN_LABELS = { direct: 'Direct', organic: 'Organic', referred: 'Referred' }
 const data = ref(null)
 const error = ref('')
 

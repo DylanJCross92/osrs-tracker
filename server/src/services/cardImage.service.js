@@ -910,6 +910,7 @@ export async function renderMilestoneCardPng(data) {
 // --- Profile preview card (what a pasted profile link unfurls into) -------------------------------------------------
 
 import { avatarFor } from '../utils/avatar.js'
+import { circleGap, lensPath, spanWords } from '../utils/twin.js'
 
 const SHIELD = ['M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z']
 
@@ -1791,6 +1792,56 @@ export async function renderWrappedVersusPng(a, b) {
     node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
       node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, `Who had the bigger ${a.year}?`),
       node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
+    ]),
+  ])
+  return renderPng(tree)
+}
+
+// Two accounts that grew along the same curve (services/twin.service.js): their names, how closely they match and the two circles overlapping.
+export async function renderTwinPng(d) {
+  const lonely = d.match.score < 45
+  const lag = d.match.lag
+  const phrase = Math.abs(lag) <= 1 ? 'in perfect step' : `${spanWords(lag)} ${lag > 0 ? 'late' : 'early'}`
+  const R = 104
+  const gap = circleGap(d.match.score, R)
+  const C1 = 202 - gap / 2
+  const C2 = 202 + gap / 2
+  const circle = (cx, color) => ({ type: 'circle', props: { cx, cy: 130, r: R, fill: color, fillOpacity: 0.16, stroke: color, strokeWidth: 4 } })
+  const venn = node('div', { display: 'flex', position: 'relative', width: 404, height: 260, flexShrink: 0 }, [
+    {
+      type: 'svg',
+      props: {
+        width: 404,
+        height: 260,
+        viewBox: '0 0 404 260',
+        children: [circle(C1, COLORS.gold), circle(C2, COLORS.green), { type: 'path', props: { d: lensPath(C1, C2, 130, R), fill: COLORS.cream, fillOpacity: 0.22 } }],
+      },
+    },
+    node('div', { display: 'flex', position: 'absolute', left: 0, top: 0, width: 404, height: 260, alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }, [
+      node('div', { display: 'flex', fontSize: 62, fontWeight: 800, color: COLORS.cream, lineHeight: 1 }, `${Math.round(d.match.score)}%`),
+      node('div', { display: 'flex', fontSize: 20, fontWeight: 700, color: COLORS.cream }, 'overlap'),
+    ]),
+  ])
+  const stamp = node('div', { display: 'flex', alignItems: 'center', padding: '6px 18px', borderRadius: 10, border: `3px solid ${COLORS.gold}`, fontSize: 24, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, lonely ? 'One of a kind' : 'Twin found')
+  const tree = wrappedBackdrop(WIDTH, HEIGHT, [
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [stamp, brandBadge()]),
+    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }, [
+      node('div', { display: 'flex', flexDirection: 'column', flexGrow: 1, flexShrink: 1, minWidth: 0 }, [
+        node('div', { display: 'flex', fontSize: 70, fontWeight: 800, color: COLORS.gold, lineHeight: 1.04 }, clip(d.player.displayName, 14)),
+        lonely
+          ? node('div', { display: 'flex', fontSize: 62, fontWeight: 800, color: COLORS.cream, lineHeight: 1.04 }, 'is one of a kind.')
+          : node('div', { display: 'flex', alignItems: 'baseline', gap: 14 }, [
+              node('div', { display: 'flex', fontSize: 38, fontWeight: 700, color: COLORS.muted }, 'is'),
+              node('div', { display: 'flex', fontSize: 70, fontWeight: 800, color: COLORS.green, lineHeight: 1.04 }, clip(d.twin.displayName, 14)),
+            ]),
+        node('div', { display: 'flex', fontSize: 40, fontWeight: 800, color: COLORS.cream, marginTop: 6 }, lonely ? `Nearest match: ${clip(d.twin.displayName, 14)}` : `just ${phrase}.`),
+        node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold, marginTop: 14 }, lonely ? 'Nobody else grew like this' : `${d.match.tier.label} · ${d.nickname.name}`),
+      ]),
+      venn,
+    ]),
+    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+      node('div', { display: 'flex', fontSize: 26, fontWeight: 700, color: COLORS.muted }, d.asked ? 'Two accounts, one curve' : `Closest match out of ${d.match.pool.toLocaleString('en-US')} tracked players`),
+      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/twin'),
     ]),
   ])
   return renderPng(tree)

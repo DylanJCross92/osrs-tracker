@@ -118,6 +118,7 @@ const footerCols = computed(() => [
       { label: 'Campfires', to: { name: 'campfires' } },
       { label: 'Compare players', to: { name: 'compare' } },
       { label: 'OSRS Wrapped', to: { name: 'wrappedLanding' } },
+      { label: 'Account twin', to: { name: 'twin' } },
       { label: 'Clans', to: { name: 'clans' } },
       { label: 'Grand Exchange prices', to: { name: 'items' } },
     ],

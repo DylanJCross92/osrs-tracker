@@ -38,6 +38,9 @@ import { startCompetitionJob } from './jobs/competitions.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
 import { startWrappedStandingsJob } from './jobs/wrappedStandings.js'
+import { startTwinCurvesJob } from './jobs/twinCurves.js'
+import { twinRouter } from './routes/twin.routes.js'
+import { getTwin } from './services/twin.service.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
@@ -92,6 +95,7 @@ app.use(express.json({ limit: '700kb' }))
 
 app.use('/api/players', playersRouter)
 app.use('/api', cardsRouter)
+app.use('/api', twinRouter)
 app.use('/api', recordsRouter)
 app.use('/api', topGainerRouter)
 app.use('/api', feedbackRouter)
@@ -319,6 +323,7 @@ app.get('/sitemap.xml', async (req, res) => {
     // The Grand Exchange pages (about 4,500 items, well under the 50,000 a sitemap file may list).
     ...items.slugs.map((slug) => ({ path: `/items/${slug}`, changefreq: 'daily', priority: '0.4', lastmod: items.updatedAt ? items.updatedAt.slice(0, 10) : undefined })),
     { path: '/wrapped', changefreq: 'weekly', priority: '0.8', lastmod: builtOn },
+    { path: '/twin', changefreq: 'monthly', priority: '0.6', lastmod: builtOn },
     ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
@@ -520,6 +525,34 @@ if (distExists) {
           imageUrl: `${SITE_URL}${image}`,
           pageUrl: `${SITE_URL}/wrapped/vs/${[first, second].filter(Boolean).map(name).join('/')}?year=${year}`,
           noindex: true,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // /twin is the finder; /twin/<name> is that player's account twin (?with=<name> a chosen pair). The SPA draws the page; this gives the link its preview.
+  app.get('/twin/:username?', async (req, res, next) => {
+    try {
+      const first = req.params.username ? await getPlayerByUsername(req.params.username) : null
+      if (req.params.username && !first) return res.sendFile(path.join(distPath, 'index.html'))
+      const data = first ? await getTwin(first, { withName: String(req.query.with || '').slice(0, 30) }).catch(() => null) : null
+      const ok = data?.status === 'ok'
+      const asked = ok && req.query.with ? `?with=${encodeURIComponent(data.twin.username)}` : ''
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: ok
+            ? `${first.displayName} and ${data.twin.displayName}: OSRS account twins | TickGains`
+            : first
+              ? `Find ${first.displayName}'s OSRS account twin | TickGains`
+              : 'OSRS Account Twin: whose XP curve matches yours? | TickGains',
+          description: ok
+            ? `${first.displayName} and ${data.twin.displayName} are ${data.match.tier.label.toLowerCase()}: ${Math.round(data.match.score)}% of their total XP curves overlap. Find your own account twin.`
+            : 'Find the Old School RuneScape account that grew along the same curve as yours, how far behind or ahead they are, and what they did next. Free.',
+          imageUrl: ok ? `${SITE_URL}/api/players/${encodeURIComponent(first.username)}/twin/image.png${asked}` : `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/twin${first ? `/${encodeURIComponent(first.username)}${asked}` : ''}`,
+          noindex: !!first,
         }),
       )
     } catch (err) {
@@ -1831,6 +1864,7 @@ startScheduler()
 startCompetitionJob()
 startEventsPurgeJob()
 startWrappedStandingsJob()
+startTwinCurvesJob()
 startClaimReminderJob()
 startClaimNudgeJob()
 startGePricesJob()
