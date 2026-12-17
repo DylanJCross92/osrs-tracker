@@ -506,24 +506,39 @@ export function twinHeadline(d, { firstPerson = true } = {}) {
   const kind = ['skill', 'evil', 'future'].includes(d.kind) ? d.kind : 'xp'
   const byCurve = kind === 'xp' || kind === 'future'
   const score = d.match.score
+  // The number the card shows: how closely the curves match, or for a skill or evil twin how much of the skill mix is the same.
+  const pct = Math.round(byCurve ? score : d.likeness ?? 0)
+  const shared = d.alike?.skill || null
+  // Two accounts someone chose to compare: the line follows how alike they turn out to be, never claiming more than the number shows.
+  if (d.asked) {
+    if (pct >= 95) return 'Separated at Tutorial Island.'
+    if (pct >= 85) return 'Practically the same account.'
+    if (pct >= 65) return "More alike than you'd think."
+    if (pct >= 45) return 'Same road, different pace.'
+    if (pct >= 25) return shared ? `Opposites, united by ${shared}.` : "Not much in common. That's the fun of it."
+    return 'Nothing alike. Somehow both here.'
+  }
   if (byCurve && score < 45) return firstPerson ? 'Nobody has grown quite like me.' : `Nobody has grown quite like ${a}.`
-  if (d.asked && kind === 'xp') return `${a} and ${b}, side by side`
-  if (kind === 'evil') return firstPerson ? 'I found my evil twin.' : `${a} and ${b}: evil twins`
+  if (kind === 'evil') {
+    // A big gap is the point of an evil twin, so say how big.
+    if (pct <= 30) return firstPerson ? `I found my evil twin. Only ${pct}% alike.` : `${a} and ${b}: evil twins, only ${pct}% alike`
+    return firstPerson ? 'My evil twin trains the opposite way.' : `${a} and ${b}: evil twins`
+  }
   if (kind === 'future') return firstPerson ? 'I met my future self.' : `${b} is ${a}'s future self`
   if (kind === 'skill') {
-    if (d.asked) return 'Different accounts. Same grind.'
-    return firstPerson ? 'I found my skill twin!' : `Meet ${a}'s skill twin`
+    if (pct >= 60) return firstPerson ? (shared ? `We both live in ${shared}.` : 'I found my skill twin!') : `Meet ${a}'s skill twin`
+    return firstPerson ? `My closest skill twin is only ${pct}% alike.` : `${a}'s closest skill twin is only ${pct}% alike.`
   }
   if (d.confidence?.level === 'thin') return firstPerson ? 'Maybe I found my OSRS twin?' : `Maybe ${a} found their OSRS twin`
   // The same pace but not the same way of playing: say so rather than claim a twin.
   if (d.basis !== 'stats' && d.likeness != null && d.likeness < 40) return 'Same pace. Different style.'
   if (score >= 95) return 'Separated at Tutorial Island.'
-  const shared = d.alike && Math.min(d.alike.aPct, d.alike.bPct) >= 15 ? d.alike.skill : null
-  if (shared === 'Agility') return 'Running in circles together.'
-  if (shared === 'Runecraft') return 'United by suffering.'
+  const leaned = d.alike && Math.min(d.alike.aPct, d.alike.bPct) >= 15 ? d.alike.skill : null
+  if (leaned === 'Agility') return 'Running in circles together.'
+  if (leaned === 'Runecraft') return 'United by suffering.'
   const ka = d.style?.a?.key
   const kb = d.style?.b?.key
   if ((ka === 'skiller' && kb === 'fighter') || (ka === 'fighter' && kb === 'skiller')) return 'One grinds skills. The other grinds monsters.'
-  if (shared) return 'Different accounts. Same grind.'
+  if (leaned) return 'Different accounts. Same grind.'
   return firstPerson ? 'I found my OSRS twin!' : `Meet the OSRS twin of ${a}`
 }

@@ -154,10 +154,33 @@ describe('twinHeadline', () => {
     expect(twinHeadline(base({ match: { score: 30 } }))).toBe('Nobody has grown quite like me.')
   })
   it('words evil, future and chosen pairs on their own', () => {
-    expect(twinHeadline(base({ kind: 'evil' }))).toBe('I found my evil twin.')
-    expect(twinHeadline(base({ kind: 'evil' }), { firstPerson: false })).toBe('khint and Settled: evil twins')
+    expect(twinHeadline(base({ kind: 'evil', likeness: 50 }), { firstPerson: false })).toBe('khint and Settled: evil twins')
     expect(twinHeadline(base({ kind: 'future' }), { firstPerson: false })).toBe("Settled is khint's future self")
-    expect(twinHeadline(base({ asked: true }))).toBe('khint and Settled, side by side')
+  })
+  it('words a chosen pair by how alike the two turn out to be', () => {
+    const pair = (score, over = {}) => twinHeadline(base({ asked: true, match: { score }, ...over }))
+    expect(pair(96)).toBe('Separated at Tutorial Island.')
+    expect(pair(88)).toBe('Practically the same account.')
+    expect(pair(70)).toBe("More alike than you'd think.")
+    expect(pair(50)).toBe('Same road, different pace.')
+    expect(pair(36, { alike: { skill: 'Mining', aPct: 20, bPct: 30 } })).toBe('Opposites, united by Mining.')
+    expect(pair(36)).toBe("Not much in common. That's the fun of it.")
+    expect(pair(10)).toBe('Nothing alike. Somehow both here.')
+    // A skill pair goes by the skill mix, not the curve.
+    expect(twinHeadline(base({ asked: true, kind: 'skill', likeness: 36, match: { score: 0 }, alike: { skill: 'Mining', aPct: 20, bPct: 30 } }))).toBe('Opposites, united by Mining.')
+  })
+  it('words a skill twin by how alike it is, naming the shared skill', () => {
+    const skill = (likeness, over = {}, opts) => twinHeadline(base({ kind: 'skill', likeness, ...over }), opts)
+    expect(skill(80, { alike: { skill: 'Mining', aPct: 20, bPct: 30 } })).toBe('We both live in Mining.')
+    expect(skill(80)).toBe('I found my skill twin!')
+    expect(skill(80, {}, { firstPerson: false })).toBe("Meet khint's skill twin")
+    expect(skill(36)).toBe('My closest skill twin is only 36% alike.')
+    expect(skill(36, {}, { firstPerson: false })).toBe("khint's closest skill twin is only 36% alike.")
+  })
+  it('puts the gap in an evil twin headline when it is big', () => {
+    expect(twinHeadline(base({ kind: 'evil', likeness: 12 }))).toBe('I found my evil twin. Only 12% alike.')
+    expect(twinHeadline(base({ kind: 'evil', likeness: 12 }), { firstPerson: false })).toBe('khint and Settled: evil twins, only 12% alike')
+    expect(twinHeadline(base({ kind: 'evil', likeness: 40 }))).toBe('My evil twin trains the opposite way.')
   })
 })
 
