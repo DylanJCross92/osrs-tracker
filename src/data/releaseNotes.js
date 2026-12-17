@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'improved', text: 'The History tab on a profile is much more compact: one tight line per day with a bar for how much was levelled, a total at the top, and earlier days load as you scroll.' },
+      { kind: 'fixed', text: 'The 99s list at the top of the History tab no longer makes the page scroll sideways on a small phone.' },
       { kind: 'improved', text: 'Account twin share headlines now follow how alike the two accounts really are, such as "Not much alike, but both love Mining" or "My closest skill twin is only 36% alike", instead of claiming a twin at any score.' },
       { kind: 'new', text: 'Account twin now works for players with no tracked history. A new player gets a twin from their current stats (a similar mix of skills at a similar size), and it switches to the full curve match once there is a month of history.' },
       { kind: 'improved', text: 'Your Account twin is now picked by how you play as well as how fast you grew, so a skiller is no longer matched with a fighter. The closest match by pure pace is still there as a Pace twin tile, and the page says so plainly when you grew at the same pace but play differently.' },

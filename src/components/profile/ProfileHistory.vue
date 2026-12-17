@@ -19,11 +19,13 @@
     <p v-else-if="!dayGroups.length && !preTracking.length" class="empty-hint">No milestones match yet.</p>
 
     <!-- By day: one block per day, skills collapsed into level ranges -->
-    <div v-else-if="view === 'day' || compact" class="history-days">
+    <div v-else-if="view === 'day' || compact" class="history-days" :class="{ 'history-dense': dense }">
+      <p v-if="dense && totalLine" class="history-total">{{ totalLine }}</p>
       <section v-for="d in visibleDays" :key="d.key" class="history-day" :class="{ 'history-gap': d.gap }">
         <header>
           <b>{{ d.label }}</b>
-          <span>{{ d.summary }}</span>
+          <span v-if="dense" class="history-amount"><em>{{ d.short }}</em><i v-if="d.levels" class="history-bar" aria-hidden="true"><u :style="{ width: `${barWidth(d.levels)}%` }" /></i></span>
+          <span v-else>{{ d.summary }}</span>
         </header>
         <p v-if="d.gap" class="history-gap-note">Exact days unknown, there is no saved data between these dates, so these happened somewhere within the range.</p>
         <ul>
@@ -31,12 +33,15 @@
             <img v-if="r.skill" :src="skillIconSrc(r.skill)" :alt="r.skill" width="22" height="22" />
             <span v-else class="achievement-total-icon">★</span>
             <span class="history-row-title">{{ r.title }}</span>
-            <span v-if="r.chip" class="history-chip">{{ r.chip }}</span>
+            <span v-if="r.chip" class="history-chip" :class="{ 'is-level': r.kind === 'level' }">{{ r.chip }}</span>
             <button v-if="r.share99 && !compact" class="btn-text history-share" type="button" @click="$emit('share99', r.share99)">Share</button>
           </li>
         </ul>
       </section>
-      <button v-if="!compact && dayGroups.length > shownDays" class="btn btn-ghost" @click="shownDays += 10">Show earlier days ({{ dayGroups.length - shownDays }})</button>
+      <!-- More days load by themselves as this reaches the screen; the button is for a browser that cannot tell. -->
+      <div v-if="!compact && dayGroups.length > shownDays" ref="sentinel" class="history-more">
+        <button v-if="!canObserve" class="btn btn-ghost" @click="shownDays += STEP">Show earlier days ({{ dayGroups.length - shownDays }})</button>
+      </div>
     </div>
 
     <!-- By skill: one block per skill, its level-ups as dated ranges -->
@@ -79,7 +84,7 @@
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import ProfileHighlights from '@/components/profile/ProfileHighlights.vue'
 import { skillHighlights } from '@/utils/historyHighlights'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { skillIconSrc, SKILL_NAMES } from '@/utils/osrsSkills'
 import { gameDay, formatGameDay } from '@/utils/gameDay'
 
@@ -94,10 +99,40 @@ const props = defineProps({
 })
 defineEmits(['view-history', 'share99'])
 const view = ref('day')
+// The full History tab is a flat, tight list with a bar for how much was levelled each day; the Overview preview and the profile's own timeline keep their layouts.
+const dense = computed(() => !props.compact && !props.bare)
 const skill = ref('')
 const category = ref('')
-const shownDays = ref(10)
-watch([skill, category, view], () => (shownDays.value = 10))
+const FIRST = 10
+const STEP = 15
+const shownDays = ref(FIRST)
+watch([skill, category, view], () => (shownDays.value = FIRST))
+
+// Infinite scroll: a marker under the last day, and the next days are added when it comes within a screen or so of view.
+const sentinel = ref(null)
+const canObserve = typeof IntersectionObserver !== 'undefined'
+let watcher = null
+function look(el) {
+  watcher?.disconnect()
+  watcher = null
+  if (!el || !canObserve) return
+  watcher = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) shownDays.value += STEP
+  }, { rootMargin: '600px 0px' })
+  watcher.observe(el)
+}
+watch(sentinel, look, { flush: 'post' })
+// An observer only speaks up when something changes, so once more days are in, look again in case the marker is still in view.
+watch(shownDays, () =>
+  nextTick(() => {
+    const el = sentinel.value
+    if (el && watcher) {
+      watcher.unobserve(el)
+      watcher.observe(el)
+    }
+  }),
+)
+onBeforeUnmount(() => watcher?.disconnect())
 
 const skills = SKILL_NAMES
 // Days are 6 AM to 6 AM Eastern, so a snapshot at 3 AM still belongs to the previous day.
@@ -216,9 +251,19 @@ const dayGroups = computed(() => {
       const bits = []
       if (levels) bits.push(`${levels} level${levels === 1 ? '' : 's'} gained`)
       if (ms) bits.push(`${ms} milestone${ms === 1 ? '' : 's'}`)
-      return { key, gap: rows[0].gap, label: rows[0].label, summary: bits.join(' · '), at: rows[0].at, rows: rows.sort((a, b) => b.sort - a.sort) }
+      const short = [levels ? `+${levels} level${levels === 1 ? '' : 's'}` : '', ms ? `${ms} milestone${ms === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')
+      return { key, gap: rows[0].gap, label: rows[0].label, summary: bits.join(' · '), short, levels, at: rows[0].at, rows: rows.sort((a, b) => b.sort - a.sort) }
     })
     .sort((a, b) => new Date(b.at) - new Date(a.at))
+})
+// The most levels in one day. Bars grow with the square root of the levels, so a single huge day (such as a first import) does not shrink every ordinary day to a sliver. The numbers beside them are exact.
+const mostLevels = computed(() => Math.max(1, ...dayGroups.value.map((d) => d.levels)))
+const barWidth = (levels) => Math.max(8, Math.round(Math.sqrt(levels / mostLevels.value) * 100))
+// The whole stretch in one line.
+const totalLine = computed(() => {
+  const days = dayGroups.value.filter((d) => d.levels)
+  const levels = days.reduce((n, d) => n + d.levels, 0)
+  return levels ? `${levels} level${levels === 1 ? '' : 's'} gained across ${days.length} day${days.length === 1 ? '' : 's'}` : ''
 })
 const visibleDays = computed(() => dayGroups.value.slice(0, props.compact ? props.limit : shownDays.value))
 

@@ -33,7 +33,7 @@
 .hl-99 { margin-top: 18px; }
 .hl-99 h3 { margin: 0 0 6px; font-size: 1rem; }
 .hl-99 h3 small { color: var(--muted); font-weight: 500; margin-left: 6px; }
-.hl-99 ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 28px; }
+.hl-99 ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 0 28px; }
 .hl-99 li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(64, 54, 31, 0.55); }
 .hl-99-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hl-99-text small { color: var(--muted); font-size: 0.78rem; }

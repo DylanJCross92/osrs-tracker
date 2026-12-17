@@ -203,6 +203,29 @@
 @media (max-width: 560px) {
 .share-modal-controls { flex-wrap: wrap; justify-content: flex-start; }
 }
+/* History tab, by day: a flat list, one tight line for a quiet day. The date, what was levelled, and a bar for how much that day was against the biggest day shown */
+.history-dense { gap: 0; margin-top: 4px; }
+.history-total { margin: 0 0 8px; color: var(--muted); font-size: 0.86rem; max-width: none; }
+.history-dense .history-day { display: grid; grid-template-columns: 116px minmax(0, 1fr) 130px; column-gap: 16px; align-items: start; padding: 7px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; overflow: visible; }
+.history-dense .history-day header { display: contents; }
+.history-dense .history-day header b { grid-column: 1; grid-row: 1; padding-top: 2px; color: var(--text); font-size: 0.86rem; font-weight: 600; }
+.history-dense .history-amount { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-top: 2px; }
+.history-dense .history-amount em { color: var(--muted); font-size: 0.76rem; font-style: normal; text-align: right; }
+.history-bar { display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.history-bar u { display: block; height: 100%; border-radius: 2px; background: var(--xp-green); text-decoration: none; }
+.history-dense .history-day ul { grid-column: 2; grid-row: 1; padding: 0; }
+.history-dense .history-day li { gap: 8px; padding: 2px 0; }
+.history-dense .history-day li + li { border-top: 0; }
+.history-dense .history-gap-note { grid-column: 1 / -1; grid-row: 2; margin: 4px 0 0; }
+.history-dense .history-chip.is-level { display: none; }
+.history-more { min-height: 1px; display: flex; justify-content: center; padding-top: 8px; }
+@media (max-width: 560px) {
+.history-dense .history-day { grid-template-columns: minmax(0, 1fr) 124px; row-gap: 3px; }
+.history-dense .history-day header b { grid-column: 1; }
+.history-dense .history-amount { grid-column: 2; }
+.history-dense .history-day ul { grid-column: 1 / -1; grid-row: 2; }
+.history-dense .history-gap-note { grid-row: 3; }
+}
 /* history, by-skill view: fixed date column so titles and chips line up in every row */
 .history-skills li { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .history-skills .history-row-date, .history-skills .history-row-date.is-range { width: auto; white-space: nowrap; }
