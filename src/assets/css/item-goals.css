@@ -14,8 +14,8 @@
 .ig-main { min-width: 0; }
 .ig-main p { margin: 0; }
 .ig-name { font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
-.ig-name .iw-name { color: var(--text); }
-.ig-name .iw-name:hover { color: var(--gold-bright); }
+.ig-name .iw-go { color: var(--text); }
+.ig-name a.iw-go:hover { color: var(--gold-bright); }
 .ig-gotflag { margin-left: 10px; color: var(--green, #8fd18f); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .ig-source { color: var(--muted); font-size: 0.86rem; margin-top: 1px; }
 .ig-chance { display: flex; align-items: center; gap: 12px; margin-top: 10px; }

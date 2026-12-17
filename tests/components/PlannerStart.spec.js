@@ -13,6 +13,9 @@ import { reloadItemGoals, useItemGoals } from '@/composables/useItemGoals'
 import { resetPlanTray } from '@/composables/usePlanTray'
 
 const stubs = { AccountSetup: true, SmartPlanner: true, TrackerLink: true, ItemGoalSuggest: true, RouterLink: { props: ['to'], template: '<a><slot /></a>' } }
+const push = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', async (original) => ({ ...(await original()), useRouter: () => ({ push }) }))
+
 const mountIt = async (props = {}) => {
   const w = mount(PlannerStart, { props, global: { stubs } })
   await flushPromises()
@@ -167,6 +170,26 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.emitted('build')[0][0].quests).toHaveLength(1)
   })
 
+  it('adds a typed goal and every quest listed for it in one press, and takes them off again', async () => {
+    const estimate = (skill, to) => ({ level: 2, cap: 99, target: to?.level ?? 60, xp: 1000, hours: 10, netGp: 0 })
+    const w = await mountIt({ initialQuery: '93 prayer', hasPlayer: true, estimate })
+    const quests = w.findAll('.pf-helps').length
+    expect(quests).toBeGreaterThan(1)
+    await w.find('.pf-all .btn').trigger('click')
+    expect(w.find('.pf-all .btn').text()).toBe('All added to your plan')
+    expect(w.findAll('.pf-chips > *')).toHaveLength(quests + 1)
+    await w.find('.pf-all .btn').trigger('click')
+    expect(w.find('.pf-chips').exists()).toBe(false)
+  })
+
+  it('opens an item goal from its name, setting it first, and leaves the wiki to the arrow', async () => {
+    const w = await mountIt({ initialQuery: 'twisted bow' })
+    expect(w.find('.pf-row .iw-wiki').attributes('href')).toBe('https://oldschool.runescape.wiki/w/Twisted_bow')
+    await w.find('.pf-row .pf-name .iw-go').trigger('click')
+    expect(push).toHaveBeenCalledWith({ name: 'planner', hash: '#item-twisted-bow' })
+    expect(w.find('.pf-chips').text()).toContain('Twisted bow')
+  })
+
   it('leads each kind with what is closest for this player, listed once', async () => {
     const hours = { Attack: 9, Fishing: 0.2, Cooking: 0.5 }
     const estimate = (s) => ({ level: 60, cap: 99, target: 70, xp: 1000, hours: hours[s] ?? 20, netGp: 0 })
@@ -259,7 +282,7 @@ describe('the planner start page: one search, one list, one plan', () => {
     const w = await mountIt({ initialType: 'items' })
     const row = w.findAll('.pf-row').find((r) => r.text().includes('Twisted bow'))
     expect(row.find('.pf-chasing').text()).toBe('Chasing')
-    expect(row.find('button').exists()).toBe(false)
+    expect(row.find('.pf-add').exists()).toBe(false)
   })
 
   it('uses a ready-made plan straight away', async () => {

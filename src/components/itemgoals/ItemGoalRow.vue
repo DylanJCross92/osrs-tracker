@@ -1,10 +1,10 @@
 <template>
-  <li class="ig-row" :class="{ 'is-got': row.got }">
+  <li :id="`item-${row.item.id}`" class="ig-row" :class="{ 'is-got': row.got }">
     <span class="ig-pic"><ItemWiki :item="row.item" picture><img :src="row.image" alt="" width="48" height="44" loading="lazy" referrerpolicy="no-referrer" /></ItemWiki></span>
 
     <div class="ig-main">
       <p class="ig-name">
-        <ItemWiki :item="row.item">{{ row.item.name.replace(' (uncharged)', '') }}</ItemWiki>
+        <ItemWiki :item="row.item"><RouterLink v-if="to" class="iw-go" :to="to">{{ row.item.name.replace(' (uncharged)', '') }}</RouterLink><span v-else>{{ row.item.name.replace(' (uncharged)', '') }}</span></ItemWiki>
         <ItemDifficulty v-if="!row.got" :item="row.item" />
         <span v-if="row.got" class="ig-gotflag">Got it<template v-if="readonly && gotText"> · {{ gotText }}</template></span>
       </p>
@@ -68,6 +68,8 @@ const props = defineProps({
   row: { type: Object, required: true },
   // On someone's profile: the same row without the buttons, the kills box and the long notes.
   readonly: { type: Boolean, default: false },
+  // Where the name leads, when the row is not already the item's own goal (the owner's profile).
+  to: { type: Object, default: null },
   // The chosen player's levels ({ Attack: 50 }), to say what using it still takes.
   levels: { type: Object, default: null },
 })

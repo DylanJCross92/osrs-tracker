@@ -67,7 +67,7 @@
 .pf-chasing { justify-self: center; color: var(--green, #8fd18f); font-size: 0.82rem; font-weight: 800; text-decoration: none; }
 .pf-none { margin: 4px 0; color: var(--muted); }
 /* A typed goal: its rows have no button of their own, the buttons under them act on all of them. */
-.pf-row.pf-goal { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.pf-row.pf-goal { grid-template-columns: 48px minmax(0, 1fr) auto auto; }
 /* The whole row opens the plan: the name's button is stretched over it. */
 .pf-row.pf-goal.can-open { position: relative; }
 .pf-row.pf-goal .pf-open::after { content: ''; position: absolute; inset: 0; cursor: pointer; }
@@ -75,7 +75,11 @@
 .pf-row.pf-goal.can-open:hover .pf-open { color: var(--gold-bright); }
 .pf-train { display: block; margin-top: 3px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.82rem; font-weight: 700; text-align: left; cursor: pointer; }
 .pf-train:hover { filter: brightness(1.15); }
-.pf-typed-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.pf-typed-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* Above the stretched row button, so they are pressed themselves. */
+.pf-row .pf-typed-act { position: relative; z-index: 1; flex-wrap: nowrap; }
+.pf-typed-act .btn { white-space: nowrap; }
+.pf-all { display: flex; justify-content: flex-end; margin-top: 10px; }
 .pf-typed-act small { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .pf-more { margin: -6px 0 0; text-align: center; }
 /* the marker that brings the next rows in: it takes no room of its own */
@@ -99,6 +103,10 @@ body:has(.gsb) .pf-tray.full { bottom: 108px; }
 @media (max-width: 560px) {
   .pf-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
   .pf-row.pf-goal { grid-template-columns: 40px minmax(0, 1fr); }
+  .pf-row .pf-typed-act { grid-column: 1 / -1; margin-top: 4px; }
+  .pf-typed-act .btn { flex: 1 1 auto; }
+  .pf-group-head .pf-typed-act { width: 100%; }
+  .pf-all .btn { flex: 1; }
   .pf-row.is-rec, .pf-row.is-rec:last-child { padding: 9px; gap: 4px 10px; }
   .pf-pic { width: 40px; grid-row: span 2; }
   .pf-fig { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }

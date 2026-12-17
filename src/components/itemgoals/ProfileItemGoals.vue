@@ -2,7 +2,7 @@
   <section v-if="show" class="pg-block pig" aria-labelledby="pig-h">
     <h3 id="pig-h" class="sec-title">{{ isOwner ? 'Your item goals' : `${displayName}'s item goals` }} <span>{{ rows.length }}</span></h3>
     <ul class="ig-list">
-      <ItemGoalRow v-for="r in rows" :key="r.item.id" :row="r" readonly />
+      <ItemGoalRow v-for="r in rows" :key="r.item.id" :row="r" :to="isOwner ? itemGoalTo(r.item) : null" readonly />
     </ul>
     <RouterLink v-if="isOwner" class="btn-text pig-manage" :to="{ name: 'planner', hash: '#items' }">Change your item goals <span aria-hidden="true">→</span></RouterLink>
   </section>
@@ -18,6 +18,7 @@ import { playersApi } from '@/api/players'
 import { geApi } from '@/api/ge'
 import { ITEM_GOALS } from '@/data/itemGoals'
 import { itemGoalRows } from '@/utils/itemGoals'
+import { itemGoalTo } from '@/utils/itemWiki'
 
 // The items the profile's owner is going after, on the Goals tab, when they have turned that on: odds from the player's own kill counts. Shown the
 // same way as on the item goals page, without the buttons.

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import { ITEM_GOALS, itemGoalById } from '@/data/itemGoals'
 import { ITEM_WIKI } from '@/data/itemWiki.generated'
-import { itemWikiUrl } from '@/utils/itemWiki'
+import { itemGoalTo, itemWikiUrl } from '@/utils/itemWiki'
 
 const mouse = (el, type) => el.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse' }))
 
@@ -17,15 +17,17 @@ describe('item wiki links and descriptions', () => {
 
   it('has a wiki page and a short description for every item goal', () => {
     for (const item of ITEM_GOALS) {
+      expect(itemGoalTo(item).hash).toMatch(/^#item-[a-z0-9-]+$/)
       expect(ITEM_WIKI[item.id]?.text, `${item.id}: run node scripts/build-item-wiki.mjs`).toBeTruthy()
       expect(ITEM_WIKI[item.id].text.length).toBeLessThan(400)
       expect(itemWikiUrl(item)).toMatch(/^https:\/\/oldschool\.runescape\.wiki\/w\/[^ ]+$/)
     }
   })
 
-  it('links to the wiki in a new tab, and shows the description with a link on hover', async () => {
+  it('links to the wiki from its arrow only, and shows the description with a link on hover', async () => {
     const item = itemGoalById('twisted-bow')
-    const w = mount(ItemWiki, { props: { item }, slots: { default: 'Twisted bow' }, attachTo: document.body })
+    const w = mount(ItemWiki, { props: { item }, slots: { default: '<button>Twisted bow</button>' }, attachTo: document.body })
+    expect(w.findAll('a')).toHaveLength(1)
     const link = w.find('a')
     expect(link.attributes()).toMatchObject({ href: 'https://oldschool.runescape.wiki/w/Twisted_bow', target: '_blank', rel: 'noopener' })
     expect(w.text()).toBe('Twisted bow')

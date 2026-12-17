@@ -169,7 +169,8 @@ export function createAppRouter() {
     scrollBehavior(to, from) {
       // Footer links like /#features scroll to their section (below the sticky nav).
       // (A restore link carries a save code after the #, which is not an element to scroll to.)
-      if (to.hash && to.name !== 'restore') return { el: to.hash, top: 80, behavior: 'smooth' }
+      // (An item goal's row also has to clear the player bar under the nav.)
+      if (to.hash && to.name !== 'restore') return { el: to.hash, top: to.hash.startsWith('#item-') ? 140 : 80, behavior: 'smooth' }
       // Switching between a player's main and Hardcore Worlds character changes only the query: the page stays where it is.
       if (to.name === 'playerDetail' && from.name === 'playerDetail' && to.params.username === from.params.username) return false
       // Opening or closing a skill inside the same plan changes the address but not the page position.

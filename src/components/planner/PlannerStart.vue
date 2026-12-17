@@ -58,6 +58,12 @@
     <section v-if="typed" class="pf-group pf-typed is-skills" aria-labelledby="pf-typed-h">
       <header class="pf-group-head">
         <h3 id="pf-typed-h"><PlanKindIcon kind="skills" />{{ typed.rows.length > 1 ? 'Your goals' : 'Your goal' }}</h3>
+        <!-- With several goals the buttons act on all of them, so they head the list; one goal has them in its row. -->
+        <div v-if="typed.rows.length > 1 && typed.ready.length" class="pf-typed-act">
+          <small v-if="typed.ready.length > 1 && typed.hours">{{ formatHours(typed.hours) }} in all</small>
+          <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add to your plan' }}</button>
+          <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+        </div>
       </header>
       <ul v-if="typed.rows.length" class="pf-list">
         <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill" :class="{ 'can-open': !r.disabled }">
@@ -71,14 +77,13 @@
             {{ r.figure }}
             <small v-if="r.cost" :class="{ profit: r.profit }">{{ r.cost }}</small>
           </span>
+          <div v-if="typed.rows.length === 1 && !r.disabled" class="pf-typed-act">
+            <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" :aria-label="typed.added ? 'Remove from your plan' : 'Add to your plan'" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add' }}</button>
+            <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+          </div>
         </li>
       </ul>
       <p v-else class="pf-none">Every skill is already at {{ typed.base }}.</p>
-      <div v-if="typed.ready.length" class="pf-typed-act">
-        <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
-        <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add to your plan' }}</button>
-        <small v-if="typed.ready.length > 1 && typed.hours">{{ formatHours(typed.hours) }} in all</small>
-      </div>
     </section>
 
     <!-- Quests that pay XP into the skill being aimed at, or open a way to train it -->
@@ -97,6 +102,10 @@
           <button type="button" class="btn pf-add" :class="r.added ? 'btn-primary' : 'btn-ghost'" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="tray.toggleQuest(r.id)">{{ r.added ? 'Added' : 'Add' }}</button>
         </li>
       </ul>
+      <!-- The goal and every quest listed for it, in one press -->
+      <div class="pf-all">
+        <button type="button" class="btn" :class="allAdded ? 'btn-primary' : 'btn-ghost'" :aria-pressed="allAdded" @click="toggleAll">{{ allAdded ? 'All added to your plan' : 'Add all to my plan' }}</button>
+      </div>
     </section>
 
     <!-- A kind's own list leads with its recommended goals; a search from the start shows a few of every kind -->
@@ -109,14 +118,14 @@
         <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec }]">
           <span class="pf-pic" :aria-hidden="r.item ? undefined : 'true'">
             <PlanKindIcon v-if="r.kind === 'ready'" :kind="r.rec ? 'ready' : 'plan'" :size="24" />
-            <ItemWiki v-else-if="r.item" :item="r.item" picture><img :src="r.image" alt="" width="40" height="40" loading="lazy" /></ItemWiki>
+            <ItemWiki v-else-if="r.item" :item="r.item" picture><button type="button" class="iw-go" tabindex="-1" aria-hidden="true" @click="openItem(r.item)"><img :src="r.image" alt="" width="40" height="40" loading="lazy" /></button></ItemWiki>
             <img v-else-if="r.image" :src="r.image" alt="" width="40" height="40" loading="lazy" />
             <QuestScrollIcon v-else :size="24" />
             <span v-if="r.rec && r.kind !== 'ready'" class="pf-spark"><PlanKindIcon kind="ready" :size="12" /></span>
           </span>
           <span class="pf-main">
             <button v-if="r.kind === 'ready'" type="button" class="pf-name pf-open" aria-haspopup="dialog" :title="`Open ${r.title} without saving it`" @click="$emit('open', r.plan)">{{ r.title }}</button>
-            <b v-else-if="r.item" class="pf-name"><ItemWiki :item="r.item">{{ r.title }}</ItemWiki></b>
+            <b v-else-if="r.item" class="pf-name"><ItemWiki :item="r.item"><button type="button" class="iw-go" :aria-label="`Open your ${r.title} goal`" @click="openItem(r.item)">{{ r.title }}</button></ItemWiki></b>
             <b v-else class="pf-name">{{ r.title }}</b>
             <small>{{ r.sub }}</small>
             <small v-if="r.why" class="pf-why">{{ r.why }}</small>
@@ -149,7 +158,7 @@
         <li v-for="c in picked" :key="c.key">
           <img v-if="c.image" :src="c.image" alt="" width="18" height="18" />
           <QuestScrollIcon v-else :size="16" />
-          <span><ItemWiki v-if="c.item" :item="c.item">{{ c.label }}</ItemWiki><template v-else>{{ c.label }}</template></span>
+          <span><ItemWiki v-if="c.item" :item="c.item"><RouterLink class="iw-go" :to="itemGoalTo(c.item)">{{ c.label }}</RouterLink></ItemWiki><template v-else>{{ c.label }}</template></span>
           <button type="button" :aria-label="`Remove ${c.label}`" @click="c.remove">✕</button>
         </li>
       </ul>
@@ -193,6 +202,7 @@ import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE, getQuest } from '@/data/quests'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
+import { useRouter } from 'vue-router'
 import { useDoneQuests } from '@/composables/useDoneQuests'
 import { useItemGoals } from '@/composables/useItemGoals'
 import { useMoreOnScroll } from '@/composables/useMoreOnScroll'
@@ -211,6 +221,7 @@ import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import { track } from '@/utils/analytics'
 import { parseTypedGoals, skillNamed } from '@/utils/typedGoals'
 import { itemNeeds, needsText } from '@/utils/itemNeeds'
+import { itemGoalTo } from '@/utils/itemWiki'
 import { questsForLevel } from '@/utils/skillQuests'
 
 const props = defineProps({
@@ -548,6 +559,7 @@ function makeTyped() {
 
 // --- quests that help with a level ---
 const done = useDoneQuests()
+const router = useRouter()
 // The skills being aimed at: the typed goals (a few of them), or the skill the search names.
 const helpFor = computed(() => {
   if (typed.value) return typed.value.base || typed.value.ready.length > 3 ? [] : typed.value.ready.map((r) => ({ skill: r.skill, level: r.target.level || levelAtXp(r.target.xp, true) }))
@@ -575,6 +587,13 @@ const helpQuests = computed(() => {
       .map((q) => helpRow(skill, q)),
   )
 })
+
+const allAdded = computed(() => helpQuests.value.every((r) => r.added) && (!typed.value?.ready.length || typed.value.added))
+function toggleAll() {
+  const on = !allAdded.value
+  if (typed.value?.ready.length && typed.value.added !== on) toggleTyped()
+  for (const r of helpQuests.value) if (r.added !== on) tray.toggleQuest(r.id)
+}
 
 // --- the levels an item takes to use ---
 // Which of them the player is short of and could still train.
@@ -700,9 +719,17 @@ function toggle(r) {
   if (r.kind === 'skill') return !r.added && tray.targets.value[r.id] ? tray.clearTarget(r.id) : tray.toggleSkill(r.id)
   if (r.kind === 'quest') return tray.toggleQuest(r.id)
   if (r.added) return dropItem(r.id)
+  pickItem(r.item)
+}
+function pickItem(item) {
   // The kill count now, so the goal can say how many kills have gone into it since it was set.
-  addItemGoal(r.id, r.item.activity && activities.value.length ? killsFor({}, r.item, activities.value) : null, 'planner_start')
-  tray.addItem(r.id)
+  addItemGoal(item.id, item.activity && activities.value.length ? killsFor({}, item, activities.value) : null, 'planner_start')
+  tray.addItem(item.id)
+}
+// An item's name or picture: its goal, set first if it is not being chased yet.
+function openItem(item) {
+  if (!chasingItem(item.id)) pickItem(item)
+  router.push(itemGoalTo(item))
 }
 function dropItem(id) {
   removeItemGoal(id)

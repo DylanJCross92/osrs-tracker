@@ -1,8 +1,10 @@
 <template>
-  <!-- An item's name (or picture) wherever it is shown: it opens the item's OSRS Wiki page in a new tab, and hovering it shows what the item is. -->
-  <span ref="root" class="iw" data-own-tip @pointerenter="onEnter" @pointerleave="leave" @focusin="onFocus" @focusout="leave" @keydown.esc="close">
-    <a :class="picture ? 'iw-pic' : 'iw-name'" :href="url" target="_blank" rel="noopener" :tabindex="picture ? -1 : undefined" :aria-hidden="picture ? 'true' : undefined" :aria-label="picture ? undefined : `${name} on the OSRS Wiki (opens in a new tab)`" :aria-describedby="open ? id : undefined" @click.stop>
-      <slot /><svg v-if="!picture" class="iw-out" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+  <!-- Around an item's name (or picture) wherever it is shown: hovering says what the item is. What it wraps keeps its own click (the item's goal
+       here); the small arrow after a name is the way to the item's OSRS Wiki page, in a new tab. -->
+  <span ref="root" class="iw" :class="{ 'iw-pic': picture }" data-own-tip @pointerenter="onEnter" @pointerleave="leave" @focusin="onFocus" @focusout="leave" @keydown.esc="close">
+    <slot />
+    <a v-if="!picture" class="iw-wiki" :href="url" target="_blank" rel="noopener" :aria-label="`${name} on the OSRS Wiki (opens in a new tab)`" :aria-describedby="open ? id : undefined" @click.stop>
+      <svg class="iw-out" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
     </a>
     <Teleport to="body">
       <div v-if="open && info" :id="id" ref="card" class="iw-card" role="tooltip" data-own-tip :style="{ left: `${pos.left}px`, top: `${pos.top}px` }" @pointerenter="keep" @pointerleave="leave">
@@ -30,7 +32,7 @@ import { tooltipPosition } from '@/utils/tooltipPosition'
 
 const props = defineProps({
   item: { type: Object, required: true },
-  // Around the item's picture: the pointer gets the same card, the keyboard and screen readers have the name beside it.
+  // Around the item's picture: the pointer gets the same card, without a second wiki link (it is beside the name).
   picture: { type: Boolean, default: false },
 })
 
@@ -67,7 +69,7 @@ function close() {
 }
 const keep = () => clearTimeout(timer)
 function onEnter(e) {
-  // A tap goes straight to the wiki page.
+  // A tap does what it is on; the card is for a pointer.
   if (e.pointerType === 'touch') return
   keep()
   if (!open.value) timer = window.setTimeout(show, OPEN_AFTER)

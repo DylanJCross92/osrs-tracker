@@ -1,9 +1,17 @@
-/* components/itemgoals/ItemWiki.vue: an item's name or picture as a link to its wiki page, and the card shown on hover. */
-.iw { display: inline; }
-.iw-name, .iw-name:hover, .iw-pic, .iw-pic:hover { color: inherit; text-decoration: none; }
-.iw-name:hover, .iw-name:focus-visible { color: var(--gold-bright); }
-.iw-out { display: inline-block; margin-left: 5px; vertical-align: -1px; opacity: 0.55; }
+/* components/itemgoals/ItemWiki.vue: the wiki arrow beside an item's name, and the card shown on hovering the name or picture. */
+/* The name wraps within itself, so the arrow never drops to a line of its own. */
+.iw { display: inline-flex; align-items: last baseline; max-width: 100%; }
+.iw > :first-child { min-width: 0; }
+.iw-wiki { flex: none; }
 .iw-pic { display: inline-flex; align-items: center; justify-content: center; }
+.iw-wiki { display: inline-block; margin: -4px 0 -4px 1px; padding: 4px; vertical-align: baseline; color: inherit; line-height: 1; text-decoration: none; }
+.iw-wiki:hover, .iw-wiki:focus-visible { color: var(--gold-bright); text-decoration: none; }
+.iw-out { display: inline-block; vertical-align: -1px; opacity: 0.55; }
+.iw-wiki:hover .iw-out, .iw-wiki:focus-visible .iw-out { opacity: 1; }
+/* A name or picture that leads somewhere here: looks like itself until pointed at. */
+.iw-go, .iw-go:hover { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.iw-go:hover, .iw-go:focus-visible { color: var(--gold-bright); }
+.iw-pic .iw-go { display: flex; align-items: center; justify-content: center; }
 .iw-card { position: fixed; z-index: 1200; box-sizing: border-box; width: min(320px, calc(100vw - 16px)); padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: #1d1a12; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); color: var(--text); font-size: 0.85rem; font-weight: 500; line-height: 1.45; letter-spacing: normal; text-align: left; text-transform: none; }
 .iw-card b { display: block; font-size: 0.92rem; font-weight: 800; }
 .iw-card p { margin: 4px 0 8px; color: var(--text); }
