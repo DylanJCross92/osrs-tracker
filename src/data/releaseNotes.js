@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Clicking a typed goal, such as 93 ranged, takes you straight to its plan.' },
       { kind: 'new', text: 'Add your goal and all the quests that help with it to your plan in one click.' },
       { kind: 'improved', text: 'A typed goal now has its buttons in the same row.' },
+      { kind: 'improved', text: 'Quests you have marked complete are now hidden from the planner’s quest list. Searching for one shows it as Completed.' },
       { kind: 'improved', text: 'Clicking an item name or picture opens your goal for it, with its odds and price. The small arrow beside the name opens the OSRS Wiki.' },
       { kind: 'new', text: 'Type a goal into the planner search, such as 93 ranged, 70 att str def, base 70 or 13m slayer, see what it takes and press Enter to get a plan for it.' },
       { kind: 'improved', text: 'Planning now starts from one page. Search for a skill, quest or item, or press Level a skill, Finish a quest, Get an item or Personalized Plans, then collect what you want and make one plan from it.' },

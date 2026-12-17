@@ -56,6 +56,9 @@
 .pf-fig small.profit { color: var(--green, #8fd18f); }
 .pf-add { justify-self: stretch; }
 .pf .pf-add:disabled { opacity: 0.35; cursor: default; }
+/* "Completed" and "Ready" are there to be read. */
+.pf .pf-add.is-state:disabled { opacity: 0.6; }
+.pf-note { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
 /* recommended goals are picked out: a gold outline and a sparkle */
 .pf-row.is-rec, .pf-row.is-rec:last-child { padding: 10px 12px; border: 1px solid rgba(var(--gold-rgb), 0.55); border-radius: 14px; background: linear-gradient(100deg, rgba(var(--gold-rgb), 0.15), rgba(var(--gold-rgb), 0.02) 60%); box-shadow: 0 0 18px rgba(var(--gold-rgb), 0.08); }
 .pf-row.is-rec + .pf-row.is-rec { margin-top: 8px; }

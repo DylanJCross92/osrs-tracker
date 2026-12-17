@@ -11,6 +11,7 @@ vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 import PlannerStart from '@/components/planner/PlannerStart.vue'
 import { reloadItemGoals, useItemGoals } from '@/composables/useItemGoals'
 import { resetPlanTray } from '@/composables/usePlanTray'
+import { useRequirements } from '@/composables/useRequirements'
 
 const stubs = { AccountSetup: true, SmartPlanner: true, TrackerLink: true, ItemGoalSuggest: true, RouterLink: { props: ['to'], template: '<a><slot /></a>' } }
 const push = vi.hoisted(() => vi.fn())
@@ -188,6 +189,19 @@ describe('the planner start page: one search, one list, one plan', () => {
     await w.find('.pf-row .pf-name .iw-go').trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'planner', hash: '#item-twisted-bow' })
     expect(w.find('.pf-chips').text()).toContain('Twisted bow')
+  })
+
+  it('leaves finished quests out of the list, and says so when one is searched for', async () => {
+    const { setAnswer, clearAnswers } = useRequirements()
+    setAnswer('quest:dragon-slayer-i', 'have')
+    const w = await mountIt({ initialType: 'quests' })
+    expect(names(w)).not.toContain('Dragon Slayer I')
+    expect(w.find('.pf-note').text()).toBe('1 completed, hidden')
+    await w.find('input[type="search"]').setValue('dragon slayer i')
+    const row = w.findAll('.pf-row.is-quest').find((r) => r.find('.pf-name').text() === 'Dragon Slayer I')
+    expect(row.find('.pf-add').text()).toBe('Completed')
+    expect(row.find('.pf-add').attributes('disabled')).toBeDefined()
+    clearAnswers()
   })
 
   it('leads each kind with what is closest for this player, listed once', async () => {

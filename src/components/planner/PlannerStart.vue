@@ -112,6 +112,7 @@
     <section v-for="g in found" :key="g.id" class="pf-group" :class="`is-${g.key}`">
       <header v-if="g.label" class="pf-group-head" :class="{ 'is-rec': g.icon === 'ready' }">
         <h3><PlanKindIcon :kind="g.icon" />{{ g.label }}</h3>
+        <small v-if="g.note" class="pf-note">{{ g.note }}</small>
         <button v-if="g.see" type="button" class="pf-see" :aria-label="`See all ${g.label.toLowerCase()}`" @click="pickType(g.tab)">See all<template v-if="words.length"> {{ g.total }}</template> <span aria-hidden="true">→</span></button>
       </header>
       <ul class="pf-list">
@@ -139,7 +140,7 @@
           </span>
           <button v-if="r.kind === 'ready'" type="button" class="btn btn-ghost pf-add" :aria-label="`Use ${r.title}`" @click="$emit('use', r.plan)">Use plan</button>
           <RouterLink v-else-if="r.chasing" class="pf-chasing" :to="{ name: 'planner', hash: '#items' }">Chasing</RouterLink>
-          <button v-else type="button" class="btn pf-add" :class="r.added ? 'btn-primary' : 'btn-ghost'" :disabled="r.disabled" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="toggle(r)">{{ r.added ? 'Added' : 'Add' }}</button>
+          <button v-else type="button" class="btn pf-add" :class="[r.added ? 'btn-primary' : 'btn-ghost', { 'is-state': r.state }]" :disabled="r.disabled" :aria-pressed="r.added" :aria-label="r.state ? `${r.title}: ${r.state.toLowerCase()}` : `${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="toggle(r)">{{ r.state || (r.added ? 'Added' : 'Add') }}</button>
         </li>
       </ul>
     </section>
@@ -201,6 +202,7 @@ import { buildOf } from '@/data/builds'
 import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE, getQuest } from '@/data/quests'
+import { completedQuestSlugs } from '@/utils/questCounts'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
 import { useRouter } from 'vue-router'
 import { useDoneQuests } from '@/composables/useDoneQuests'
@@ -367,12 +369,17 @@ const questsInOrder = computed(() => {
   const popular = POPULAR_QUESTS.map((n) => questPool.value.find((q) => q.name === n)).filter(Boolean)
   return [...popular, ...questPool.value.filter((q) => !popular.includes(q))]
 })
+// Quests ticked off in the quest tracker are left out of the lists, so what is left is what there is to do.
+const doneQuests = computed(() => completedQuestSlugs(confirmations.value))
 const xp = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.xp])) : null))
 // The levels a quest still asks for is only worked out for the rows on show (a picked quest also lists them).
 function questRow(q) {
   const req = questRequirements(q.slug, confirmations.value)
   const levels = goalsForLevels(req.skills, xp.value)
   const added = tray.quests.value.includes(q.slug)
+  const done = doneQuests.value.has(q.slug)
+  // With no levels left there is nothing to plan: the button says why instead of being a greyed out "Add".
+  const state = added ? '' : done ? 'Completed' : levels.length ? '' : 'Ready'
   return {
     key: `quest-${q.slug}`,
     kind: 'quest',
@@ -380,9 +387,10 @@ function questRow(q) {
     title: q.name,
     sub: q.type === 'C' ? 'Every quest' : [QUEST_TYPES[q.type], getQuest(q.slug).difficulty, getQuest(q.slug).length].filter(Boolean).join(' · '),
     needs: added && levels.length ? `Still to train: ${levels.map((g) => g.skill).join(', ')}` : '',
-    figure: levels.length ? `${levels.length} skill${levels.length === 1 ? '' : 's'} to train` : 'No levels needed',
+    figure: done ? '' : levels.length ? `${levels.length} skill${levels.length === 1 ? '' : 's'} to train` : 'No levels needed',
     added,
-    disabled: !levels.length && !added,
+    state,
+    disabled: !!state,
   }
 }
 
@@ -430,11 +438,15 @@ function questFits(q) {
 // Anything narrowing the open list.
 const filtered = computed(() => (type.value === 'quests' ? questFiltered.value : type.value === 'items' && !!group.value))
 
+const openQuests = computed(() => questsInOrder.value.filter((q) => questFits(q) && !doneQuests.value.has(q.slug)))
+const doneFits = computed(() => questsInOrder.value.filter((q) => questFits(q) && doneQuests.value.has(q.slug)))
+
 // Each kind's candidates, as { title text to search, make() } so only the rows on show are worked out.
 const sources = computed(() => ({
   skills: SKILL_NAMES.map((s) => ({ key: `skill-${s}`, text: s, make: () => skillRow(s) })),
   ready: readyPlans.value.map((p) => ({ text: `${p.title} personalized smart recommended ready made plan`, make: () => readyRow(p) })),
-  quests: questsInOrder.value.filter(questFits).map((q) => ({ key: `quest-${q.slug}`, text: `${q.name} quest`, make: () => questRow(q) })),
+  // (a search still finds a finished one, after the rest, so it is not taken to be missing)
+  quests: [...openQuests.value, ...(words.value.length ? doneFits.value : [])].map((q) => ({ key: `quest-${q.slug}`, text: `${q.name} quest`, make: () => questRow(q) })),
   items: ITEM_GOALS.filter((i) => !group.value || i.group === group.value).map((i) => ({ key: `item-${i.id}`, text: `${i.name} ${i.source} ${i.group} item`, rank: difficultyRank(i), make: () => itemRow(i) })),
 }))
 // --- what suits this account: each kind ranked from the player's own levels and kill counts, the first of them recommended ---
@@ -467,7 +479,7 @@ const skillRanked = computed(() => {
 })
 // Quests: the well known ones that ask for the fewest skills from here (the cape, every quest at once, is not a suggestion).
 const questRanked = computed(() => {
-  const known = POPULAR_QUESTS.map((n) => questPool.value.find((q) => q.name === n)).filter((q) => q && q.slug !== QUEST_CAPE)
+  const known = POPULAR_QUESTS.map((n) => questPool.value.find((q) => q.name === n)).filter((q) => q && q.slug !== QUEST_CAPE && !doneQuests.value.has(q.slug))
   const short = known.map((q) => ({ q, n: goalsForLevels(questRequirements(q.slug, confirmations.value).skills, xp.value).length })).filter((x) => x.n)
   if (props.hasPlayer) short.sort((x, y) => x.n - y.n)
   return short.map((x, i) => ({ id: x.q.slug, why: !props.hasPlayer ? '' : i ? 'Also close for you' : 'The closest big quest for you' }))
@@ -703,7 +715,8 @@ const found = computed(() => {
   // The Skills list is always whole.
   const cap = k === 'skills' ? rest.length : shown.value
   const label = order ? order.label : k === 'quests' && filtered.value ? `${rest.length} matching quest${rest.length === 1 ? '' : 's'}` : k === 'skills' ? (props.hasPlayer ? 'To your next milestone' : 'From level 1. Add your name above to see yours') : picks.length ? `All ${k}` : ''
-  add(k, rest.slice(0, cap).map(make), { label, total: rest.length })
+  const note = k === 'quests' && !searching && doneFits.value.length ? `${doneFits.value.length} completed, hidden` : ''
+  add(k, rest.slice(0, cap).map(make), { label, note, total: rest.length })
   return groups
 })
 const hidden = computed(() => {
