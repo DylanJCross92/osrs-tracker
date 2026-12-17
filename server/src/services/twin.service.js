@@ -186,8 +186,10 @@ async function work(player, withName, kindWanted) {
   }
   if (!chosen) return { status: 'nobody', player: who, pool: everyone.length + 1 }
 
-  // The first twin that is clearly further along than this player (a week or more), for the peek at what is coming.
-  const ahead = chosen.lag <= -7 ? chosen : ranked.find((r) => r.lag <= -7 && r.score >= 45) || null
+  // The twin that is clearly further along than this player (a week or more), for the peek at what is coming. On the plain twin page another close match may stand in
+  // when the twin is not ahead; on a pair or a kind of match only the two on the page are used, never a stranger.
+  const plainPage = !withName && (!kindWanted || kindWanted === 'xp')
+  const ahead = chosen.lag <= -7 ? chosen : plainPage ? ranked.find((r) => r.lag <= -7 && r.score >= 45) || null : null
   const others = ranked.filter((r) => r.id !== chosen.id && r.score >= 30).slice(0, 3)
   const scannedIds = everyone.length ? Array.from({ length: Math.min(14, everyone.length) }, () => everyone[Math.floor(Math.random() * everyone.length)].id) : []
 
@@ -218,17 +220,17 @@ async function work(player, withName, kindWanted) {
   const taken = () => new Set([chosen.id, ...picks.map((k) => k.id)])
   if (mySkills) {
     const kinds = skillKinds(mySkills, myTotal, [...allSkills].filter(([id]) => eligible.has(id) && id !== player.id).map(([id, sk]) => ({ id, skills: sk, total: totalOf(sk) })))
-    if (kinds.skill && kinds.skill.id !== chosen.id) picks.push({ kind: 'skill', label: 'Skill twin', id: kinds.skill.id, note: `${Math.round(kinds.skill.likeness)}% the same skill mix` })
+    if (kinds.skill && kinds.skill.id !== chosen.id) picks.push({ kind: 'skill', label: 'Skill twin', id: kinds.skill.id, note: `${Math.round(kinds.skill.likeness)}% the same skill mix`, likeness: kinds.skill.likeness })
     if (kinds.evil && kinds.evil.id !== chosen.id && !taken().has(kinds.evil.id)) picks.push({ kind: 'evil', label: 'Evil twin', id: kinds.evil.id, likeness: kinds.evil.likeness })
   }
   if (ahead && ahead.id !== chosen.id && !taken().has(ahead.id)) picks.push({ kind: 'future', label: 'Future self', id: ahead.id, note: `${spanWords(ahead.lag)} further along on the same curve` })
   if (myStyle?.archetype && styleOf(chosen.id)?.archetype?.key !== myStyle.archetype.key) {
     const r = candidates.find((c) => !taken().has(c.id) && styleOf(c.id)?.archetype?.key === myStyle.archetype.key)
-    if (r) picks.push({ kind: 'archetype', label: `Another ${myStyle.archetype.label.replace(/^The /, '')}`, id: r.id, note: `${Math.round(r.score)}% curve match` })
+    if (r) picks.push({ kind: 'archetype', label: `Another ${myStyle.archetype.label.replace(/^The /, '')}`, id: r.id, note: `${Math.round(r.score)}% curve match`, score: r.score })
   }
   if (firstOf.get(player.id) && firstOf.get(chosen.id) !== firstOf.get(player.id)) {
     const r = candidates.find((c) => !taken().has(c.id) && firstOf.get(c.id) === firstOf.get(player.id))
-    if (r) picks.push({ kind: 'first99', label: `First 99 in ${firstOf.get(player.id)} too`, id: r.id, note: `${Math.round(r.score)}% curve match` })
+    if (r) picks.push({ kind: 'first99', label: `First 99 in ${firstOf.get(player.id)} too`, id: r.id, note: `${Math.round(r.score)}% curve match`, score: r.score })
   }
   const extraSkills = await skillsFor(picks.map((k) => k.id))
   const ids = [...new Set([player.id, chosen.id, ahead?.id, ...others.map((o) => o.id), ...picks.map((k) => k.id), ...scannedIds].filter(Boolean))]
@@ -257,7 +259,7 @@ async function work(player, withName, kindWanted) {
       .map((m) => ({ title: titleOf(m.milestone_type, m.skill, Number(m.value)), at: new Date(m.occurred_at).getTime() }))
       .filter((m) => m.title)
     const items = whatCameNext(points, mine.totalXp, upcoming)
-    if (items.length) peek = { who: nameOf.get(ahead.id), aheadDays: Math.abs(ahead.lag), items }
+    if (items.length) peek = { who: nameOf.get(ahead.id), aheadDays: Math.abs(ahead.lag), items, other: ahead.id !== chosen.id }
     // The 99s the further-along twin has and this player does not yet: goals for the planner, in the order the twin got them.
     const aheadSkills = skillsOf.get(ahead.id)
     const goals = miles.rows
@@ -296,7 +298,10 @@ async function work(player, withName, kindWanted) {
         const them = extraSkills.get(k.id)
         const split = k.kind === 'evil' ? splitOf(mySkills, them) : null
         const note = k.kind === 'evil' ? (split?.a && split?.b ? `${Math.round(k.likeness)}% alike. You went big on ${split.a.skill}, they on ${split.b.skill}` : `${Math.round(k.likeness)}% alike`) : k.note
-        return { kind: k.kind, label: k.label, note, ...nameOf.get(k.id) }
+        // The big number on the tile: how alike, or how far ahead, with a 0-100 bar where there is a percentage.
+        const stat = k.kind === 'future' ? { value: spanWords(ahead.lag), label: 'ahead of you' } : k.kind === 'skill' ? { value: `${Math.round(k.likeness ?? 0)}%`, label: 'same skill mix', pct: k.likeness } : k.kind === 'evil' ? { value: `${Math.round(k.likeness)}%`, label: 'alike', pct: k.likeness } : { value: `${Math.round(k.score ?? 0)}%`, label: 'curve match', pct: k.score }
+        const detail = k.kind === 'evil' ? (split?.a && split?.b ? `You went big on ${split.a.skill}, they on ${split.b.skill}` : 'Nothing like your mix') : k.kind === 'skill' ? 'Trains almost the same skills as you' : k.kind === 'future' ? 'Further along on the same curve. See what they did next' : k.kind === 'archetype' ? 'The same kind of player, on a different road' : 'Got their first 99 in the same skill'
+        return { kind: k.kind, label: k.label, note, stat, detail, ...nameOf.get(k.id) }
       })
       .filter((k) => k.username),
     follow,

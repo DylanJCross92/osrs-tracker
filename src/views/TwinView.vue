@@ -54,12 +54,17 @@
           <h2>{{ isMine ? 'More ways to match' : `More ways to match ${data.player.displayName}` }}</h2>
           <p class="tm-sub">The closest curve is only one kind of match. These are the other people hiding in the data.</p>
           <ul class="tm-kinds">
-            <li v-for="k in data.kinds" :key="k.kind" :class="`is-${k.kind}`">
+            <li v-for="(k, i) in data.kinds" :key="k.kind" :class="`is-${k.kind}`" :style="{ '--i': i, '--p': (k.stat?.pct ?? 0) / 100 }">
               <RouterLink :to="pair(k.username, k.kind)">
-                <span class="tm-kind-label">{{ k.label }}</span>
+                <span class="tm-kind-top">
+                  <span class="tm-kind-face"><PlayerAvatar :name="k.displayName" /><i class="tm-kind-badge"><TwinKindIcon :kind="k.kind" /></i></span>
+                  <span class="tm-kind-label">{{ k.label }}</span>
+                </span>
                 <b class="tm-kind-name">{{ k.displayName }}</b>
-                <span class="tm-kind-note">{{ k.note }}</span>
-                <span class="tm-kind-go" aria-hidden="true">See the match →</span>
+                <span v-if="k.stat" class="tm-kind-stat"><strong>{{ k.stat.value }}</strong><small>{{ k.stat.label }}</small></span>
+                <span v-if="k.stat?.pct != null" class="tm-kind-bar" aria-hidden="true"><i /></span>
+                <span class="tm-kind-note">{{ k.detail || k.note }}</span>
+                <span class="tm-kind-go" aria-hidden="true">See the match <i>→</i></span>
               </RouterLink>
             </li>
           </ul>
@@ -99,6 +104,8 @@ import { useRoute, useRouter } from 'vue-router'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import TwinMatch from '@/components/twin/TwinMatch.vue'
 import TwinShareModal from '@/components/twin/TwinShareModal.vue'
+import TwinKindIcon from '@/components/twin/TwinKindIcon.vue'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import TwinScan from '@/components/twin/TwinScan.vue'
 import TwinVenn from '@/components/twin/TwinVenn.vue'
 import { ApiError } from '@/api/client'

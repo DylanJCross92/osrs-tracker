@@ -52,7 +52,7 @@
     <section v-if="d.peek" v-reveal="'peek'" class="tm-sec" :class="{ in: seen.peek }">
       <p class="tm-eyebrow">Is this {{ isMine ? 'your' : `${d.player.displayName}'s` }} future?</p>
       <h2>The Gielinor Prophecy</h2>
-      <p class="tm-sub"><b>{{ d.peek.who.displayName }}</b> is {{ spanWords(d.peek.aheadDays) }} ahead of {{ isMine ? 'you' : d.player.displayName }} on the same curve. Flip the cards to see what they did next. These already happened to them, so they are history, not a forecast.</p>
+      <p class="tm-sub"><template v-if="d.peek.other">Another close match, </template><b>{{ d.peek.who.displayName }}</b><template v-if="d.peek.other">,</template> is {{ spanWords(d.peek.aheadDays) }} ahead of {{ isMine ? 'you' : d.player.displayName }} on the same curve. Flip the cards to see what they did next. These already happened to them, so they are history, not a forecast.</p>
       <ul class="tm-cards">
         <li v-for="(item, i) in d.peek.items" :key="item.title" :style="{ '--i': i }">
           <span class="tw-when">In {{ spanWords(item.inDays) }}</span>
@@ -131,7 +131,7 @@
       <button class="tm-card-btn" type="button" aria-label="Open the share window" @click="$emit('share')">
         <img class="tm-card" :src="cardUrl" :alt="`${d.player.displayName} and ${d.twin.displayName}: ${Math.round(heroScore)}% ${heroCaption}`" width="1200" height="630" loading="lazy">
       </button>
-      <div class="tw-actions is-left"><button class="btn btn-ghost" type="button" @click="$emit('share')"><ShareIcon name="share" :size="16" />Share, save or copy</button></div>
+      <div class="tw-actions is-left"><button class="btn btn-primary" type="button" @click="$emit('share')"><ShareIcon name="share" :size="16" />Share this match</button></div>
     </section>
 
     <!-- The other ways to match -->

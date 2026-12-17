@@ -20,6 +20,8 @@ export const RELEASE_NOTES = [
       { kind: 'new', text: 'More ways to match: find your skill twin (the same skills), your evil twin (the opposite way) and your future self (a few months ahead of you), or type a friend\'s name to compare.' },
       { kind: 'improved', text: 'The Account twin race starts both accounts on their first tracked day so the older one does not win by default, with play, pause, speed and restart. The Gielinor Prophecy can send what your twin did next to the planner.' },
       { kind: 'improved', text: 'Account twin says how reliable a match is, and says so plainly when there is not enough history.' },
+      { kind: 'improved', text: 'The More ways to match section on Account twin is now a row of lively tiles with a face, a big number and a bar for each kind of match.' },
+      { kind: 'fixed', text: 'On a pair or a kind of match, the Gielinor Prophecy no longer shows a player who is not one of the two on the page.' },
     ],
   },
   {

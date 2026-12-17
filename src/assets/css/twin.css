@@ -13,6 +13,8 @@
 .tw-foot { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.5; text-align: center; }
 .tw-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .tw-actions.is-left { justify-content: flex-start; }
+.tw-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.tw-actions .btn svg { flex: none; }
 .tw-stamp { display: inline-block; padding: 4px 14px; border: 2px solid var(--gold-bright); border-radius: 8px; color: var(--gold-bright); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; transform: rotate(-4deg); animation: tw-slam 0.5s 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 
 /* The finder */
@@ -266,18 +268,39 @@
 .tm-card-btn:focus-visible .tm-card { border-color: var(--gold); }
 .tm-card-btn .tm-card { width: 100%; }
 
-/* More ways to match: one tile per kind, each in its own colour */
-.tm-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 6px 0 0; padding: 0; list-style: none; }
-.tm-kinds a { --k: var(--gold); position: relative; display: grid; align-content: start; gap: 6px; height: 100%; padding: 18px 18px 16px; border: 1px solid color-mix(in srgb, var(--k) 38%, transparent); border-radius: 16px; color: var(--text); text-decoration: none; background: linear-gradient(160deg, color-mix(in srgb, var(--k) 13%, transparent), transparent 70%); transition: transform 0.2s, border-color 0.2s, background 0.2s; }
-.tm-kinds a:hover, .tm-kinds a:focus-visible { transform: translateY(-3px); border-color: var(--k); background: linear-gradient(160deg, color-mix(in srgb, var(--k) 22%, transparent), transparent 75%); text-decoration: none; outline: none; }
-.tm-kinds .is-skill a { --k: #9fd18b; }
-.tm-kinds .is-evil a { --k: #e0806a; }
-.tm-kinds .is-future a { --k: #8ec5ee; }
-.tm-kinds .is-cousin a, .tm-kinds .is-xp a { --k: var(--gold-bright); }
-.tm-kind-label { color: var(--k); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.tm-kind-name { font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
-.tm-kind-note { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
-.tm-kind-go { margin-top: 6px; color: var(--k); font-size: 0.85rem; font-weight: 700; }
+/* More ways to match: one lively tile per kind, each in its own colour, rising in one after another */
+.tm-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tm-kinds li { --k: var(--gold); opacity: 0; transform: translateY(22px) scale(0.96); transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2); transition-delay: calc(var(--i, 0) * 110ms); }
+.tm-sec.in .tm-kinds li { opacity: 1; transform: none; }
+.tm-kinds .is-skill { --k: #9fd18b; }
+.tm-kinds .is-evil { --k: #e0806a; }
+.tm-kinds .is-future { --k: #8ec5ee; }
+.tm-kinds .is-archetype, .tm-kinds .is-first99 { --k: var(--gold-bright); }
+.tm-kinds a { position: relative; display: grid; align-content: start; gap: 8px; height: 100%; padding: 18px 18px 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--k) 40%, transparent); border-radius: 18px; color: var(--text); text-decoration: none; background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--k) 16%, transparent), transparent 62%), rgba(255, 255, 255, 0.015); transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.tm-kinds a:hover, .tm-kinds a:focus-visible { transform: translateY(-4px); border-color: var(--k); box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--k) 55%, transparent); text-decoration: none; outline: none; }
+.tm-kind-top { display: flex; align-items: center; gap: 12px; }
+.tm-kind-face { position: relative; flex: none; width: 58px; height: 58px; }
+.tm-kind-face > :first-child { display: block; width: 100%; height: 100%; border: 3px solid var(--k); border-radius: 18px; overflow: hidden; transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.tm-kinds a:hover .tm-kind-face > :first-child { transform: rotate(-6deg) scale(1.06); }
+.tm-kind-badge { position: absolute; right: -7px; bottom: -7px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--bg); border: 2px solid var(--k); color: var(--k); }
+.tm-kind-badge svg { width: 14px; height: 14px; }
+.tm-kind-label { color: var(--k); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.25; }
+.tm-kind-name { font-size: 1.4rem; line-height: 1.15; overflow-wrap: anywhere; }
+.tm-kind-stat { display: flex; align-items: baseline; gap: 8px; }
+.tm-kind-stat strong { color: var(--k); font-size: 2.1rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.tm-kind-stat small { color: var(--muted); font-size: 0.82rem; }
+.tm-kind-bar { display: block; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.tm-kind-bar i { display: block; height: 100%; border-radius: inherit; background: var(--k); transform-origin: left; transform: scaleX(0); transition: transform 1s cubic-bezier(0.2, 0.9, 0.3, 1); transition-delay: calc(var(--i, 0) * 110ms + 300ms); }
+.tm-sec.in .tm-kind-bar i { transform: scaleX(var(--p, 0)); }
+.tm-kind-note { color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.tm-kind-go { margin-top: 4px; color: var(--k); font-size: 0.85rem; font-weight: 700; }
+.tm-kind-go i { display: inline-block; font-style: normal; transition: transform 0.2s; }
+.tm-kinds a:hover .tm-kind-go i { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) {
+  .tm-kinds li, .tm-kind-bar i, .tm-kind-face > :first-child, .tm-kinds a { transition: none; }
+  .tm-kinds li { opacity: 1; transform: none; }
+  .tm-kind-bar i { transform: scaleX(var(--p, 0)); }
+}
 .tm-kinds-sec { border-top: 1px solid var(--border); }
 
 /* The share window: the picture column follows the shape of the picture */

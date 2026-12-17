@@ -126,6 +126,13 @@ describe('the twin page', () => {
     expect(document.body.querySelector('.wrs')).not.toBeNull()
   })
 
+  it('says when the prophecy is about another close match, not the twin on the page', async () => {
+    get.mockResolvedValue(answer({ peek: { who: { username: 'Ashen_Pike', displayName: 'Ashen_Pike' }, aheadDays: 12, other: true, items: [{ title: '99 Fletching', inDays: 3 }] } }))
+    const w = await mountView()
+    const sec = w.findAll('.tm-sec').find((x) => x.text().includes('Gielinor Prophecy'))
+    expect(sec.text()).toContain('Another close match, Ashen_Pike, is')
+  })
+
   it('shows the other ways to match as their own tiles, each saying what kind it is', async () => {
     get.mockResolvedValue(answer({ kinds: [{ kind: 'skill', label: 'Skill twin', username: 'Lynx', displayName: 'Lynx', note: '66% the same skill mix' }, { kind: 'evil', label: 'Evil twin', username: 'Zezima', displayName: 'Zezima', note: '7% alike' }] }))
     const w = await mountView()
