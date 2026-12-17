@@ -163,11 +163,11 @@ describe('twinHeadline', () => {
     expect(pair(88)).toBe('Practically the same account.')
     expect(pair(70)).toBe("More alike than you'd think.")
     expect(pair(50)).toBe('Same road, different pace.')
-    expect(pair(36, { alike: { skill: 'Mining', aPct: 20, bPct: 30 } })).toBe('Opposites, united by Mining.')
+    expect(pair(36, { alike: { skill: 'Mining', aPct: 20, bPct: 30 } })).toBe('Not much alike, but both love Mining.')
     expect(pair(36)).toBe("Not much in common. That's the fun of it.")
     expect(pair(10)).toBe('Nothing alike. Somehow both here.')
     // A skill pair goes by the skill mix, not the curve.
-    expect(twinHeadline(base({ asked: true, kind: 'skill', likeness: 36, match: { score: 0 }, alike: { skill: 'Mining', aPct: 20, bPct: 30 } }))).toBe('Opposites, united by Mining.')
+    expect(twinHeadline(base({ asked: true, kind: 'skill', likeness: 36, match: { score: 0 }, alike: { skill: 'Mining', aPct: 20, bPct: 30 } }))).toBe('Not much alike, but both love Mining.')
   })
   it('words a skill twin by how alike it is, naming the shared skill', () => {
     const skill = (likeness, over = {}, opts) => twinHeadline(base({ kind: 'skill', likeness, ...over }), opts)

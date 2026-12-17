@@ -515,7 +515,7 @@ export function twinHeadline(d, { firstPerson = true } = {}) {
     if (pct >= 85) return 'Practically the same account.'
     if (pct >= 65) return "More alike than you'd think."
     if (pct >= 45) return 'Same road, different pace.'
-    if (pct >= 25) return shared ? `Opposites, united by ${shared}.` : "Not much in common. That's the fun of it."
+    if (pct >= 25) return shared ? `Not much alike, but both love ${shared}.` : "Not much in common. That's the fun of it."
     return 'Nothing alike. Somehow both here.'
   }
   if (byCurve && score < 45) return firstPerson ? 'Nobody has grown quite like me.' : `Nobody has grown quite like ${a}.`
