@@ -5,24 +5,23 @@ import { computed, ref } from 'vue'
 const skills = ref([])
 const quests = ref([])
 const items = ref([])
-// The picked skills that go all the way to 99; the rest go to their next milestone.
-const maxed = ref([])
+// Picked skills that have a goal of their own, { skill: { level } | { xp } }; the rest go to their next milestone.
+const targets = ref({})
 
 const toggleIn = (list, value) => (list.value = list.value.includes(value) ? list.value.filter((v) => v !== value) : [...list.value, value])
 const clearPlan = () => {
   skills.value = []
   quests.value = []
-  maxed.value = []
+  targets.value = {}
 }
-const unmax = (s) => (maxed.value = maxed.value.filter((v) => v !== s))
+const clearTarget = (s) => (targets.value = Object.fromEntries(Object.entries(targets.value).filter(([k]) => k !== s)))
 function toggleSkill(s) {
-  unmax(s)
+  clearTarget(s)
   toggleIn(skills, s)
 }
-function toggleMax(s) {
-  if (maxed.value.includes(s)) return toggleSkill(s)
+function setTarget(s, { level, xp }) {
   if (!skills.value.includes(s)) skills.value = [...skills.value, s]
-  maxed.value = [...maxed.value, s]
+  targets.value = { ...targets.value, [s]: xp ? { xp } : { level } }
 }
 
 export function usePlanTray() {
@@ -31,10 +30,10 @@ export function usePlanTray() {
     quests,
     items,
     count: computed(() => skills.value.length + quests.value.length + items.value.length),
-    maxed,
+    targets,
     toggleSkill,
-    toggleMax,
-    unmax,
+    setTarget,
+    clearTarget,
     toggleQuest: (slug) => toggleIn(quests, slug),
     addItem: (id) => !items.value.includes(id) && (items.value = [...items.value, id]),
     dropItem: (id) => (items.value = items.value.filter((v) => v !== id)),

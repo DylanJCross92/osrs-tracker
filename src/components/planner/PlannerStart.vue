@@ -6,9 +6,9 @@
          and choosing it again closes it, so there is no other page to find a way back from. -->
     <div id="ps-start" class="pf-find">
       <label class="pf-search">
-        <span class="sr-only">Search a skill, quest, item or personalized plan</span>
+        <span class="sr-only">Search a skill, quest, item or personalized plan, or type a goal such as 93 ranged</span>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" />
+        <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="makeTyped" />
       </label>
       <div class="pf-choices" role="group" aria-label="What to plan">
         <button v-for="c in CHOICES" :key="c.key" type="button" class="pf-choice" :class="[`is-${c.key}`, { on: type === c.key }]" :aria-pressed="type === c.key" @click="choose(c.key)">
@@ -54,6 +54,32 @@
       <SiteSelect v-model="sort" :options="SORTS" aria-label="Sort by difficulty" align="left" />
     </div>
 
+    <!-- A goal typed into the box ("93 ranged"): what it takes, and a plan from it -->
+    <section v-if="typed" class="pf-group pf-typed is-skills" aria-labelledby="pf-typed-h">
+      <header class="pf-group-head">
+        <h3 id="pf-typed-h"><PlanKindIcon kind="skills" />{{ typed.rows.length > 1 ? 'Your goals' : 'Your goal' }}</h3>
+      </header>
+      <ul v-if="typed.rows.length" class="pf-list">
+        <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill">
+          <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
+          <span class="pf-main">
+            <b class="pf-name">{{ r.title }}</b>
+            <small>{{ r.sub }}</small>
+          </span>
+          <span class="pf-fig">
+            {{ r.figure }}
+            <small v-if="r.cost" :class="{ profit: r.profit }">{{ r.cost }}</small>
+          </span>
+        </li>
+      </ul>
+      <p v-else class="pf-none">Every skill is already at {{ typed.base }}.</p>
+      <div v-if="typed.ready.length" class="pf-typed-act">
+        <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add to your plan' }}</button>
+        <small v-if="typed.ready.length > 1 && typed.hours">{{ formatHours(typed.hours) }} in all</small>
+      </div>
+    </section>
+
     <!-- A kind's own list leads with its recommended goals; a search from the start shows a few of every kind -->
     <section v-for="g in found" :key="g.id" class="pf-group" :class="`is-${g.key}`">
       <header v-if="g.label" class="pf-group-head" :class="{ 'is-rec': g.icon === 'ready' }">
@@ -86,7 +112,7 @@
         </li>
       </ul>
     </section>
-    <p v-if="!home && !found.length" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <p v-if="!home && !found.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
     <!-- Long lists carry on as they are scrolled -->
     <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
     <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
@@ -154,11 +180,12 @@ import { itemImage } from '@/utils/geFormat'
 import { difficultyRank, killsFor, rateText } from '@/utils/itemGoals'
 import { freeMethodIds } from '@/utils/membership'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
-import { formatDays, formatGp, formatHours, formatNum } from '@/utils/planner'
+import { formatDays, formatGp, formatHours, formatNum, xpAtLevel } from '@/utils/planner'
 import { summarizePlan } from '@/utils/plannerTools'
 import { featuredPlans, recommendedPlans } from '@/utils/recommendedPlans'
 import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import { track } from '@/utils/analytics'
+import { parseTypedGoals } from '@/utils/typedGoals'
 
 const props = defineProps({
   // The player's hiscores skills ({ Mining: { xp, level } }), or null with no player.
@@ -170,7 +197,7 @@ const props = defineProps({
   gpValue: { type: Number, default: 2_000_000 },
   // What kind of account the plans are for (the loaded player's own settings): { members, iron, ironKind, build }.
   account: { type: Object, default: () => ({ members: true, iron: false, ironKind: 'standard', world: 'normal', build: 'main' }) },
-  // What a skill's next milestone takes: (skill, to?) => { level, cap, target, xp, hours, netGp }, or null for a skill that is locked.
+  // What a skill's next milestone takes: (skill, { level } | { xp }?) => { level, cap, target, xp, hours, netGp }, or null for a skill that is locked.
   estimate: { type: Function, default: null },
   // The kind of goal to start on, from the address (/planner/new?type=items).
   initialType: { type: String, default: '' },
@@ -238,7 +265,7 @@ function clearFilters() {
 }
 // Pressing the open one closes it.
 const choose = (key) => pickType(type.value === key ? '' : key)
-const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search a skill, quest or item')
+const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search, or type “93 ranged”')
 watch([query, group, sort, difficulty, length, access], () => (shown.value = PAGE))
 watch(
   () => props.initialType,
@@ -431,12 +458,65 @@ const make = (c) => c.make()
 // The first plan is the recommended one, wherever it is listed.
 const planRows = (hits) => hits.map((c) => c.make()).map((r) => ({ ...r, rec: r.id === readyPlans.value[0]?.id }))
 
+// --- goals typed into the search box ---
+function typedRow({ skill, level, xp: wantXp }) {
+  const target = wantXp ? { xp: wantXp } : { level }
+  const asked = wantXp ? `${formatNum(wantXp)} XP` : level
+  const row = { key: `goal-${skill}`, skill, target, title: `${skill} to ${asked}`, image: skillIconSrc(skill), sub: '', figure: '', hours: 0, disabled: false }
+  if (locked.value.has(skill)) return { ...row, sub: lockText(skill), disabled: true }
+  const e = props.estimate?.(skill, target)
+  if (!e) return row
+  if (e.target == null) {
+    const stopped = e.cap < 99 && e.level >= e.cap
+    return { ...row, sub: stopped ? `Level ${e.cap} is your build's limit` : `You're already there, at level ${e.level}`, figure: 'Done', disabled: true, done: true }
+  }
+  const short = wantXp ? e.cap < 99 && xpAtLevel(e.cap) < wantXp : e.target < level
+  const days = props.hoursPerDay && e.hours > props.hoursPerDay ? ` · ${formatDays(Math.ceil(e.hours / props.hoursPerDay))} at ${props.hoursPerDay} h/day` : ''
+  return {
+    ...row,
+    title: short ? `${skill} to ${e.target}` : row.title,
+    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}${short ? " · your build's limit" : ''}`,
+    figure: e.hours ? formatHours(e.hours) : 'No rate yet',
+    cost: e.hours ? gpText(e.netGp) : '',
+    profit: e.netGp > 0,
+    hours: e.hours || 0,
+  }
+}
+const sameTarget = (a, b) => !!a && a.level === b.level && a.xp === b.xp
+const typed = computed(() => {
+  const asked = parseTypedGoals(query.value)
+  if (!asked) return null
+  const all = (asked.base ? SKILL_NAMES.map((skill) => ({ skill, level: asked.base })) : asked.goals).map(typedRow)
+  // "base 70" lists only the skills still short of it.
+  const rows = asked.base ? all.filter((r) => !r.disabled) : all
+  const ready = rows.filter((r) => !r.disabled)
+  return {
+    base: asked.base,
+    rows,
+    ready,
+    hours: ready.reduce((sum, r) => sum + r.hours, 0),
+    added: ready.length > 0 && ready.every((r) => sameTarget(tray.targets.value[r.skill], r.target)),
+  }
+})
+const addAll = () => typed.value.ready.forEach((r) => tray.setTarget(r.skill, r.target))
+function toggleTyped() {
+  if (typed.value.added) return typed.value.ready.forEach((r) => tray.toggleSkill(r.skill))
+  addAll()
+}
+// Anything already picked goes into the same plan.
+function makeTyped() {
+  if (!typed.value?.ready.length) return
+  track('planner_typed_goal', { goals: typed.value.ready.length, base: !!typed.value.base })
+  addAll()
+  build()
+}
+
 // The skill with the least XP left to 99. Without a player every skill is at level 1, so none is closer than another.
 const closest99 = computed(() => {
   if (!props.hasPlayer || !props.estimate) return null
   return (
     SKILL_NAMES.filter((s) => !locked.value.has(s))
-      .map((s) => ({ s, e: props.estimate(s, 99) }))
+      .map((s) => ({ s, e: props.estimate(s, { level: 99 }) }))
       .filter((x) => x.e?.target === 99 && x.e.xp > 0)
       .sort((x, y) => x.e.xp - y.e.xp)[0] || null
   )
@@ -452,14 +532,14 @@ const nextSteps = computed(() => {
     const e = props.estimate?.(skill.id)
     milestone = { skill: skill.id, target: e?.target }
     const line = [skill.why || 'A popular skill to train', e?.hours ? formatHours(e.hours) : ''].filter(Boolean).join(' · ')
-    const added = skill.added && !tray.maxed.value.includes(skill.id)
+    const added = skill.added && !tray.targets.value[skill.id]
     steps.push({ ...skill, added, label: skill.title, title: e?.target ? `${skill.title} to ${e.target}` : skill.title, line })
   }
   // Left out when the quickest milestone already is that 99.
   if (to99 && !(milestone?.skill === to99.s && milestone.target === 99)) {
     const { s, e } = to99
     const line = ['Your closest 99', `${formatNum(e.xp)} XP`, e.hours ? formatHours(e.hours) : ''].filter(Boolean).join(' · ')
-    steps.push({ ...skillRow(s), key: `skill-99-${s}`, to99: true, added: tray.maxed.value.includes(s), label: `${s} to 99`, title: `${s} to 99`, line })
+    steps.push({ ...skillRow(s), key: `skill-99-${s}`, to99: true, added: tray.targets.value[s]?.level === 99, label: `${s} to 99`, title: `${s} to 99`, line })
   }
   const quest = suggested('quests', 1)[0]
   if (quest) steps.push({ ...quest, label: quest.title, line: `${quest.why || 'A popular quest'} · ${quest.figure}` })
@@ -514,9 +594,9 @@ const hidden = computed(() => {
 })
 
 function toggle(r) {
-  if (r.to99) return tray.toggleMax(r.id)
-  // A skill picked for 99 and then for its milestone changes target rather than leaving the plan.
-  if (r.kind === 'skill') return !r.added && tray.maxed.value.includes(r.id) ? tray.unmax(r.id) : tray.toggleSkill(r.id)
+  if (r.to99) return r.added ? tray.toggleSkill(r.id) : tray.setTarget(r.id, { level: 99 })
+  // A skill picked with a goal of its own and then for its milestone changes target rather than leaving the plan.
+  if (r.kind === 'skill') return !r.added && tray.targets.value[r.id] ? tray.clearTarget(r.id) : tray.toggleSkill(r.id)
   if (r.kind === 'quest') return tray.toggleQuest(r.id)
   if (r.added) return dropItem(r.id)
   // The kill count now, so the goal can say how many kills have gone into it since it was set.
@@ -530,8 +610,12 @@ function dropItem(id) {
 // An item taken off somewhere else is not "added" any more.
 watch(itemGoals, () => tray.items.value.filter((id) => !chasingItem(id)).forEach(tray.dropItem), { deep: true })
 
+const targetLabel = (s) => {
+  const t = tray.targets.value[s]
+  return t ? `${s} to ${t.xp ? `${formatNum(t.xp)} XP` : t.level}` : s
+}
 const picked = computed(() => [
-  ...tray.skills.value.map((s) => ({ key: `s-${s}`, label: tray.maxed.value.includes(s) ? `${s} to 99` : s, image: skillIconSrc(s), remove: () => tray.toggleSkill(s) })),
+  ...tray.skills.value.map((s) => ({ key: `s-${s}`, label: targetLabel(s), image: skillIconSrc(s), remove: () => tray.toggleSkill(s) })),
   ...tray.quests.value.map((slug) => ({ key: `q-${slug}`, label: slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug, image: '', remove: () => tray.toggleQuest(slug) })),
   ...tray.items.value.map((id) => {
     const i = itemGoalById(id)
@@ -541,7 +625,7 @@ const picked = computed(() => [
 
 function build() {
   track('planner_tray_build', { skills: tray.skills.value.length, quests: tray.quests.value.length, items: tray.items.value.length })
-  emit('build', { skills: [...tray.skills.value], quests: [...tray.quests.value], ...(tray.maxed.value.length && { max: [...tray.maxed.value] }) })
+  emit('build', { skills: [...tray.skills.value], quests: [...tray.quests.value], ...(Object.keys(tray.targets.value).length && { targets: { ...tray.targets.value } }) })
 }
 onMounted(() => tray.items.value.filter((id) => !chasingItem(id)).forEach(tray.dropItem))
 </script>

@@ -66,6 +66,10 @@
 .is-rec .pf-main .pf-why { color: var(--gold-bright); font-weight: 700; }
 .pf-chasing { justify-self: center; color: var(--green, #8fd18f); font-size: 0.82rem; font-weight: 800; text-decoration: none; }
 .pf-none { margin: 4px 0; color: var(--muted); }
+/* A typed goal: its rows have no button of their own, the buttons under them act on all of them. */
+.pf-row.pf-goal { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.pf-typed-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.pf-typed-act small { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .pf-more { margin: -6px 0 0; text-align: center; }
 /* the marker that brings the next rows in: it takes no room of its own */
 .pf-sentinel { height: 1px; margin-top: -22px; }
@@ -87,6 +91,7 @@ body:has(.gsb) .pf-tray.full { bottom: 108px; }
 
 @media (max-width: 560px) {
   .pf-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .pf-row.pf-goal { grid-template-columns: 40px minmax(0, 1fr); }
   .pf-row.is-rec, .pf-row.is-rec:last-child { padding: 9px; gap: 4px 10px; }
   .pf-pic { width: 40px; grid-row: span 2; }
   .pf-fig { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }

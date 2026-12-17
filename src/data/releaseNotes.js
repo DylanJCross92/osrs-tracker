@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'Type a goal into the planner search, such as 93 ranged, 70 att str def, base 70 or 13m slayer, see what it takes and press Enter to get a plan for it.' },
       { kind: 'improved', text: 'Planning now starts from one page. Search for a skill, quest or item, or press Level a skill, Finish a quest, Get an item or Personalized Plans, then collect what you want and make one plan from it.' },
       { kind: 'new', text: 'Good next steps on the new plan page: your quickest milestone, your closest 99, the closest big quest and a plan that suits your account.' },
       { kind: 'new', text: 'Filter quests by difficulty, length, and free, members or miniquests, and sort items from easiest to hardest to get.' },

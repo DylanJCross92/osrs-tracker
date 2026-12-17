@@ -1919,9 +1919,13 @@ function startNew() {
 function refillTray(made) {
   for (const skill of made.skills || []) {
     if (tray.skills.value.includes(skill)) continue
-    const toMax = goals.value.some((g) => g.skill === skill && g.targetXp >= xpAtLevel(99))
-    if (toMax) tray.toggleMax(skill)
-    else tray.toggleSkill(skill)
+    // A target other than the next milestone was asked for, so it is picked again with it.
+    const goal = goals.value.find((g) => g.skill === skill)
+    const usual = skillGoal(skill)
+    if (goal && goal.targetXp !== usual?.targetXp) {
+      const level = levelAtXp(goal.targetXp, true)
+      tray.setTarget(skill, xpAtLevel(level) === goal.targetXp ? { level } : { xp: goal.targetXp })
+    } else tray.toggleSkill(skill)
   }
   for (const slug of made.quests || []) if (!tray.quests.value.includes(slug)) tray.toggleQuest(slug)
   for (const id of made.items || []) tray.addItem(id)
@@ -2059,9 +2063,9 @@ function skillGoal(skill, to) {
   const cur = Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0)
   const cap = skillCap(rules, skill)
   const curLevel = levelAtXp(cur, true)
-  // To the next milestone, or to the level asked for where the build allows it.
-  const level = to ? Math.min(to, cap) : (nextMilestone(curLevel, cap) ?? Math.min(curLevel + 1, 126))
-  const target = Math.min(xpAtLevel(level), MAX_XP)
+  // To the next milestone, or to the level or XP asked for, stopping where a build does.
+  const asked = to ? (to.xp ?? xpAtLevel(to.level)) : xpAtLevel(nextMilestone(curLevel, cap) ?? Math.min(curLevel + 1, 126))
+  const target = Math.min(asked, cap < 99 ? xpAtLevel(cap) : MAX_XP, MAX_XP)
   if (target <= cur) return null
   const base = { skill, currentXp: cur, targetXp: target, methodId: GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
   return applyAccountRules([withSuggestedQuests(base)])[0] || null
@@ -2072,10 +2076,10 @@ function skillEstimate(skill, to) {
   if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return null
   const level = levelAtXp(Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0), true)
   const cap = skillCap(rules, skill)
-  const aim = to ? Math.min(to, cap) : null
-  const target = aim == null ? nextMilestone(level, cap) : level < aim ? aim : null
-  const goal = target == null ? null : skillGoal(skill, to)
-  if (!goal) return { level: Math.min(level, cap), cap, target: null }
+  const next = to ? null : nextMilestone(level, cap)
+  const goal = to || next != null ? skillGoal(skill, to) : null
+  if (!goal) return { level: to && cap >= 99 ? level : Math.min(level, cap), cap, target: null }
+  const target = to ? levelAtXp(goal.targetXp, true) : next
   const g = withBlocked(resolveGoal(goal, globalStrategy.value, gpValue.value))
   const plan = memo(planCache, goalKey(g, true), () => planGoal(g))
   return { level, cap, target, xp: goal.targetXp - goal.currentXp, hours: plan.hours, netGp: plan.netGp }
@@ -2149,13 +2153,13 @@ async function startFromQuest(slug) {
 }
 // "Make my plan" on the start page: every skill and quest picked there, as one plan. One skill or one quest on its own opens the way it always has; with more,
 // a skill asked for twice (two quests, or a skill and a quest) keeps the higher goal.
-async function startFromTray({ skills = [], quests = [], max = [] } = {}) {
+async function startFromTray({ skills = [], quests = [], targets = {} } = {}) {
   if (!skills.length && !quests.length) return
   // The items are saved on their own list already; the plan notes them so it can say they are chased alongside.
   const made = { skills, quests, items: [...tray.items.value] }
   if (skills.length === 1 && !quests.length) {
     tray.clearPlan()
-    await startCustom(skills[0], max.includes(skills[0]) ? 99 : undefined)
+    await startCustom(skills[0], targets[skills[0]])
     if (goals.value.length) picks.value = cleanPicks(made)
     return
   }
@@ -2172,7 +2176,7 @@ async function startFromTray({ skills = [], quests = [], max = [] } = {}) {
   const bySkill = new Map()
   const put = (g) => (!bySkill.has(g.skill) || g.targetXp > bySkill.get(g.skill).targetXp) && bySkill.set(g.skill, g)
   for (const slug of quests) applyAccountRules(questGoalsFor(slug).map(withSuggestedQuests)).forEach(put)
-  skills.map((s) => skillGoal(s, max.includes(s) ? 99 : undefined)).filter(Boolean).forEach(put)
+  skills.map((s) => skillGoal(s, targets[s])).filter(Boolean).forEach(put)
   if (!bySkill.size) return showToast('You already have every level those need. Pick something else.')
   await leaveStart()
   const name = player.value ? `${player.value.displayName}'s training plan` : 'My training plan'

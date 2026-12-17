@@ -105,7 +105,7 @@ describe('the planner start page: one search, one list, one plan', () => {
 
   it('suggests the closest 99, which goes into the plan as a 99', async () => {
     const estimate = (skill, to) => {
-      if (to === 99) return { level: 80, cap: 99, target: 99, xp: skill === 'Fishing' ? 1_000_000 : 9_000_000, hours: 14, netGp: 0 }
+      if (to?.level === 99) return { level: 80, cap: 99, target: 99, xp: skill === 'Fishing' ? 1_000_000 : 9_000_000, hours: 14, netGp: 0 }
       return { level: 80, cap: 99, target: 90, xp: 1000, hours: skill === 'Attack' ? 1 : 20, netGp: 0 }
     }
     const w = await mountIt({ hasPlayer: true, estimate })
@@ -115,8 +115,33 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(step().find('.pf-go').attributes('aria-pressed')).toBe('true')
     expect(w.find('.pf-chips').text()).toContain('Fishing to 99')
     await w.find('.pf-tray-act .btn-primary').trigger('click')
-    expect(w.emitted('build')[0][0]).toEqual({ skills: ['Fishing'], quests: [], max: ['Fishing'] })
+    expect(w.emitted('build')[0][0]).toEqual({ skills: ['Fishing'], quests: [], targets: { Fishing: { level: 99 } } })
     await step().find('.pf-go').trigger('click')
+    expect(w.find('.pf-chips').exists()).toBe(false)
+  })
+
+  it('turns a typed goal into a plan, from the button or Enter', async () => {
+    const estimate = (skill, to) => ({ level: 75, cap: 99, target: to?.level ?? 80, xp: 5_000_000, hours: 12, netGp: 0 })
+    const w = await mountIt({ hasPlayer: true, estimate })
+    const box = w.find('input[type="search"]')
+    await box.setValue('93 ranged')
+    expect(w.find('.pf-goal .pf-name').text()).toBe('Ranged to 93')
+    expect(w.find('.pf-goal small').text()).toContain('Level 75 → 93 · 5,000,000 XP')
+    expect(w.text()).not.toContain('Nothing matches')
+    await box.trigger('keydown.enter')
+    expect(w.emitted('build')[0][0]).toEqual({ skills: ['Ranged'], quests: [], targets: { Ranged: { level: 93 } } })
+  })
+
+  it('adds several typed goals to the plan, and says when one is already done', async () => {
+    const estimate = (skill, to) => (skill === 'Magic' ? { level: 90, cap: 99, target: null } : { level: 60, cap: 99, target: to?.level ?? 70, xp: 1000, hours: 2, netGp: 0 })
+    const w = await mountIt({ hasPlayer: true, estimate })
+    await w.find('input[type="search"]').setValue('80 ranged 80 magic')
+    expect(w.findAll('.pf-goal')).toHaveLength(2)
+    expect(w.findAll('.pf-goal')[1].text()).toContain("You're already there, at level 90")
+    await w.find('.pf-typed-act .btn-ghost').trigger('click')
+    expect(w.find('.pf-chips').text()).toContain('Ranged to 80')
+    expect(w.find('.pf-chips').text()).not.toContain('Magic')
+    await w.find('.pf-typed-act .btn-ghost').trigger('click')
     expect(w.find('.pf-chips').exists()).toBe(false)
   })
 
