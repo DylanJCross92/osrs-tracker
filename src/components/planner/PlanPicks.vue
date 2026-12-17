@@ -39,8 +39,8 @@
       <h3><PlanKindIcon kind="items" />{{ items.length === 1 ? 'Item' : `Items (${items.length})` }}</h3>
       <ul>
         <li v-for="i in items" :key="i.id" class="pks-item">
-          <img :src="i.image" alt="" width="28" height="28" />
-          <span class="pks-name"><b>{{ i.name }}</b><small>{{ i.source }}</small></span>
+          <ItemWiki :item="i.item" picture><img :src="i.image" alt="" width="28" height="28" /></ItemWiki>
+          <span class="pks-name"><b><ItemWiki :item="i.item">{{ i.name }}</ItemWiki></b><small>{{ i.source }}</small></span>
           <span v-if="i.got" class="pks-got">Got it ✓</span>
           <ItemDifficulty v-else :item="i.item" />
         </li>
@@ -56,6 +56,7 @@ import { computed } from 'vue'
 import PlanKindIcon from '@/components/planner/PlanKindIcon.vue'
 import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
 import { itemGoalById } from '@/data/itemGoals'
+import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import { getQuest } from '@/data/quests'
 import { useItemGoals } from '@/composables/useItemGoals'
 import { useRequirements } from '@/composables/useRequirements'

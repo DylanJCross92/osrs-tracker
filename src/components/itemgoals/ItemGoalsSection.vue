@@ -16,7 +16,7 @@
     <GuideWho v-else-if="!tracker.player.value" />
 
     <ul v-if="chasing.length" class="ig-list">
-      <ItemGoalRow v-for="r in chasing" :key="r.item.id" :row="r" @got="setGot(r.item.id, true)" @remove="remove(r.item.id)" @kills="(v) => setKills(r.item.id, v)" />
+      <ItemGoalRow v-for="r in chasing" :key="r.item.id" :row="r" :levels="levels" @got="setGot(r.item.id, true)" @remove="remove(r.item.id)" @kills="(v) => setKills(r.item.id, v)" />
     </ul>
     <p v-else class="ig-empty">{{ gotRows.length ? 'Everything on your list is done. Add the next one.' : 'No items yet. Add a rare drop to see your odds and its price.' }}</p>
     <p v-if="chasing.length > 1 && buyAll" class="ig-total">Buying all {{ chasing.length }} would cost about <b>{{ gpText(buyAll) }} gp</b> at today's Grand Exchange prices.</p>
@@ -53,6 +53,11 @@ import { track } from '@/utils/analytics'
 const { goals, remove, setGot, setKills } = useItemGoals()
 const { selectedProfile, loggedIn } = useAuth()
 const { tracker, activities } = usePlayerActivities()
+
+const levels = computed(() => {
+  const skills = tracker.player.value?.latest?.skills
+  return skills ? Object.fromEntries(Object.entries(skills).map(([k, v]) => [k, v.level])) : null
+})
 
 const prices = ref({})
 onMounted(async () => {

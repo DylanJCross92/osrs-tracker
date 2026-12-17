@@ -68,6 +68,13 @@
 .pf-none { margin: 4px 0; color: var(--muted); }
 /* A typed goal: its rows have no button of their own, the buttons under them act on all of them. */
 .pf-row.pf-goal { grid-template-columns: 48px minmax(0, 1fr) auto; }
+/* The whole row opens the plan: the name's button is stretched over it. */
+.pf-row.pf-goal.can-open { position: relative; }
+.pf-row.pf-goal .pf-open::after { content: ''; position: absolute; inset: 0; cursor: pointer; }
+.pf-row.pf-goal.can-open:hover { background: rgba(var(--gold-rgb), 0.07); }
+.pf-row.pf-goal.can-open:hover .pf-open { color: var(--gold-bright); }
+.pf-train { display: block; margin-top: 3px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.82rem; font-weight: 700; text-align: left; cursor: pointer; }
+.pf-train:hover { filter: brightness(1.15); }
 .pf-typed-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
 .pf-typed-act small { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .pf-more { margin: -6px 0 0; text-align: center; }

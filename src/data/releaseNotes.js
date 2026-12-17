@@ -12,6 +12,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'Item goals now say what each item is: hover its name or picture for a short description from the OSRS Wiki, and click it to open the full page in a new tab.' },
+      { kind: 'new', text: 'Items show the levels you still need to use them, with one button to add that training to your plan.' },
+      { kind: 'new', text: 'Planning a level now suggests quests that give XP in that skill or open a way to train it.' },
+      { kind: 'improved', text: 'Clicking a typed goal, such as 93 ranged, takes you straight to its plan.' },
       { kind: 'new', text: 'Type a goal into the planner search, such as 93 ranged, 70 att str def, base 70 or 13m slayer, see what it takes and press Enter to get a plan for it.' },
       { kind: 'improved', text: 'Planning now starts from one page. Search for a skill, quest or item, or press Level a skill, Finish a quest, Get an item or Personalized Plans, then collect what you want and make one plan from it.' },
       { kind: 'new', text: 'Good next steps on the new plan page: your quickest milestone, your closest 99, the closest big quest and a plan that suits your account.' },

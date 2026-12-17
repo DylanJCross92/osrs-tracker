@@ -44,6 +44,13 @@ function skillsFor(word) {
   return starts.length === 1 ? starts : null
 }
 
+/** The one skill the text names ("ranged", "wc"), or null. */
+export function skillNamed(text) {
+  const words = tokens(text)
+  const found = words.length === 1 ? skillsFor(words[0]) : null
+  return found?.length === 1 ? found[0] : null
+}
+
 /** "93" is a level, "13m" or "500000" is experience. */
 function amountFor(word) {
   const found = /^(\d+(?:\.\d+)?)([km]?)s?$/.exec(word)

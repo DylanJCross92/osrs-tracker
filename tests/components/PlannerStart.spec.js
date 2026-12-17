@@ -130,6 +130,9 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.text()).not.toContain('Nothing matches')
     await box.trigger('keydown.enter')
     expect(w.emitted('build')[0][0]).toEqual({ skills: ['Ranged'], quests: [], targets: { Ranged: { level: 93 } } })
+    // The row itself does the same.
+    await w.find('.pf-goal .pf-open').trigger('click')
+    expect(w.emitted('build')).toHaveLength(2)
   })
 
   it('adds several typed goals to the plan, and says when one is already done', async () => {
@@ -143,6 +146,25 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.find('.pf-chips').text()).not.toContain('Magic')
     await w.find('.pf-typed-act .btn-ghost').trigger('click')
     expect(w.find('.pf-chips').exists()).toBe(false)
+  })
+
+  it('suggests the training an item needs, and quests that pay into a typed goal', async () => {
+    const estimate = (skill, to) => ({ level: 50, cap: 99, target: to?.level ?? 60, xp: 1000, hours: to?.quests ? 8 : 10, netGp: 0 })
+    const w = await mountIt({ initialQuery: 'twisted bow', hasPlayer: true, estimate })
+    expect(w.find('.pf-needs').text()).toBe("Needs 85 Ranged to use it (you're 50)")
+    await w.find('.pf-train').trigger('click')
+    expect(w.find('.pf-chips').text()).toContain('Ranged to 85')
+    await w.find('.pf-train').trigger('click')
+    expect(w.find('.pf-chips').exists()).toBe(false)
+
+    await w.find('input[type="search"]').setValue('93 ranged')
+    const quests = w.findAll('.pf-helps')
+    expect(quests.length).toBeGreaterThan(0)
+    expect(quests[0].find('small').text()).toContain('Ranged XP')
+    await quests[0].find('.pf-add').trigger('click')
+    expect(w.find('.pf-goal small').text()).toContain('counts 1 quest')
+    await w.find('.pf-typed-act .btn-primary').trigger('click')
+    expect(w.emitted('build')[0][0].quests).toHaveLength(1)
   })
 
   it('leads each kind with what is closest for this player, listed once', async () => {

@@ -60,10 +60,11 @@
         <h3 id="pf-typed-h"><PlanKindIcon kind="skills" />{{ typed.rows.length > 1 ? 'Your goals' : 'Your goal' }}</h3>
       </header>
       <ul v-if="typed.rows.length" class="pf-list">
-        <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill">
+        <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill" :class="{ 'can-open': !r.disabled }">
           <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
           <span class="pf-main">
-            <b class="pf-name">{{ r.title }}</b>
+            <b v-if="r.disabled" class="pf-name">{{ r.title }}</b>
+            <button v-else type="button" class="pf-name pf-open" :aria-label="`Make my plan for ${r.title}`" @click="makeTyped">{{ r.title }}</button>
             <small>{{ r.sub }}</small>
           </span>
           <span class="pf-fig">
@@ -80,6 +81,24 @@
       </div>
     </section>
 
+    <!-- Quests that pay XP into the skill being aimed at, or open a way to train it -->
+    <section v-if="helpQuests.length" class="pf-group pf-help is-quests" aria-labelledby="pf-help-h">
+      <header class="pf-group-head">
+        <h3 id="pf-help-h"><PlanKindIcon kind="quests" />Quests that help</h3>
+      </header>
+      <ul class="pf-list">
+        <li v-for="r in helpQuests" :key="r.key" class="pf-row pf-helps is-quest">
+          <span class="pf-pic" aria-hidden="true"><QuestScrollIcon :size="24" /></span>
+          <span class="pf-main">
+            <b class="pf-name">{{ r.title }}</b>
+            <small>{{ r.sub }}</small>
+          </span>
+          <span class="pf-fig">{{ r.figure }}</span>
+          <button type="button" class="btn pf-add" :class="r.added ? 'btn-primary' : 'btn-ghost'" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="tray.toggleQuest(r.id)">{{ r.added ? 'Added' : 'Add' }}</button>
+        </li>
+      </ul>
+    </section>
+
     <!-- A kind's own list leads with its recommended goals; a search from the start shows a few of every kind -->
     <section v-for="g in found" :key="g.id" class="pf-group" :class="`is-${g.key}`">
       <header v-if="g.label" class="pf-group-head" :class="{ 'is-rec': g.icon === 'ready' }">
@@ -88,18 +107,21 @@
       </header>
       <ul class="pf-list">
         <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec }]">
-          <span class="pf-pic" aria-hidden="true">
+          <span class="pf-pic" :aria-hidden="r.item ? undefined : 'true'">
             <PlanKindIcon v-if="r.kind === 'ready'" :kind="r.rec ? 'ready' : 'plan'" :size="24" />
+            <ItemWiki v-else-if="r.item" :item="r.item" picture><img :src="r.image" alt="" width="40" height="40" loading="lazy" /></ItemWiki>
             <img v-else-if="r.image" :src="r.image" alt="" width="40" height="40" loading="lazy" />
             <QuestScrollIcon v-else :size="24" />
             <span v-if="r.rec && r.kind !== 'ready'" class="pf-spark"><PlanKindIcon kind="ready" :size="12" /></span>
           </span>
           <span class="pf-main">
             <button v-if="r.kind === 'ready'" type="button" class="pf-name pf-open" aria-haspopup="dialog" :title="`Open ${r.title} without saving it`" @click="$emit('open', r.plan)">{{ r.title }}</button>
+            <b v-else-if="r.item" class="pf-name"><ItemWiki :item="r.item">{{ r.title }}</ItemWiki></b>
             <b v-else class="pf-name">{{ r.title }}</b>
             <small>{{ r.sub }}</small>
             <small v-if="r.why" class="pf-why">{{ r.why }}</small>
             <small v-if="r.needs" class="pf-needs">{{ r.needs }}</small>
+            <button v-if="r.train?.length" type="button" class="pf-train" :aria-pressed="r.training" @click="toggleTraining(r.train)">{{ r.training ? '✓ Training added' : `+ Add ${trainText(r.train)} training` }}</button>
           </span>
           <span class="pf-fig">
             <ItemDifficulty v-if="r.item" :item="r.item" />
@@ -127,7 +149,7 @@
         <li v-for="c in picked" :key="c.key">
           <img v-if="c.image" :src="c.image" alt="" width="18" height="18" />
           <QuestScrollIcon v-else :size="16" />
-          <span>{{ c.label }}</span>
+          <span><ItemWiki v-if="c.item" :item="c.item">{{ c.label }}</ItemWiki><template v-else>{{ c.label }}</template></span>
           <button type="button" :aria-label="`Remove ${c.label}`" @click="c.remove">✕</button>
         </li>
       </ul>
@@ -164,12 +186,14 @@ import SiteSelect from '@/components/SiteSelect.vue'
 import SmartPlanner from '@/components/planner/SmartPlanner.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
 import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
+import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import ItemGoalSuggest from '@/components/itemgoals/ItemGoalSuggest.vue'
 import { buildOf } from '@/data/builds'
 import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE, getQuest } from '@/data/quests'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
+import { useDoneQuests } from '@/composables/useDoneQuests'
 import { useItemGoals } from '@/composables/useItemGoals'
 import { useMoreOnScroll } from '@/composables/useMoreOnScroll'
 import { usePlanTray } from '@/composables/usePlanTray'
@@ -180,12 +204,14 @@ import { itemImage } from '@/utils/geFormat'
 import { difficultyRank, killsFor, rateText } from '@/utils/itemGoals'
 import { freeMethodIds } from '@/utils/membership'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
-import { formatDays, formatGp, formatHours, formatNum, xpAtLevel } from '@/utils/planner'
+import { formatDays, formatGp, formatHours, formatNum, levelAtXp, xpAtLevel } from '@/utils/planner'
 import { summarizePlan } from '@/utils/plannerTools'
 import { featuredPlans, recommendedPlans } from '@/utils/recommendedPlans'
 import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import { track } from '@/utils/analytics'
-import { parseTypedGoals } from '@/utils/typedGoals'
+import { parseTypedGoals, skillNamed } from '@/utils/typedGoals'
+import { itemNeeds, needsText } from '@/utils/itemNeeds'
+import { questsForLevel } from '@/utils/skillQuests'
 
 const props = defineProps({
   // The player's hiscores skills ({ Mining: { xp, level } }), or null with no player.
@@ -201,6 +227,8 @@ const props = defineProps({
   estimate: { type: Function, default: null },
   // The kind of goal to start on, from the address (/planner/new?type=items).
   initialType: { type: String, default: '' },
+  // What to start the search with (/planner/new?q=70+attack).
+  initialQuery: { type: String, default: '' },
 })
 const emit = defineEmits(['use', 'open', 'build', 'smart', 'smart-open', 'account'])
 
@@ -239,7 +267,7 @@ const ACCESS = [
 const PAGE = 10
 const typeFrom = (key) => (CHOICES.some((c) => c.key === key) ? key : '')
 const type = ref(typeFrom(props.initialType))
-const query = ref('')
+const query = ref(props.initialQuery)
 const group = ref('')
 const sort = ref('')
 const difficulty = ref('')
@@ -267,6 +295,10 @@ function clearFilters() {
 const choose = (key) => pickType(type.value === key ? '' : key)
 const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search, or type “93 ranged”')
 watch([query, group, sort, difficulty, length, access], () => (shown.value = PAGE))
+watch(
+  () => props.initialQuery,
+  (text) => text && (query.value = text),
+)
 watch(
   () => props.initialType,
   (key) => key && pickType(typeFrom(key)),
@@ -349,6 +381,7 @@ const itemRow = (i) => ({
   kind: 'item',
   id: i.id,
   item: i,
+  ...itemTraining(i),
   title: itemName(i),
   image: itemImage(i.icon || '', i.name),
   sub: `${i.source}${i.rate ? ` · ${rateText(i.rate, i.approx)}` : ''}`,
@@ -464,7 +497,9 @@ function typedRow({ skill, level, xp: wantXp }) {
   const asked = wantXp ? `${formatNum(wantXp)} XP` : level
   const row = { key: `goal-${skill}`, skill, target, title: `${skill} to ${asked}`, image: skillIconSrc(skill), sub: '', figure: '', hours: 0, disabled: false }
   if (locked.value.has(skill)) return { ...row, sub: lockText(skill), disabled: true }
-  const e = props.estimate?.(skill, target)
+  // Quests already picked that pay into this skill count towards it.
+  const credit = tray.quests.value.filter((slug) => getQuest(slug)?.rewards[skill])
+  const e = props.estimate?.(skill, credit.length ? { ...target, quests: credit } : target)
   if (!e) return row
   if (e.target == null) {
     const stopped = e.cap < 99 && e.level >= e.cap
@@ -475,7 +510,7 @@ function typedRow({ skill, level, xp: wantXp }) {
   return {
     ...row,
     title: short ? `${skill} to ${e.target}` : row.title,
-    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}${short ? " · your build's limit" : ''}`,
+    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}${short ? " · your build's limit" : ''}${credit.length ? ` · counts ${credit.length === 1 ? '1 quest' : `${credit.length} quests`}` : ''}`,
     figure: e.hours ? formatHours(e.hours) : 'No rate yet',
     cost: e.hours ? gpText(e.netGp) : '',
     profit: e.netGp > 0,
@@ -509,6 +544,72 @@ function makeTyped() {
   track('planner_typed_goal', { goals: typed.value.ready.length, base: !!typed.value.base })
   addAll()
   build()
+}
+
+// --- quests that help with a level ---
+const done = useDoneQuests()
+// The skills being aimed at: the typed goals (a few of them), or the skill the search names.
+const helpFor = computed(() => {
+  if (typed.value) return typed.value.base || typed.value.ready.length > 3 ? [] : typed.value.ready.map((r) => ({ skill: r.skill, level: r.target.level || levelAtXp(r.target.xp, true) }))
+  const skill = skillNamed(query.value)
+  return skill && !locked.value.has(skill) && (!type.value || type.value === 'skills' || type.value === 'quests') ? [{ skill, level: 99 }] : []
+})
+function helpRow(skill, q) {
+  const xp = props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.xp])) : null
+  const short = goalsForLevels(questRequirements(q.id, confirmations.value).skills, xp).length
+  return {
+    key: `help-${q.id}`,
+    id: q.id,
+    title: q.name,
+    sub: q.xp ? `Gives ${formatNum(q.xp)} ${skill} XP` : `Opens ${q.unlocks}`,
+    figure: !props.hasPlayer ? '' : short ? `${short} skill${short === 1 ? '' : 's'} to train first` : 'Ready to start',
+    added: tray.quests.value.includes(q.id),
+  }
+}
+const helpQuests = computed(() => {
+  const seen = new Set()
+  const each = helpFor.value.length > 1 ? 2 : 4
+  return helpFor.value.flatMap(({ skill, level }) =>
+    questsForLevel(skill, level, { done: new Set(done.value), rules: props.account, rewards: each, unlocks: helpFor.value.length > 1 ? 1 : 2 })
+      .filter((q) => !seen.has(q.id) && seen.add(q.id))
+      .map((q) => helpRow(skill, q)),
+  )
+})
+
+// --- the levels an item takes to use ---
+// Which of them the player is short of and could still train.
+function itemTraining(item) {
+  const needs = itemNeeds(item)
+  if (!needs.length) return {}
+  if (!props.hasPlayer || !props.estimate) return { needs: needsText(item) }
+  const short = []
+  const train = []
+  const have = []
+  for (const n of needs) {
+    const e = props.estimate(n.skill, { level: n.level })
+    // No estimate: a skill this account never trains. No target: the level is already had, unless a build stops short of it.
+    if (e && e.target == null && e.level >= n.level) continue
+    short.push(n)
+    if (e?.target >= n.level) {
+      train.push(n)
+      have.push(e.level)
+    }
+  }
+  if (!short.length) return {}
+  return {
+    needs: `${needsText(item, short)}${train.length === short.length ? ` (you're ${have.join(', ')})` : ", which your account can't train"}`,
+    train,
+    training: train.length > 0 && train.every((n) => tray.targets.value[n.skill]?.level >= n.level),
+  }
+}
+const trainText = (train) => train.map((n) => `${n.skill} ${n.level}`).join(' and ')
+function toggleTraining(train) {
+  const added = train.every((n) => tray.targets.value[n.skill]?.level >= n.level)
+  for (const n of train) {
+    if (added) {
+      if (tray.targets.value[n.skill]?.level === n.level) tray.toggleSkill(n.skill)
+    } else if (!(tray.targets.value[n.skill]?.level >= n.level)) tray.setTarget(n.skill, { level: n.level })
+  }
 }
 
 // The skill with the least XP left to 99. Without a player every skill is at level 1, so none is closer than another.
@@ -619,7 +720,7 @@ const picked = computed(() => [
   ...tray.quests.value.map((slug) => ({ key: `q-${slug}`, label: slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug, image: '', remove: () => tray.toggleQuest(slug) })),
   ...tray.items.value.map((id) => {
     const i = itemGoalById(id)
-    return { key: `i-${id}`, label: itemName(i), image: itemImage(i.icon || '', i.name), remove: () => dropItem(id) }
+    return { key: `i-${id}`, item: i, label: itemName(i), image: itemImage(i.icon || '', i.name), remove: () => dropItem(id) }
   }),
 ])
 

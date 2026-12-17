@@ -1,15 +1,17 @@
 <template>
   <li class="ig-row" :class="{ 'is-got': row.got }">
-    <span class="ig-pic" aria-hidden="true"><img :src="row.image" alt="" width="48" height="44" loading="lazy" referrerpolicy="no-referrer" /></span>
+    <span class="ig-pic"><ItemWiki :item="row.item" picture><img :src="row.image" alt="" width="48" height="44" loading="lazy" referrerpolicy="no-referrer" /></ItemWiki></span>
 
     <div class="ig-main">
       <p class="ig-name">
-        <RouterLink v-if="row.slug" :to="{ name: 'item', params: { slug: row.slug } }">{{ row.item.name.replace(' (uncharged)', '') }}</RouterLink>
-        <template v-else>{{ row.item.name }}</template>
+        <ItemWiki :item="row.item">{{ row.item.name.replace(' (uncharged)', '') }}</ItemWiki>
         <ItemDifficulty v-if="!row.got" :item="row.item" />
         <span v-if="row.got" class="ig-gotflag">Got it<template v-if="readonly && gotText"> · {{ gotText }}</template></span>
       </p>
       <p class="ig-source">{{ row.item.source }}<template v-if="row.item.rate"> · {{ rateText(row.item.rate, row.item.approx) }}<template v-if="row.item.kind !== 'completion'"> a {{ row.unit }}</template></template></p>
+
+      <p v-if="short.length" class="ig-line ig-need">{{ needsText(row.item, short) }} (you're {{ short.map((n) => levels[n.skill]).join(', ') }}). <RouterLink :to="{ name: 'plannerNew', query: { q: needsQuery(short) } }">Plan the training <span aria-hidden="true">→</span></RouterLink></p>
+      <p v-else-if="!row.got && !levels && !readonly && needsText(row.item)" class="ig-line ig-fine">{{ needsText(row.item) }}.</p>
 
       <!-- A drop: how likely it is to have come by now -->
       <template v-if="!row.got && row.odds">
@@ -38,7 +40,11 @@
     </div>
 
     <div class="ig-side">
-      <p v-if="row.price != null" class="ig-price"><small>Buy it for</small><b>{{ gpText(row.price) }} gp</b></p>
+      <p v-if="row.price != null" class="ig-price">
+        <small>Buy it for</small>
+        <b v-if="!row.slug">{{ gpText(row.price) }} gp</b>
+        <RouterLink v-else :to="{ name: 'item', params: { slug: row.slug } }" title="See its price history">{{ gpText(row.price) }} gp</RouterLink>
+      </p>
       <p v-else class="ig-price"><small>Not tradeable</small></p>
       <div v-if="!readonly" class="ig-acts">
         <button v-if="!row.got" type="button" class="btn btn-primary ig-got" @click="$emit('got')">I got it</button>
@@ -53,14 +59,19 @@
 import { computed } from 'vue'
 import { gpText } from '@/utils/geFormat'
 import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
+import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import { percentText, rateText, runWord } from '@/utils/itemGoals'
+import { itemNeeds, needsQuery, needsText } from '@/utils/itemNeeds'
 
 // One item being chased: its picture, where it drops and the odds, how the run is going, and the price to buy it instead.
 const props = defineProps({
   row: { type: Object, required: true },
   // On someone's profile: the same row without the buttons, the kills box and the long notes.
   readonly: { type: Boolean, default: false },
+  // The chosen player's levels ({ Attack: 50 }), to say what using it still takes.
+  levels: { type: Object, default: null },
 })
+const short = computed(() => (props.readonly || props.row.got || !props.levels ? [] : itemNeeds(props.row.item).filter((n) => (props.levels[n.skill] || 1) < n.level)))
 const gotText = computed(() => (props.row.goal.gotAt ? new Date(props.row.goal.gotAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''))
 defineEmits(['got', 'undo', 'remove', 'kills'])
 </script>

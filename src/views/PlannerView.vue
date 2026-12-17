@@ -57,6 +57,7 @@
         @use="startFromPlan"
         @open="(r) => startFromPlan(r, { save: false })"
         :initial-type="startType"
+        :initial-query="startQuery"
         @build="startFromTray"
         @smart="startSmart"
         @smart-open="(open) => (smartOpen = open)"
@@ -1060,6 +1061,7 @@ const hasMyPlan = computed(() => savedPlans.value.length > 0 || itemGoals.value.
 const showOverview = computed(() => mode.value === 'overview' && hasMyPlan.value)
 const showStart = computed(() => (mode.value === 'overview' && !hasMyPlan.value) || (mode.value === 'new' && !goals.value.length))
 const startType = computed(() => (typeof route.query.type === 'string' ? route.query.type : ''))
+const startQuery = computed(() => (typeof route.query.q === 'string' ? route.query.q.slice(0, 80) : ''))
 const showPlan = computed(() => goals.value.length > 0 && (mode.value === 'new' || (mode.value === 'plan' && currentPlanId.value === routeId.value)))
 
 const planLocation = (id, { edit = false, skill = '' } = {}) => ({
@@ -2068,7 +2070,12 @@ function skillGoal(skill, to) {
   const target = Math.min(asked, cap < 99 ? xpAtLevel(cap) : MAX_XP, MAX_XP)
   if (target <= cur) return null
   const base = { skill, currentXp: cur, targetXp: target, methodId: GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
-  return applyAccountRules([withSuggestedQuests(base)])[0] || null
+  return applyAccountRules([withQuests(withSuggestedQuests(base), to?.quests)])[0] || null
+}
+// Quests picked on the start page count their XP towards the goals they pay into.
+const withQuests = (goal, slugs) => {
+  const extra = (slugs || []).filter((slug) => getQuest(slug)?.rewards[goal.skill])
+  return extra.length ? { ...goal, quests: [...new Set([...(goal.quests || []), ...extra])] } : goal
 }
 // What that milestone takes, worked out from the very goal that picking the skill would make, so the row and the plan agree.
 function skillEstimate(skill, to) {
@@ -2184,7 +2191,7 @@ async function startFromTray({ skills = [], quests = [], targets = {} } = {}) {
   unsavedShareId.value = ''
   tab.value = 'overview'
   goalFilter.value = 'all'
-  goals.value = smartOrderGoals([...bySkill.values()], smartOpts()).goals
+  goals.value = smartOrderGoals(applyAccountRules([...bySkill.values()].map((g) => withQuests(g, quests))), smartOpts()).goals
   statsAt.value = player.value?.latest ? player.value.latest.capturedAt : null
   currentPlanId.value = ''
   currentPlanName.value = name.slice(0, 60)
@@ -2481,7 +2488,7 @@ async function applyNewRoute(first) {
     startNew()
   }
   // Asked for one kind of goal (?type=items): the start page itself, leaving any unsaved draft where it is.
-  else if (!goals.value.length && first && !q.type) await restoreScratchFromStorage()
+  else if (!goals.value.length && first && !q.type && !q.q) await restoreScratchFromStorage()
   if (!goals.value.length) await prefillOwnProfile()
 }
 // A saved plan's own address: open it (waiting for the account's plans to arrive if need be), and open its skill if one is named.
