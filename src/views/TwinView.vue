@@ -74,7 +74,7 @@
             <h3>Other twins</h3>
             <ul>
               <li v-for="o in data.others" :key="o.username">
-                <RouterLink :to="pair(o.username)"><b>{{ o.displayName }}</b><span>{{ Math.round(o.score) }}% match</span><span>{{ lagPhrase(o.lag) }}</span></RouterLink>
+                <RouterLink :to="pair(o.username)"><b>{{ o.displayName }}</b><span>{{ Math.round(o.score) }}% {{ data.basis === 'stats' ? 'alike' : 'match' }}</span><span v-if="o.lag != null">{{ lagPhrase(o.lag) }}</span></RouterLink>
               </li>
             </ul>
           </div>
@@ -91,7 +91,8 @@
           </div>
         </template>
       </TwinMatch>
-      <p class="tw-foot">Matched against {{ (data.match.pool - 1).toLocaleString('en-US') }} tracked players with at least {{ data.minDays }} days of history. Not a science, just a fun way to see your own curve.</p>
+      <p v-if="data.basis === 'stats'" class="tw-foot">Matched on current stats against {{ (data.match.pool - 1).toLocaleString('en-US') }} tracked players, because there is not enough tracked history yet to line up a curve. Come back after a month for a twin that follows your path.</p>
+      <p v-else class="tw-foot">Matched against {{ (data.match.pool - 1).toLocaleString('en-US') }} tracked players with at least {{ data.minDays }} days of history. Not a science, just a fun way to see your own curve.</p>
       <TwinShareModal v-if="shareOpen" :data="data" :with-name="withName" :kind="kindName" :link="link" :text="message" :neutral="!isMine" @close="shareOpen = false" />
     </template>
   </div>

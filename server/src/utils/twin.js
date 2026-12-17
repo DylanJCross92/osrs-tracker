@@ -314,6 +314,29 @@ export function skillLikeness(a, b) {
   return Math.round(x.share.reduce((n, s, i) => n + Math.min(s, y.share[i]), 0) * 1000) / 10
 }
 
+/**
+ * How alike two accounts are from their current skills alone, for a player with no history to line up: the skill mix they share, held back when one is
+ * far bigger than the other (a 2M XP account and a 200M XP account are not twins however alike their split). { score, likeness, ratio }, or null when either has no XP.
+ */
+export function statsMatch(a, b) {
+  const likeness = skillLikeness(a, b)
+  const x = totalXpOf(a)
+  const y = totalXpOf(b)
+  if (likeness == null || !x || !y) return null
+  const ratio = Math.min(x, y) / Math.max(x, y)
+  return { score: Math.round(likeness * Math.sqrt(ratio) * 10) / 10, likeness, ratio }
+}
+
+/** Everyone in `pool` ([{ id, skills }]) from the most to the least alike to `mine` by current stats, as [{ id, score, likeness, ratio }]. */
+export function rankByStats(mine, pool) {
+  const out = []
+  for (const p of pool) {
+    const m = statsMatch(mine, p.skills)
+    if (m) out.push({ id: p.id, ...m })
+  }
+  return out.sort((p, q) => q.score - p.score)
+}
+
 /** The skill both lean on most: the one where the smaller of the two XP shares is largest, as { skill, aPct, bPct }, or null when there is none worth naming. */
 export function sharedSkill(a, b) {
   const x = shareOf(a)
@@ -493,7 +516,7 @@ export function twinHeadline(d, { firstPerson = true } = {}) {
   }
   if (d.confidence?.level === 'thin') return firstPerson ? 'Maybe I found my OSRS twin?' : `Maybe ${a} found their OSRS twin`
   // The same pace but not the same way of playing: say so rather than claim a twin.
-  if (d.likeness != null && d.likeness < 40) return 'Same pace. Different style.'
+  if (d.basis !== 'stats' && d.likeness != null && d.likeness < 40) return 'Same pace. Different style.'
   if (score >= 95) return 'Separated at Tutorial Island.'
   const shared = d.alike && Math.min(d.alike.aPct, d.alike.bPct) >= 15 ? d.alike.skill : null
   if (shared === 'Agility') return 'Running in circles together.'

@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { achievementDefinitions } from './milestones.service.js'
 import { getPlayerByUsername } from './players.service.js'
-import { LEVEL_99_XP, MIN_MARKS, MIN_SPAN_DAYS, archetypeOf, confidenceOf, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, playStyle, rankTwins, showdown, sharedSkill, skillKinds, skillLikeness, spanOf, spanWords, splitOf, thin, tierOf, totalXpOf, whatCameNext } from '../utils/twin.js'
+import { LEVEL_99_XP, MIN_MARKS, MIN_SPAN_DAYS, archetypeOf, confidenceOf, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, playStyle, rankByStats, rankTwins, showdown, sharedSkill, skillKinds, skillLikeness, spanOf, spanWords, splitOf, statsMatch, thin, tierOf, totalXpOf, whatCameNext } from '../utils/twin.js'
 
 const DAY_MS = 86_400_000
 
@@ -145,12 +145,96 @@ export async function getTwin(player, { withName = '', kind = '' } = {}) {
   return value
 }
 
+/**
+ * The twin of a player with no history to speak of, from their current skills: the account with the most alike skill mix at a similar size. It has no curve,
+ * so no race, milestones or prophecy, and it says it is a guess from stats. Returns 'too_new' only when there is not even one reading of the player.
+ */
+async function workByStats(player, who, withName, kindWanted) {
+  const mineSkills = (await skillsFor([player.id])).get(player.id)
+  const myTotal = totalOf(mineSkills)
+  if (!mineSkills || !myTotal) return { status: 'too_new', player: who, minDays: MIN_SPAN_DAYS }
+  const all = await loadSkills()
+  const others = [...all].filter(([id]) => id !== player.id).map(([id, skills]) => ({ id, skills, total: totalOf(skills) }))
+  if (!others.length) return !withName && curvesBuilding() ? { status: 'building', player: who } : { status: 'nobody', player: who, pool: 1 }
+  const ranked = rankByStats(mineSkills, others)
+  const kinds = skillKinds(mineSkills, myTotal, others)
+  const kind = kindWanted === 'skill' || kindWanted === 'evil' ? kindWanted : 'xp'
+  let chosen = ranked[0] || null
+  let asked = null
+  if (withName) {
+    const other = await getPlayerByUsername(withName)
+    if (other && other.id !== player.id && other.mode !== 'hardcore') {
+      const theirs = (await skillsFor([other.id])).get(other.id)
+      const m = theirs && statsMatch(mineSkills, theirs)
+      if (!m) return { status: 'no_pair', player: who, other: { username: other.username, displayName: other.displayName } }
+      chosen = { id: other.id, ...m }
+      asked = other
+    }
+  } else if (kind !== 'xp' && kinds[kind]) {
+    const theirs = all.get(kinds[kind].id)
+    chosen = { id: kinds[kind].id, ...statsMatch(mineSkills, theirs) }
+  }
+  if (!chosen) return { status: 'nobody', player: who, pool: others.length + 1 }
+
+  const picks = []
+  const taken = () => new Set([chosen.id, ...picks.map((k) => k.id)])
+  if (kinds.skill && !taken().has(kinds.skill.id)) picks.push({ kind: 'skill', label: 'Skill twin', id: kinds.skill.id, likeness: kinds.skill.likeness })
+  if (kinds.evil && !taken().has(kinds.evil.id)) picks.push({ kind: 'evil', label: 'Evil twin', id: kinds.evil.id, likeness: kinds.evil.likeness })
+  const nearby = ranked.filter((r) => r.id !== chosen.id && r.score >= 30 && !picks.some((k) => k.id === r.id)).slice(0, 3)
+  const scannedIds = Array.from({ length: Math.min(14, others.length) }, () => others[Math.floor(Math.random() * others.length)].id)
+  const ids = [...new Set([player.id, chosen.id, ...picks.map((k) => k.id), ...nearby.map((o) => o.id), ...scannedIds])]
+  const [names, skillsOf] = await Promise.all([pool.query('SELECT id, username, display_name FROM players WHERE id = ANY($1)', [ids]), skillsFor(ids)])
+  const nameOf = new Map(names.rows.map((r) => [r.id, { username: r.username, displayName: r.display_name }]))
+  const styleOf = (id) => {
+    const sk = skillsOf.get(id)
+    const base = playStyle(sk)
+    return base ? { ...base, archetype: archetypeOf(sk) } : null
+  }
+  const theirSkills = skillsOf.get(chosen.id)
+  const poolSize = others.length + 1
+  return {
+    status: 'ok',
+    kind,
+    basis: 'stats',
+    minDays: MIN_SPAN_DAYS,
+    player: nameOf.get(player.id) || who,
+    twin: nameOf.get(chosen.id),
+    asked: !!asked,
+    match: { score: chosen.score, tier: tierOf(chosen.score), lag: 0, marks: 0, span: 0, pool: poolSize },
+    kindPool: poolSize,
+    confidence: { level: 'stats', marks: 0, span: 0, pool: poolSize },
+    likeness: skillLikeness(mineSkills, theirSkills),
+    alike: sharedSkill(mineSkills, theirSkills),
+    nickname: pairName(mineSkills, theirSkills),
+    split: splitOf(mineSkills, theirSkills),
+    rows: [],
+    chart: { a: [], b: [] },
+    style: { a: styleOf(player.id), b: styleOf(chosen.id) },
+    first99: { a: null, b: null },
+    showdown: null,
+    kinds: picks
+      .map((k) => {
+        const split = k.kind === 'evil' ? splitOf(mineSkills, skillsOf.get(k.id)) : null
+        const note = k.kind === 'evil' ? (split?.a && split?.b ? `${Math.round(k.likeness)}% alike. You went big on ${split.a.skill}, they on ${split.b.skill}` : `${Math.round(k.likeness)}% alike`) : `${Math.round(k.likeness)}% the same skill mix`
+        const stat = k.kind === 'evil' ? { value: `${Math.round(k.likeness)}%`, label: 'alike', pct: k.likeness } : { value: `${Math.round(k.likeness)}%`, label: 'same skill mix', pct: k.likeness }
+        const detail = k.kind === 'evil' ? (split?.a && split?.b ? `You went big on ${split.a.skill}, they on ${split.b.skill}` : 'Nothing like your mix') : 'Trains almost the same skills as you'
+        return { kind: k.kind, label: k.label, note, stat, detail, ...nameOf.get(k.id) }
+      })
+      .filter((k) => k.username),
+    follow: null,
+    others: nearby.map((o) => ({ ...nameOf.get(o.id), score: o.score, lag: null })).filter((o) => o.username),
+    peek: null,
+    scanned: scannedIds.map((id) => nameOf.get(id)?.displayName).filter(Boolean),
+  }
+}
+
 async function work(player, withName, kindWanted) {
   const who = { username: player.username, displayName: player.displayName }
   if (player.mode === 'hardcore') return { status: 'unsupported', player: who }
   if (player.womImportStatus === 'pending' || player.womImportStatus === 'running') return { status: 'importing', player: who }
   const mine = await ensureCurve(player.id)
-  if (!mine || knownMarks(mine.days) < MIN_MARKS || spanOf(mine.days) < MIN_SPAN_DAYS) return { status: 'too_new', player: who, minDays: MIN_SPAN_DAYS }
+  // Too little history to line up a curve (a player who just arrived, and whom Wise Old Man has little or nothing on): matched by current stats instead.
+  if (!mine || knownMarks(mine.days) < MIN_MARKS || spanOf(mine.days) < MIN_SPAN_DAYS) return workByStats(player, who, withName, kindWanted)
 
   const everyone = (await loadPool()).filter((p) => p.id !== player.id)
   if (!everyone.length && !withName && curvesBuilding()) return { status: 'building', player: who }

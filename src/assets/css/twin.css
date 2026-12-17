@@ -40,7 +40,7 @@
 .tm-side small { margin-top: -6px; color: var(--muted); font-size: 0.78rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 .tm-conf { display: flex; align-items: baseline; gap: 8px; margin: 0; max-width: 62ch; color: var(--muted); font-size: 0.88rem; line-height: 1.45; text-align: left; }
 .tm-conf i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--b); transform: translateY(-1px); }
-.tm-conf.fair i { background: var(--gold-bright); }
+.tm-conf.fair i, .tm-conf.stats i { background: var(--gold-bright); }
 .tm-conf.thin i { background: #d98a78; }
 .tm-conf.thin { color: var(--text); }
 .tm-sd { display: grid; margin: 0; padding: 0; list-style: none; }

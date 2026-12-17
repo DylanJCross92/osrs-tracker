@@ -61,6 +61,18 @@ beforeEach(() => {
 })
 
 describe('the twin page', () => {
+  it('says plainly that a match with no history was made from current stats', async () => {
+    own.value = 'Mossback'
+    get.mockResolvedValue(answer({ basis: 'stats', match: { score: 71, tier: { key: 'cousins', label: 'Distant cousins' }, lag: 0, marks: 0, span: 0, pool: 40 }, confidence: { level: 'stats', marks: 0, span: 0, pool: 40 }, rows: [], chart: { a: [], b: [] }, peek: null, showdown: null, likeness: 70, others: [{ username: 'Ashen_Pike', displayName: 'Ashen_Pike', score: 55, lag: null }] }))
+    const w = await mountView()
+    expect(w.text()).toContain('Matched on your current stats, not your history: 39 players compared')
+    expect(w.text()).toContain('closest build to you')
+    expect(w.text()).toContain('55% alike')
+    expect(w.text()).not.toContain('Same pace, different style')
+    expect(w.text()).not.toContain('The race')
+    expect(w.find('.race-stub').exists()).toBe(false)
+  })
+
   it('is a finder with no name, offering the visitor\'s own player', async () => {
     route.params.username = ''
     own.value = 'Dylanz'

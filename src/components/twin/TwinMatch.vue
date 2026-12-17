@@ -171,13 +171,16 @@ const lonely = computed(() => byCurve.value && d.value.match.score < 45)
 const showLadder = computed(() => byCurve.value)
 // The circles show the curve match, or for a skill twin and an evil twin how much of the skill mix is the same.
 const heroScore = computed(() => (byCurve.value ? d.value.match.score : d.value.likeness ?? 0))
-const heroCaption = computed(() => (byCurve.value ? 'overlap' : 'alike'))
+// A match made from current stats (no history to line up) is about how alike the two are, not how their curves overlap.
+const fromStats = computed(() => d.value.basis === 'stats')
+const heroCaption = computed(() => (byCurve.value && !fromStats.value ? 'overlap' : 'alike'))
 const followTo = computed(() => followPlan(d.value.follow, d.value.player.username))
 // A twin by pace whose skills are nothing like this player's: said plainly, not hidden behind the word twin.
-const paceNote = computed(() => (kind.value === 'xp' && !lonely.value && d.value.likeness != null && d.value.likeness < 40 ? `Same pace, different style: your skill mixes overlap by ${Math.round(d.value.likeness)}%. Look under More ways to match for a skill twin.` : ''))
+const paceNote = computed(() => (kind.value === 'xp' && !fromStats.value && !lonely.value && d.value.likeness != null && d.value.likeness < 40 ? `Same pace, different style: your skill mixes overlap by ${Math.round(d.value.likeness)}%. Look under More ways to match for a skill twin.` : ''))
 const confidenceLine = computed(() => {
   const c = d.value.confidence
   if (!c || !byCurve.value) return ''
+  if (fromStats.value) return `Matched on your current stats, not your history: ${Math.max(0, c.pool - 1).toLocaleString('en-US')} players compared. It sharpens as more of your XP is tracked.`
   const base = `${c.marks} milestones over ${spanWords(c.span)}, ${Math.max(0, c.pool - 1).toLocaleString('en-US')} players compared.`
   return c.level === 'thin' ? `Not enough history for a reliable match: ${base} Treat it as a rough guess.` : c.level === 'fair' ? `Fair amount of history: ${base}` : `Plenty of history: ${base}`
 })
@@ -235,8 +238,9 @@ const lead = computed(() => {
   if (kind.value === 'skill') return `${x.twin.displayName} puts their XP into nearly the same skills as ${you}: ${Math.round(x.likeness ?? 0)}% of the skill mix is the same.`
   if (kind.value === 'evil') return `${x.twin.displayName} trains almost the opposite way to ${you}: only ${Math.round(x.likeness ?? 0)}% of the skill mix is the same.${x.split.a && x.split.b ? ` ${you === 'you' ? 'You' : you} went big on ${x.split.a.skill}, they on ${x.split.b.skill}.` : ''}`
   if (lonely.value) return `Nobody has grown quite like ${you}. The nearest is ${x.twin.displayName}, at ${Math.round(x.match.score)}%.`
+  if (fromStats.value) return x.asked ? `${x.twin.displayName} and ${you} put their XP into a similar mix of skills at a similar size.` : `${x.twin.displayName} has the closest build to ${you}: a similar mix of skills at a similar size. Out of ${(x.match.pool - 1).toLocaleString('en-US')} other tracked players, this is the best fit for what ${you} ${props.isMine ? 'train' : 'trains'}.`
   const lag = x.match.lag
   const gap = Math.abs(lag) <= 1 ? `${x.twin.displayName} kept pace with ${you} almost to the day.` : `${x.twin.displayName} hit the same milestones as ${you}, about ${spanWords(lag)} ${lag > 0 ? 'later' : 'earlier'}.`
-  return x.asked ? gap : `${gap} Out of ${(x.match.pool - 1).toLocaleString('en-US')} other tracked players, this is the best fit for how ${you} grew and what ${you} train.`
+  return x.asked ? gap : `${gap} Out of ${(x.match.pool - 1).toLocaleString('en-US')} other tracked players, this is the best fit for how ${you} grew and what ${you} ${props.isMine ? 'train' : 'trains'}.`
 })
 </script>

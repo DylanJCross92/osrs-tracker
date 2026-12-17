@@ -1826,10 +1826,11 @@ function twinFacts(d, firstPerson = true) {
   const pct = Math.round(byCurve ? d.match.score : d.likeness ?? 0)
   // How the two are related, in words: the match type, or the closeness band. A thin match says so rather than claim a twin.
   const label = lonely ? 'No close twin yet' : thin ? 'Early guess' : kind === 'xp' ? d.match.tier.label : { skill: 'Skill twins', evil: 'Evil twins', future: 'Future self' }[kind]
-  const caption = byCurve ? 'match' : 'alike'
+  const fromStats = d.basis === 'stats'
+  const caption = byCurve && !fromStats ? 'match' : 'alike'
   const headline = twinHeadline(d, { firstPerson })
   const pool = d.kindPool ?? d.match.pool
-  const poolLine = d.asked ? 'Two accounts, one comparison' : thin ? `Early guess from limited history · ${pool.toLocaleString('en-US')} tracked players` : `Closest match among ${pool.toLocaleString('en-US')} tracked players`
+  const poolLine = d.asked ? 'Two accounts, one comparison' : fromStats ? `Matched on current stats · ${pool.toLocaleString('en-US')} tracked players` : thin ? `Early guess from limited history · ${pool.toLocaleString('en-US')} tracked players` : `Closest match among ${pool.toLocaleString('en-US')} tracked players`
   return { kind, byCurve, lonely, thin, pct, label, caption, headline, lines: splitHeadline(headline), poolLine, archA: d.style?.a?.archetype?.label || null, archB: d.style?.b?.archetype?.label || null }
 }
 

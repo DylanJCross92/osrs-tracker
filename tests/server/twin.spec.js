@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, archetypeOf, balanceOf, biggestDay, confidenceOf, daysToXp, levelOf, pairName, playStyle, quipFor, showdown, skillKinds, skillLikeness, twinHeadline, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
+import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, archetypeOf, balanceOf, biggestDay, confidenceOf, daysToXp, levelOf, pairName, playStyle, quipFor, showdown, rankByStats, skillKinds, skillLikeness, statsMatch, twinHeadline, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
 
 const DAY = 86_400_000
 // An account that gains `perDay` XP a day from `start`, read once a week.
@@ -110,6 +110,26 @@ describe('playStyle', () => {
 
 const NAMES = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction']
 const mix = (base, over = {}) => Object.fromEntries(NAMES.map((n) => [n, { xp: over[n] ?? base }]))
+
+describe('matching by current stats, for a player with no history', () => {
+  const skiller = mix(1_000_000, { Agility: 9_000_000, Mining: 5_000_000 })
+  it('scores a similar mix at a similar size high and a very different size lower', () => {
+    const near = statsMatch(skiller, mix(1_100_000, { Agility: 9_500_000, Mining: 4_500_000 }))
+    const huge = statsMatch(skiller, mix(20_000_000, { Agility: 180_000_000, Mining: 100_000_000 }))
+    expect(near.score).toBeGreaterThan(90)
+    expect(huge.likeness).toBeGreaterThan(90)
+    expect(huge.score).toBeLessThan(near.score - 40)
+  })
+  it('ranks the closest build first and skips accounts with no XP', () => {
+    const fighter = mix(500_000, { Attack: 40_000_000, Strength: 40_000_000, Defence: 20_000_000 })
+    const ranked = rankByStats(skiller, [{ id: 1, skills: fighter }, { id: 2, skills: mix(1_050_000, { Agility: 8_500_000, Mining: 5_500_000 }) }, { id: 3, skills: {} }])
+    expect(ranked.map((r) => r.id)).toEqual([2, 1])
+  })
+  it('does not claim the pace matched when the match was made from stats', () => {
+    const d = { kind: 'xp', basis: 'stats', asked: false, player: { displayName: 'a' }, twin: { displayName: 'b' }, match: { score: 70 }, confidence: { level: 'stats' }, likeness: 20, alike: null, style: null }
+    expect(twinHeadline(d)).toBe('I found my OSRS twin!')
+  })
+})
 
 describe('twinHeadline', () => {
   const base = (over = {}) => ({ kind: 'xp', asked: false, player: { displayName: 'khint' }, twin: { displayName: 'Settled' }, match: { score: 80 }, confidence: { level: 'strong' }, alike: null, style: null, ...over })
