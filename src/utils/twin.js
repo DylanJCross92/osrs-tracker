@@ -15,6 +15,20 @@ export function lagPhrase(lag) {
   return `${spanWords(lag)} ${lag > 0 ? 'behind' : 'ahead'}`
 }
 
+/** Two play styles in a sentence: "Both are skillers." or "khint is a Skiller, Settled is a Fighter." you / twin are the names to use (or "You"). */
+export function styleSentence(a, b, you, twin) {
+  if (!a || !b) return ''
+  if (a.key === b.key) return `${you} and ${twin} play the same way: both are ${a.label.toLowerCase()}s.`
+  const be = you === 'You' ? 'are' : 'is'
+  return `${you} ${be} a ${a.label.toLowerCase()} and ${twin} is a ${b.label.toLowerCase()}. The same growth curve, a different way of playing.`
+}
+
+/** The first 99 of each in a line, or '' when either has none yet. */
+export function firstNinetyNineLine(first, you, twin) {
+  if (!first?.a || !first?.b) return ''
+  return first.a === first.b ? `Both got their first 99 in ${first.a}.` : `First 99s: ${you} in ${first.a}, ${twin} in ${first.b}.`
+}
+
 /** "3 Mar 2025". */
 export const dateLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
 

@@ -146,6 +146,27 @@ export function splitOf(a, b) {
   return { a: keep(ahead), b: keep(behind) }
 }
 
+// The skills that are about fighting; everything else is skilling.
+const COMBAT = ['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Slayer']
+export const STYLES = [
+  { key: 'skiller', label: 'Skiller', max: 0.2 },
+  { key: 'allrounder', label: 'All-rounder', max: 0.5 },
+  { key: 'fighter', label: 'Fighter', max: Infinity },
+]
+
+/**
+ * What kind of player an account is, from where its XP went: { key, label, combatPct (share of XP in combat skills, 0-100), top: { skill, name } } or null with
+ * nothing to go on. skills is the newest reading ({ Woodcutting: { xp } }). A maxed account is about 35% combat, so that is an all-rounder.
+ */
+export function playStyle(skills) {
+  const total = SKILLS.reduce((n, k) => n + xpOf(skills, k), 0)
+  if (!total) return null
+  const combat = COMBAT.reduce((n, k) => n + xpOf(skills, k), 0) / total
+  const style = STYLES.find((x) => combat < x.max)
+  const top = SKILLS.reduce((best, k) => (xpOf(skills, k) > xpOf(skills, best) ? k : best), SKILLS[0])
+  return { key: style.key, label: style.label, combatPct: Math.round(combat * 100), top: { skill: top, name: SKILL_FLAVOUR[top][0] } }
+}
+
 const whole = (n) => n.toLocaleString('en-US')
 const FIRST99 = 'first99'
 

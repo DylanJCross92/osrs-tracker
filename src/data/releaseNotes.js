@@ -10,6 +10,13 @@ export const KINDS = { new: 'New', improved: 'Improved', fixed: 'Fixed' }
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-17',
+    items: [
+      { kind: 'new', text: 'Account twin now tells you if the two of you play the same way (skiller, all-rounder or fighter), whether your first 99 was in the same skill, and who else plays like you.' },
+      { kind: 'improved', text: 'The Account twin share picture is much fuller: both faces, the two XP curves laid on top of each other, your play styles, and a line to find your own twin.' },
+    ],
+  },
+  {
     date: '2026-12-16',
     items: [
       { kind: 'new', text: 'Account twin: find the player whose XP grew along the same curve as yours, race the two of you through your history, see the milestones you hit in the same order, and peek at what they did next. Open it from the Discover menu or the Twin button on any profile.' },

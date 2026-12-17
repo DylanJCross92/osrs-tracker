@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, pairName, quipFor, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
+import { XP_MARKS, crossingDays, lineUpMilestones, matchCurves, pairName, playStyle, quipFor, rankTwins, splitOf, thin, tierOf, whatCameNext } from '../../server/src/utils/twin.js'
 
 const DAY = 86_400_000
 // An account that gains `perDay` XP a day from `start`, read once a week.
@@ -86,6 +86,24 @@ describe('pairName and splitOf', () => {
   })
   it('keeps quiet about small differences', () => {
     expect(splitOf({ Slayer: { xp: 1_100_000 } }, { Slayer: { xp: 1_000_000 } }).a).toBeNull()
+  })
+})
+
+describe('playStyle', () => {
+  const skills = (combat, other) => ({ Attack: { xp: combat }, Strength: { xp: combat }, Cooking: { xp: other }, Fishing: { xp: other } })
+  it('calls an account with little combat XP a skiller, a maxed one an all-rounder and a combat-heavy one a fighter', () => {
+    expect(playStyle(skills(100_000, 5_000_000)).key).toBe('skiller')
+    expect(playStyle(skills(3_500_000, 6_500_000)).key).toBe('allrounder')
+    expect(playStyle(skills(9_000_000, 1_000_000)).key).toBe('fighter')
+  })
+  it('reports the combat share and the skill most of the XP went into', () => {
+    const s = playStyle({ Woodcutting: { xp: 8_000_000 }, Attack: { xp: 1_000_000 }, Cooking: { xp: 1_000_000 } })
+    expect(s.combatPct).toBe(10)
+    expect(s.top).toEqual({ skill: 'Woodcutting', name: 'Lumberjack' })
+  })
+  it('says nothing for an account with no XP to go on', () => {
+    expect(playStyle(null)).toBeNull()
+    expect(playStyle({})).toBeNull()
   })
 })
 

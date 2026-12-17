@@ -90,6 +90,24 @@ describe('the twin page', () => {
     expect(w.findAll('.tw-others a')).toHaveLength(1)
   })
 
+  it('shows whether the two play the same way, with the shared first 99, and who else plays like the visitor', async () => {
+    get.mockResolvedValue(
+      answer({
+        style: { a: { key: 'skiller', label: 'Skiller', combatPct: 8, top: { skill: 'Fishing', name: 'Angler' } }, b: { key: 'fighter', label: 'Fighter', combatPct: 61, top: { skill: 'Ranged', name: 'Archer' } } },
+        first99: { a: 'Fishing', b: 'Fishing' },
+        kindred: [{ kind: 'style', label: 'Closest skiller', username: 'Reed_Cutter', displayName: 'Reed_Cutter', score: 70, lag: 20, style: 'Skiller' }],
+      }),
+    )
+    const w = await mountView()
+    const round = w.findAll('.tm-sec').find((s) => s.text().includes('Same kind of player?'))
+    expect(round.text()).toContain('Skiller')
+    expect(round.text()).toContain('Fighter')
+    expect(round.text()).toContain('8% of XP in combat')
+    expect(round.get('.tm-first').text()).toBe('Both got their first 99 in Fishing.')
+    expect(w.text()).toContain('Closest skiller')
+    expect(w.text()).toContain('Reed_Cutter')
+  })
+
   it('shows a round for each thing there is to show, and leaves out the ones with nothing in them', async () => {
     get.mockResolvedValue(answer())
     let w = await mountView()

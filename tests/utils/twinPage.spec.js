@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { circleGap, confettiPieces, lagPhrase, lensPath, raceTrack, spanWords } from '@/utils/twin'
+import { circleGap, confettiPieces, firstNinetyNineLine, lagPhrase, lensPath, raceTrack, spanWords, styleSentence } from '@/utils/twin'
+
+describe('styleSentence and firstNinetyNineLine', () => {
+  const skiller = { key: 'skiller', label: 'Skiller' }
+  const fighter = { key: 'fighter', label: 'Fighter' }
+  it('says when two accounts play the same way, and when they do not', () => {
+    expect(styleSentence(skiller, skiller, 'You', 'Mossback')).toBe('You and Mossback play the same way: both are skillers.')
+    expect(styleSentence(skiller, fighter, 'khint', 'Settled')).toContain('khint is a skiller and Settled is a fighter')
+    expect(styleSentence(skiller, fighter, 'You', 'Settled')).toContain('You are a skiller')
+  })
+  it('says nothing without both styles', () => {
+    expect(styleSentence(null, fighter, 'a', 'b')).toBe('')
+  })
+  it('notes a shared first 99, or both of them when they differ, and nothing until both have one', () => {
+    expect(firstNinetyNineLine({ a: 'Fishing', b: 'Fishing' }, 'You', 'Settled')).toBe('Both got their first 99 in Fishing.')
+    expect(firstNinetyNineLine({ a: 'Fishing', b: 'Thieving' }, 'You', 'Settled')).toBe('First 99s: You in Fishing, Settled in Thieving.')
+    expect(firstNinetyNineLine({ a: 'Fishing', b: null }, 'You', 'Settled')).toBe('')
+  })
+})
 
 describe('spanWords and lagPhrase', () => {
   it('uses days, then months, then years', () => {

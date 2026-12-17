@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { achievementDefinitions } from './milestones.service.js'
 import { getPlayerByUsername } from './players.service.js'
-import { MIN_MARKS, MIN_SPAN_DAYS, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, rankTwins, spanOf, splitOf, thin, tierOf, whatCameNext } from '../utils/twin.js'
+import { MIN_MARKS, MIN_SPAN_DAYS, crossingDays, knownMarks, lineUpMilestones, matchCurves, pairName, playStyle, rankTwins, spanOf, splitOf, thin, tierOf, whatCameNext } from '../utils/twin.js'
 
 const DAY_MS = 86_400_000
 
@@ -147,11 +147,36 @@ async function work(player, withName) {
   const ahead = chosen.lag <= -7 ? chosen : ranked.find((r) => r.lag <= -7 && r.score >= 45) || null
   const others = ranked.filter((r) => r.id !== chosen.id && r.score >= 30).slice(0, 3)
   const scannedIds = everyone.length ? Array.from({ length: Math.min(14, everyone.length) }, () => everyone[Math.floor(Math.random() * everyone.length)].id) : []
-  const ids = [...new Set([player.id, chosen.id, ahead?.id, ...others.map((o) => o.id), ...scannedIds].filter(Boolean))]
 
-  const [names, latest, miles, mineSeries, twinSeries] = await Promise.all([
+  // Who plays like this player, and whose first 99 was the same skill, among the closest few dozen curves.
+  const candidates = ranked.filter((r) => r.score >= 30).slice(0, 40)
+  const lookIds = [...new Set([player.id, chosen.id, ...candidates.map((r) => r.id)])]
+  const [latest, firsts] = await Promise.all([
+    pool.query('SELECT DISTINCT ON (player_id) player_id, skills FROM snapshots WHERE player_id = ANY($1) ORDER BY player_id, captured_at DESC', [lookIds]),
+    pool.query(
+      `SELECT DISTINCT ON (player_id) player_id, skill FROM player_milestones
+       WHERE player_id = ANY($1) AND milestone_type = 'skill_level' AND value = 99 AND occurred_at IS NOT NULL
+       ORDER BY player_id, occurred_at ASC`,
+      [lookIds],
+    ),
+  ])
+  const skillsOf = new Map(latest.rows.map((r) => [r.player_id, r.skills]))
+  const firstOf = new Map(firsts.rows.map((r) => [r.player_id, r.skill]))
+  const styleOf = (id) => playStyle(skillsOf.get(id))
+  const myStyle = styleOf(player.id)
+  const kindredPicks = []
+  if (myStyle && styleOf(chosen.id)?.key !== myStyle.key) {
+    const r = candidates.find((c) => c.id !== chosen.id && styleOf(c.id)?.key === myStyle.key)
+    if (r) kindredPicks.push({ kind: 'style', label: `Closest ${myStyle.label.toLowerCase()}`, r })
+  }
+  if (firstOf.get(player.id) && firstOf.get(chosen.id) !== firstOf.get(player.id)) {
+    const r = candidates.find((c) => c.id !== chosen.id && !kindredPicks.some((k) => k.r.id === c.id) && firstOf.get(c.id) === firstOf.get(player.id))
+    if (r) kindredPicks.push({ kind: 'first99', label: `First 99 in ${firstOf.get(player.id)} too`, r })
+  }
+  const ids = [...new Set([player.id, chosen.id, ahead?.id, ...others.map((o) => o.id), ...kindredPicks.map((k) => k.r.id), ...scannedIds].filter(Boolean))]
+
+  const [names, miles, mineSeries, twinSeries] = await Promise.all([
     pool.query('SELECT id, username, display_name FROM players WHERE id = ANY($1)', [ids]),
-    pool.query('SELECT DISTINCT ON (player_id) player_id, skills FROM snapshots WHERE player_id = ANY($1) ORDER BY player_id, captured_at DESC', [[player.id, chosen.id]]),
     pool.query(
       `SELECT player_id, milestone_type, skill, value, occurred_at FROM player_milestones
        WHERE player_id = ANY($1) AND occurred_at IS NOT NULL`,
@@ -161,7 +186,6 @@ async function work(player, withName) {
     readPoints(chosen.id),
   ])
   const nameOf = new Map(names.rows.map((r) => [r.id, { username: r.username, displayName: r.display_name }]))
-  const skillsOf = new Map(latest.rows.map((r) => [r.player_id, r.skills]))
   const milestonesOf = (id, keep = (m) => m.milestone_type === 'skill_level' ? Number(m.value) === 99 : m.milestone_type === 'total_level' || m.milestone_type === 'total_xp') =>
     miles.rows.filter((m) => m.player_id === id && keep(m)).map((m) => ({ type: m.milestone_type, skill: m.skill, value: Number(m.value), at: new Date(m.occurred_at).getTime() }))
 
@@ -189,7 +213,12 @@ async function work(player, withName) {
     split: splitOf(skillsOf.get(player.id), skillsOf.get(chosen.id)),
     rows: lineUpMilestones(milestonesOf(player.id), milestonesOf(chosen.id), { seed }),
     chart: { a: thin(mineSeries).map((p) => [p.t, p.xp]), b: thin(twinSeries).map((p) => [p.t, p.xp]) },
-    others: others.map((o) => ({ ...nameOf.get(o.id), score: o.score, lag: o.lag })).filter((o) => o.username),
+    style: { a: myStyle, b: styleOf(chosen.id) },
+    first99: { a: firstOf.get(player.id) || null, b: firstOf.get(chosen.id) || null },
+    kindred: kindredPicks
+      .map((k) => ({ kind: k.kind, label: k.label, ...nameOf.get(k.r.id), score: k.r.score, lag: k.r.lag, style: styleOf(k.r.id)?.label || null }))
+      .filter((k) => k.username),
+    others: others.filter((o) => !kindredPicks.some((k) => k.r.id === o.id)).map((o) => ({ ...nameOf.get(o.id), score: o.score, lag: o.lag })).filter((o) => o.username),
     peek,
     scanned: scannedIds.map((id) => nameOf.get(id)?.displayName).filter(Boolean),
   }

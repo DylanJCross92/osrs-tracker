@@ -49,9 +49,25 @@
       </ul>
     </section>
 
+    <!-- Do they play the same way? -->
+    <section v-if="d.style?.a && d.style?.b" v-reveal="'style'" class="tm-sec" :class="{ in: seen.style }">
+      <p class="tm-eyebrow">Round three</p>
+      <h2>Same kind of player?</h2>
+      <p class="tm-sub">{{ styleLine }}</p>
+      <div class="tm-style">
+        <div v-for="side in styleSides" :key="side.cls" :class="side.cls">
+          <small>{{ side.who }}</small>
+          <b>{{ side.style.label }}</b>
+          <div class="tm-style-bar" aria-hidden="true"><i :style="{ width: seen.style ? `${Math.max(3, side.style.combatPct)}%` : '0%' }" /></div>
+          <span>{{ side.style.combatPct }}% of XP in combat · most into {{ side.style.top.skill }}</span>
+        </div>
+      </div>
+      <p v-if="firstLine" class="tm-first" :class="{ same: d.first99.a === d.first99.b }">{{ firstLine }}</p>
+    </section>
+
     <!-- Where they went different ways -->
     <section v-if="d.split.a || d.split.b" v-reveal="'tape'" class="tm-sec" :class="{ in: seen.tape }">
-      <p class="tm-eyebrow">Round three</p>
+      <p class="tm-eyebrow">Round four</p>
       <h2>Same shape, different road</h2>
       <div class="tm-tape" :class="{ one: !(d.split.a && d.split.b) }">
         <div v-if="d.split.a && d.split.b" class="tm-tape-bar" aria-hidden="true"><i class="is-a" :style="{ flex: d.split.a.diff }" /><i class="is-b" :style="{ flex: d.split.b.diff }" /></div>
@@ -104,7 +120,7 @@ import TwinCount from '@/components/twin/TwinCount.vue'
 import TwinRaceTrack from '@/components/twin/TwinRaceTrack.vue'
 import TwinVenn from '@/components/twin/TwinVenn.vue'
 import { formatXp } from '@/utils/osrsSkills'
-import { TIER_STEPS, dateLabel, lagPhrase, raceTrack, spanWords } from '@/utils/twin'
+import { TIER_STEPS, dateLabel, firstNinetyNineLine, lagPhrase, raceTrack, spanWords, styleSentence } from '@/utils/twin'
 
 // The twin match as one page: a face-to-face header, then rounds that play when they scroll into view (the race can be dragged through,
 // the future is face-down cards you flip).
@@ -144,6 +160,13 @@ const vReveal = {
 
 const xp = (n) => formatXp(Math.round(n))
 const short = (n) => (n.length > 11 ? `${n.slice(0, 10)}…` : n)
+const youName = computed(() => (props.isMine ? 'You' : d.value.player.displayName))
+const styleLine = computed(() => styleSentence(d.value.style?.a, d.value.style?.b, youName.value, d.value.twin.displayName))
+const firstLine = computed(() => firstNinetyNineLine(d.value.first99, youName.value, d.value.twin.displayName))
+const styleSides = computed(() => [
+  { cls: 'is-a', who: youName.value, style: d.value.style.a },
+  { cls: 'is-b', who: d.value.twin.displayName, style: d.value.style.b },
+])
 const raceNote = computed(() => {
   const lag = d.value.match.lag
   if (Math.abs(lag) <= 1) return 'A photo finish: they kept pace almost to the day.'

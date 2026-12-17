@@ -55,6 +55,14 @@
           <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" :size="16" />Share</button>
         </template>
         <template #more>
+          <div v-if="data.kindred?.length" class="tw-others">
+            <h3>{{ isMine ? 'More like you' : `More like ${data.player.displayName}` }}</h3>
+            <ul>
+              <li v-for="k in data.kindred" :key="k.kind">
+                <RouterLink :to="pair(k.username)"><b>{{ k.displayName }}</b><span>{{ k.label }}</span><span>{{ Math.round(k.score) }}% match · {{ lagPhrase(k.lag) }}</span></RouterLink>
+              </li>
+            </ul>
+          </div>
           <div v-if="data.others.length" class="tw-others">
             <h3>Other twins</h3>
             <ul>
