@@ -214,7 +214,8 @@ async function load(quiet = false) {
   if (problem.value) return
   data.value = d
   const key = `${d.player.username}|${d.twin.username}`.toLowerCase()
-  scanning.value = !seenTwins.has(key)
+  // The scanning show is for finding your twin. A pair or a kind of match someone clicked straight into goes directly to the result.
+  scanning.value = !withName.value && !kindName.value && !seenTwins.has(key)
   seenTwins.add(key)
   setPageMeta({
     title: lonely.value ? `${d.player.displayName} is one of a kind: OSRS account twin` : `${d.player.displayName} and ${d.twin.displayName}: OSRS ${d.kind && d.kind !== 'xp' && KIND_COPY[d.kind] ? `${KIND_COPY[d.kind].label.toLowerCase()}s` : 'account twins'}`,

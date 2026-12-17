@@ -73,6 +73,21 @@ describe('the twin page', () => {
     expect(w.find('.race-stub').exists()).toBe(false)
   })
 
+  it('plays the scanning show when finding a twin, but goes straight to a pair or a kind of match', async () => {
+    seenTwins.clear()
+    get.mockResolvedValue(answer())
+    expect((await mountView()).find('.scan-stub').exists()).toBe(true)
+    seenTwins.clear()
+    route.query = { with: 'Crag_Hollow' }
+    expect((await mountView()).find('.scan-stub').exists()).toBe(false)
+    seenTwins.clear()
+    route.query = { kind: 'evil' }
+    get.mockResolvedValue(answer({ kind: 'evil', likeness: 12 }))
+    const w = await mountView()
+    expect(w.find('.scan-stub').exists()).toBe(false)
+    expect(w.find('.tm').exists()).toBe(true)
+  })
+
   it('is a finder with no name, offering the visitor\'s own player', async () => {
     route.params.username = ''
     own.value = 'Dylanz'
