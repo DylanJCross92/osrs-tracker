@@ -83,7 +83,8 @@ export const TIERS = [
   { key: 'relatives', label: 'Questionable relatives', short: 'Relatives', min: 45 },
   { key: 'strangers', label: 'Strangers', short: 'Strangers', min: 0 },
 ]
-export const tierOf = (score) => TIERS.find((t) => score >= t.min) || TIERS[TIERS.length - 1]
+// The band follows the rounded score, so a card that says 65% is never labelled with the band below 65.
+export const tierOf = (score) => TIERS.find((t) => Math.round(score) >= t.min) || TIERS[TIERS.length - 1]
 
 // What each skill's devoted players are called, for "The Lumberjack Twins", and what going big on it is called.
 const SKILL_FLAVOUR = {

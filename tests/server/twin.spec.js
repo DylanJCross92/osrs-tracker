@@ -67,6 +67,7 @@ describe('rankTwins', () => {
 describe('tierOf', () => {
   it('names the closeness', () => {
     expect([97, 90, 80, 70, 50, 10].map((s) => tierOf(s).key)).toEqual(['identical', 'longlost', 'soulmates', 'cousins', 'relatives', 'strangers'])
+    expect([tierOf(64.9).key, tierOf(64.4).key, tierOf(94.6).key]).toEqual(['cousins', 'relatives', 'identical'])
   })
 })
 
