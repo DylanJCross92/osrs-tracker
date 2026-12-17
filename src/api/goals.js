@@ -23,6 +23,9 @@ export const goalsApi = {
   fullPlan: (username, planId) => api.get(`/players/${enc(username)}/plans/${enc(planId)}/full`),
   // Counts that this browser started ('use') or finished ('complete') its own plan from a plan on the profile. `vid` is the browser's id (for someone not signed in).
   planEvent: (username, planId, type, vid) => api.post(`/players/${enc(username)}/plans/${enc(planId)}/event`, { type, vid }),
+  // The items the owner is going after: { show, goals: [{ id, addedAt, gotAt, startKc, kills }] }. Visitors get an empty list while it is off. Saving is owner only.
+  itemGoals: (username) => api.get(`/players/${enc(username)}/item-goals`),
+  setItemGoals: (username, body) => api.post(`/players/${enc(username)}/item-goals`, body),
   imageUrl: (username, id) => `${BASE_URL}/players/${enc(username)}/goals/${id}/image.png`,
   // The link people share: the server gives it a preview card, then the app opens the profile's Goals tab.
   shareUrl: (username, id) => `${window.location.origin}/player/${enc(username)}/goals/${id}`,

@@ -1,5 +1,6 @@
 <template>
   <section class="po" aria-labelledby="po-h">
+    <PlannerTabs :refresh="plans.length" />
     <header class="pgh">
       <div class="pgh-title">
         <h1 id="po-h">Account Planner</h1>
@@ -107,6 +108,7 @@
 </template>
 
 <script setup>
+import PlannerTabs from '@/components/planner/PlannerTabs.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { formatDays, formatGp, formatHours } from '@/utils/planner'

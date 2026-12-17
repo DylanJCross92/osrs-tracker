@@ -12,6 +12,8 @@ export const GOALS = [
   { key: 'quests', label: 'Quests and unlocks', hint: 'Quest shortcuts first, then the levels they lead to' },
   { key: 'afk', label: 'AFK training', hint: 'Relaxed methods you can leave running with little attention' },
   { key: 'hardcore', label: 'Hardcore skilling', hint: 'The fastest hands-on methods: Runecraft, Agility, Mining and more' },
+  // Not a skill plan: it opens the item goals (your odds and the price of a rare drop), so it has no hours or gp to ask about.
+  { key: 'items', label: 'Item planning', hint: 'Chase a rare drop: your odds from your kill count, and the price to buy it' },
 ]
 export const EXPERIENCE = [
   { key: 'new', label: 'New', hint: 'Small steps first' },

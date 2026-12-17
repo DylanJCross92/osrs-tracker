@@ -463,7 +463,9 @@ function questsOf(goal, settings, profile) {
  * goals in order (a plan has one goal per skill); totals: { goals, hours, days, netGp }. `done` is the set of quest ids the player has finished.
  */
 export function recommend(rawProfile, skills, { done = new Set() } = {}) {
-  const profile = cleanProfile(rawProfile)
+  // "Item planning" is not a skill plan (it opens the item goals), so anything that asks for a plan with it gets the plain skills plan.
+  const asked = cleanProfile(rawProfile)
+  const profile = asked.goal === 'items' ? { ...asked, goal: 'skills' } : asked
   // The skills this account never trains (a skiller's combat skills) are not part of the plan at all.
   const states = skillStates(skills).filter((s) => !isLocked(profile.build, s.skill))
   const settings = settingsFor(profile)

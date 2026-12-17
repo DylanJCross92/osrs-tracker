@@ -61,7 +61,7 @@ function cleanSet(list) {
 }
 
 // The answers to the Smart Planner's questions (see utils/smartPlanner.js): a small fixed set of choices, nothing free-form.
-const PLANNER_GOALS = ['skills', 'money', 'combat', 'quests', 'afk', 'hardcore']
+const PLANNER_GOALS = ['skills', 'money', 'combat', 'quests', 'afk', 'hardcore', 'items']
 const PLANNER_GP = ['low', 'some', 'good', 'rich']
 const PLANNER_EXPERIENCE = ['new', 'returning', 'veteran']
 // The kinds of account (see src/data/builds.js): a fixed list, nothing free-form.
@@ -121,6 +121,25 @@ function cleanPlannerPrefs(v) {
 function cleanWatch(list) {
   if (!Array.isArray(list)) return null
   return [...new Set(list.filter((v) => typeof v === 'string' && /^[a-z0-9-]{1,120}$/.test(v)))].slice(0, MAX_WATCH)
+}
+
+// Items someone is going after (the item goals page): { id, addedAt, gotAt, startKc, kills }. `id` is a key from src/data/itemGoals.js, so only the
+// shape is checked here. At most 60, one per item.
+export const MAX_ITEM_GOALS = 60
+const ITEM_GOAL_ID = /^[a-z0-9-]{1,60}$/
+const isoOrNull = (v) => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null)
+const countOrNull = (v) => (Number.isFinite(Number(v)) && v !== null && v !== '' && Number(v) >= 0 ? Math.min(Math.floor(Number(v)), 10_000_000) : null)
+export function cleanItemGoals(list) {
+  if (!Array.isArray(list)) return null
+  const seen = new Set()
+  const out = []
+  for (const g of list) {
+    if (!isObj(g) || typeof g.id !== 'string' || !ITEM_GOAL_ID.test(g.id) || seen.has(g.id)) continue
+    seen.add(g.id)
+    out.push({ id: g.id, addedAt: isoOrNull(g.addedAt), gotAt: isoOrNull(g.gotAt), startKc: countOrNull(g.startKc), kills: countOrNull(g.kills) })
+    if (out.length >= MAX_ITEM_GOALS) break
+  }
+  return out
 }
 
 // Price alerts: { id, slug, dir: 'above' | 'below', price } for an item address, at most MAX_GE_ALERTS (see src/utils/priceAlerts.js).
@@ -248,6 +267,7 @@ export function sanitizeUserData(input) {
   take('dismissed', cleanSet)
   take('requirements', cleanRequirements)
   take('watch', cleanWatch)
+  take('itemGoals', cleanItemGoals)
   take('geAlerts', cleanGeAlerts)
   take('plannerProfile', cleanPlannerProfile)
   take('plannerPrefs', cleanPlannerPrefs)

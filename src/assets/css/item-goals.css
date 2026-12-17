@@ -1,0 +1,104 @@
+/* Used by: views/ItemGoalsView.vue and components/itemgoals/. A flat page: space and hairlines, no boxes. */
+.ig { padding: 0 0 56px; max-width: 880px; }
+.ig-head h1 { margin: 16px 0 8px; font-size: clamp(1.5rem, 5vw, 2.1rem); overflow-wrap: anywhere; }
+.ig-head .calc-lead { max-width: 62ch; }
+.ig section { margin-top: 34px; }
+.ig .sec-title span { color: var(--muted); font-weight: 600; margin-left: 4px; }
+
+.ig-list, .ig-pick { list-style: none; margin: 8px 0 0; padding: 0; }
+.ig-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0; border-top: 1px solid rgba(64, 54, 31, 0.55); }
+.ig-row:last-child { border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
+.ig-row.is-got { opacity: 0.78; }
+.ig-pic { display: flex; align-items: center; justify-content: center; width: 56px; height: 52px; }
+.ig-pic img { max-width: 52px; max-height: 50px; width: auto; height: auto; image-rendering: pixelated; }
+.ig-main { min-width: 0; }
+.ig-main p { margin: 0; }
+.ig-name { font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
+.ig-name a { color: var(--text); text-decoration: none; }
+.ig-name a:hover { text-decoration: none; color: var(--gold-bright); }
+.ig-gotflag { margin-left: 10px; color: var(--green, #8fd18f); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.ig-source { color: var(--muted); font-size: 0.86rem; margin-top: 1px; }
+.ig-chance { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ig-chance b { min-width: 3.2em; font-size: 1.05rem; color: var(--gold-bright); }
+.ig-bar { flex: 1; max-width: 320px; height: 6px; border-radius: 3px; background: rgba(var(--gold-rgb), 0.14); overflow: hidden; }
+.ig-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); transition: width 0.4s; }
+.ig-line { margin-top: 6px !important; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ig-fine { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.ig-kills { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 0.88rem; color: var(--muted); }
+.ig-kills span { white-space: nowrap; }
+.ig-kills input { width: 8.5em; min-width: 0; padding: 6px 10px; }
+.ig-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; }
+.ig-price { margin: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ig-price small { color: var(--muted); font-size: 0.76rem; }
+.ig-price b { font-size: 0.98rem; }
+.ig-acts { display: flex; align-items: center; gap: 14px; }
+.ig-remove { color: var(--muted); font-size: 0.84rem; }
+.ig-total { margin: 14px 0 0; color: var(--muted); }
+.ig-total b { color: var(--text); }
+.ig-empty { color: var(--muted); margin: 12px 0 0; }
+
+.ig-filters { margin-top: 10px; }
+.ig-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ig-groups button { background: none; border: 0; padding: 4px 0; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent; }
+.ig-groups button:hover { color: var(--text); text-decoration: none; }
+.ig-groups button.on { color: var(--gold-bright); border-bottom-color: var(--gold); }
+.ig-pick li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 10px 0; border-top: 1px solid rgba(64, 54, 31, 0.4); }
+.ig-pick-main { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.ig-pick-main b { overflow-wrap: anywhere; }
+.ig-pick-main small { color: var(--muted); }
+
+.ig-suggest { margin-top: 44px; }
+.ig-suggest-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.ig-suggest-field { flex: 1 1 240px; min-width: 0; }
+.ig-suggest-field input { width: 100%; }
+.ig-ok { color: var(--green, #8fd18f); margin-top: 8px; }
+.ig-honey { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.ig-source-note { margin-top: 28px; }
+
+@media (max-width: 560px) {
+  .ig-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .ig-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; text-align: left; margin-left: 56px; }
+  .ig-chance b { min-width: 0; }
+}
+.ig-got, .ig-price b, .ig-remove { white-space: nowrap; }
+
+/* on a profile's Goals tab (components/itemgoals/ProfileItemGoals.vue) */
+.pig { margin-top: 28px; }
+.pig .sec-title span { color: var(--muted); font-weight: 600; margin-left: 4px; }
+.pig-manage { display: inline-block; margin-top: 12px; }
+.pig-prompt { margin: 24px 0 0; color: var(--muted); }
+
+/* the top: whose goals these are, and the switch for showing them on the profile. One flat line, no boxes. */
+.ig-who { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 18px; padding-bottom: 18px; border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
+.ig-share-box { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; flex: 1 1 280px; min-width: 0; }
+.ig-share-box input { margin-top: 4px; flex: none; }
+.ig-share-box span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ig-share-box small { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.ig-who-error { flex-basis: 100%; margin: 0; }
+
+/* a few popular items to start from (components/itemgoals/ItemQuickPick.vue: the new plan page and the Smart Planner) */
+.iqp-h { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.iqp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 8px; }
+.iqp-grid button { width: 100%; display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; text-align: left; color: var(--text); font: inherit; cursor: pointer; background: rgba(var(--gold-rgb), 0.05); border: 1px solid rgba(var(--gold-rgb), 0.22); border-radius: 12px; }
+.iqp-grid button:hover { border-color: rgba(var(--gold-rgb), 0.55); text-decoration: none; }
+.iqp-grid button.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.14); }
+.iqp-grid img { max-width: 48px; max-height: 46px; width: auto; height: auto; justify-self: center; image-rendering: pixelated; }
+.iqp-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.iqp-text b { overflow-wrap: anywhere; }
+.iqp-text small { color: var(--muted); font-size: 0.76rem; }
+.iqp-mark { color: var(--gold-bright); font-weight: 800; font-size: 1.1rem; }
+.iqp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 0; }
+.iqp-foot small { color: var(--muted); }
+
+/* how hard an item is to get (components/itemgoals/ItemDifficulty.vue): five pips and a word, warmer the rarer it is */
+.idf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; max-width: 100%; padding: 3px 11px 3px 10px; font-size: 0.8rem; line-height: 1.2; color: var(--muted); border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 400; }
+.idf b { font-weight: 800; letter-spacing: 0.02em; }
+.idf-pips { display: inline-flex; gap: 3px; }
+.idf-pips i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, currentColor 25%, transparent); }
+.idf-1 { color: #8fc77c; } .idf-1 .on { background: #8fc77c; }
+.idf-2 { color: #d9c36a; } .idf-2 .on { background: #d9c36a; }
+.idf-3 { color: #e0a84e; } .idf-3 .on { background: #e0a84e; }
+.idf-4 { color: #e07f4a; } .idf-4 .on { background: #e07f4a; }
+.idf-5 { color: #e0645a; } .idf-5 .on { background: #e0645a; }
+.ig-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ig-pick-main .idf, .iqp-text .idf { margin-top: 5px; align-self: flex-start; }

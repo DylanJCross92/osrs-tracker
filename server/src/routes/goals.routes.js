@@ -4,6 +4,7 @@ import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
 import { isOwner } from '../services/profilePages.service.js'
 import { GoalError, addGoal, clearProfilePlan, deleteGoal, getGoal, getShownPlanFull, pinGoal, profileGoals, recordPlanOutcome, removeShownPlan, setPlanSettings, setProfilePlan } from '../services/goals.service.js'
+import { getProfileItemGoals, setProfileItemGoals } from '../services/itemGoals.service.js'
 import { renderGoalCardPng } from '../services/cardImage.service.js'
 import { wornThemeOf } from '../services/wornThemes.service.js'
 
@@ -92,6 +93,31 @@ goalsRouter.post(
     if (!player) return
     await pinGoal(player.id, Number(req.params.id), req.body?.pinned !== false)
     res.json(await profileGoals(player.id, { owner: true }))
+  }),
+)
+
+// The items a profile's owner is going after, shown on the Goals tab while the owner has them on. Visitors get an empty list when they are off.
+const itemGoalsLimiter = rateLimit({ windowMs: 3_600_000, max: 240, message: 'Too many changes, please try again later.' })
+goalsRouter.get(
+  '/players/:username/item-goals',
+  attachUser,
+  readLimiter,
+  handle(async (req, res) => {
+    const player = await playerOr404(req, res)
+    if (!player) return
+    res.set('Cache-Control', 'no-store')
+    res.json(await getProfileItemGoals(player.id, { owner: await viewerOwns(req, player) }))
+  }),
+)
+goalsRouter.post(
+  '/players/:username/item-goals',
+  attachUser,
+  requireUser,
+  itemGoalsLimiter,
+  handle(async (req, res) => {
+    const player = await ownerOnly(req, res)
+    if (!player) return
+    res.json(await setProfileItemGoals(player.id, req.body))
   }),
 )
 

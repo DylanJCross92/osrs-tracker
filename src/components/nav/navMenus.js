@@ -51,6 +51,7 @@ export const MENUS = [
     pages: [
       { name: 'Account Planner', note: 'Goals, routes and hours', icon: ICONS.dial, to: { name: 'planner' } },
       { name: 'Skill calculators', note: 'Every method, priced', icon: ICONS.calc, to: { name: 'calculators' } },
+      { name: 'Item goals', note: 'Odds for the items you chase', icon: ICONS.eye, to: { name: 'itemGoals' } },
       { name: 'Quests and diaries', note: 'What you can do next', icon: ICONS.scroll, to: { name: 'quests' } },
       { name: 'Plan guides', note: 'Ready-made routes', icon: ICONS.book, to: { name: 'planGuides' } },
       { name: 'Method comparisons', note: 'Two methods, side by side', icon: ICONS.table, to: { name: 'comparison' } },

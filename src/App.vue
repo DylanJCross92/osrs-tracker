@@ -130,6 +130,7 @@ const footerCols = computed(() => [
     links: [
       { label: 'Account Planner', to: { name: 'planner' } },
       { label: 'Skill calculators', to: { name: 'calculators' } },
+      { label: 'Item goals', to: { name: 'itemGoals' } },
       { label: 'Quest & diary tracker', to: { name: 'quests' } },
       { label: 'Training methods', to: { name: 'methods' } },
       { label: 'Skill guide maps', to: { name: 'guides' } },

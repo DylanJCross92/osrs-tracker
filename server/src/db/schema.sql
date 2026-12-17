@@ -882,3 +882,12 @@ CREATE TABLE IF NOT EXISTS player_curves (
   as_of TIMESTAMPTZ NOT NULL,
   built_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The items a profile's owner is going after (the item goals page), shown on the profile's Goals tab when show is on. goals is the cleaned list the owner
+-- sent ([{ id, addedAt, gotAt, startKc, kills }], ids from src/data/itemGoals.js); one row per profile, replaced whole each time.
+CREATE TABLE IF NOT EXISTS profile_item_goals (
+  player_id INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+  show BOOLEAN NOT NULL DEFAULT false,
+  goals JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

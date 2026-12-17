@@ -97,6 +97,7 @@ const routes = [
   // /planner/<id>/edit/<skill> (that skill open for editing). All of them are one page that reads the address.
   { path: '/planner', name: 'planner', component: () => import('@/views/PlannerView.vue') },
   { path: '/planner/new', name: 'plannerNew', component: () => import('@/views/PlannerView.vue') },
+  { path: '/planner/items', name: 'itemGoals', component: () => import('@/views/ItemGoalsView.vue') },
   { path: '/planner/:id', name: 'plannerPlan', component: () => import('@/views/PlannerView.vue') },
   // There is no whole-plan edit page: each skill is edited on the plan's page. The old address goes to the plan.
   { path: '/planner/:id/edit', name: 'plannerEdit', redirect: (to) => ({ name: 'plannerPlan', params: { id: to.params.id } }) },

@@ -138,3 +138,29 @@ describe('sanitizeUserData: quick tools', () => {
     expect(all.tool).toBe('xp')
   })
 })
+
+describe('item goals', () => {
+  it('keeps well-formed goals, one per item, and cleans the numbers and dates', () => {
+    const out = sanitizeUserData({
+      itemGoals: {
+        value: [
+          { id: 'twisted-bow', addedAt: T, gotAt: null, startKc: 12, kills: null },
+          { id: 'twisted-bow', addedAt: T },
+          { id: 'Bad Id', addedAt: T },
+          { id: 'abyssal-whip', addedAt: 'not a date', gotAt: T, startKc: -4, kills: '250' },
+          'junk',
+        ],
+        updatedAt: T,
+      },
+    })
+    expect(out.itemGoals.value).toEqual([
+      { id: 'twisted-bow', addedAt: T, gotAt: null, startKc: 12, kills: null },
+      { id: 'abyssal-whip', addedAt: null, gotAt: T, startKc: null, kills: 250 },
+    ])
+  })
+  it('limits the list and ignores a value that is not a list', () => {
+    const many = Array.from({ length: 80 }, (_, i) => ({ id: `item-${i}`, addedAt: T }))
+    expect(sanitizeUserData({ itemGoals: { value: many, updatedAt: T } }).itemGoals.value).toHaveLength(60)
+    expect(sanitizeUserData({ itemGoals: { value: 'twisted-bow', updatedAt: T } }).itemGoals).toBeUndefined()
+  })
+})

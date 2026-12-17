@@ -1246,3 +1246,4 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
   .pn-lvls li { grid-template-columns: 66px 18px minmax(0, 1fr); gap: 4px 8px; }
   .pn-lvl-date { display: flex; flex-direction: column; line-height: 1.2; }
 }
+.spw-items-note { margin: 12px 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }

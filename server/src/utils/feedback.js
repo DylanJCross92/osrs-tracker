@@ -15,7 +15,7 @@ export function cleanPage(value) {
 /** "390x844" or ''. */
 export const cleanViewport = (value) => (typeof value === 'string' && /^\d{2,5}x\d{2,5}$/.test(value) ? value : '')
 
-const GOALS = ['skills', 'money', 'combat', 'quests', 'afk', 'hardcore']
+const GOALS = ['skills', 'money', 'combat', 'quests', 'afk', 'hardcore', 'items']
 const GP = ['low', 'some', 'good', 'rich']
 const EXPERIENCE = ['new', 'returning', 'veteran']
 const pick = (v, list) => (list.includes(v) ? v : null)

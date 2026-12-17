@@ -12,6 +12,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'Item goals: pick the rare items you are chasing (Twisted bow, Scythe, Bandos, Fire cape and more) at Planner, Item goals. See your odds from your own kill count, how dry you have been, how hard each one is to get, and what it costs to just buy it. Mark it when you get it.' },
+      { kind: 'new', text: 'Your item goals can show on your profile: turn on "Show on my profile" on the Item goals page and visitors see them on your Goals tab, with your odds.' },
+      { kind: 'new', text: 'The Smart Planner has an Item planning goal, and the new plan page has a "Plan around an item" section with popular items to start from.' },
+      { kind: 'improved', text: 'The Plans and Item goals tabs in the Planner stay in the same place when you switch, and show how many plans and item goals you have.' },
       { kind: 'improved', text: 'On a twin match, both players\' pictures and names are now links to their profiles.' },
       { kind: 'new', text: 'On your own profile, hover your picture and press the pencil to change it. It opens Customize.' },
       { kind: 'improved', text: 'The History tab on a profile is much more compact: one tight line per day with a bar for how much was levelled, a total at the top, and earlier days load as you scroll.' },

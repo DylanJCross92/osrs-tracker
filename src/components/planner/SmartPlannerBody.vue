@@ -37,10 +37,11 @@
       <h3 id="spw-h">What do you want most?</h3>
       <div class="spl-choices" role="radiogroup" aria-label="Main goal">
         <button v-for="g in goalChoices" :key="g.key" type="button" role="radio" :aria-checked="profile.goal === g.key" :class="[{ on: profile.goal === g.key }, 'spw-goal']" @click="set({ goal: g.key }, 'goal')">
-          <span class="spw-goal-art" aria-hidden="true"><img v-for="s in GOAL_ART[g.key]" :key="s" :src="s.startsWith('/') ? s : skillIconSrc(s)" alt="" width="26" height="26" /></span>
+          <span class="spw-goal-art" aria-hidden="true"><img v-for="s in GOAL_ART[g.key]" :key="s" :src="/^(\/|https?:)/.test(s) ? s : skillIconSrc(s)" alt="" width="26" height="26" /></span>
           <span class="spw-goal-text"><b>{{ g.label }}</b><small>{{ g.hint }}</small></span>
         </button>
       </div>
+      <p v-if="itemsGoal" class="spw-items-note">Item planning has no levels to train: you pick the rare drops you are chasing, and see your odds from your kill counts and what each costs to buy.</p>
     </section>
 
     <!-- 3: time and gp -->
@@ -144,13 +145,14 @@
     <SmartPlanReport v-if="reportOpen" :plan="shown" @close="reportOpen = false" />
 
     <!-- the first thing we would do, so far (the recommendation, along the way) -->
-    <p v-if="current !== 'plan' && hasPlayer && teaser" class="spw-teaser" aria-live="polite"><span aria-hidden="true">✦</span> So far we would start with <b>{{ teaser }}</b>.</p>
+    <p v-if="current !== 'plan' && hasPlayer && teaser && !itemsGoal" class="spw-teaser" aria-live="polite"><span aria-hidden="true">✦</span> So far we would start with <b>{{ teaser }}</b>.</p>
 
     <footer class="spw-nav">
       <button v-if="step > 0" class="btn btn-ghost" type="button" @click="go(step - 1)">Back</button>
       <span class="spw-grow" />
       <a v-if="current === 'plan'" class="spl-alt" href="#ps-start" @click.prevent="$emit('ready-made')">or pick a ready-made plan</a>
-      <button v-if="current !== 'plan'" class="btn btn-primary" type="button" :disabled="current === 'who' && !hasPlayer" @click="current === 'time' ? showPlan() : go(step + 1)">{{ current === 'time' ? 'Show my plan' : 'Continue' }}</button>
+      <button v-if="current === 'goal' && itemsGoal" class="btn btn-primary" type="button" @click="openItems">Choose my items <span aria-hidden="true">→</span></button>
+      <button v-else-if="current !== 'plan'" class="btn btn-primary" type="button" :disabled="current === 'who' && !hasPlayer" @click="current === 'time' ? showPlan() : go(step + 1)">{{ current === 'time' ? 'Show my plan' : 'Continue' }}</button>
       <button v-else class="btn btn-primary" type="button" :disabled="thinking || shown.empty" @click="start">Start this plan</button>
     </footer>
   </div>
@@ -166,6 +168,8 @@ import CoinStack from '@/components/planner/CoinStack.vue'
 import SmartPlanReport from '@/components/planner/SmartPlanReport.vue'
 import { formatGp, formatHours } from '@/utils/planner'
 import { track } from '@/utils/analytics'
+import { useRouter } from 'vue-router'
+import { itemImage } from '@/utils/geFormat'
 
 // The skills that stand for each goal, drawn beside it
 const GOAL_ART = {
@@ -175,6 +179,7 @@ const GOAL_ART = {
   quests: ['Magic', 'Slayer', 'Crafting'],
   afk: ['Woodcutting', 'Fishing', 'Hitpoints'],
   hardcore: ['Runecraft', 'Agility', 'Mining'],
+  items: [itemImage('', 'Twisted bow'), itemImage('', 'Bandos chestplate'), itemImage('', 'Fire cape')],
 }
 
 // The Smart Planner, one question at a time: who, a little about you, the goal, time and gp, then the plan (see utils/smartPlanner.js). Each
@@ -213,6 +218,13 @@ const gpShort = (n) => formatGp(Math.round(n)).replace(/ gp$/, '')
 const lower = (t) => (/^[A-Z]{2}/.test(t) ? t : `${t.charAt(0).toLowerCase()}${t.slice(1)}`)
 // "Make money" is not offered to an ironman (nothing can be sold).
 const goalChoices = computed(() => GOALS.filter((g) => !(profile.value.iron && g.key === 'money') && !(profile.value.build === 'skiller' && g.key === 'combat')))
+const itemsGoal = computed(() => profile.value.goal === 'items')
+const router = useRouter()
+// Item planning is not a plan of levels: it goes to the item goals page.
+function openItems() {
+  track('smart_planner_start', { goal: 'items', members: profile.value.members, experience: profile.value.experience, iron: profile.value.iron, hasPlayer: props.hasPlayer, goals: 0 })
+  router.push({ name: 'itemGoals' })
+}
 const goalLabel = computed(() => GOALS.find((g) => g.key === profile.value.goal)?.label || '')
 const gpLabel = computed(() => GP_LEVELS.find((g) => g.key === profile.value.gp)?.label || '')
 

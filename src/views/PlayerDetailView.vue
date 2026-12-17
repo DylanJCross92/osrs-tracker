@@ -143,7 +143,7 @@
     <ProfileAchievements v-else-if="tab === 'achievements'" :profile="profile" />
     <ProfileRecords v-else-if="tab === 'records'" :player="player" />
     <template v-else-if="tab === 'goals'">
-      <ProfileGoalsPublic :username="player.username" :display-name="player.displayName" :goals="goals" :plans="shownPlans" :is-owner="isProfileOwner" :latest="latest" :history="snapshots" :target-id="Number(route.query.goal) || null" @update="applyGoals" @share="(g) => (shareGoal = g)" />
+      <ProfileGoalsPublic :username="player.username" :display-name="player.displayName" :player-id="player.id" :goals="goals" :plans="shownPlans" :is-owner="isProfileOwner" :latest="latest" :history="snapshots" :target-id="Number(route.query.goal) || null" @update="applyGoals" @share="(g) => (shareGoal = g)" />
     </template>
     <ProfileHistory v-else-if="tab === 'history'" :profile="profile" :snapshots="snapshots" @share99="(skill) => openMoment([{ type: 'skill_level', skill, value: 99 }], 'history', skill)" />
     <template v-else>

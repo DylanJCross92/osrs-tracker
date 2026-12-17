@@ -51,6 +51,9 @@
         </ul>
       </section>
 
+      <!-- The items the owner is chasing, when they have turned that on -->
+      <ProfileItemGoals :username="username" :display-name="displayName" :player-id="playerId" :is-owner="isOwner" />
+
       <!-- Nothing shown yet: what goals are for, and the way to make a plan -->
       <section v-if="empty" class="pg-zero" aria-labelledby="pg-zero-h">
         <span class="pg-zero-mark" aria-hidden="true">
@@ -108,6 +111,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import ProfileItemGoals from '@/components/itemgoals/ProfileItemGoals.vue'
 import ProfilePlanCard from '@/components/profile/ProfilePlanCard.vue'
 import ProfilePlanView from '@/components/profile/ProfilePlanView.vue'
 import { ApiError } from '@/api/client'
@@ -131,6 +135,8 @@ const props = defineProps({
   history: { type: Array, default: null },
   // A goal to point at (from a shared link).
   targetId: { type: Number, default: null },
+  // The profile player's id, to read their kill counts for the item goals.
+  playerId: { type: [Number, String], default: null },
 })
 // `update` carries what the server answered ({ goals, plan, plans }, or just { goals }).
 const emit = defineEmits(['update', 'share'])

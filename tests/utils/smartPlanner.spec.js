@@ -295,3 +295,18 @@ describe('free-to-play combat', () => {
     expect(r.notes.join(' ')).not.toMatch(/routes for[^.]*(Attack|Strength|Defence|Ranged)/)
   })
 })
+
+describe('the item planning goal', () => {
+  it('is a goal that can be chosen, and it is kept', () => {
+    expect(cleanProfile({ goal: 'items' }).goal).toBe('items')
+  })
+
+  it('has no plan of its own: anything asking for one gets the plain skills plan', () => {
+    const skills = Object.fromEntries(SKILL_NAMES.map((n) => [n, { level: 40, xp: xpAtLevel(40) }]))
+    const asked = recommend({ ...DEFAULT_PROFILE, goal: 'items' }, skills)
+    const plain = recommend({ ...DEFAULT_PROFILE, goal: 'skills' }, skills)
+    expect(asked.totals).toEqual(plain.totals)
+    expect(asked.empty).toBe(false)
+  })
+})
+

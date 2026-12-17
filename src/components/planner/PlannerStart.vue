@@ -66,6 +66,21 @@
       <PlannerQuestPick :skills="hasPlayer ? skills : null" :members="account.members !== false" @plan="(slug) => $emit('quest', slug)" />
     </section>
 
+    <!-- Or chase an item: the odds from your kill count, and what it costs to just buy it -->
+    <section class="ps-quest ps-item" aria-labelledby="ps-item-h">
+      <header class="ps-quest-head">
+        <span class="start-icon" aria-hidden="true">
+          <img :src="itemImage('', 'Twisted bow')" alt="" width="26" height="24" />
+        </span>
+        <div>
+          <span class="start-eyebrow">Item goals</span>
+          <h2 id="ps-item-h" class="ps-quest-title">Plan around an item</h2>
+          <p class="ps-quest-sub">Pick a rare drop. See how likely you are to have had it by now, how dry the run has been, and the price to buy it instead.</p>
+        </div>
+      </header>
+      <ItemQuickPick />
+    </section>
+
     <TrackerLink class="ps-tracker" place="start" />
 
     <PlannerPlansModal
@@ -119,6 +134,8 @@ import SmartPlanner from '@/components/planner/SmartPlanner.vue'
 import PlannerPlansModal from '@/components/planner/PlannerPlansModal.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
 import PlannerQuestPick from '@/components/planner/PlannerQuestPick.vue'
+import ItemQuickPick from '@/components/itemgoals/ItemQuickPick.vue'
+import { itemImage } from '@/utils/geFormat'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 import { formatGp, formatHours, levelAtXp, planGoal } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
