@@ -12,6 +12,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'improved', text: 'On a twin match, both players\' pictures and names are now links to their profiles.' },
       { kind: 'new', text: 'On your own profile, hover your picture and press the pencil to change it. It opens Customize.' },
       { kind: 'improved', text: 'The History tab on a profile is much more compact: one tight line per day with a bar for how much was levelled, a total at the top, and earlier days load as you scroll.' },
       { kind: 'fixed', text: 'The 99s list at the top of the History tab no longer makes the page scroll sideways on a small phone.' },

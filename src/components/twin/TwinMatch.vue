@@ -4,12 +4,12 @@
     <header class="tm-hero">
       <span class="tw-stamp">{{ stampText }}</span>
       <div class="tm-versus">
-        <div class="tm-side is-a"><span class="tw-face"><PlayerAvatar :name="d.player.displayName" /></span><b>{{ d.player.displayName }}</b><small v-if="d.style?.a?.archetype">{{ d.style.a.archetype.label }}</small></div>
+        <RouterLink class="tm-side is-a" :to="profileOf(d.player)"><span class="tw-face"><PlayerAvatar :name="d.player.displayName" /></span><b>{{ d.player.displayName }}</b><small v-if="d.style?.a?.archetype">{{ d.style.a.archetype.label }}</small></RouterLink>
         <div class="tm-venn">
           <TwinVenn :name-a="d.player.displayName" :name-b="d.twin.displayName" :score="heroScore" :caption="heroCaption" :show-names="false" @landed="burst++" />
           <TwinConfetti :burst="lonely ? 0 : burst" />
         </div>
-        <div class="tm-side is-b"><span class="tw-face"><PlayerAvatar :name="d.twin.displayName" /></span><b>{{ d.twin.displayName }}</b><small v-if="d.style?.b?.archetype">{{ d.style.b.archetype.label }}</small></div>
+        <RouterLink class="tm-side is-b" :to="profileOf(d.twin)"><span class="tw-face"><PlayerAvatar :name="d.twin.displayName" /></span><b>{{ d.twin.displayName }}</b><small v-if="d.style?.b?.archetype">{{ d.style.b.archetype.label }}</small></RouterLink>
       </div>
       <h1 v-if="lonely">{{ isMine ? 'You are' : `${d.player.displayName} is` }} <span>one of a kind</span></h1>
       <h1 v-else-if="isMine">Meet your {{ kindWord }}, <span>{{ d.twin.displayName }}</span></h1>
@@ -174,6 +174,8 @@ const heroScore = computed(() => (byCurve.value ? d.value.match.score : d.value.
 // A match made from current stats (no history to line up) is about how alike the two are, not how their curves overlap.
 const fromStats = computed(() => d.value.basis === 'stats')
 const heroCaption = computed(() => (byCurve.value && !fromStats.value ? 'overlap' : 'alike'))
+// Both faces and names open that player's profile.
+const profileOf = (p) => ({ name: 'playerDetail', params: { username: p.username || p.displayName } })
 const followTo = computed(() => followPlan(d.value.follow, d.value.player.username))
 // A twin by pace whose skills are nothing like this player's: said plainly, not hidden behind the word twin.
 const paceNote = computed(() => (kind.value === 'xp' && !fromStats.value && !lonely.value && d.value.likeness != null && d.value.likeness < 40 ? `Same pace, different style: your skill mixes overlap by ${Math.round(d.value.likeness)}%. Look under More ways to match for a skill twin.` : ''))
