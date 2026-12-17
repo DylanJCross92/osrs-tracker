@@ -187,7 +187,9 @@ export async function recentPlayers(limit = 25) {
        -- created), and the first page of that browser's latest visit before then.
        LEFT JOIN LATERAL (
          SELECT a.visitor_id, a.at FROM events a
-         WHERE a.name = 'player_added' AND a.visitor_id IS NOT NULL AND a.at BETWEEN p.created_at - interval '10 minutes' AND p.created_at + interval '10 minutes'
+         WHERE a.name = 'player_added' AND a.visitor_id IS NOT NULL
+           AND a.day BETWEEN (p.created_at AT TIME ZONE 'America/New_York')::date - 1 AND (p.created_at AT TIME ZONE 'America/New_York')::date + 1
+           AND a.at BETWEEN p.created_at - interval '10 minutes' AND p.created_at + interval '10 minutes'
            AND lower(regexp_replace(a.props->>'player_name', '[_-]', ' ', 'g')) IN (lower(regexp_replace(p.username, '[_-]', ' ', 'g')), lower(regexp_replace(p.display_name, '[_-]', ' ', 'g')))
          ORDER BY abs(extract(epoch FROM a.at - p.created_at)) LIMIT 1
        ) added ON true

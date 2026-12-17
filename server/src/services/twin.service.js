@@ -53,12 +53,29 @@ async function loadPool() {
   if (Date.now() - poolCache.at < POOL_MS) return poolCache.rows
   const { rows } = await pool.query(`SELECT c.player_id, c.marks, c.total_xp, c.as_of FROM player_curves c JOIN players p ON p.id = c.player_id WHERE p.mode = 'main'`)
   const list = rows.map(rowToCurve).filter((c) => knownMarks(c.days) >= MIN_MARKS && spanOf(c.days) >= MIN_SPAN_DAYS)
-  poolCache = { at: Date.now(), rows: list }
+  // An empty pool (the curves are still being built) is looked at again in 15 seconds, not ten minutes.
+  poolCache = { at: list.length ? Date.now() : Date.now() - POOL_MS + 15_000, rows: list }
   return list
 }
 
+// Whether the curves are being built (or have never been built since the server started), so an empty pool is told as "getting ready", not "nobody".
+let building = false
+let builtOnce = false
+export const curvesBuilding = () => building || !builtOnce
+
 /** The nightly job: builds the curve of every player who has none or whose is behind. Returns how many it built. */
 export async function refreshCurves() {
+  building = true
+  try {
+    return await buildMissing()
+  } finally {
+    building = false
+    builtOnce = true
+    poolCache = { at: 0, rows: [] }
+  }
+}
+
+async function buildMissing() {
   const { rows } = await pool.query(
     `SELECT p.id FROM players p
      JOIN LATERAL (SELECT max(captured_at) AS at FROM snapshots WHERE player_id = p.id) s ON true
@@ -68,8 +85,10 @@ export async function refreshCurves() {
   let n = 0
   for (const { id } of rows) {
     if (await buildCurve(id)) n++
+    // Gentle on the database: a breath between players, and what is built so far can already be matched against.
+    await new Promise((r) => setTimeout(r, 10))
+    if (n % 100 === 0) poolCache = { at: 0, rows: [] }
   }
-  if (n) poolCache = { at: 0, rows: [] }
   return n
 }
 
@@ -93,7 +112,7 @@ export async function getTwin(player, { withName = '' } = {}) {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.value
   const value = await work(player, withName)
-  if (value.status === 'ok' || value.status === 'nobody') {
+  if (value.status === 'ok') {
     cache.set(key, { at: Date.now(), value })
     if (cache.size > 300) cache.delete(cache.keys().next().value)
   }
@@ -108,6 +127,7 @@ async function work(player, withName) {
   if (!mine || knownMarks(mine.days) < MIN_MARKS || spanOf(mine.days) < MIN_SPAN_DAYS) return { status: 'too_new', player: who, minDays: MIN_SPAN_DAYS }
 
   const everyone = (await loadPool()).filter((p) => p.id !== player.id)
+  if (!everyone.length && !withName && curvesBuilding()) return { status: 'building', player: who }
   const ranked = rankTwins(mine.days, everyone)
   let chosen = ranked[0] || null
   let asked = null

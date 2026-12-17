@@ -2,6 +2,11 @@
   <div class="tw">
     <p v-if="loading" class="tw-note" aria-live="polite">Looking for twins…</p>
 
+    <section v-else-if="getting" class="tw-msg" aria-live="polite">
+      <h1>Lining up everyone's curves…</h1>
+      <p>We are working out the XP curve of every tracked player. It takes a few minutes the first time, and your twin appears by itself.</p>
+    </section>
+
     <section v-else-if="importing" class="tw-msg" aria-live="polite">
       <h1>Pulling in {{ importing }}'s history…</h1>
       <p>We are bringing in what Wise Old Man has tracked for them. This takes up to a minute, and the twin appears by itself.</p>
@@ -105,6 +110,7 @@ const withName = computed(() => String(route.query.with || ''))
 
 const loading = ref(false)
 const importing = ref('')
+const getting = ref(false)
 const problem = ref(null)
 const data = ref(null)
 const scanning = ref(false)
@@ -133,6 +139,7 @@ async function load(quiet = false) {
   if (!quiet) {
     loading.value = true
     importing.value = ''
+    getting.value = false
     tries = 0
     scanning.value = false
     data.value = null
@@ -164,6 +171,17 @@ async function load(quiet = false) {
     return
   }
   importing.value = ''
+  if (d.status === 'building') {
+    if (++tries <= 80) {
+      getting.value = true
+      timer = setTimeout(() => load(true), 5000)
+      return
+    }
+    getting.value = false
+    problem.value = { title: 'Still getting ready', text: 'We are still working out everyone\'s curves. Try again in a few minutes.', retry: true }
+    return
+  }
+  getting.value = false
   const back = { back: { name: 'twin' }, backLabel: 'Find another twin' }
   if (d.status === 'too_new') problem.value = { title: `${who} needs a little more history`, text: `We need at least ${d.minDays} days of tracked XP to see the shape of an account. Come back in a while.`, ...back }
   else if (d.status === 'nobody') problem.value = { title: 'No twin to compare with yet', text: 'We do not have enough tracked accounts with history to compare against. Check back soon.', ...back }

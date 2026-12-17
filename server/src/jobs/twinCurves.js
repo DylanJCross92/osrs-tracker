@@ -1,7 +1,7 @@
 import cron from 'node-cron'
 import { refreshCurves } from '../services/twin.service.js'
 
-// Once a night (and a few minutes after a start, for a fresh deploy) every account's XP curve is brought up to date for the account twin finder.
+// Once a night (and shortly after a start, for a fresh deploy) every account's XP curve is brought up to date for the account twin finder.
 let running = false
 async function run() {
   if (running) return
@@ -18,6 +18,6 @@ async function run() {
 
 export function startTwinCurvesJob() {
   cron.schedule('40 3 * * *', run, { timezone: 'America/New_York' })
-  setTimeout(run, 240_000).unref()
+  setTimeout(run, 45_000).unref()
   console.log('[twin] nightly curves scheduled')
 }

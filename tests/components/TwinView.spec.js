@@ -113,6 +113,21 @@ describe('the twin page', () => {
     expect(get).toHaveBeenCalledWith('Mossback', 'Crag_Hollow')
   })
 
+  it('says the curves are still being worked out, and looks again by itself, rather than saying nobody matches', async () => {
+    vi.useFakeTimers()
+    try {
+      get.mockResolvedValueOnce({ status: 'building', player: { username: 'Mossback', displayName: 'Mossback' } })
+      get.mockResolvedValueOnce(answer())
+      const w = await mountView()
+      expect(w.text()).toContain("Lining up everyone's curves")
+      await vi.advanceTimersByTimeAsync(5100)
+      await flushPromises()
+      expect(w.get('h1').text()).toBe("Crag_Hollow is Mossback's twin")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('says when a player is not tracked yet, and when there is too little history', async () => {
     get.mockRejectedValueOnce(new ApiError('Player not found.', 404))
     let w = await mountView()
