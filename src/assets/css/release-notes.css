@@ -17,6 +17,8 @@
 .rn-tag.is-improved { color: var(--gold-bright); border-color: rgba(var(--gold-rgb), 0.5); background: rgba(var(--gold-rgb), 0.1); }
 .rn-tag.is-fixed { color: #8fd16f; border-color: rgba(124, 184, 105, 0.5); background: rgba(124, 184, 105, 0.1); }
 .rn-text { color: var(--text); }
+.rn-go { white-space: nowrap; margin-left: 3px; font-size: 0.86rem; font-weight: 700; color: var(--gold-bright); text-decoration: none; }
+.rn-go:hover { color: var(--text); text-decoration: none; }
 .rn-none { color: var(--muted); padding: 18px 0; }
 @media (max-width: 640px) {
 .rn-day { grid-template-columns: minmax(0, 1fr); }
