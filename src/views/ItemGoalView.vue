@@ -10,7 +10,7 @@
       <span class="ip-pic"><ItemWiki :item="item" picture><img :src="row.image" alt="" width="96" height="96" referrerpolicy="no-referrer" /></ItemWiki></span>
       <div class="ip-title">
         <h1>{{ name }} <ItemWiki :item="item"><span /></ItemWiki></h1>
-        <p>{{ item.source }}<template v-if="item.rate"> · {{ rateText(item.rate, item.approx) }}<template v-if="item.kind !== 'completion'"> a {{ row.unit }}</template></template></p>
+        <p>{{ item.source }}<template v-if="item.rate"> · {{ rateText(item.rate, item.approx) }}<template v-if="item.kind !== 'completion'">{{ ` ${/^[aeiou]/.test(row.unit) ? 'an' : 'a'} ${row.unit}` }}</template></template></p>
         <ItemDifficulty :item="item" />
       </div>
       <div class="ip-acts">
@@ -46,9 +46,9 @@
         <dd v-if="row.odds">{{ row.odds.chance == null ? '–' : percentText(row.odds.chance) }}</dd>
         <dd v-else>{{ row.kills == null ? '–' : item.kind === 'completion' ? times(row.kills) : count(row.kills) }}</dd>
         <small v-if="row.odds && row.kills != null">{{ count(row.kills) }} · {{ runWord(row.odds.dry).toLowerCase() }}</small>
-        <small v-else-if="row.kills == null">{{ item.activity ? 'Set your player to see it' : 'Type in your kills' }}</small>
+        <small v-else-if="row.kills == null">{{ item.activity ? 'Set your player to see it' : `Type in your ${row.unit}s` }}</small>
         <label v-if="!item.activity && goal && !row.got" class="ip-input">
-          <span>Kills so far</span>
+          <span>{{ capital(row.unit) }}s so far</span>
           <input type="number" inputmode="numeric" min="0" max="10000000" :value="goal.kills ?? ''" @change="setKills(item.id, $event.target.value)" />
         </label>
       </div>
@@ -102,7 +102,7 @@
       </section>
     </div>
 
-    <p class="ig-fine ip-source">Drop rates are from the OSRS Wiki. Kill counts come from the OSRS hiscores, which leave out very low scores.<template v-if="item.approx"> Raid odds are worked out from the wiki's figures and shown as "about".</template></p>
+    <p class="ig-fine ip-source">Drop rates are from the OSRS Wiki. Counts come from the OSRS hiscores, which leave out very low scores.<template v-if="item.approx"> Raid odds are worked out from the wiki's figures and shown as "about".</template></p>
   </div>
 </template>
 
@@ -225,5 +225,6 @@ const playerXp = computed(() => {
 
 const plural = (n, unit) => `${n.toLocaleString('en-US')} ${unit}${n === 1 ? '' : 's'}`
 const count = (n) => plural(n, row.value.unit)
+const capital = (word) => word[0].toUpperCase() + word.slice(1)
 const times = (n) => (n ? plural(n, 'time') : 'Not yet')
 </script>

@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'Item goals have more than 75 new items, including the araxyte fang, the fletching knife and other skilling rewards, Slayer drops, newer bosses and the Fractured Archive raid.' },
+      { kind: 'new', text: 'Ask the planner search for suggestions: AFK training, money making, fast mining XP, cheap prayer training, easy quests or rare items.' },
       { kind: 'improved', text: 'Pressing an item on the new plan page now opens its page, with a button to add it to your plan, instead of adding it straight away.' },
       { kind: 'improved', text: 'The “Your plan” bar at the bottom of the new plan page is gone. Once you pick a skill or quest, a single Make my plan button appears.' },
       { kind: 'new', text: 'Each item goal now has its own page: your odds and pace, how long it is likely to take, the training needed to use the item, and its price graph.' },

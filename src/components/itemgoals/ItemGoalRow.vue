@@ -20,7 +20,7 @@
           <b>{{ row.kills.toLocaleString('en-US') }}</b> {{ row.unit }}{{ row.kills === 1 ? '' : 's' }}{{ row.item.activity ? '' : ' typed in' }}<template v-if="row.since != null"> · <b>{{ row.since.toLocaleString('en-US') }}</b> since you set this goal</template>
           · {{ runWord(row.odds.dry).toLowerCase() }}<template v-if="row.odds.dry >= 0.1"> ({{ row.odds.dry.toFixed(1) }}x the drop rate)</template>
         </p>
-        <p v-else class="ig-line">{{ row.item.activity ? `Set your player to see your own ${row.unit}s.` : 'Type in your kills to see how it is going.' }}</p>
+        <p v-else class="ig-line">{{ row.item.activity ? `Set your player to see your own ${row.unit}s.` : `Type in your ${row.unit}s to see how it is going.` }}</p>
       </template>
 
       <!-- A challenge, or a drop with no single rate -->

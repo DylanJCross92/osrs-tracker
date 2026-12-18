@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { ITEM_GOALS } from '../src/data/itemGoals.js'
 
 const API = 'https://oldschool.runescape.wiki/api.php'
-const UA = 'TickGains item description build script (run by hand)'
+const UA = 'item description build script (run by hand)'
 const DELAY_MS = 350
 // Enough for a hover card: whole sentences up to about this long, and always at least the first.
 const MAX_CHARS = 260
@@ -44,7 +44,7 @@ function shorten(text) {
 
 const out = {}
 for (const item of ITEM_GOALS) {
-  const asked = item.name.replace(' (uncharged)', '')
+  const asked = item.name.replace(/ \((uncharged|empty|10)\)/, '')
   await sleep(DELAY_MS)
   const url = `${API}?action=parse&page=${encodeURIComponent(asked)}&prop=text&redirects=1&format=json&formatversion=2`
   const res = await fetch(url, { headers: { 'User-Agent': UA } })

@@ -30,7 +30,7 @@
       <ItemDifficulty v-if="!row.got" :item="row.item" />
       <!-- A monster the hiscores do not count: the kills are typed in -->
       <label v-if="!row.got && !row.item.activity" class="mc-kills">
-        <span>Kills</span>
+        <span>{{ row.unit[0].toUpperCase() + row.unit.slice(1) }}s</span>
         <input type="number" inputmode="numeric" min="0" max="10000000" :value="row.goal.kills ?? ''" @change="$emit('kills', $event.target.value)" />
       </label>
     </div>
@@ -124,7 +124,7 @@ const under = computed(() => {
   const r = props.row
   if (r.got) return r.kills != null ? count(r.kills, r.unit) : ''
   if (!r.odds) return r.kills == null && r.item.activity ? 'Set your player for your count' : ''
-  if (r.kills == null) return r.item.activity ? 'Set your player for your odds' : 'Type your kills above'
+  if (r.kills == null) return r.item.activity ? 'Set your player for your odds' : `Type your ${r.unit}s above`
   return `${count(r.kills, r.unit)} · ${rate.value}`
 })
 </script>

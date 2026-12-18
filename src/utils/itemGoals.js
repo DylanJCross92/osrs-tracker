@@ -60,6 +60,9 @@ export function killsFor(goal, item, items) {
 /** "1 in 512" */
 export const rateText = (rate, approx = false) => (rate ? `${approx ? 'about ' : ''}1 in ${Math.round(rate).toLocaleString('en-US')}` : '')
 
+/** What an item's rate is per: a kill, a raid, or whatever is opened for it. */
+export const unitOf = (item) => item.unit || (item.group === 'Raids' ? 'raid' : 'kill')
+
 /**
  * How hard an item is to get, for the pips and word beside it: { level 0-5, label, hint }. From the drop rate (a 1 in N chance per kill or raid); the capes
  * that are earned by finishing a fight are rated by the fight; an item whose rate is not one number says so instead of guessing.
@@ -67,11 +70,12 @@ export const rateText = (rate, approx = false) => (rate ? `${approx ? 'about ' :
 export function difficultyOf(item) {
   if (!item) return { level: 0, label: '', hint: '' }
   if (item.kind === 'completion') {
+    if (item.challenge) return item.challenge
     return item.id === 'infernal-cape' ? { level: 5, label: 'Endgame challenge', hint: 'Earned by finishing the Inferno, not a drop.' } : { level: 4, label: 'Hard challenge', hint: 'Earned by finishing the Fight Caves, not a drop.' }
   }
   const rate = Number(item.rate)
-  if (!rate) return { level: 0, label: 'Rate varies', hint: 'The drop rate depends on the raid setup, so there is no single figure.' }
-  const hint = `About 1 in ${Math.round(rate).toLocaleString('en-US')} per ${item.group === 'Raids' ? 'raid' : 'kill'}.`
+  if (!rate) return { level: 0, label: 'Rate varies', hint: 'The drop rate depends on how the raid or fight goes, so there is no single figure.' }
+  const hint = `About 1 in ${Math.round(rate).toLocaleString('en-US')} per ${unitOf(item)}.`
   if (rate <= 150) return { level: 1, label: 'Uncommon', hint }
   if (rate <= 400) return { level: 2, label: 'Rare', hint }
   if (rate <= 800) return { level: 3, label: 'Very rare', hint }
@@ -143,7 +147,7 @@ export function itemGoalRows(goals, { activities = [], prices = {}, hasPlayer = 
       return {
         goal,
         item,
-        unit: item.group === 'Raids' ? 'raid' : 'kill',
+        unit: unitOf(item),
         got: !!goal.gotAt,
         kills,
         since: kills != null && item.activity && goal.startKc != null ? Math.max(0, kills - goal.startKc) : null,

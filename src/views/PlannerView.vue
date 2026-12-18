@@ -2065,7 +2065,7 @@ async function startFromPlan(rec, { save = true } = {}) {
 // updating as it is changed. More skills are added from the plan page.
 // The goal a picked skill starts as: from where the player is now to 99 (or the build's limit). Null when there is nothing left to train.
 // A skill picked on the start page aims at its next milestone; one already there aims a virtual level on.
-function skillGoal(skill, to) {
+function skillGoal(skill, to, methodId) {
   const rules = accountRules()
   if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return null
   const cur = Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0)
@@ -2075,7 +2075,7 @@ function skillGoal(skill, to) {
   const asked = to ? (to.xp ?? xpAtLevel(to.level)) : xpAtLevel(nextMilestone(curLevel, cap) ?? Math.min(curLevel + 1, 126))
   const target = Math.min(asked, cap < 99 ? xpAtLevel(cap) : MAX_XP, MAX_XP)
   if (target <= cur) return null
-  const base = { skill, currentXp: cur, targetXp: target, methodId: GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
+  const base = { skill, currentXp: cur, targetXp: target, methodId: methodId || GLOBAL_STRATEGY, customXpPerHour: 0, quests: [], overrides: [] }
   return applyAccountRules([withQuests(withSuggestedQuests(base), to?.quests)])[0] || null
 }
 // Quests picked on the start page count their XP towards the goals they pay into.
@@ -2097,10 +2097,10 @@ function skillEstimate(skill, to) {
   const plan = memo(planCache, goalKey(g, true), () => planGoal(g))
   return { level, cap, target, xp: goal.targetXp - goal.currentXp, hours: plan.hours, netGp: plan.netGp }
 }
-async function startCustom(skill, to) {
+async function startCustom(skill, to, methodId) {
   markSetupSeen()
   await loadTyped()
-  const goal = skillGoal(skill, to)
+  const goal = skillGoal(skill, to, methodId)
   if (!goal) return openAdd(skill)
   await leaveStart()
   const name = player.value ? `${player.value.displayName}'s ${skill} plan` : `${skill} plan`
@@ -2166,13 +2166,13 @@ async function startFromQuest(slug) {
 }
 // "Make my plan" on the start page: every skill and quest picked there, as one plan. One skill or one quest on its own opens the way it always has; with more,
 // a skill asked for twice (two quests, or a skill and a quest) keeps the higher goal.
-async function startFromTray({ skills = [], quests = [], targets = {} } = {}) {
+async function startFromTray({ skills = [], quests = [], targets = {}, methods = {} } = {}) {
   if (!skills.length && !quests.length) return
   // The items are saved on their own list already; the plan notes them so it can say they are chased alongside.
   const made = { skills, quests, items: [...tray.items.value] }
   if (skills.length === 1 && !quests.length) {
     tray.clearPlan()
-    await startCustom(skills[0], targets[skills[0]])
+    await startCustom(skills[0], targets[skills[0]], methods[skills[0]])
     if (goals.value.length) picks.value = cleanPicks(made)
     return
   }
@@ -2189,7 +2189,7 @@ async function startFromTray({ skills = [], quests = [], targets = {} } = {}) {
   const bySkill = new Map()
   const put = (g) => (!bySkill.has(g.skill) || g.targetXp > bySkill.get(g.skill).targetXp) && bySkill.set(g.skill, g)
   for (const slug of quests) applyAccountRules(questGoalsFor(slug).map(withSuggestedQuests)).forEach(put)
-  skills.map((s) => skillGoal(s, targets[s])).filter(Boolean).forEach(put)
+  skills.map((s) => skillGoal(s, targets[s], methods[s])).filter(Boolean).forEach(put)
   if (!bySkill.size) return showToast('You already have every level those need. Pick something else.')
   await leaveStart()
   const name = player.value ? `${player.value.displayName}'s training plan` : 'My training plan'

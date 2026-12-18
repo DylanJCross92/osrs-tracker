@@ -6,7 +6,7 @@
          and choosing it again closes it, so there is no other page to find a way back from. -->
     <div id="ps-start" class="pf-find">
       <label class="pf-search">
-        <span class="sr-only">Search a skill, quest, item or personalized plan, or type a goal such as 93 ranged</span>
+        <span class="sr-only">Search a skill, quest, item or personalized plan, type a goal such as 93 ranged, or ask for suggestions such as AFK training</span>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="makeTyped" />
       </label>
@@ -42,7 +42,7 @@
     </section>
 
     <!-- Quests can be narrowed to finished or not, by how hard and how long the Wiki says they are, and to free or members -->
-    <div v-if="type === 'quests'" class="pf-filters">
+    <div v-if="type === 'quests' && !intent" class="pf-filters">
       <SiteSelect v-model="status" :options="STATUSES" aria-label="Completed or not" align="left" />
       <SiteSelect v-model="difficulty" :options="DIFFICULTIES" aria-label="How hard" align="left" />
       <SiteSelect v-model="length" :options="LENGTHS" aria-label="How long" align="left" />
@@ -50,7 +50,7 @@
     </div>
 
     <!-- Items can be narrowed to where they drop, and put in order of how hard they are to get -->
-    <div v-if="type === 'items'" class="pf-filters">
+    <div v-if="type === 'items' && !intent" class="pf-filters">
       <SiteSelect v-model="group" :options="GROUP_OPTIONS" aria-label="Where it drops" align="left" />
       <SiteSelect v-model="sort" :options="SORTS" aria-label="Sort by difficulty" align="left" />
     </div>
@@ -209,6 +209,7 @@ import { buildOf } from '@/data/builds'
 import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE, getQuest } from '@/data/quests'
+import { getMethod } from '@/data/trainingMethods'
 import { completedQuestSlugs } from '@/utils/questCounts'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
 import { useRouter } from 'vue-router'
@@ -232,6 +233,8 @@ import { parseTypedGoals, skillNamed } from '@/utils/typedGoals'
 import { itemNeeds, needsText } from '@/utils/itemNeeds'
 import { itemGoalTo } from '@/utils/itemWiki'
 import { questsForLevel } from '@/utils/skillQuests'
+import { searchIntent } from '@/utils/searchIntent'
+import { trainingLabel, trainingPicks } from '@/utils/trainingPicks'
 
 const props = defineProps({
   // The player's hiscores skills ({ Mining: { xp, level } }), or null with no player.
@@ -327,7 +330,7 @@ function clearFilters() {
 }
 // Pressing the open one closes it.
 const choose = (key) => pickType(type.value === key ? '' : key)
-const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search, or type “93 ranged”')
+const placeholder = computed(() => CHOICES.find((c) => c.key === type.value)?.find || 'Search, or try “AFK training”')
 watch([query, group, sort, difficulty, length, access, status], () => (shown.value = PAGE))
 watch(
   () => props.initialQuery,
@@ -722,6 +725,55 @@ const readyRows = computed(() =>
     : [],
 )
 
+// --- suggestions asked for in words: "afk training", "money making", "easy quests", "rare items" ---
+// Answered whichever kind is chosen above, since the words say what is wanted.
+const intent = computed(() => searchIntent(query.value))
+const levelsNow = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.level])) : null))
+const EFFORT = { AFK: 'AFK', Low: 'Low effort', Medium: 'Medium effort', High: 'High effort' }
+function methodRow({ skill, method, rate, gp, later }) {
+  return {
+    key: `method-${method.id}`,
+    kind: 'method',
+    id: method.id,
+    skill,
+    title: method.name,
+    image: skillIconSrc(skill),
+    sub: `${skill} · from level ${method.minLevel} · ${EFFORT[method.intensity]}`,
+    why: method.requirements ? `Needs: ${method.requirements}` : '',
+    figure: `${formatNum(rate)} XP/h`,
+    cost: gp == null ? '' : gp ? `${gpText(gp)}/h` : 'no cost',
+    profit: gp > 0,
+    added: tray.skills.value.includes(skill) && tray.methods.value[skill] === method.id,
+    // A higher-level way is shown so it can be aimed for, not picked yet (with no player nobody's levels are known).
+    state: later && props.hasPlayer ? `Level ${method.minLevel}` : '',
+    disabled: later && props.hasPlayer,
+  }
+}
+const QUEST_HARDNESS = { easy: ['Novice', 'Intermediate'], hard: ['Master', 'Grandmaster'] }
+const asked = computed(() => {
+  const ask = intent.value
+  if (!ask) return null
+  if (ask.kind === 'training') {
+    const open = SKILL_NAMES.filter((s) => !locked.value.has(s))
+    const picks = trainingPicks({ ...ask, skills: ask.skills.filter((s) => !locked.value.has(s)) }, { skills: open, levels: levelsNow.value, confirmations: confirmations.value, account: props.account })
+    const note = props.hasPlayer ? 'For your levels' : 'From level 1. Add your name above to see yours'
+    return { key: 'skills', label: trainingLabel(ask), note, list: picks, make: methodRow }
+  }
+  if (ask.kind === 'quests') {
+    const list = questsInOrder.value.filter((q) => {
+      if (q.slug === QUEST_CAPE || doneQuests.value.has(q.slug)) return false
+      const data = getQuest(q.slug)
+      return (!ask.difficulty || QUEST_HARDNESS[ask.difficulty].includes(data.difficulty)) && (!ask.length || LENGTH_CLASS[data.length] === ask.length)
+    })
+    const words = [ask.difficulty === 'easy' ? 'Easy' : ask.difficulty === 'hard' ? 'Hard' : '', ask.length || ''].filter(Boolean).join(', ')
+    return { key: 'quests', label: `${words.replace(/^./, (c) => c.toUpperCase())} quests`, note: '', list, make: questRow }
+  }
+  const list = ITEM_GOALS.filter((i) => difficultyRank(i) != null).sort((x, y) => (ask.order === 'easy' ? 1 : -1) * (difficultyRank(x) - difficultyRank(y)))
+  return { key: 'items', label: ask.order === 'easy' ? 'Easiest items to get' : 'Hardest items to get', note: '', list, make: itemRow }
+})
+// Training answers are short enough to show whole; the quest and item ones carry on as they are scrolled.
+const askedRows = computed(() => (asked.value ? (intent.value.kind === 'training' ? asked.value.list : asked.value.list.slice(0, shown.value)).map(asked.value.make) : []))
+
 // Sections of rows. With a kind chosen: its recommended goals and then everything else. Searching with none: a few of every kind.
 const found = computed(() => {
   const searching = words.value.length > 0
@@ -729,6 +781,12 @@ const found = computed(() => {
   const rowsOf = (k, list) => (k === 'ready' ? planRows(list) : list.map(make))
   const groups = []
   const add = (k, rows, extra = {}) => rows.length && groups.push({ id: k, key: k, icon: k, label: '', see: false, total: rows.length, rows, ...extra })
+
+  if (asked.value) {
+    const { key, label, note, list } = asked.value
+    add(key, askedRows.value, { label, note, total: list.length })
+    return groups
+  }
 
   if (!type.value) {
     if (!searching) return groups
@@ -762,6 +820,7 @@ const found = computed(() => {
   return groups
 })
 const hidden = computed(() => {
+  if (asked.value) return Math.max(asked.value.list.length - askedRows.value.length, 0)
   const k = type.value
   if (!k || k === 'plans' || k === 'skills') return 0
   const listed = found.value.reduce((sum, g) => sum + g.rows.length, 0)
@@ -769,6 +828,7 @@ const hidden = computed(() => {
 })
 
 function toggle(r) {
+  if (r.kind === 'method') return tray.toggleMethod(r.skill, r.id)
   if (r.to99) return r.added ? tray.toggleSkill(r.id) : tray.setTarget(r.id, { level: 99 })
   // A skill picked with a goal of its own and then for its milestone changes target rather than leaving the plan.
   if (r.kind === 'skill') return !r.added && tray.targets.value[r.id] ? tray.clearTarget(r.id) : tray.toggleSkill(r.id)
@@ -803,14 +863,15 @@ watch(itemGoals, () => tray.items.value.filter((id) => !chasingItem(id)).forEach
 
 const targetLabel = (s) => {
   const t = tray.targets.value[s]
-  return t ? `${s} to ${t.xp ? `${formatNum(t.xp)} XP` : t.level}` : s
+  const way = getMethod(tray.methods.value[s])?.name
+  return `${t ? `${s} to ${t.xp ? `${formatNum(t.xp)} XP` : t.level}` : s}${way ? ` (${way})` : ''}`
 }
 // The skills and quests waiting to become a plan (items are goals as soon as they are added).
 const picked = computed(() => [...tray.skills.value.map(targetLabel), ...tray.quests.value.map((slug) => (slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug))])
 
 function build() {
   track('planner_tray_build', { skills: tray.skills.value.length, quests: tray.quests.value.length, items: tray.items.value.length })
-  emit('build', { skills: [...tray.skills.value], quests: [...tray.quests.value], ...(Object.keys(tray.targets.value).length && { targets: { ...tray.targets.value } }) })
+  emit('build', { skills: [...tray.skills.value], quests: [...tray.quests.value], ...(Object.keys(tray.targets.value).length && { targets: { ...tray.targets.value } }), ...(Object.keys(tray.methods.value).length && { methods: { ...tray.methods.value } }) })
 }
 onMounted(() => tray.items.value.filter((id) => !chasingItem(id)).forEach(tray.dropItem))
 </script>

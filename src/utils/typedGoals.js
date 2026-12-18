@@ -37,7 +37,7 @@ const FILLER = new Set(['to', 'lvl', 'lv', 'level', 'levels', 'xp', 'exp', 'and'
 const EVERY = new Set(['base', 'all'])
 
 /** The skills a word names (a short name, or the unfinished start of one), or null. */
-function skillsFor(word) {
+export function skillsFor(word) {
   if (ALIASES.has(word)) return ALIASES.get(word)
   if (word.length < 4) return null
   const starts = SKILL_NAMES.filter((s) => s.toLowerCase().startsWith(word))
