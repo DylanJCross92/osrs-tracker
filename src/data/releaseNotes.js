@@ -12,6 +12,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'improved', text: 'Pressing an item on the new plan page now opens its page, with a button to add it to your plan, instead of adding it straight away.' },
+      { kind: 'improved', text: 'The “Your plan” bar at the bottom of the new plan page is gone. Once you pick a skill or quest, a single Make my plan button appears.' },
       { kind: 'new', text: 'Each item goal now has its own page: your odds and pace, how long it is likely to take, the training needed to use the item, and its price graph.' },
       { kind: 'improved', text: 'My plan has a new look: plans and item goals as cards in Active, Upcoming and Completed, with the furthest along first.' },
       { kind: 'improved', text: 'New plan is now a card among your active plans, and the new plan page links straight back to My plan.' },

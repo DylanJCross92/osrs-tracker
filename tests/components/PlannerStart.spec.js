@@ -38,7 +38,7 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.findAll('.pf-choice').map((b) => b.text())).toEqual(['Level a skill', 'Finish a quest', 'Get an item', 'Personalized Plans'])
     expect(w.findAll('.pf-step')).toHaveLength(3)
     expect(w.findAll('.pf-row')).toHaveLength(0)
-    expect(w.find('.pf-tray').isVisible()).toBe(false)
+    expect(w.find('.pf-make').exists()).toBe(false)
   })
 
   it('opens a list under the same search and buttons, and closes it again', async () => {
@@ -58,7 +58,7 @@ describe('the planner start page: one search, one list, one plan', () => {
   it('adds a suggestion to the plan from the start', async () => {
     const w = await mountIt()
     await w.find('.pf-step.is-skill .pf-go').trigger('click')
-    expect(w.findAll('.pf-chips li')).toHaveLength(1)
+    expect(w.find('.pf-make .btn').text()).toContain('Make my plan (1)')
     expect(w.find('.pf-step.is-skill .pf-go').attributes('aria-pressed')).toBe('true')
     await w.find('.pf-step.is-ready .pf-go').trigger('click')
     expect(w.emitted('use')[0][0].goals.length).toBeGreaterThan(0)
@@ -84,8 +84,8 @@ describe('the planner start page: one search, one list, one plan', () => {
     await w.find('button[aria-label="Add Attack"]').trigger('click')
     await choice(w, 'quests').trigger('click')
     await w.find('button[aria-label="Add Dragon Slayer II"]').trigger('click')
-    expect(w.findAll('.pf-chips li').map((li) => li.find('span').text())).toEqual(['Attack', 'Dragon Slayer II'])
-    await w.find('.pf-tray-act .btn-primary').trigger('click')
+    expect(w.find('.pf-make .btn').attributes('title')).toBe('Attack, Dragon Slayer II')
+    await w.find('.pf-make .btn').trigger('click')
     expect(w.emitted('build')[0][0]).toEqual({ skills: ['Attack'], quests: ['dragon-slayer-ii'] })
   })
 
@@ -117,11 +117,11 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(step().find('small').text()).toContain('Your closest 99 · 1,000,000 XP')
     await step().find('.pf-go').trigger('click')
     expect(step().find('.pf-go').attributes('aria-pressed')).toBe('true')
-    expect(w.find('.pf-chips').text()).toContain('Fishing to 99')
-    await w.find('.pf-tray-act .btn-primary').trigger('click')
+    expect(w.find('.pf-make .btn').attributes('title')).toContain('Fishing to 99')
+    await w.find('.pf-make .btn').trigger('click')
     expect(w.emitted('build')[0][0]).toEqual({ skills: ['Fishing'], quests: [], targets: { Fishing: { level: 99 } } })
     await step().find('.pf-go').trigger('click')
-    expect(w.find('.pf-chips').exists()).toBe(false)
+    expect(w.find('.pf-make').exists()).toBe(false)
   })
 
   it('turns a typed goal into a plan, from the button or Enter', async () => {
@@ -146,10 +146,10 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.findAll('.pf-goal')).toHaveLength(2)
     expect(w.findAll('.pf-goal')[1].text()).toContain("You're already there, at level 90")
     await w.find('.pf-typed-act .btn-ghost').trigger('click')
-    expect(w.find('.pf-chips').text()).toContain('Ranged to 80')
-    expect(w.find('.pf-chips').text()).not.toContain('Magic')
+    expect(w.find('.pf-make .btn').attributes('title')).toContain('Ranged to 80')
+    expect(w.find('.pf-make .btn').attributes('title')).not.toContain('Magic')
     await w.find('.pf-typed-act .btn-ghost').trigger('click')
-    expect(w.find('.pf-chips').exists()).toBe(false)
+    expect(w.find('.pf-make').exists()).toBe(false)
   })
 
   it('suggests the training an item needs, and quests that pay into a typed goal', async () => {
@@ -157,9 +157,9 @@ describe('the planner start page: one search, one list, one plan', () => {
     const w = await mountIt({ initialQuery: 'twisted bow', hasPlayer: true, estimate })
     expect(w.find('.pf-needs').text()).toBe("Needs 85 Ranged to use it (you're 50)")
     await w.find('.pf-train').trigger('click')
-    expect(w.find('.pf-chips').text()).toContain('Ranged to 85')
+    expect(w.find('.pf-make .btn').attributes('title')).toContain('Ranged to 85')
     await w.find('.pf-train').trigger('click')
-    expect(w.find('.pf-chips').exists()).toBe(false)
+    expect(w.find('.pf-make').exists()).toBe(false)
 
     await w.find('input[type="search"]').setValue('93 ranged')
     const quests = w.findAll('.pf-helps')
@@ -178,17 +178,20 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(quests).toBeGreaterThan(1)
     await w.find('.pf-all .btn').trigger('click')
     expect(w.find('.pf-all .btn').text()).toBe('All added to your plan')
-    expect(w.findAll('.pf-chips > *')).toHaveLength(quests + 1)
+    expect(w.find('.pf-make .btn').text()).toContain(`(${quests + 1})`)
     await w.find('.pf-all .btn').trigger('click')
-    expect(w.find('.pf-chips').exists()).toBe(false)
+    expect(w.find('.pf-make').exists()).toBe(false)
   })
 
-  it('opens an item goal from its name, setting it first, and leaves the wiki to the arrow', async () => {
+  it('opens an item’s page from its name or row without adding it, and leaves the wiki to the arrow', async () => {
     const w = await mountIt({ initialQuery: 'twisted bow' })
     expect(w.find('.pf-row .iw-wiki').attributes('href')).toBe('https://oldschool.runescape.wiki/w/Twisted_bow')
     await w.find('.pf-row .pf-name .iw-go').trigger('click')
-    expect(push).toHaveBeenCalledWith({ name: 'plannerItem', params: { item: 'twisted-bow' } })
-    expect(w.find('.pf-chips').text()).toContain('Twisted bow')
+    expect(push).toHaveBeenCalledWith({ name: 'plannerItem', params: { item: 'twisted-bow' }, state: { fromSearch: true } })
+    push.mockClear()
+    await w.find('.pf-row.is-item-row .pf-main small').trigger('click')
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(useItemGoals().goals.value).toEqual([])
   })
 
   it('leaves finished quests out of the list, and says so when one is searched for', async () => {
@@ -327,8 +330,8 @@ describe('the planner start page: one search, one list, one plan', () => {
     await w.find('input[type="search"]').setValue('bandos chestplate')
     await w.find('button[aria-label="Add Bandos chestplate"]').trigger('click')
     expect(goals.value.map((g) => g.id)).toEqual(['bandos-chestplate'])
-    expect(w.find('.pf-tray').text()).toContain('See item odds')
-    expect(w.find('.pf-tray-act button').exists()).toBe(false)
+    // an item is a goal at once: there is no plan to make from it
+    expect(w.find('.pf-make').exists()).toBe(false)
     await w.find('button[aria-label="Remove Bandos chestplate"]').trigger('click')
     expect(goals.value).toEqual([])
   })

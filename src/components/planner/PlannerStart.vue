@@ -117,7 +117,7 @@
         <button v-if="g.see" type="button" class="pf-see" :aria-label="`See all ${g.label.toLowerCase()}`" @click="pickType(g.tab)">See all<template v-if="words.length"> {{ g.total }}</template> <span aria-hidden="true">→</span></button>
       </header>
       <ul class="pf-list">
-        <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec }]">
+        <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec, 'is-item-row': r.item }]" @click="openRow($event, r)">
           <span class="pf-pic" :aria-hidden="r.item ? undefined : 'true'">
             <PlanKindIcon v-if="r.kind === 'ready'" :kind="r.rec ? 'ready' : 'plan'" :size="24" />
             <ItemWiki v-else-if="r.item" :item="r.item" picture><button type="button" class="iw-go" tabindex="-1" aria-hidden="true" @click="openItem(r.item)"><img :src="r.image" alt="" width="40" height="40" loading="lazy" /></button></ItemWiki>
@@ -127,7 +127,7 @@
           </span>
           <span class="pf-main">
             <button v-if="r.kind === 'ready'" type="button" class="pf-name pf-open" aria-haspopup="dialog" :title="`Open ${r.title} without saving it`" @click="$emit('open', r.plan)">{{ r.title }}</button>
-            <b v-else-if="r.item" class="pf-name"><ItemWiki :item="r.item"><button type="button" class="iw-go" :aria-label="`Open your ${r.title} goal`" @click="openItem(r.item)">{{ r.title }}</button></ItemWiki></b>
+            <b v-else-if="r.item" class="pf-name"><ItemWiki :item="r.item"><button type="button" class="iw-go" :aria-label="`${r.title}: odds and details`" @click="openItem(r.item)">{{ r.title }}</button></ItemWiki></b>
             <b v-else class="pf-name">{{ r.title }}</b>
             <small>{{ r.sub }}</small>
             <small v-if="r.why" class="pf-why">{{ r.why }}</small>
@@ -172,25 +172,10 @@
     </section>
     <ItemGoalSuggest v-if="type === 'items'" />
 
-    <!-- What has been picked. It stays in reach at the foot of the screen while there is something in it. -->
-    <aside v-show="tray.count.value" class="pf-tray full" aria-label="Your plan" aria-live="polite">
-      <div class="pf-tray-head">
-        <h2>Your plan <span v-if="tray.count.value">({{ tray.count.value }})</span></h2>
-      </div>
-      <ul v-if="picked.length" class="pf-chips">
-        <li v-for="c in picked" :key="c.key">
-          <img v-if="c.image" :src="c.image" alt="" width="18" height="18" />
-          <QuestScrollIcon v-else :size="16" />
-          <span><ItemWiki v-if="c.item" :item="c.item"><RouterLink class="iw-go" :to="itemGoalTo(c.item)">{{ c.label }}</RouterLink></ItemWiki><template v-else>{{ c.label }}</template></span>
-          <button type="button" :aria-label="`Remove ${c.label}`" @click="c.remove">✕</button>
-        </li>
-      </ul>
-      <div v-if="tray.count.value" class="pf-tray-act">
-        <button v-if="tray.skills.value.length || tray.quests.value.length" type="button" class="btn btn-primary" @click="build">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
-        <RouterLink v-if="tray.items.value.length" class="btn" :class="tray.skills.value.length || tray.quests.value.length ? 'btn-ghost' : 'btn-primary'" :to="{ name: 'planner', hash: '#items' }">See item odds <span class="pf-arrow" aria-hidden="true">→</span></RouterLink>
-        <small v-if="tray.items.value.length">{{ tray.items.value.length === 1 ? 'Your item is' : 'Your items are' }} already saved.</small>
-      </div>
-    </aside>
+    <!-- The one thing picking skills and quests needs: the way to make them into a plan. It stays in reach at the foot of the screen. -->
+    <div v-if="picked.length" class="pf-make" aria-live="polite">
+      <button type="button" class="btn btn-primary" :title="picked.join(', ')" @click="build">Make my plan ({{ picked.length }}) <span class="pf-arrow" aria-hidden="true">→</span></button>
+    </div>
 
     <!-- What kind of account the plans are for: one quiet line until it is wanted, so the form never stands in front of a list -->
     <template v-if="!seen">
@@ -796,10 +781,18 @@ function pickItem(item) {
   addItemGoal(item.id, item.activity && activities.value.length ? killsFor({}, item, activities.value) : null, 'planner_start')
   tray.addItem(item.id)
 }
-// An item's name or picture: its goal, set first if it is not being chased yet.
+// Pressing an item opens its page, which shows what it takes and asks whether to add it. Back returns to this list as it was left.
 function openItem(item) {
-  if (!chasingItem(item.id)) pickItem(item)
-  router.push(itemGoalTo(item))
+  const params = new URLSearchParams()
+  if (type.value) params.set('type', type.value)
+  if (query.value.trim()) params.set('q', query.value.trim())
+  const here = `${window.location.pathname}${params.size ? `?${params}` : ''}`
+  window.history.replaceState({ ...window.history.state, current: here }, '', here)
+  router.push({ ...itemGoalTo(item), state: { fromSearch: true } })
+}
+// The whole of an item's row does that, apart from the things in it that do something of their own.
+function openRow(event, r) {
+  if (r.item && !event.target.closest('button, a, [role="tooltip"]')) openItem(r.item)
 }
 function dropItem(id) {
   removeItemGoal(id)
@@ -812,14 +805,8 @@ const targetLabel = (s) => {
   const t = tray.targets.value[s]
   return t ? `${s} to ${t.xp ? `${formatNum(t.xp)} XP` : t.level}` : s
 }
-const picked = computed(() => [
-  ...tray.skills.value.map((s) => ({ key: `s-${s}`, label: targetLabel(s), image: skillIconSrc(s), remove: () => tray.toggleSkill(s) })),
-  ...tray.quests.value.map((slug) => ({ key: `q-${slug}`, label: slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug, image: '', remove: () => tray.toggleQuest(slug) })),
-  ...tray.items.value.map((id) => {
-    const i = itemGoalById(id)
-    return { key: `i-${id}`, item: i, label: itemName(i), image: itemImage(i.icon || '', i.name), remove: () => dropItem(id) }
-  }),
-])
+// The skills and quests waiting to become a plan (items are goals as soon as they are added).
+const picked = computed(() => [...tray.skills.value.map(targetLabel), ...tray.quests.value.map((slug) => (slug === QUEST_CAPE ? CAPE.name : getQuest(slug)?.name || slug))])
 
 function build() {
   track('planner_tray_build', { skills: tray.skills.value.length, quests: tray.quests.value.length, items: tray.items.value.length })

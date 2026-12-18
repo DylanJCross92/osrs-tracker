@@ -1,7 +1,10 @@
 <template>
   <div v-if="item" class="ip planner">
     <!-- the same back link and width as a skill plan's page -->
-    <div class="ip-crumb"><RouterLink class="hero-back" :to="{ name: 'planner' }">← My plan</RouterLink></div>
+    <div class="ip-crumb">
+      <button v-if="fromSearch" type="button" class="hero-back" @click="router.back()">← Back to search</button>
+      <RouterLink v-else class="hero-back" :to="{ name: 'planner' }">← My plan</RouterLink>
+    </div>
 
     <header class="ip-head">
       <span class="ip-pic"><ItemWiki :item="item" picture><img :src="row.image" alt="" width="96" height="96" referrerpolicy="no-referrer" /></ItemWiki></span>
@@ -11,10 +14,13 @@
         <ItemDifficulty :item="item" />
       </div>
       <div class="ip-acts">
-        <button v-if="!goal" type="button" class="btn btn-primary ip-set" @click="setGoal">Set as a goal</button>
+        <button v-if="!goal" type="button" class="btn btn-primary ip-set" @click="setGoal">Add to my plan</button>
         <template v-else>
           <span v-if="row.got" class="ip-got">Completed<template v-if="gotText"> · {{ gotText }}</template></span>
-          <button v-else type="button" class="btn btn-primary" @click="setGot(item.id, true)">Mark as completed</button>
+          <template v-else>
+            <span class="ip-onplan">✓ On your plan</span>
+            <button type="button" class="btn btn-primary" @click="setGot(item.id, true)">Mark as completed</button>
+          </template>
           <!-- The rest is in the same three-dot menu the cards use -->
           <div class="po-menu ip-menu" :class="{ open: menu }">
             <button class="po-dots" type="button" aria-haspopup="menu" :aria-expanded="menu" :aria-label="`Options for ${name}`" @click.stop="menu = !menu">
@@ -126,6 +132,8 @@ import { setPageMeta } from '@/utils/pageMeta'
 // One item goal on its own page: the chance so far, how long the rest is likely to take at your pace, what using it takes and what it costs instead.
 const route = useRoute()
 const router = useRouter()
+// Opened from the planner's search: the way back is to that list, as it was left.
+const fromSearch = !!window.history.state?.fromSearch
 const { add } = useItemGoals()
 const { goals, tracker, activities, prices, levels, profile, remove, setGot, setKills, setPace, toggleHidden } = useMyItemGoals()
 const player = computed(() => tracker.player.value)
