@@ -249,6 +249,15 @@ const methodHubs = (() => {
 })()
 const methodHubBySlug = new Map(methodHubs.map((h) => [h.slug, h]))
 const methodExtras = readBuilt('method-extras.json', { picks: {}, collections: [], rateNote: '' })
+// The AFK guides and the money makers page (/afk, /afk/fishing, /money-making), written at build time too.
+const trainingLists = readBuilt('training-lists.json', [])
+const trainingListByPath = new Map(trainingLists.map((l) => [l.path, l]))
+// Which AFK page covers a skill, for the link from that skill's method pages.
+const afkListBySkill = new Map(trainingLists.flatMap((l) => (l.skillSlugs || []).map((slug) => [slug, l])))
+const afkLink = (skillSlug) => {
+  const list = afkListBySkill.get(skillSlug)
+  return list ? `<a href="${list.path}">${escapeHtml(list.h1)}</a> · ` : ''
+}
 // Skill guide maps (/guides/farming), written at build time too.
 const wrappedFaq = readBuilt('wrapped-faq.json', [])
 const wrappedAlternatives = readBuilt('wrapped-alternatives.json', null)
@@ -312,6 +321,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(methodPages.length ? [{ path: '/methods', changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...methodHubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
     ...methodPages.map((m) => ({ path: m.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
+    ...trainingLists.map((l) => ({ path: l.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn })),
     ...(guidePages.length ? [{ path: '/guides', changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     ...(guidePages.length ? [{ path: '/guides/all', changefreq: 'monthly', priority: '0.6', lastmod: builtOn }] : []),
     ...guidePages.map((g) => ({ path: g.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn })),
@@ -758,6 +768,8 @@ if (distExists) {
     ['/planner', 'Account Planner'],
     ['/calculators', 'Skill calculators'],
     ['/methods', 'Training methods'],
+    ['/afk', 'AFK training'],
+    ['/money-making', 'Money making'],
     ['/guides', 'Skill guide maps'],
     ['/clans', 'Clans'],
     ['/items', 'Grand Exchange prices'],
@@ -1333,7 +1345,7 @@ if (distExists) {
             .map((h) => `<li><a href="${h.path}">${escapeHtml(h.skill)} training methods</a>: ${h.methods.length} methods, levels ${h.methods[0].minLevel} to 99</li>`)
             .join('')}</ul>${methodExtras.collections
             .map((c) => `<h2>${escapeHtml(c.label)}</h2><p>${escapeHtml(c.note)}</p><ul>${c.rows.map((r) => `<li><a href="${r.path}">${escapeHtml(r.name)}</a> (${escapeHtml(r.skill)}): ${escapeHtml(r.value)}</li>`).join('')}</ul>`)
-            .join('')}<p><a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a></p></main>`,
+            .join('')}<p><a href="/afk">AFK training guide</a> · <a href="/money-making">Skilling money makers</a> · <a href="/planner">Account Planner</a> · <a href="/calculators">Skill calculators</a> · <a href="/plans">Plan guides</a></p></main>`,
         }),
       )
     })
@@ -1363,7 +1375,7 @@ if (distExists) {
           }<h2>All training methods</h2>${table(
             ['Method', 'Levels', 'XP per hour', 'GP per hour', 'Effort'],
             hub.methods.map((m) => [`<a href="${m.path}">${escapeHtml(m.name)}</a>`, escapeHtml(m.levels), escapeHtml(m.rateText), escapeHtml(m.gpText), escapeHtml(m.intensity)]),
-          )}<p>${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
+          )}<p>${afkLink(hub.slug)}${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
         }),
       )
     })
@@ -1422,10 +1434,46 @@ if (distExists) {
             (page.compare || []).length
               ? `<h2>Compare ${escapeHtml(page.name)}</h2><ul>${page.compare.map((c) => `<li><a href="${c.path}">${escapeHtml(c.name)}</a></li>`).join('')}</ul>`
               : ''
-          }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<h2>About these figures</h2><p>${escapeHtml(methodExtras.rateNote)}</p>${page.placesChecked ? `<p>Places to train were checked against the OSRS Wiki on ${escapeHtml(page.placesChecked)}.</p>` : ''}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
+          }<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<h2>About these figures</h2><p>${escapeHtml(methodExtras.rateNote)}</p>${page.placesChecked ? `<p>Places to train were checked against the OSRS Wiki on ${escapeHtml(page.placesChecked)}.</p>` : ''}<p>${page.plannerHref ? `<a href="${escapeHtml(page.plannerHref)}">Plan this method in the Account Planner</a> · ` : ''}${page.intensity === 'AFK' ? afkLink(page.skillSlug) : ''}<a href="/methods/${page.skillSlug}">All ${escapeHtml(page.skill)} methods</a> · ${page.hasCalc ? `<a href="/calculators/${page.skillSlug}">${escapeHtml(page.skill)} calculator</a> · ` : ''}<a href="/methods">Training methods</a></p></main>`,
         }),
       )
     })
+
+    // The AFK guides and the money makers page: one question each, answered across the skills.
+    const sendList = (req, res, list) => {
+      if (!list) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.path !== list.path) return res.redirect(301, keepQuery(req, list.path))
+      const pageUrl = `${SITE_URL}${list.path}`
+      const link = (r) => `<a href="${r.path}">${escapeHtml(r.name)}</a>`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: list.title,
+          description: list.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl,
+          jsonLd: [
+            webPage(list.h1, pageUrl, list.description),
+            { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: r.name, url: `${SITE_URL}${r.path}` })) },
+            faqLd(list.faq),
+            crumb(list.kind === 'topic' ? [['AFK training', '/afk'], [list.label, list.path]] : [[list.label, list.path]]),
+          ],
+          bodyHtml: `<main><h1>${escapeHtml(list.h1)}</h1><p>${escapeHtml(list.intro)}</p>${table(
+            ['Method', 'Skill', 'Levels', 'XP per hour', 'GP per hour', 'Effort', 'Needs'],
+            list.rows.map((r) => [link(r), escapeHtml(r.skill), escapeHtml(r.levels), escapeHtml(r.rateText), escapeHtml(r.gpText), escapeHtml(r.intensity), escapeHtml(r.needs)]),
+          )}${
+            list.low.length
+              ? `<h2>Low effort, if you can click more often</h2><ul>${list.low.map((r) => `<li>${link(r)}: levels ${escapeHtml(r.levels)}, ${escapeHtml(r.rateText)} XP an hour, ${escapeHtml(r.gpText)}</li>`).join('')}</ul>`
+              : ''
+          }<h2>Common questions</h2>${list.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p>${escapeHtml(methodExtras.rateNote)}</p><nav>${trainingLists
+            .filter((l) => l.path !== list.path)
+            .map((l) => `<a href="${l.path}">${escapeHtml(l.h1)}</a>`)
+            .join(' ')} <a href="/methods">Training methods</a> <a href="/planner">Account Planner</a></nav></main>`,
+        }),
+      )
+    }
+    app.get('/afk', (req, res) => sendList(req, res, trainingListByPath.get('/afk')))
+    app.get('/afk/:topic', (req, res) => sendList(req, res, trainingListByPath.get(`/afk/${String(req.params.topic).toLowerCase()}`)))
+    app.get('/money-making', (req, res) => sendList(req, res, trainingListByPath.get('/money-making')))
   }
 
   // Skill guide maps (/guides, /guides/farming): the spots, what each needs and how to reach it, as text, from the same data the page draws (see

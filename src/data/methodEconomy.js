@@ -47,6 +47,7 @@ export const ECONOMY = {
   'crafting-ruby-cut': { xpPerAction: 85, inputs: [one('Uncut ruby')], outputs: [one('Ruby')] },
   'crafting-diamond-cut': { xpPerAction: 107.5, inputs: [one('Uncut diamond')], outputs: [one('Diamond')] },
   'crafting-dragonstone-cut': { xpPerAction: 137.5, inputs: [one('Uncut dragonstone')], outputs: [one('Dragonstone')] },
+  'crafting-amethyst': { xpPerAction: 60, inputs: [one('Amethyst')], outputs: [one('Amethyst arrowtips', 15)], note: 'One amethyst makes 15 arrow tips.' },
 
   // Magic: runes used up with each cast.
   'magic-camelot-tele': { xpPerAction: 55.5, inputs: [one('Law rune')], note: 'With a staff of air only the law rune is paid for.' },

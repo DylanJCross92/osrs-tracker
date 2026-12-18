@@ -30,6 +30,7 @@
         </ul>
         <p v-else class="planner-hint">No other method is listed for these levels.</p>
         <RouterLink class="tr-more" :to="`/methods/${page.skillSlug}`">Compare every {{ page.skill }} method →</RouterLink>
+        <RouterLink v-if="page.intensity === 'AFK' && afkGuide" class="tr-more" :to="afkGuide.path">{{ afkGuide.label }} →</RouterLink>
       </aside>
     </div>
 
@@ -147,6 +148,7 @@ import { useRequirements } from '@/composables/useRequirements'
 import { useLivePrices } from '@/composables/useLivePrices'
 import { slugOf } from '@/utils/priceBook'
 import { getMethod, methodsForSkill } from '@/data/trainingMethods'
+import { afkGuideFor } from '@/data/trainingLists'
 import { guideBySlug } from '@/data/guides'
 import { hasMethodPage, methodPath, RATE_NOTE } from '@/data/methodPages'
 import { methodAvailability } from '@/utils/requirements'
@@ -158,6 +160,7 @@ import { ago } from '@/components/admin/stats/statsFormat'
 import { trackGuide } from '@/utils/guideTrack'
 
 const props = defineProps({ page: { type: Object, required: true } })
+const afkGuide = afkGuideFor(props.page.skill)
 const method = computed(() => getMethod(props.page.id))
 const { priceStatus } = useLivePrices()
 const { confirmations } = useRequirements()

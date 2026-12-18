@@ -57,7 +57,7 @@ const SPECIFIC = {
   'fletching-bows': 'Logs and bowstrings cost more than the finished bows sell for.',
   'firemaking-logs': 'Logs are burned and gone, so every log is a cost.',
   'firemaking-wintertodt': 'Supply crates give seeds, herbs and other rewards worth a small profit.',
-  'crafting-amethyst': 'Cut amethyst tips sell for more than the raw amethyst.',
+  'crafting-amethyst': 'The tips sell for about what the amethyst costs, so it is close to break-even either way.',
   'smithing-giants-foundry': 'Bars are used up and the reward points roughly pay for them.',
   'smithing-cannonballs': 'Cannonballs sell for more than the steel bars used.',
   'smithing-blast-furnace': 'Smelted bars sell for far more than the ore and coal cost.',

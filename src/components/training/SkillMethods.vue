@@ -4,6 +4,7 @@
       <nav class="calc-crumbs" aria-label="Breadcrumb"><RouterLink to="/methods">Training methods</RouterLink> <span aria-hidden="true">/</span> <span>{{ hub.skill }}</span></nav>
       <h1><img :src="skillIconSrc(hub.skill)" :alt="`${hub.skill} icon`" width="28" height="28" />OSRS {{ hub.skill }} Training Methods</h1>
       <p class="calc-lead">Compare {{ hub.methods.length }} ways to train {{ hub.skill }}, from level {{ hub.methods[0].minLevel }} to 99, with XP per hour, GP per hour and effort for each.</p>
+      <p v-if="afkGuide" class="tr-jump"><RouterLink :to="afkGuide.path">{{ afkGuide.label }}</RouterLink></p>
     </header>
 
     <section class="tr-account" aria-label="Your account">
@@ -89,6 +90,7 @@ import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import CalcPlayerLookup from '@/components/calculators/CalcPlayerLookup.vue'
 import { methodsForSkill } from '@/data/trainingMethods'
 import { hasMethodPage, methodPath } from '@/data/methodPages'
+import { afkGuideFor } from '@/data/trainingLists'
 import { useRequirements } from '@/composables/useRequirements'
 import { useAccountType } from '@/composables/useAccountType'
 import { useLivePrices } from '@/composables/useLivePrices'
@@ -109,6 +111,7 @@ const members = computed({ get: () => membersRef.value, set: (v) => setMembersPr
 const iron = computed({ get: () => ironRef.value, set: (v) => setIronPref(v) })
 
 const guide = { template: 'skill', skill: props.hub.skill }
+const afkGuide = afkGuideFor(props.hub.skill)
 const all = computed(() => methodsForSkill(props.hub.skill).filter(hasMethodPage))
 const firstLevel = props.hub.skill === 'Hitpoints' ? 10 : 1
 

@@ -18,6 +18,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-18',
     items: [
+      { kind: 'new', text: 'AFK training guides: every method you can leave running, with XP and gp an hour, for all skills or just melee, Ranged, Magic, Woodcutting, Fishing or Mining.', link: go('AFK guides', '/afk') },
+      { kind: 'new', text: 'A money making page ranks the training methods that pay by gp an hour. Filter by your level, by skill or to AFK only.', link: go('Money making', '/money-making') },
+      { kind: 'improved', text: 'Cannonballs, karambwans, monkfish, barbarian fishing, blisterwood and rosewood now count as AFK training.' },
+      { kind: 'fixed', text: 'Checked gp figures against the OSRS Wiki and corrected achey trees, flax weaving (which also needs Bone Voyage), topaz jewellery, amethyst tips, ascension bolts, Sulphur Naguas and anglerfish fishing XP.' },
       { kind: 'improved', text: 'Release notes now link straight to the pages and features they describe.' },
     ],
   },

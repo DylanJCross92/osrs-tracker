@@ -1,4 +1,4 @@
-/* The search landing pages: training methods (MethodGuide, SkillMethods, MethodsHome, TrainingCalculator), plan guides and the XP table. Flat: space and hairlines, one card for the calculator. */
+/* The search landing pages: training methods (MethodGuide, SkillMethods, MethodsHome, TrainingCalculator), plan guides, the XP table, and the AFK and money making lists (TrainingListView). Flat: space and hairlines, one card for the calculator. */
 .tr { display: flex; flex-direction: column; gap: 26px; }
 .tr > * { min-width: 0; }
 .tr-head h1 { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }

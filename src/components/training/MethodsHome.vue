@@ -4,6 +4,7 @@
       <h1>Find your next <span class="home-accent">training method</span></h1>
       <p class="calc-lead">{{ pages.length }} OSRS training methods across {{ hubs.length }} skills, with XP per hour, GP per hour, levels and requirements for each.</p>
       <input v-model="search" class="tr-search" type="search" placeholder="Search skills, methods or activities…" aria-label="Search training methods" autocomplete="off" @input="used" />
+      <p class="tr-jump"><RouterLink to="/afk">AFK training guide</RouterLink> <RouterLink to="/money-making">Skilling money makers</RouterLink></p>
     </header>
 
     <section v-if="term" class="tr-sec" aria-live="polite">

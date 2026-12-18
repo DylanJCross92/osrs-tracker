@@ -23,7 +23,7 @@ export function arrivalSource() {
 
 export const deviceKind = (width = typeof window === 'undefined' ? 1280 : window.innerWidth) => (width < 600 ? 'phone' : width < 1000 ? 'tablet' : 'desktop')
 
-/** step: 'view' | 'calc_used' | 'account_loaded' | 'planner_open'. template: 'method' | 'skill' | 'directory' | 'calculator' | 'goal' | 'plan' | 'plans' | 'ranking' | 'comparison' | 'comparisons' | 'xptable'. */
+/** step: 'view' | 'calc_used' | 'account_loaded' | 'planner_open'. template: 'method' | 'skill' | 'directory' | 'calculator' | 'goal' | 'plan' | 'plans' | 'ranking' | 'comparison' | 'comparisons' | 'xptable' | 'afk' | 'money'. */
 export function trackGuide(step, { template, skill = '', method = '' }) {
   const key = `${step}|${template}|${skill}|${method}`
   if (seen.has(key)) return

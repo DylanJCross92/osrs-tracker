@@ -46,7 +46,7 @@ export const MENUS = [
     to: { name: 'planner' },
     icon: ICONS.dial,
     blurb: 'Work out the road to your next level, quest or cape.',
-    routes: ['sharedPlan', 'calculators', 'skillCalculator', 'skillGoalCalculator', 'quests', 'planGuides', 'planGuide', 'ranking', 'comparison', 'guides', 'xpTable'],
+    routes: ['sharedPlan', 'calculators', 'skillCalculator', 'skillGoalCalculator', 'quests', 'planGuides', 'planGuide', 'ranking', 'comparison', 'guides', 'xpTable', 'afk', 'moneyMaking'],
     routePrefix: 'planner',
     pages: [
       { name: 'Account Planner', note: 'Goals, routes and hours', icon: ICONS.dial, to: { name: 'planner' } },
@@ -56,6 +56,8 @@ export const MENUS = [
       { name: 'Plan guides', note: 'Ready-made routes', icon: ICONS.book, to: { name: 'planGuides' } },
       { name: 'Method comparisons', note: 'Two methods, side by side', icon: ICONS.table, to: { name: 'comparison' } },
       { name: 'Skill guide maps', note: 'Where to train, on a map', icon: ICONS.eye, to: { name: 'guides' } },
+      { name: 'AFK training', note: 'Leave it running', icon: ICONS.dial, to: { name: 'afk' } },
+      { name: 'Money making', note: 'Skills that pay', icon: ICONS.table, to: { name: 'moneyMaking' } },
       { name: 'XP table', note: 'Every level and the XP it takes', icon: ICONS.table, to: { name: 'xpTable' } },
     ],
   },

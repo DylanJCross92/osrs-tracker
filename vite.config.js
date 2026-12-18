@@ -57,6 +57,9 @@ function calculatorMeta() {
           `${dir}/method-extras.json`,
           JSON.stringify({ picks: Object.fromEntries(methods.methodHubs().map((h) => [h.slug, h.picks])), collections: methods.methodCollections(), rateNote: methods.RATE_NOTE }),
         )
+        // The AFK guides and the money makers page (/afk, /money-making) too.
+        const lists = await loader.ssrLoadModule('/src/data/trainingLists.js')
+        writeFileSync(`${dir}/training-lists.json`, JSON.stringify(lists.allTrainingLists()))
         // The skill guide maps (/guides/farming) too.
         const guidePages = await loader.ssrLoadModule('/src/data/guides/pages.js')
         writeFileSync(`${dir}/guide-pages.json`, JSON.stringify(guidePages.allGuidePages()))

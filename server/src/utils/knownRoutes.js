@@ -19,6 +19,8 @@ export const KNOWN_ROUTES = [
   '/vs/:slug?',
   '/methods/:skill?/:id?',
   '/guides/:skill?',
+  '/afk/:topic?',
+  '/money-making',
   '/items',
   '/items/:slug',
   '/calculators',

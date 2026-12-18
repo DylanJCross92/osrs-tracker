@@ -128,7 +128,7 @@ export const FUNNELS = [
   },
 ]
 
-const TEMPLATE_LABELS = { calculator: 'Skill calculator', goal: 'Level goal calculator', method: 'One method', skill: 'A skill\'s methods', directory: 'Method directory', plan: 'Plan guide', plans: 'Plan guide list', ranking: 'Ranking page', comparison: 'Method comparison', comparisons: 'Method comparison list', xptable: 'XP table' }
+const TEMPLATE_LABELS = { calculator: 'Skill calculator', goal: 'Level goal calculator', method: 'One method', skill: 'A skill\'s methods', directory: 'Method directory', plan: 'Plan guide', plans: 'Plan guide list', ranking: 'Ranking page', comparison: 'Method comparison', comparisons: 'Method comparison list', xptable: 'XP table', afk: 'AFK guide', money: 'Money makers' }
 const DEVICE_LABELS = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 
 /**
