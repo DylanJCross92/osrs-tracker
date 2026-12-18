@@ -24,6 +24,13 @@ describe('a profile\'s item goals', () => {
     expect((await getProfileItemGoals(1)).goals).toEqual(stored)
   })
 
+  it('keeps a goal hidden from its card to the owner alone', async () => {
+    pool.query.mockResolvedValue({ rows: [{ show: true, goals: [...stored, { id: 'bandos-chestplate', addedAt: T, hidden: true }] }] })
+    expect((await getProfileItemGoals(1)).goals).toEqual(stored)
+    const mine = (await getProfileItemGoals(1, { owner: true })).goals
+    expect(mine[1]).toMatchObject({ id: 'bandos-chestplate', hidden: true })
+  })
+
   it('saves a cleaned list and only switches on for an explicit true', async () => {
     pool.query.mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [{ show: false, goals: [] }] })
     await setProfileItemGoals(5, { show: 'yes', goals: [{ id: 'twisted-bow', addedAt: T }, { id: 'Bad Id' }, 'junk'] })

@@ -41,7 +41,7 @@
         <li v-for="i in items" :key="i.id" class="pks-item">
           <ItemWiki :item="i.item" picture><RouterLink class="iw-go" :to="itemGoalTo(i.item)" tabindex="-1" aria-hidden="true"><img :src="i.image" alt="" width="28" height="28" /></RouterLink></ItemWiki>
           <span class="pks-name"><b><ItemWiki :item="i.item"><RouterLink class="iw-go" :to="itemGoalTo(i.item)">{{ i.name }}</RouterLink></ItemWiki></b><small>{{ i.source }}</small></span>
-          <span v-if="i.got" class="pks-got">Got it ✓</span>
+          <span v-if="i.got" class="pks-got">Completed ✓</span>
           <ItemDifficulty v-else :item="i.item" />
         </li>
       </ul>

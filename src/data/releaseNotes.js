@@ -12,6 +12,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-17',
     items: [
+      { kind: 'new', text: 'Each item goal now has its own page: your odds and pace, how long it is likely to take, the training needed to use the item, and its price graph.' },
+      { kind: 'improved', text: 'My plan has a new look: plans and item goals as cards in Active, Upcoming and Completed, with the furthest along first.' },
+      { kind: 'improved', text: 'New plan is now a card among your active plans, and the new plan page links straight back to My plan.' },
+      { kind: 'improved', text: 'In the planner’s quest list, quests you need no training for now sit in their own closed section at the bottom.' },
       { kind: 'new', text: 'The planner’s quest list has a filter for completed and not completed quests.' },
       { kind: 'fixed', text: 'Pages should no longer fail to load just after the site is updated.' },
       { kind: 'new', text: 'Item goals now say what each item is: hover its name or picture for a short description from the OSRS Wiki, and click it to open the full page in a new tab.' },
@@ -30,8 +34,8 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Plans and item goals now live together on My plan, and the lists on the new plan page load more as you scroll.' },
       { kind: 'fixed', text: 'Back from a new plan returns to the search page with your picks still there.' },
       { kind: 'fixed', text: 'Reaching a first Slayer master no longer shows as a requirement you are missing.' },
-      { kind: 'new', text: 'Item goals: pick the rare items you are chasing (Twisted bow, Scythe, Bandos, Fire cape and more) at Planner, Item goals. See your odds from your own kill count, how dry you have been, how hard each one is to get, and what it costs to just buy it. Mark it when you get it.' },
-      { kind: 'new', text: 'Your item goals can show on your profile: turn on "Show on my profile" on the Item goals page and visitors see them on your Goals tab, with your odds.' },
+      { kind: 'new', text: 'Item goals: pick the rare items you are chasing (Twisted bow, Scythe, Bandos, Fire cape and more) from Get an item on the new plan page. See your odds from your own kill count, how dry you have been, how hard each one is to get, and what it costs to just buy it. Mark it when you get it.' },
+      { kind: 'new', text: 'Your item goals now show on your profile’s Goals tab, with your odds. To keep one off your profile, choose Hide from profile in its menu.' },
       { kind: 'new', text: 'The Smart Planner has an Item planning goal, and the new plan page has a "Plan around an item" section with popular items to start from.' },
       { kind: 'improved', text: 'The Plans and Item goals tabs in the Planner stay in the same place when you switch, and show how many plans and item goals you have.' },
       { kind: 'improved', text: 'On a twin match, both players\' pictures and names are now links to their profiles.' },

@@ -49,6 +49,7 @@ export const KNOWN_ROUTES = [
   '/planner',
   '/planner/new',
   '/planner/items',
+  '/planner/item/:item',
   '/planner/:id',
   '/planner/:id/edit',
   '/planner/:id/edit/:skill',

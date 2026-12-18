@@ -97,6 +97,35 @@ export function percentText(p) {
   return `${Math.round(p * 100)}%`
 }
 
+const DAY = 86_400_000
+
+/**
+ * Kills a week over the last `days`, from a count's history ([{ at, score }]: a change log, oldest first). Null with less than three days of history,
+ * which says too little. `days` in the answer is how many days it was actually measured over.
+ */
+export function weeklyPace(points, { now = Date.now(), days = 30 } = {}) {
+  if (!points?.length) return null
+  const start = now - days * DAY
+  // The count that already held when the window opened, else the first one there is.
+  const before = points.filter((p) => Date.parse(p.at) <= start).at(-1)
+  const base = before || points[0]
+  const span = (now - (before ? start : Date.parse(base.at))) / DAY
+  if (!(span >= 3)) return null
+  return { perWeek: (Math.max(0, points.at(-1).score - base.score) / span) * 7, days: Math.round(span) }
+}
+
+/** How long `kills` takes at `perWeek`, in round words ("about 3 weeks"). Empty with no pace. */
+export function etaText(kills, perWeek) {
+  if (!(perWeek > 0) || !(kills > 0)) return ''
+  const days = (kills / perWeek) * 7
+  if (days < 1) return 'under a day'
+  if (days < 1.5) return 'about a day'
+  if (days < 14) return `about ${Math.round(days)} days`
+  if (days < 60) return `about ${Math.round(days / 7)} weeks`
+  if (days < 700) return `about ${Math.round(days / 30.4)} months`
+  return `about ${Math.round(days / 365)} years`
+}
+
 const priceKey = (name) => String(name).toLowerCase()
 
 /**

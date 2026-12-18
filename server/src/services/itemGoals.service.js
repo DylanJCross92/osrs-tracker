@@ -2,18 +2,19 @@ import { pool } from '../db.js'
 import { cleanItemGoals } from '../utils/userData.js'
 
 /**
- * A profile's item goals. Visitors get the list only while the owner has it switched on; the owner always gets what is saved, so the item goals page can
- * show the switch as it is.
+ * A profile's item goals. The app saves them with `show` on and marks the ones hidden from their card; visitors never get those. (`show` is off only for a
+ * list its owner switched off before every goal showed by default, until the app next saves it.) The owner always gets what is saved.
  */
 export async function getProfileItemGoals(playerId, { owner = false } = {}) {
   const { rows } = await pool.query('SELECT show, goals FROM profile_item_goals WHERE player_id = $1', [playerId])
   const row = rows[0]
   if (!row) return { show: false, goals: [] }
   if (!row.show && !owner) return { show: false, goals: [] }
-  return { show: row.show, goals: cleanItemGoals(row.goals) || [] }
+  const goals = cleanItemGoals(row.goals) || []
+  return { show: row.show, goals: owner ? goals : goals.filter((g) => !g.hidden) }
 }
 
-/** Owner: switch the list on or off and replace it. Nothing else about the profile changes. */
+/** Owner: replace the list. Nothing else about the profile changes. */
 export async function setProfileItemGoals(playerId, body) {
   const show = body?.show === true
   const goals = cleanItemGoals(body?.goals) || []

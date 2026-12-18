@@ -19,7 +19,7 @@ import {
   ensureHardcoreRow,
 } from '../services/players.service.js'
 import { getHardcoreCharacter } from '../services/hardcore.service.js'
-import { getActivityStats } from '../services/activityStats.service.js'
+import { getActivityHistory, getActivityStats } from '../services/activityStats.service.js'
 import { syncAllPlayers } from '../jobs/sync.js'
 import { getProfileAchievements, getCelebrations, addCheer, markCelebrationSeen, cheerIds } from '../services/milestones.service.js'
 import { searchPlayers, invalidateDiscoverCache, cheerChampion, CHAMPION_CHEER } from '../services/discover.service.js'
@@ -261,6 +261,20 @@ playersRouter.get('/:id/activities', async (req, res, next) => {
     if (!player) return res.status(404).json({ error: 'Player not found.' })
     res.set('Cache-Control', 'no-store')
     res.json(await getActivityStats(player.id))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// One boss's kill count over time (?name=General Graardor), for the pace on an item goal's page.
+playersRouter.get('/:id/activities/history', async (req, res, next) => {
+  try {
+    const name = typeof req.query.name === 'string' ? req.query.name.slice(0, 60) : ''
+    if (!name) return res.status(400).json({ error: 'Which activity?' })
+    const player = await getPlayer(req.params.id)
+    if (!player) return res.status(404).json({ error: 'Player not found.' })
+    res.set('Cache-Control', 'no-store')
+    res.json(await getActivityHistory(player.id, name))
   } catch (err) {
     next(err)
   }

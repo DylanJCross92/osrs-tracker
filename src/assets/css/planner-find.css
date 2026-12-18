@@ -59,6 +59,13 @@
 /* "Completed" and "Ready" are there to be read. */
 .pf .pf-add.is-state:disabled { opacity: 0.6; }
 .pf-note { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+/* quests with nothing to train: closed until asked for */
+.pf-ready h3 { margin: 0; }
+.pf-fold { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid rgba(64, 54, 31, 0.5); background: none; color: var(--kind); font: inherit; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.pf-fold:hover, .pf-fold:focus-visible { filter: brightness(1.15); }
+.pf-fold svg { flex: none; transition: transform 0.15s; }
+.pf-fold[aria-expanded='true'] svg { transform: rotate(90deg); }
+.pf-row.pf-met { grid-template-columns: 48px minmax(0, 1fr) auto; }
 /* recommended goals are picked out: a gold outline and a sparkle */
 .pf-row.is-rec, .pf-row.is-rec:last-child { padding: 10px 12px; border: 1px solid rgba(var(--gold-rgb), 0.55); border-radius: 14px; background: linear-gradient(100deg, rgba(var(--gold-rgb), 0.15), rgba(var(--gold-rgb), 0.02) 60%); box-shadow: 0 0 18px rgba(var(--gold-rgb), 0.08); }
 .pf-row.is-rec + .pf-row.is-rec { margin-top: 8px; }
@@ -113,6 +120,7 @@ body:has(.gsb) .pf-tray.full { bottom: 108px; }
   .pf-all .btn { flex: 1; }
   .pf-row.is-rec, .pf-row.is-rec:last-child { padding: 9px; gap: 4px 10px; }
   .pf-pic { width: 40px; grid-row: span 2; }
+  .pf-row.pf-met { grid-template-columns: 40px minmax(0, 1fr); }
   .pf-fig { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; }
   .pf-fig small { display: inline; margin-left: 8px; }
   .pf-add, .pf-chasing { grid-column: 3; grid-row: 1 / span 2; }

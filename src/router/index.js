@@ -108,6 +108,8 @@ const routes = [
   { path: '/planner/new', name: 'plannerNew', component: () => import('@/views/PlannerView.vue') },
   // Item goals live on "My plan" now: the old address goes there, or to the items on the start page while there is nothing being chased.
   { path: '/planner/items', name: 'itemGoals', redirect: () => (chasingItems() ? { name: 'planner', hash: '#items' } : { name: 'plannerNew', query: { type: 'items' } }) },
+  // One item goal: its odds, your pace and what using it takes.
+  { path: '/planner/item/:item', name: 'plannerItem', component: () => import('@/views/ItemGoalView.vue') },
   { path: '/planner/:id', name: 'plannerPlan', component: () => import('@/views/PlannerView.vue') },
   // There is no whole-plan edit page: each skill is edited on the plan's page. The old address goes to the plan.
   { path: '/planner/:id/edit', name: 'plannerEdit', redirect: (to) => ({ name: 'plannerPlan', params: { id: to.params.id } }) },

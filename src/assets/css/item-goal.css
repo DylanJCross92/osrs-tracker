@@ -1,0 +1,92 @@
+/* Used by: views/ItemGoalView.vue (and, inside it, components/itemgoals/ItemOddsChart.vue). One item goal: flat, sections split by space and hairlines.
+   The page is as wide as a skill plan's, so there is no width of its own here. */
+.ip { display: block; }
+.ip-crumb { margin-bottom: 8px; }
+
+.ip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.ip-pic { display: flex; flex: none; align-items: center; justify-content: center; width: 104px; height: 104px; }
+/* the wiki's pictures are small: drawn up to fill the space, keeping their hard edges */
+.ip-pic img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; }
+.ip-title { flex: 1 1 160px; min-width: 0; }
+.ip .po-menu { position: relative; top: auto; right: auto; }
+/* (no underline on hover anywhere on this page) */
+.ip .btn-text:hover, .ip .btn-text:focus-visible { text-decoration: none; filter: brightness(1.15); }
+.ip-title h1 { margin: 0; font-size: clamp(1.45rem, 5vw, 2rem); line-height: 1.15; overflow-wrap: anywhere; }
+.ip-title p { margin: 2px 0 6px; color: var(--muted); }
+.ip-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.ip-got { color: var(--green, #8fd18f); font-weight: 800; }
+.ip-who { margin-top: 18px; }
+
+.ip-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 0 24px; margin: 24px 0 0; border-top: 1px solid rgba(64, 54, 31, 0.55); border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
+.ip-figs > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 14px 0; }
+.ip-figs dt { color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+.ip-figs dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin: 0; font-size: 1.45rem; font-weight: 800; line-height: 1.25; }
+.ip-figs dd span { color: var(--muted); font-size: 0.86rem; font-weight: 600; }
+.ip-figs small { color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.ip-figs dd input.ip-pace { flex: none; width: 4.8em; min-width: 0; height: auto; margin: 0; padding: 0 8px; font-size: 1.2rem; font-weight: 800; line-height: 1.5; }
+.ip-input { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; color: var(--muted); font-size: 0.82rem; }
+.ip-input input { width: 7.5em; min-width: 0; padding: 4px 8px; }
+.ip-reset { font-size: 0.8rem; }
+
+.ip-sec { min-width: 0; margin-top: 30px; }
+.ip-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; column-gap: 40px; }
+.ip-lead { max-width: 62ch; margin: 8px 0 0; line-height: 1.5; }
+.ip-note { max-width: 62ch; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+.ip-needs { list-style: none; margin: 8px 0 0; padding: 0; }
+.ip-needs li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(64, 54, 31, 0.4); }
+.ip-needs span { color: var(--muted); }
+.ip-needs li.met span { color: var(--green, #8fd18f); }
+.ip-plan { display: inline-block; margin-top: 14px; }
+.ip-train h3 { margin: 18px 0 4px; color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; }
+.ip-train ul { list-style: none; margin: 0; padding: 0; }
+.ip-train li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 4px 14px; padding: 8px 0; border-bottom: 1px solid rgba(64, 54, 31, 0.4); font-size: 0.9rem; }
+.ip-lv { font-weight: 800; white-space: nowrap; }
+.ip-how { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+.ip-hrs { white-space: nowrap; }
+.ip-total { margin: 12px 0 0; color: var(--muted); }
+.ip-total b { color: var(--text); }
+.ip-total .is-cost { color: #d98a78; }
+.ip-total .is-gain { color: var(--xp-green); }
+.ip-more, .ip-more:hover { display: inline-block; margin-top: 10px; color: var(--gold-bright); font-weight: 700; text-decoration: none; }
+.ip-more:hover { filter: brightness(1.15); }
+.ip-price { margin: 8px 0 0; color: var(--muted); }
+.ip-price b { color: var(--text); font-size: 1.2rem; }
+.ip .gxd-chart.ip-chart { margin-top: 0; padding-top: 0; border-top: 0; }
+.ip-chart .ip-price { margin: 8px 0 0; }
+.ip-source { margin-top: 30px; }
+
+/* the odds curve: one line in the item colour, faint gridlines, a ringed mark for where you are */
+.ioc { margin: 18px 0 0; }
+.ioc figcaption { margin-bottom: 14px; color: var(--muted); font-size: 0.82rem; font-weight: 700; }
+.ioc-body { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 8px; }
+.ioc-y { position: relative; height: 210px; color: var(--muted); font-size: 0.72rem; }
+.ioc-y span { position: absolute; right: 0; transform: translateY(50%); }
+.ioc-plot { position: relative; height: 210px; touch-action: pan-y; cursor: crosshair; }
+.ioc-plot:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.ioc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ioc-grid { position: absolute; right: 0; left: 0; border-top: 1px solid rgba(64, 54, 31, 0.5); }
+.ioc-line { fill: none; stroke: #c9a8ff; stroke-width: 2; stroke-linecap: round; }
+.ioc-area { fill: rgba(201, 168, 255, 0.1); stroke: none; }
+.ioc-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; background: #e4d5ff; box-shadow: 0 0 0 2px var(--panel); }
+.ioc-dot.is-hover { background: #c9a8ff; }
+.ioc-you { position: absolute; margin: 0 0 -28px 8px; color: var(--text); font-size: 0.78rem; font-weight: 800; white-space: nowrap; pointer-events: none; }
+.ioc-you.is-left { margin-left: 0; transform: translateX(calc(-100% - 8px)); }
+.ioc-you:not(.is-under) { margin-bottom: 8px; }
+/* low on the curve, which climbs away to the upper right: level with the mark, not above it */
+.ioc-you.is-low { margin: 0 0 -9px 12px; }
+.ioc-cross { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(201, 168, 255, 0.5); pointer-events: none; }
+.ioc-tip { position: absolute; top: 2px; margin-left: 10px; padding: 5px 9px; border: 1px solid var(--border-strong); border-radius: 8px; background: #1d1a12; font-size: 0.78rem; white-space: nowrap; pointer-events: none; }
+.ioc-tip.is-left { margin-left: 0; transform: translateX(calc(-100% - 10px)); }
+.ioc-x { position: relative; height: 1.4em; margin: 6px 0 0 calc(2.6em + 8px); color: var(--muted); font-size: 0.72rem; }
+.ioc-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ioc-x span:first-child { transform: none; }
+
+@media (max-width: 560px) {
+  .ip-acts { width: 100%; }
+  /* the menu sits at the far end of the row, so its list opens inwards */
+  .ip .ip-menu { margin-left: auto; }
+  .ip-pic { width: 80px; height: 80px; }
+  .ip-train li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ip-how { grid-column: 1 / -1; grid-row: 2; }
+  .ip-pic img { width: 72px; height: 72px; }
+}

@@ -1,11 +1,13 @@
 <template>
   <div class="planner">
     <!-- /planner with plans: your plans, each linking to its own address -->
-    <PlannerOverview v-if="showOverview" :plans="overviewPlans" :players="planPlayerList" :viewer="ownName" v-model:filter="planFilter" :progress="overviewProgress" :summaries="overviewSummaries" :progress-loading="progressLoading" @duplicate="duplicateSaved" @start="setPlanStart" @delete="deleteSaved" />
+    <PlannerOverview v-if="showOverview" class="pl-page" :plans="overviewPlans" :players="planPlayerList" :viewer="ownName" v-model:filter="planFilter" :progress="overviewProgress" :summaries="overviewSummaries" :progress-loading="progressLoading" @duplicate="duplicateSaved" @start="setPlanStart" @delete="deleteSaved" />
 
     <!-- No plan yet: the player, then a recommended plan or a skill to start from -->
     <template v-else-if="showStart">
-      <section class="planner-top is-start is-flat">
+      <!-- The way back, where the plan pages have it -->
+      <div v-if="mode === 'new' && hasMyPlan" class="pl-crumb"><RouterLink class="hero-back" :to="{ name: 'planner' }">← My plan</RouterLink></div>
+      <section class="planner-top is-start is-flat pl-page">
         <div class="pt-head-row">
           <div class="pt-head">
             <div class="pt-title">
@@ -46,6 +48,8 @@
 
       <PlannerStart
         ref="startRef"
+        class="pl-page"
+        :memory="startMemory"
         :account="accountNow"
         :skills="player?.latest?.skills || null"
         :has-player="!!player?.latest"
@@ -1060,6 +1064,8 @@ const pathOpen = ref('')
 const hasMyPlan = computed(() => savedPlans.value.length > 0 || itemGoals.value.length > 0)
 const showOverview = computed(() => mode.value === 'overview' && hasMyPlan.value)
 const showStart = computed(() => (mode.value === 'overview' && !hasMyPlan.value) || (mode.value === 'new' && !goals.value.length))
+// What was open and typed on the start page, so a look at My plan and back finds it as it was.
+const startMemory = { type: '', query: '' }
 const startType = computed(() => (typeof route.query.type === 'string' ? route.query.type : ''))
 const startQuery = computed(() => (typeof route.query.q === 'string' ? route.query.q.slice(0, 80) : ''))
 const showPlan = computed(() => goals.value.length > 0 && (mode.value === 'new' || (mode.value === 'plan' && currentPlanId.value === routeId.value)))

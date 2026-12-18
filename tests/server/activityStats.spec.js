@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { pool } from '../../server/src/db.js'
-import { getActivityStats } from '../../server/src/services/activityStats.service.js'
+import { getActivityHistory, getActivityStats } from '../../server/src/services/activityStats.service.js'
 import { activityRows } from '../../server/src/utils/activities.js'
 
 vi.mock('../../server/src/db.js', () => ({ pool: { query: vi.fn() } }))
@@ -41,5 +41,24 @@ describe('getActivityStats', () => {
     const out = await getActivityStats(3)
     expect(out.since).toBe(first.captured_at)
     expect(out.items[0].gains).toEqual({ day: 5, week: 20, month: 20 })
+  })
+})
+
+describe('getActivityHistory', () => {
+  beforeEach(() => pool.query.mockReset())
+
+  it('gives one score as a change log, matching the name the way the hiscores spell it', async () => {
+    const row = (day, activities) => ({ captured_at: `2026-12-0${day}T00:00:00Z`, activities })
+    pool.query.mockResolvedValue({
+      rows: [row(1, {}), row(2, { "Kree'Arra": [5, 900] }), row(3, { "Kree'Arra": [5, 880], Zulrah: [1, 1] }), row(4, { "Kree'Arra": [12, 700] })],
+    })
+    expect(await getActivityHistory(3, "kree'arra")).toEqual({
+      points: [
+        { at: '2026-12-01T00:00:00Z', score: 0 },
+        { at: '2026-12-02T00:00:00Z', score: 5 },
+        { at: '2026-12-04T00:00:00Z', score: 12 },
+      ],
+    })
+    expect(pool.query.mock.calls[0][1]).toEqual([3])
   })
 })

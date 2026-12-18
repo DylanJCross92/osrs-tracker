@@ -24,6 +24,8 @@ export const playersApi = {
   followCounts: (id) => api.get(`/players/${id}/follow-counts`),
   followList: (id, kind) => api.get(`/players/${id}/follows/${kind}`),
   activities: (id) => api.get(`/players/${id}/activities`),
+  // One boss's count over the last 90 days: { points: [{ at, score }] }.
+  activityHistory: (id, name) => api.get(`/players/${id}/activities/history?name=${encodeURIComponent(name)}`),
   cheer: (id, milestone) => api.post(`/players/${id}/cheer`, milestone),
   // A signed-in account has watched the celebration for this milestone (never shown to them again).
   celebrationSeen: (id, milestone) => api.post(`/players/${id}/celebration-seen`, milestone),

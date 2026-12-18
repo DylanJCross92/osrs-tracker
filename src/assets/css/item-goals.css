@@ -1,9 +1,8 @@
-/* Used by: views/ItemGoalsView.vue and components/itemgoals/. A flat page: space and hairlines, no boxes. */
-.ig { margin-top: 36px; scroll-margin-top: 80px; }
+/* Used by: components/itemgoals/ (the item goals on My plan and on a profile). */
+.ig .gw { justify-content: flex-start; }
+.ig .gw-find { width: min(420px, 100%); }
 .ig-head h1 { margin: 16px 0 8px; font-size: clamp(1.5rem, 5vw, 2.1rem); overflow-wrap: anywhere; }
 .ig-head .calc-lead { max-width: 62ch; }
-.ig section { margin-top: 34px; }
-.ig .sec-title span { color: var(--muted); font-weight: 600; margin-left: 4px; }
 
 .ig-list, .ig-pick { list-style: none; margin: 8px 0 0; padding: 0; }
 .ig-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0; border-top: 1px solid rgba(64, 54, 31, 0.55); }
@@ -35,11 +34,6 @@
 .ig-need a:hover { text-decoration: none; filter: brightness(1.15); }
 .ig-price a { color: var(--text); text-decoration: none; white-space: nowrap; }
 .ig-price a:hover { color: var(--gold-bright); text-decoration: none; }
-.ig-acts { display: flex; align-items: center; gap: 14px; }
-.ig-remove { color: var(--muted); font-size: 0.84rem; }
-.ig-total { margin: 14px 0 0; color: var(--muted); }
-.ig-total b { color: var(--text); }
-.ig-empty { color: var(--muted); margin: 12px 0 0; }
 
 .ig-filters { margin-top: 10px; }
 .ig-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
@@ -64,7 +58,10 @@
   .ig-side { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; text-align: left; margin-left: 56px; }
   .ig-chance b { min-width: 0; }
 }
-.ig-got, .ig-price b, .ig-remove { white-space: nowrap; }
+.ig-more { margin-top: 6px; }
+.ig-more summary { width: fit-content; color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.ig-more summary:hover { color: var(--text); }
+.ig-more p { margin-top: 4px; }
 
 /* on a profile's Goals tab (components/itemgoals/ProfileItemGoals.vue) */
 .pig { margin-top: 28px; }
@@ -73,12 +70,6 @@
 .pig-prompt { margin: 24px 0 0; color: var(--muted); }
 
 /* the top: whose goals these are, and the switch for showing them on the profile. One flat line, no boxes. */
-.ig-who { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 18px; padding-bottom: 18px; border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
-.ig-share-box { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; flex: 1 1 280px; min-width: 0; }
-.ig-share-box input { margin-top: 4px; flex: none; }
-.ig-share-box span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ig-share-box small { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
-.ig-who-error { flex-basis: 100%; margin: 0; }
 
 
 /* how hard an item is to get (components/itemgoals/ItemDifficulty.vue): five pips and a word, warmer the rarer it is */
@@ -94,9 +85,3 @@
 .ig-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ig-pick-main .idf { margin-top: 5px; align-self: flex-start; }
 
-/* the items half of "My plan" */
-.ig-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
-.ig-sec-head .sec-title { flex: 1 1 200px; margin: 0; }
-.ig-got-h { margin: 22px 0 0; color: var(--muted); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.ig .gw { justify-content: flex-start; margin-top: 14px; }
-.ig .gw-find { width: min(420px, 100%); }

@@ -136,7 +136,7 @@ export function cleanItemGoals(list) {
   for (const g of list) {
     if (!isObj(g) || typeof g.id !== 'string' || !ITEM_GOAL_ID.test(g.id) || seen.has(g.id)) continue
     seen.add(g.id)
-    out.push({ id: g.id, addedAt: isoOrNull(g.addedAt), gotAt: isoOrNull(g.gotAt), startKc: countOrNull(g.startKc), kills: countOrNull(g.kills) })
+    out.push({ id: g.id, addedAt: isoOrNull(g.addedAt), gotAt: isoOrNull(g.gotAt), startKc: countOrNull(g.startKc), kills: countOrNull(g.kills), ...(countOrNull(g.pace) ? { pace: countOrNull(g.pace) } : {}), ...(g.hidden === true ? { hidden: true } : {}) })
     if (out.length >= MAX_ITEM_GOALS) break
   }
   return out

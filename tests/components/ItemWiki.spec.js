@@ -17,7 +17,7 @@ describe('item wiki links and descriptions', () => {
 
   it('has a wiki page and a short description for every item goal', () => {
     for (const item of ITEM_GOALS) {
-      expect(itemGoalTo(item).hash).toMatch(/^#item-[a-z0-9-]+$/)
+      expect(itemGoalTo(item)).toEqual({ name: 'plannerItem', params: { item: item.id } })
       expect(ITEM_WIKI[item.id]?.text, `${item.id}: run node scripts/build-item-wiki.mjs`).toBeTruthy()
       expect(ITEM_WIKI[item.id].text.length).toBeLessThan(400)
       expect(itemWikiUrl(item)).toMatch(/^https:\/\/oldschool\.runescape\.wiki\/w\/[^ ]+$/)

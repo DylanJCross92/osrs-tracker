@@ -643,17 +643,7 @@ b.path-name { font-size: 1.12rem; }
 .spw-goal-art img:nth-child(n+3) { display: none; }
 }
 /* The plans page: an empty card first in the grid starts a new plan */
-.po-new { display: flex; }
-.po-new-link { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 220px; padding: 20px; border: 2px dashed var(--border-strong); border-radius: 14px; color: var(--muted); text-align: center; text-decoration: none; transition: border-color 0.12s, background 0.12s, color 0.12s; }
-.po-new-link b { color: var(--text); font-size: 1.1rem; }
-.po-new-link small { max-width: 220px; font-size: 0.82rem; line-height: 1.4; }
-.po-new-plus { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 4px; border-radius: 50%; background: rgba(var(--gold-bright-rgb), 0.12); color: var(--gold-bright); }
-.po-new-link:hover, .po-new-link:focus-visible { border-color: var(--gold); background: rgba(var(--gold-bright-rgb), 0.05); text-decoration: none; }
-.po-new-link:hover b { color: var(--gold-bright); }
 @media (max-width: 560px) {
-.po-new-link { min-height: 120px; flex-direction: row; gap: 14px; text-align: left; justify-content: flex-start; }
-.po-new-link .po-new-plus { margin: 0; flex: none; }
-.po-new-link small { display: none; }
 }
 /* Gp you can spend: a pile of coins that grows with the amount */
 .spl-gp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -1113,3 +1103,9 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .planner-top.is-start .pt-head-row .pt-find-icon { top: 10px; }
 .pt-head-row .pt-hint-start { margin-top: 6px; font-size: 0.8rem; }
 .pt-head-row > .ppb:has(.pt-find) { width: 300px; }
+
+/* My plan and the start of a new one fade up as you move between them (top rather than transform, so anything stuck to the window stays put) */
+.pl-crumb { margin-bottom: -8px; }
+.pl-page { position: relative; animation: pl-in 0.28s ease-out backwards; }
+@keyframes pl-in { from { top: 10px; opacity: 0; } to { top: 0; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pl-page { animation: none; } }

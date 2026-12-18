@@ -187,7 +187,7 @@ describe('the planner start page: one search, one list, one plan', () => {
     const w = await mountIt({ initialQuery: 'twisted bow' })
     expect(w.find('.pf-row .iw-wiki').attributes('href')).toBe('https://oldschool.runescape.wiki/w/Twisted_bow')
     await w.find('.pf-row .pf-name .iw-go').trigger('click')
-    expect(push).toHaveBeenCalledWith({ name: 'planner', hash: '#item-twisted-bow' })
+    expect(push).toHaveBeenCalledWith({ name: 'plannerItem', params: { item: 'twisted-bow' } })
     expect(w.find('.pf-chips').text()).toContain('Twisted bow')
   })
 
@@ -196,12 +196,30 @@ describe('the planner start page: one search, one list, one plan', () => {
     setAnswer('quest:dragon-slayer-i', 'have')
     const w = await mountIt({ initialType: 'quests' })
     expect(names(w)).not.toContain('Dragon Slayer I')
-    expect(w.find('.pf-note').text()).toBe('1 completed, hidden')
+    expect(w.find('.pf-note').text()).toContain('1 completed, hidden')
     await w.find('input[type="search"]').setValue('dragon slayer i')
     const row = w.findAll('.pf-row.is-quest').find((r) => r.find('.pf-name').text() === 'Dragon Slayer I')
     expect(row.find('.pf-add').text()).toBe('Completed')
     expect(row.find('.pf-add').attributes('disabled')).toBeDefined()
     clearAnswers()
+  })
+
+  it('keeps quests with nothing to train in a closed section at the bottom', async () => {
+    const w = await mountIt({ initialType: 'quests' })
+    const fold = () => w.find('.pf-fold')
+    expect(fold().text()).toMatch(/^No levels needed \(\d+\)$/)
+    expect(fold().attributes('aria-expanded')).toBe('false')
+    expect(w.findAll('.pf-row.pf-met')).toHaveLength(0)
+    expect(names(w)).not.toContain('Dragon Slayer I')
+    await fold().trigger('click')
+    expect(names(w)).toContain('Dragon Slayer I')
+    expect(w.find('.pf-row.pf-met button').exists()).toBe(false)
+    await fold().trigger('click')
+    expect(w.findAll('.pf-row.pf-met')).toHaveLength(0)
+    // a search opens it
+    await w.find('.pf-search input').setValue('dragon slayer i')
+    expect(fold().attributes('aria-expanded')).toBe('true')
+    expect(names(w)).toContain('Dragon Slayer I')
   })
 
   it('filters quests to completed or not', async () => {
@@ -270,7 +288,9 @@ describe('the planner start page: one search, one list, one plan', () => {
     await pick(2, 'Short')
     await pick(3, 'Free-to-play')
     expect(w.findAll('.pf-row.is-rec')).toHaveLength(0)
-    expect(w.find('.pf-group-head h3').text()).toContain('matching quest')
+    // Novice quests ask for no levels, so they are all in the closed section.
+    await w.find('.pf-fold').trigger('click')
+    expect(w.findAll('.pf-row').length).toBeGreaterThan(0)
     for (const sub of w.findAll('.pf-row .pf-main small').map((n) => n.text())) expect(sub).toMatch(/^Free · Novice · (Very )?Short$/)
     await pick(1, 'Grandmaster')
     expect(w.text()).toContain('Nothing matches')
@@ -317,7 +337,7 @@ describe('the planner start page: one search, one list, one plan', () => {
     useItemGoals().add('twisted-bow', null, 'test')
     const w = await mountIt({ initialType: 'items' })
     const row = w.findAll('.pf-row').find((r) => r.text().includes('Twisted bow'))
-    expect(row.find('.pf-chasing').text()).toBe('Chasing')
+    expect(row.find('.pf-chasing').text()).toBe('In goals')
     expect(row.find('.pf-add').exists()).toBe(false)
   })
 

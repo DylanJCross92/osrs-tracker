@@ -140,16 +140,36 @@
             <small v-if="r.cost" :class="{ profit: r.profit }">{{ r.cost }}</small>
           </span>
           <button v-if="r.kind === 'ready'" type="button" class="btn btn-ghost pf-add" :aria-label="`Use ${r.title}`" @click="$emit('use', r.plan)">Use plan</button>
-          <RouterLink v-else-if="r.chasing" class="pf-chasing" :to="{ name: 'planner', hash: '#items' }">Chasing</RouterLink>
+          <RouterLink v-else-if="r.chasing" class="pf-chasing" :to="{ name: 'planner', hash: '#items' }">In goals</RouterLink>
           <button v-else type="button" class="btn pf-add" :class="[r.added ? 'btn-primary' : 'btn-ghost', { 'is-state': r.state }]" :disabled="r.disabled" :aria-pressed="r.added" :aria-label="r.state ? `${r.title}: ${r.state.toLowerCase()}` : `${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="toggle(r)">{{ r.state || (r.added ? 'Added' : 'Add') }}</button>
         </li>
       </ul>
     </section>
     <p v-if="status === 'done' && !doneQuests.size" class="pf-none">No quests are marked complete yet. Tick them off in <RouterLink :to="{ name: 'quests' }">Quests &amp; diaries</RouterLink>.</p>
-    <p v-else-if="!home && !found.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <p v-else-if="!home && !found.length && !readyQuests.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
     <!-- Long lists carry on as they are scrolled -->
     <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
     <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
+    <!-- Quests with nothing left to train wait here, closed, under the ones there is something to plan for -->
+    <!-- (only once the list above is all there, so it does not jump down as more rows come in) -->
+    <section v-if="readyQuests.length && (!hidden || !canObserve)" class="pf-group pf-ready is-quests">
+      <h3>
+        <button type="button" class="pf-fold" :aria-expanded="readyShown" aria-controls="pf-ready-list" @click="readyOpen = !readyShown">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          {{ hasPlayer ? 'You have the levels' : 'No levels needed' }} ({{ readyQuests.length }})
+        </button>
+      </h3>
+      <ul v-if="readyShown" id="pf-ready-list" class="pf-list">
+        <li v-for="r in readyRows" :key="r.key" class="pf-row pf-met is-quest">
+          <span class="pf-pic" aria-hidden="true"><QuestScrollIcon :size="24" /></span>
+          <span class="pf-main">
+            <b class="pf-name">{{ r.title }}</b>
+            <small>{{ r.sub }}</small>
+          </span>
+          <span class="pf-fig">{{ r.figure }}</span>
+        </li>
+      </ul>
+    </section>
     <ItemGoalSuggest v-if="type === 'items'" />
 
     <!-- What has been picked. It stays in reach at the foot of the screen while there is something in it. -->
@@ -190,7 +210,7 @@
 
 <script setup>
 import '@/assets/css/planner-find.css'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AccountSetup from '@/components/planner/AccountSetup.vue'
 import PlanKindIcon from '@/components/planner/PlanKindIcon.vue'
 import QuestScrollIcon from '@/components/planner/QuestScrollIcon.vue'
@@ -244,6 +264,8 @@ const props = defineProps({
   initialType: { type: String, default: '' },
   // What to start the search with (/planner/new?q=70+attack).
   initialQuery: { type: String, default: '' },
+  // Kept by the page while this is away: { type, query } as they were left.
+  memory: { type: Object, default: null },
 })
 const emit = defineEmits(['use', 'open', 'build', 'smart', 'smart-open', 'account'])
 
@@ -287,14 +309,17 @@ const STATUSES = [
 ]
 const PAGE = 10
 const typeFrom = (key) => (CHOICES.some((c) => c.key === key) ? key : '')
-const type = ref(typeFrom(props.initialType))
-const query = ref(props.initialQuery)
+const type = ref(typeFrom(props.initialType || props.memory?.type))
+const query = ref(props.initialQuery || props.memory?.query || '')
+onBeforeUnmount(() => props.memory && Object.assign(props.memory, { type: type.value, query: query.value }))
 const group = ref('')
 const sort = ref('')
 const difficulty = ref('')
 const length = ref('')
 const access = ref('')
 const status = ref('')
+// The closed section of quests there is nothing to train for (null until it is pressed: then a search opens it).
+const readyOpen = ref(null)
 const shown = ref(PAGE)
 const loadMore = () => (shown.value += PAGE)
 const { sentinel, canObserve } = useMoreOnScroll(loadMore, shown)
@@ -313,6 +338,7 @@ function clearFilters() {
   length.value = ''
   access.value = ''
   status.value = ''
+  readyOpen.value = null
 }
 // Pressing the open one closes it.
 const choose = (key) => pickType(type.value === key ? '' : key)
@@ -696,6 +722,21 @@ const nextSteps = computed(() => {
   return steps
 })
 
+// Unfinished quests with no level left to train: nothing to plan, so they are kept out of the list and put in a closed section under it.
+const readyQuests = computed(() => {
+  if (type.value !== 'quests') return []
+  return listedQuests.value.filter((q) => matches(`${q.name} quest`) && !doneQuests.value.has(q.slug) && !tray.quests.value.includes(q.slug) && !goalsForLevels(questRequirements(q.slug, confirmations.value).skills, xp.value).length)
+})
+const readyKeys = computed(() => new Set(readyQuests.value.map((q) => `quest-${q.slug}`)))
+// A search opens it, so what was searched for is in sight.
+const readyShown = computed(() => readyOpen.value ?? words.value.length > 0)
+watch(words, () => (readyOpen.value = null))
+const readyRows = computed(() =>
+  readyShown.value
+    ? readyQuests.value.map((q) => ({ ...questRow(q), figure: Object.keys(questRequirements(q.slug, confirmations.value).skills).length ? 'You have the levels' : 'No levels needed' }))
+    : [],
+)
+
 // Sections of rows. With a kind chosen: its recommended goals and then everything else. Searching with none: a few of every kind.
 const found = computed(() => {
   const searching = words.value.length > 0
@@ -725,13 +766,13 @@ const found = computed(() => {
   add(k, picks, { id: `${k}-rec`, icon: 'ready', label: props.hasPlayer ? 'Recommended for you' : 'Recommended' })
   const picked = new Set(picks.map((r) => r.key))
   // (a picked row's key is its kind and id, so the same goal is not listed twice)
-  const rest = hits(k).filter((c) => !picked.has(c.key))
+  const rest = hits(k).filter((c) => !picked.has(c.key) && !readyKeys.value.has(c.key))
   // Easiest or hardest first, with the items that have no single rate at the end either way.
   if (order) rest.sort((x, y) => (x.rank === null) - (y.rank === null) || (order.value === 'easy' ? x.rank - y.rank : y.rank - x.rank))
   // The Skills list is always whole.
   const cap = k === 'skills' ? rest.length : shown.value
   const label = order ? order.label : k === 'quests' && filtered.value ? `${rest.length} matching quest${rest.length === 1 ? '' : 's'}` : k === 'skills' ? (props.hasPlayer ? 'To your next milestone' : 'From level 1. Add your name above to see yours') : picks.length ? `All ${k}` : ''
-  const note = k === 'quests' && !searching && !status.value && doneFits.value.length ? `${doneFits.value.length} completed, hidden` : ''
+  const note = k === 'quests' && !searching ? [!status.value && doneFits.value.length ? `${doneFits.value.length} completed, hidden` : '', readyQuests.value.length ? `${readyQuests.value.length} ready, at the bottom` : ''].filter(Boolean).join(' · ') : ''
   add(k, rest.slice(0, cap).map(make), { label, note, total: rest.length })
   return groups
 })
@@ -739,7 +780,7 @@ const hidden = computed(() => {
   const k = type.value
   if (!k || k === 'plans' || k === 'skills') return 0
   const listed = found.value.reduce((sum, g) => sum + g.rows.length, 0)
-  return Math.max(sources.value[k].filter((c) => matches(c.text)).length - listed, 0)
+  return Math.max(sources.value[k].filter((c) => matches(c.text) && !readyKeys.value.has(c.key)).length - listed, 0)
 })
 
 function toggle(r) {

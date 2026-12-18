@@ -6,5 +6,5 @@ export function itemWikiUrl(item) {
   return `https://oldschool.runescape.wiki/w/${encodeURIComponent(page.replace(/ /g, '_'))}`
 }
 
-/** The item's own goal on "My plan", where its odds and price are. */
-export const itemGoalTo = (item) => ({ name: 'planner', hash: `#item-${item.id}` })
+/** The item goal's own page: its odds, your pace and what using it takes. */
+export const itemGoalTo = (item) => ({ name: 'plannerItem', params: { item: item.id } })
