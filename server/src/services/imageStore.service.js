@@ -10,6 +10,8 @@ export const SOURCES = {
   wiki: (file) => `${WIKI}${encodeURI(file)}`,
   // The full drawing of a cape, at the width the site shows it.
   render: (file) => `${WIKI}thumb/${encodeURI(file)}/150px-${encodeURI(file)}`,
+  // The same kind of drawing, larger, for the share pictures.
+  art: (file) => `${WIKI}thumb/${encodeURI(file)}/300px-${encodeURI(file)}`,
   // The official hiscores' picture for a boss, clue scroll or minigame.
   game: (file) => `https://www.runescape.com/img/rsp777/${encodeURI(file)}`,
 }

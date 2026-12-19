@@ -120,6 +120,12 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
     .filter((s) => s.xp > 0)
     .sort((x, y) => y.xp - x.xp)
   const levelsGained = skills.reduce((n, s) => n + Math.max(s.levelEnd - s.levelStart, 0), 0)
+  // The skill left alone: the least XP this year of those still short of 99, and the lowest level first when several got none.
+  const leastSkill =
+    skillNames
+      .filter((name) => (end.skills[name]?.level ?? 1) < 99)
+      .map((name) => ({ skill: name, xp: Math.max((end.skills[name]?.xp || 0) - (start.skills?.[name]?.xp || 0), 0), level: end.skills[name]?.level ?? 1 }))
+      .sort((x, y) => x.xp - y.xp || x.level - y.level)[0] || null
 
   // The biggest day, and the skill that made most of it.
   let bestDay = null
@@ -190,6 +196,7 @@ export function computeWrapped(rows, { year, createdAt = null, now = Date.now() 
     levelsGained,
     totalLevel: { start: start.overallLevel, end: end.overallLevel },
     skills: skills.slice(0, 5),
+    leastSkill,
     skillCount: skills.length,
     bestDay: bestDay ? { day: bestDay.key, xp: bestDay.xp, skill: topOfDay ? topOfDay[0] : null, skillXp: topOfDay ? topOfDay[1] : 0 } : null,
     streak: longest,

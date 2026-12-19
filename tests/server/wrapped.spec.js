@@ -162,3 +162,22 @@ describe('the big moments', () => {
     expect(wrappedSlides(w)).toContain('milestones')
   })
 })
+
+describe('the skill left alone', () => {
+  const year = (skills) => computeWrapped([snap('2026-01-01', 1000, skills[0]), snap('2026-02-01', 9000, skills[1])], { year: 2026, now: NOW })
+  const is = (xp, level) => [xp, level]
+
+  it('is the one with the least XP, the lowest level first when several got none', () => {
+    const w = year([
+      { Mining: is(0, 1), Ranged: is(0, 1), Cooking: is(5000, 20), Magic: is(100, 2) },
+      { Mining: is(8000, 25), Ranged: is(0, 1), Cooking: is(5000, 20), Magic: is(600, 7) },
+    ])
+    expect(w.leastSkill).toEqual({ skill: 'Ranged', xp: 0, level: 1 })
+  })
+
+  it('is never a skill that is finished, and nothing when they all are', () => {
+    const done = is(13_100_000, 99)
+    expect(year([{ Mining: is(0, 1), Cooking: done }, { Mining: is(8000, 25), Cooking: done }]).leastSkill.skill).toBe('Mining')
+    expect(year([{ Cooking: done }, { Cooking: is(14_000_000, 99) }]).leastSkill).toBeNull()
+  })
+})

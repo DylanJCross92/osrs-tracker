@@ -834,7 +834,7 @@ if (distExists) {
       description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,
       jsonLd: faq.length ? [faqLd(faq)] : undefined,
       path: '/wrapped',
-      image: '/api/wrapped/image.png',
+      image: '/api/wrapped/image.png?v=2',
       h1: `Your ${year} OSRS Wrapped`,
       paragraphs: [
         `TickGains Wrapped is a free OSRS Year in Review ${year}. It turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
@@ -852,7 +852,7 @@ if (distExists) {
         injectCardMeta(indexHtmlTemplate, {
           title: page.title,
           description: page.description,
-          imageUrl: `${SITE_URL}/api/wrapped/image.png`,
+          imageUrl: `${SITE_URL}/api/wrapped/image.png?v=2`,
           pageUrl,
           jsonLd: [
             { '@context': 'https://schema.org', '@type': 'ItemList', name: page.h1, url: pageUrl, itemListElement: page.options.map((o, i) => ({ '@type': 'ListItem', position: i + 1, name: o.name, url: o.link.to ? `${SITE_URL}${o.link.to}` : o.link.href })) },

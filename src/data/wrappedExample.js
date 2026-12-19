@@ -13,6 +13,7 @@ function exampleActivities(whole) {
     bosses: {
       headline: whole ? 612 : 1940,
       unit: whole ? 'boss kills this year' : 'boss kills, all time',
+      art: 'Vorkath.png',
       line: whole ? '7 bosses hunted' : 'across 7 bosses',
       note: whole ? '1,940 all time' : '+38 since Dec 1',
       rows: [boss('Vorkath', '714', whole ? 214 : 21), boss('Zulrah', '502', whole ? 167 : 12), boss('Barrows Chests', '388', whole ? 120 : 5), boss('Giant Mole', '147', whole ? 58 : 0)].map((r) => (r.change === '+0' ? { ...r, change: null } : r)),
@@ -65,6 +66,6 @@ export function exampleWrapped(year) {
       { kind: 'base', label: 'Base 60 in every skill', day: day(11, 21) },
     ],
     activities: exampleActivities(year > SCORES_SAVED_FROM),
-    persona: { title: 'The Specialist', line: '62% of your XP went into Mining.' },
+    persona: { key: 'specialist', title: 'The Specialist', line: '62% of your XP went into Mining.' },
   }
 }

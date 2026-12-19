@@ -1,6 +1,5 @@
 /* Used by: components/wrapped/WrappedExamples.vue */
 .wlx { display: grid; gap: 14px; min-width: 0; }
-.wlx-note { margin: 0; color: var(--muted); font-size: 0.86rem; }
 
 /* The slides are drawn at the story's own size and shrunk to fit, so they look exactly as they do in it */
 .wlx-fan { --s: 0.62; display: grid; justify-content: center; margin: 0; padding: 14px 0 22px; list-style: none; }
@@ -23,8 +22,19 @@
 .wlx-frame .wr-title { font-size: 3.2rem; }
 .wlx-frame .wr-title.is-date { font-size: 2rem; }
 .wlx-frame .wr-title.is-mid { font-size: 2.2rem; }
-.wlx-frame .wr-title.is-persona { font-size: 3.4rem; }
-.wlx-frame .wr-ninety.is-one { font-size: 9.5rem; }
+.wlx-frame .wr-title.is-persona { font-size: 2.4rem; }
+.wlx-frame .wr-ninety.is-one { font-size: 7.5rem; }
+.wlx-frame .wr-cape { height: 150px; }
+.wlx-frame .wr-art { height: 130px; }
+.wlx-frame .wr-art.is-boss { height: 80px; }
+.wlx-frame .wr-art.is-lamp { height: 56px; }
+.wlx-frame .wr-art.is-clue { height: 70px; }
+.wlx-frame .wr-arts img { height: 96px; }
+.wlx-frame .wr-fire { height: 140px; }
+.wlx-frame .wr-capes img { height: 96px; }
+.wlx-frame .wr-card { gap: 6px; padding: 10px 10px 12px; }
+.wlx-frame .wr-card-art { height: 140px; }
+.wlx-frame .wr-year { font-size: 7.4rem; }
 .wlx-frame .wr-slide * { animation: none; }
 
 /* The name of each slide is set larger than in the story, to stay readable once shrunk; the head reaches nearer the edges than the slide */

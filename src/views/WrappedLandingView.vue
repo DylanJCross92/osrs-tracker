@@ -5,9 +5,8 @@
       <span class="wl-twink is-a" aria-hidden="true" /><span class="wl-twink is-b" aria-hidden="true" /><span class="wl-twink is-c" aria-hidden="true" /><span class="wl-twink is-d" aria-hidden="true" /><span class="wl-twink is-e" aria-hidden="true" />
 
       <div class="wl-copy">
-        <p class="wl-pill"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" /></svg>TickGains Wrapped {{ year }}</p>
         <h1 id="wl-h">Your OSRS year, <span class="wl-shine">wrapped.</span></h1>
-        <p class="wl-sub">Every XP drop, every level, every 99. Turned into a story you can watch, and pictures you can show off. Type your name and it takes about a minute.</p>
+        <p class="wl-sub">Your XP, levels and 99s as a story you can share.</p>
 
         <div id="wl-claim" class="wl-claim">
           <PlannerPlayerBox
@@ -27,12 +26,13 @@
           >
             <template #hint>
               <p v-if="loading" class="pt-hint wl-finding"><i class="wl-dot" aria-hidden="true" />Reading your stats and looking for your history…</p>
-              <p v-else class="pt-hint">Press Enter, or pick yourself from the list. Works for any player, a friend's too.</p>
+              <!-- An empty element, so the box does not fall back to its own hint -->
+              <span v-else hidden />
             </template>
           </PlannerPlayerBox>
           <button class="btn btn-primary wl-go" type="button" :disabled="loading || (!player && typed.trim().length < 2)" @click="go">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z" /></svg>
-            <span>{{ player ? `See ${player.displayName}'s Wrapped` : 'Show me my year' }}</span>
+            <span>{{ player ? 'Open Wrapped' : 'Show me my year' }}</span>
             <b aria-hidden="true">→</b>
           </button>
         </div>
@@ -43,34 +43,17 @@
         </ul>
       </div>
 
-      <!-- A taste of the slides: made-up numbers, tilted like cards on a table -->
+      <!-- A taste of the slides: three of the real ones with made-up numbers, tilted like cards on a table -->
       <div class="wl-fan" aria-hidden="true">
-        <div class="wl-card is-1">
-          <small>You gained</small>
-          <b class="is-green">+8.5M</b>
-          <span>XP on 142 days</span>
-          <div class="wl-bars"><i style="height: 22%" /><i style="height: 38%" /><i style="height: 30%" /><i style="height: 55%" /><i style="height: 44%" /><i style="height: 100%" class="peak" /><i style="height: 62%" /></div>
+        <div v-for="(p, i) in PEEKS" :key="p.slide" class="wl-peek" :class="`is-${i + 1}`">
+          <WrappedExampleFrame :slide="p.slide" :name="p.name" :data="example" />
         </div>
-        <div class="wl-card is-2">
-          <small>Level 99</small>
-          <b>99</b>
-          <span class="wl-skill"><img :src="skillIconSrc('Agility')" alt="" width="28" height="28" />Agility</span>
-          <em>Welcome to the club.</em>
-        </div>
-        <div class="wl-card is-3">
-          <small>You are</small>
-          <b class="is-title">The Specialist</b>
-          <span>62% of your XP went into Mining.</span>
-          <div class="wl-icons"><img :src="skillIconSrc('Mining')" alt="" width="26" height="26" /><img :src="skillIconSrc('Smithing')" alt="" width="26" height="26" /><img :src="skillIconSrc('Strength')" alt="" width="26" height="26" /></div>
-        </div>
-        <p class="wl-eg">Example</p>
       </div>
     </section>
 
     <!-- What is inside -->
     <section class="wl-sec" aria-labelledby="wl-in">
-      <p class="wl-kicker">What is inside</p>
-      <h2 id="wl-in">Your OSRS Year in Review {{ year }}, one slide at a time</h2>
+      <h2 id="wl-in">Your OSRS Year in Review {{ year }}</h2>
       <WrappedExamples :year="year" />
     </section>
 
@@ -150,13 +133,14 @@ import '@/assets/css/wrapped-landing.css'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
+import WrappedExampleFrame from '@/components/wrapped/WrappedExampleFrame.vue'
 import WrappedExamples from '@/components/wrapped/WrappedExamples.vue'
 import WrappedTitles from '@/components/wrapped/WrappedTitles.vue'
 import { playersApi } from '@/api/players'
+import { exampleWrapped } from '@/data/wrappedExample'
 import { WRAPPED_FAQ, fillYear } from '@/data/wrappedFaq'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { track } from '@/utils/analytics'
-import { skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { wrappedSeason } from '@/utils/wrapped'
 
@@ -165,6 +149,13 @@ import { wrappedSeason } from '@/utils/wrapped'
 const router = useRouter()
 const year = wrappedSeason().year
 const faq = fillYear(WRAPPED_FAQ, year)
+// The three slides fanned out beside the pitch.
+const example = exampleWrapped(year)
+const PEEKS = [
+  { slide: 'xp', name: 'XP gained' },
+  { slide: 'cover', name: 'Wrapped' },
+  { slide: 'persona', name: 'Who you are' },
+]
 setPageMeta({
   title: `OSRS Wrapped ${year} | OSRS Year in Review ${year}`,
   description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,

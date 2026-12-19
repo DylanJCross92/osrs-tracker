@@ -63,7 +63,7 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 const { showToast } = useToast()
 
-const SLIDE_NAMES = { summary: 'Summary', xp: 'XP', skill: 'Skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: '99s', milestones: 'Milestones', bosses: 'Bosses', extras: 'Clues & more', persona: 'You are' }
+const SLIDE_NAMES = { summary: 'Year card', xp: 'XP', skill: 'Skill', day: 'Best day', streak: 'Streak', levels: 'Levels', nines: '99s', milestones: 'Milestones', bosses: 'Bosses', extras: 'Clues & more', persona: 'You are' }
 const slideName = (s) => (s === 'extras' ? props.wrapped.activities?.extras?.short : null) || SLIDE_NAMES[s]
 const picked = ref(props.wrapped.slides.includes(props.slide) ? props.slide : 'summary')
 

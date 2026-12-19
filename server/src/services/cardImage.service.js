@@ -12,7 +12,9 @@ import { dayCount, formatRange } from '../utils/dates.js'
 import { formatDays, formatGp, formatHours, formatXp } from '../utils/format.js'
 import { capeIcon } from './capeIcon.service.js'
 import { dressCard } from '../utils/cardTheme.js'
-import { themeColours } from '../utils/themeColours.js'
+import { capeFile, themeColours } from '../utils/themeColours.js'
+import { cardArt } from './cardArt.service.js'
+import { BACKDROP_ART, CLUE_ART, LAMP_ART, TITLE_LOOKS, capeArt, fireFor, lookFor, skillArt, titleArt, titleCluster, titleNumber } from '../utils/wrappedLooks.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const fontsDir = path.join(__dirname, '../assets/fonts')
@@ -407,6 +409,9 @@ async function wear(tree, worn) {
   const colours = themeColours(worn)
   return colours ? dressCard(tree, colours, colours.cape ? await capeIcon(colours.cape) : null) : tree
 }
+
+// A card in one of the theme colours that nobody has to be wearing (utils/wrappedLooks.js), without a cape.
+const dressLook = (tree, key) => (key ? dressCard(tree, themeColours({ key })) : tree)
 
 // Drawing an image takes a lot of memory, so they are drawn one at a time (a burst waits in line), and an identical card is not drawn
 // again for five minutes (link previews ask for the same picture over and over).
@@ -1261,7 +1266,6 @@ export async function renderCompetitionCardPng(data) {
 const STORY = { width: 480, height: 780, out: 1080 }
 // The same slide at 9:16 (1080 x 1920), for Instagram, TikTok and Snapchat Stories, with room top and bottom for those apps' own buttons.
 const STORY_TALL = { width: 480, height: 853, out: 1080 }
-const FIRE = ['M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z']
 const STORY_COLORS = { gold: '#d9af52', goldBright: '#f0c976', border: '#40361f', borderStrong: '#5c4e2a' }
 const dayLong = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })
 const dayShort = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
@@ -1299,16 +1303,45 @@ const confetti = () =>
 
 const spark = (left, top, size) => node('div', { display: 'flex', position: 'absolute', left, top, width: size, height: size, borderRadius: size, backgroundColor: STORY_COLORS.goldBright, boxShadow: '0 0 12px 3px rgba(240,201,118,0.7)' }, [])
 
-/** The frame every slide sits in: where the story is up to, the Wrapped mark and the brand, the slide, and whose it is. */
-function storyFrame(data, slide, body, { extras = [], footLeft = data.displayName, gap = 10 } = {}) {
-  const at = Math.max(data.slides.indexOf(slide), 0)
+// Game art at a given height or width, keeping its shape.
+const artTall = (art, height) => image(art.uri, Math.round(height * art.ratio), height)
+const artWide = (art, width) => image(art.uri, width, Math.round(width / art.ratio))
+// Very faint, up in a corner behind everything, so each slide is told apart at a glance without anything to read through.
+const backdrop = (child) => (child ? node('div', { display: 'flex', position: 'absolute', right: -40, top: 52, opacity: 0.07 }, [child]) : null)
+
+async function backdropFor(data, slide) {
+  if (BACKDROP_ART[slide]) {
+    const art = await cardArt(BACKDROP_ART[slide])
+    return backdrop(art ? artTall(art, 230) : null)
+  }
+  const skill = slide === 'skill' ? data.skills[0]?.skill : slide === 'day' ? data.bestDay?.skill : slide === 'levels' ? 'Overall' : ''
+  const icon = skill ? await pixelIconDataUri(skill, 240) : null
+  return backdrop(icon ? image(icon, 210, 210) : null)
+}
+
+// Big art for a slide: as large as fits the box, in a soft glow of the slide's colour. Null when the picture cannot be had.
+const glowing = (art, maxWidth, maxHeight) => {
+  if (!art) return null
+  const height = Math.round(Math.min(maxHeight, maxWidth / art.ratio))
+  // The glow is a square of its own that fades out before its edges, so no box shows. (A large blurred shadow here crashes the renderer.)
+  const side = height + 8
+  return row({ justifyContent: 'center', width: 420, height: side, position: 'relative' }, [
+    node('div', { display: 'flex', position: 'absolute', left: Math.round(210 - side / 2), top: 0, width: side, height: side, backgroundImage: 'radial-gradient(circle at 50% 50%, rgba(240,201,118,0.3) 0%, rgba(240,201,118,0) 66%)' }, []),
+    artTall(art, height),
+  ])
+}
+const bigArt = async (file, maxWidth, maxHeight) => (file ? glowing(await cardArt(file), maxWidth, maxHeight) : null)
+
+// The player's face in a small square, for the foot of every slide after the first.
+const smallFace = (data) => node('div', { display: 'flex', width: 28, height: 28, flexShrink: 0, borderRadius: 9, border: `1px solid ${STORY_COLORS.gold}`, overflow: 'hidden' }, [data.photo ? image(data.photo, 26, 26) : pixelAvatar(data.username, 26)])
+
+/** The frame every slide sits in: the Wrapped mark and the brand, the slide, and whose it is. A picture, so none of the story's controls. */
+function storyFrame(data, slide, body, { extras = [], footLeft = data.displayName, gap = 10, face = true } = {}) {
   return node(
     'div',
-    { width: STORY.width, height: (data.tall ? STORY_TALL : STORY).height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', padding: data.tall ? '54px 22px 58px' : '16px 22px 18px', backgroundColor: '#16130e', backgroundImage: 'radial-gradient(circle at 80% 8%, #3a2e14 0%, #1d1810 48%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream, position: 'relative' },
+    { width: STORY.width, height: (data.tall ? STORY_TALL : STORY).height, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', padding: data.tall ? '58px 22px 54px' : '22px 22px 14px', backgroundColor: '#16130e', backgroundImage: 'radial-gradient(circle at 80% 8%, #3a2e14 0%, #1d1810 48%, #0e0c09 100%)', fontFamily: 'Plus Jakarta Sans', color: COLORS.cream, position: 'relative', overflow: 'hidden' },
     [
       ...extras,
-      row({ gap: 5, marginBottom: 14 }, data.slides.map((s, i) => node('div', { display: 'flex', flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? STORY_COLORS.goldBright : 'rgba(255,255,255,0.14)' }, []))),
-      data.usedHistory ? text('Includes history from before TickGains, from Wise Old Man', { fontSize: 12, color: COLORS.muted, marginBottom: 10 }) : null,
       row({ justifyContent: 'space-between', marginBottom: 8 }, [
         row({ gap: 8 }, [star(16, STORY_COLORS.goldBright), text(`Wrapped ${data.year}`, { fontSize: 13, fontWeight: 800, color: STORY_COLORS.goldBright, letterSpacing: '0.14em', textTransform: 'uppercase' })]),
         { brand: 'small', ...row({ gap: 6 }, [
@@ -1317,10 +1350,11 @@ function storyFrame(data, slide, body, { extras = [], footLeft = data.displayNam
         ]) },
       ]),
       column({ flex: 1, justifyContent: 'center', gap, padding: '6px 0 12px' }, body),
-      row({ justifyContent: 'space-between', paddingTop: 12, borderTop: `1px solid ${STORY_COLORS.border}` }, [
-        text(footLeft, { fontSize: 15, fontWeight: 800, color: STORY_COLORS.goldBright }),
+      row({ justifyContent: 'space-between', paddingTop: 10, borderTop: `1px solid ${STORY_COLORS.border}` }, [
+        row({ gap: 9 }, [face ? smallFace(data) : null, text(footLeft, { fontSize: 15, fontWeight: 800, color: STORY_COLORS.goldBright })]),
         text('tickgains.com', { fontSize: 13, fontWeight: 700, color: '#d8ccae' }),
       ]),
+      data.usedHistory ? text('Includes history from before TickGains, from Wise Old Man', { fontSize: 10, color: COLORS.muted, marginTop: 8 }) : null,
     ].filter(Boolean),
   )
 }
@@ -1366,33 +1400,84 @@ function clueTiles(tiles) {
 }
 
 // The start slide, as a picture: the player and the year as the story opens, with the year's headline numbers where the site has its button.
+// The year card: the whole year on one picture, which is what gets shared first. Who it was and how much, the five skills that made it with the
+// levels they climbed, and the one that was left alone.
+const levelArrow = () => svgIcon(11, COLORS.muted, ['M4 12h15M13 6l6 6-6 6'], { stroke: true })
+const levelJump = (s, size) =>
+  s.levelEnd > s.levelStart
+    ? row({ gap: 4 }, [
+        text(String(s.levelStart), { fontSize: size, fontWeight: 700, color: COLORS.muted }),
+        levelArrow(),
+        text(String(s.levelEnd), { fontSize: size, fontWeight: 800, color: s.levelEnd >= 99 ? STORY_COLORS.goldBright : COLORS.cream }),
+      ])
+    : text(`Level ${s.levelEnd}`, { fontSize: size, fontWeight: 700, color: s.levelEnd >= 99 ? STORY_COLORS.goldBright : COLORS.muted })
+const spacer = () => node('div', { display: 'flex', flex: 1 }, [])
+const leftAloneXp = (s) => (s.xp > 0 ? `+${formatXp(s.xp)} XP` : 'Not one XP')
+// The newest 99 cape of the year, or else what stands for the player's title.
+const yearArt = (data) => cardArt(data.ninetyNines.length ? capeArt(capeFile(data.ninetyNines[data.ninetyNines.length - 1].skill)) : titleArt(data, capeFile))
+
+// The year in big shining gold, as the story opens: the look every Wrapped card is built around.
+const bigYear = (year, size) => text(String(year), { fontSize: size, fontWeight: 800, lineHeight: 0.95, letterSpacing: '-0.02em', color: 'transparent', backgroundImage: 'linear-gradient(100deg, #b98a2e 0%, #f0c976 30%, #fff1c4 48%, #f0c976 66%, #b98a2e 100%)', backgroundClip: 'text' })
+
 async function storySummary(data) {
-  const top = data.skills.slice(0, 3)
-  const icons = await Promise.all(top.map((s) => pixelIconDataUri(s.skill, 56)))
+  const least = data.leastSkill
+  const art = await yearArt(data)
+  const icons = await Promise.all(data.skills.map((s) => pixelIconDataUri(s.skill, 96)))
+  const leastIcon = least ? await pixelIconDataUri(least.skill, 96) : null
+  // A worn theme colours the whole card, so the title only takes its own colour without one.
+  const accent = (data.themed ? null : themeColours({ key: TITLE_LOOKS[data.persona.key] }))?.goldBright || STORY_COLORS.goldBright
+  const most = Math.max(data.skills[0]?.xp || 0, 1)
+  const heading = (value) => text(value, { alignSelf: 'flex-start', fontSize: 12, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.12em', textTransform: 'uppercase' })
+  const made = [data.daily ? `${data.activeDays} days` : null, data.levelsGained > 0 ? `+${data.levelsGained} levels` : null, data.streak.days >= 2 ? `${data.streak.days} day streak` : null].filter(Boolean).join('  ·  ')
   return storyFrame(
     data,
     'summary',
     [
-      node('div', { display: 'flex', width: 76, height: 76, flexShrink: 0, borderRadius: 24, border: `2px solid ${STORY_COLORS.goldBright}`, overflow: 'hidden', boxShadow: '0 0 40px rgba(240,201,118,0.45)', marginBottom: 4 }, [data.photo ? image(data.photo, 72, 72) : pixelAvatar(data.username, 72)]),
-      kicker(`${data.displayName}'s`, '0.18em'),
-      text(String(data.year), { fontSize: 132, fontWeight: 800, lineHeight: 0.95, letterSpacing: '-0.02em', color: 'transparent', backgroundImage: 'linear-gradient(100deg, #b98a2e 0%, #f0c976 30%, #fff1c4 48%, #f0c976 66%, #b98a2e 100%)', backgroundClip: 'text' }),
-      text(data.fullYear ? 'The year in review' : 'The year so far', { fontSize: 15, fontWeight: 800, color: STORY_COLORS.goldBright, letterSpacing: '0.32em', textTransform: 'uppercase' }),
-      column({ marginTop: 12 }, [xpBig(`+${formatXp(data.totalXp)}`, 72)]),
-      column({ marginTop: 6 }, [
-        facts([
-          data.daily ? ['Days trained', String(data.activeDays)] : null,
-          ['Levels', `+${data.levelsGained}`],
-          data.streak.days >= 2 ? ['Day streak', String(data.streak.days)] : null,
+      column({}, [
+        node('div', { display: 'flex', width: 62, height: 62, flexShrink: 0, borderRadius: 19, border: `2px solid ${STORY_COLORS.goldBright}`, overflow: 'hidden', boxShadow: '0 0 34px rgba(240,201,118,0.45)', marginBottom: 8 }, [data.photo ? image(data.photo, 58, 58) : pixelAvatar(data.username, 58)]),
+        kicker(`${data.displayName}'s`, '0.18em'),
+        bigYear(data.year, 112),
+        text(data.fullYear ? 'The year in review' : 'The year so far', { fontSize: 13, fontWeight: 800, color: STORY_COLORS.goldBright, letterSpacing: '0.32em', textTransform: 'uppercase' }),
+      ]),
+      row({ alignSelf: 'stretch', justifyContent: 'space-between', padding: '10px 18px', borderRadius: 20, border: `2px solid ${STORY_COLORS.gold}`, backgroundColor: 'rgba(217,175,82,0.1)' }, [
+        column({ alignItems: 'flex-start', gap: 3 }, [
+          xpBig(`+${formatXp(data.totalXp)}`, 52),
+          text(data.persona.title, { fontSize: 16, fontWeight: 800, color: accent }),
+          text(made, { fontSize: 12, fontWeight: 700, color: COLORS.cream }),
+          data.brag?.xp ? text(data.brag.xp, { fontSize: 11, fontWeight: 700, color: STORY_COLORS.goldBright }) : null,
         ]),
+        art ? row({ justifyContent: 'center', width: 92, height: 88 }, [artTall(art, Math.round(Math.min(88, 92 / art.ratio)))]) : null,
       ]),
-      column({ marginTop: 12, gap: 6, width: 340, padding: '12px 18px', borderRadius: 18, border: `1px solid ${STORY_COLORS.gold}`, backgroundColor: 'rgba(217,175,82,0.1)' }, [
-        row({ justifyContent: 'center', gap: 10 }, icons.map((uri) => (uri ? image(uri, 28, 28) : null))),
-        text(data.persona.title, { fontSize: 24, fontWeight: 800, color: STORY_COLORS.goldBright }),
-        data.brag?.xp ? text(data.brag.xp, { fontSize: 13, fontWeight: 700, color: COLORS.cream }) : top[0] ? text(`Most time in ${top[0].skill}`, { fontSize: 13, color: COLORS.muted }) : null,
-      ]),
-      data.fullYear ? null : sub(`Counted from ${dayShort(data.from)}`),
+      column(
+        { alignSelf: 'stretch', alignItems: 'stretch', gap: 7 },
+        [
+          heading('Top skills'),
+          ...data.skills.map((s, i) =>
+            column({ alignItems: 'stretch', gap: 3 }, [
+              row({ gap: 10, height: 22 }, [
+                row({ justifyContent: 'center', width: 24 }, [icons[i] ? image(icons[i], 21, 21) : null]),
+                text(s.skill, { fontSize: 16, fontWeight: 800, color: COLORS.cream }),
+                levelJump(s, 13),
+                spacer(),
+                text(`+${formatXp(s.xp)}`, { fontSize: 16, fontWeight: 800, color: COLORS.green }),
+              ]),
+              row({ marginLeft: 34, height: 4, borderRadius: 3, backgroundColor: STORY_COLORS.border }, [
+                node('div', { display: 'flex', width: `${Math.max(Math.round((s.xp / most) * 100), 3)}%`, height: 4, borderRadius: 3, backgroundColor: STORY_COLORS.gold }, []),
+              ]),
+            ]),
+          ),
+        ],
+      ),
+      least
+        ? row({ alignSelf: 'stretch', gap: 10, padding: '6px 14px', borderRadius: 14, border: `1px dashed ${STORY_COLORS.borderStrong}` }, [
+            row({ justifyContent: 'center', width: 24 }, [leastIcon ? image(leastIcon, 20, 20) : null]),
+            column({ alignItems: 'flex-start' }, [heading('Gathering dust'), text(`${least.skill}, level ${least.level}`, { fontSize: 14, fontWeight: 800, color: COLORS.cream })]),
+            spacer(),
+            text(leftAloneXp(least), { fontSize: 13, fontWeight: 700, color: COLORS.muted }),
+          ])
+        : null,
     ],
-    { extras: [spark(66, 112, 6), spark(412, 176, 4), spark(30, 360, 4), spark(446, 292, 6)], footLeft: 'See your year in review', gap: 7 },
+    { extras: [spark(70, 108, 6), spark(404, 150, 4), spark(44, 190, 4), spark(436, 232, 6)], footLeft: 'What was your year?', gap: data.tall ? 14 : 9, face: false },
   )
 }
 
@@ -1403,6 +1488,7 @@ async function buildWrappedStoryTree(data, slide) {
 
   if (slide === 'xp') {
     body = [
+      await bigArt(LAMP_ART, 230, 90),
       kicker(data.fullYear ? 'You gained' : `You gained, since ${dayShort(data.from)}`),
       bigText(formatXp(data.totalXp), 108, COLORS.green),
       unit('XP'),
@@ -1416,9 +1502,10 @@ async function buildWrappedStoryTree(data, slide) {
     const top = data.skills[0]
     const rest = data.skills.slice(1, 5)
     const [icon, ...restIcons] = await Promise.all([pixelIconDataUri(top.skill, 144), ...rest.map((s) => pixelIconDataUri(s.skill, 48))])
+    const item = await bigArt(skillArt(top.skill), 320, 196)
     body = [
       kicker('Your skill of the year'),
-      icon ? image(icon, 64, 64) : null,
+      item || (icon ? image(icon, 64, 64) : null),
       title(top.skill),
       xpBig(`+${formatXp(top.xp)}`, 62),
       lede(`${Math.round(top.share * 100)}% of your year${top.levelEnd > top.levelStart ? `, levels ${top.levelStart} to ${top.levelEnd}` : ''}`),
@@ -1436,6 +1523,7 @@ async function buildWrappedStoryTree(data, slide) {
     const d = data.bestDay
     const icon = d.skill ? await pixelIconDataUri(d.skill, 48) : null
     body = [
+      await bigArt(skillArt(d.skill), 320, 204),
       kicker('Your biggest day'),
       title(dayLong(d.day), 32, COLORS.cream),
       bigText(`+${formatXp(d.xp)}`, 104, COLORS.green),
@@ -1445,7 +1533,7 @@ async function buildWrappedStoryTree(data, slide) {
   } else if (slide === 'streak') {
     body = [
       kicker('Your longest streak'),
-      svgIcon(76, STORY_COLORS.goldBright, FIRE),
+      campfireArt(200, true, fireFor(data.streak.days)),
       bigText(String(data.streak.days), 128),
       unit('days in a row'),
       lede(rangeText(data.streak.start, data.streak.end)),
@@ -1453,7 +1541,9 @@ async function buildWrappedStoryTree(data, slide) {
       data.streak.days >= 7 ? fun(data.streak.days >= 60 ? 'Rain or shine, you showed up.' : data.streak.days >= 30 ? 'A whole month without a day off.' : 'A full week without missing a day.') : null,
     ]
   } else if (slide === 'levels') {
+    const items = (await Promise.all(data.skills.slice(0, 3).map((s) => (skillArt(s.skill) ? cardArt(skillArt(s.skill)) : null)))).filter(Boolean)
     body = [
+      items.length ? row({ justifyContent: 'center', gap: 22, height: 128, marginBottom: 10 }, items.map((art) => image(art.uri, Math.round(Math.min(112, 120 * art.ratio)), Math.round(Math.min(120, 112 / art.ratio))))) : null,
       kicker('Levels gained'),
       bigText(`+${data.levelsGained}`, 120),
       row({ justifyContent: 'center', gap: 8, fontSize: 17, color: COLORS.cream }, [
@@ -1466,19 +1556,21 @@ async function buildWrappedStoryTree(data, slide) {
     const nines = data.ninetyNines.slice(0, 12)
     const one = nines.length === 1
     const icons = await Promise.all(nines.map((n) => pixelIconDataUri(n.skill, one ? 144 : 64)))
+    // Past eight there is no room for the capes above the list of names.
+    const capes = nines.length <= 8 ? (await Promise.all(nines.slice(0, 5).map((n) => cardArt(capeArt(capeFile(n.skill)))))).filter(Boolean) : []
     const line = data.maxed ? 'Every skill at 99. Time to put the cape on.' : one ? 'Welcome to the club.' : nines.length <= 3 ? 'On a roll.' : nines.length <= 6 ? 'Absolutely unstoppable.' : 'A year people will talk about.'
     const glow = '0 0 36px rgba(245,209,118,0.55)'
     extras = confetti()
     body = [
       kicker(one ? 'Level 99' : 'Level 99, again and again'),
       one
-        ? text('99', { fontSize: 176, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.03em', color: '#f5d176', textShadow: glow })
+        ? text('99', { fontSize: capes.length ? 132 : 176, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.03em', color: '#f5d176', textShadow: glow })
         : column({}, [
             text(String(data.ninetyNines.length), { fontSize: 86, fontWeight: 800, lineHeight: 1, color: STORY_COLORS.goldBright, textShadow: glow }),
             text('new 99s', { fontSize: 22, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.1em', textTransform: 'uppercase' }),
           ]),
-      one && icons[0] ? image(icons[0], 64, 64) : null,
-      one ? title(nines[0].skill) : null,
+      one ? (capes[0] ? artTall(capes[0], 214) : icons[0] ? image(icons[0], 64, 64) : null) : capes.length ? row({ justifyContent: 'center', alignItems: 'flex-end', gap: 8 }, capes.map((c) => artTall(c, 132))) : null,
+      one ? title(nines[0].skill, 46) : null,
       one && nines[0].day ? lede(`Reached on ${dayLong(nines[0].day)}`) : null,
       one
         ? null
@@ -1510,9 +1602,11 @@ async function buildWrappedStoryTree(data, slide) {
   } else if (slide === 'bosses') {
     const log = data.activities.bosses
     const icons = await Promise.all(log.rows.map((r) => activityIcon(r.name)))
+    const boss = await bigArt(log.art, 400, 190)
     body = [
+      boss,
       kicker('Your boss log'),
-      bigCount(log.headline),
+      boss ? bigText(log.headline.toLocaleString('en-US'), 66) : bigCount(log.headline),
       unit(log.unit),
       lede(log.line),
       log.note ? fun(log.note) : null,
@@ -1522,6 +1616,7 @@ async function buildWrappedStoryTree(data, slide) {
     const more = data.activities.extras
     const icons = await Promise.all(more.rows.map((r) => activityIcon(r.name)))
     body = [
+      more.tiles.length ? await bigArt(CLUE_ART, 200, 120) : null,
       kicker(more.kicker),
       more.headline == null ? null : bigCount(more.headline),
       more.unit ? unit(more.unit) : null,
@@ -1530,23 +1625,39 @@ async function buildWrappedStoryTree(data, slide) {
       more.rows.length ? activityList(more.rows, icons) : null,
     ]
   } else {
-    // The persona: the one line the year earned.
+    // The title as a card to collect: its art, its place in the set and, when it is uncommon, how uncommon.
+    const art = await cardArt(titleArt(data, capeFile))
+    const cluster = (await Promise.all(titleCluster(data).map((file) => cardArt(file)))).filter(Boolean)
+    // Three over two, each as large as its cell takes.
+    const cell = (a) => row({ justifyContent: 'center', width: 116, height: 98 }, [image(a.uri, Math.round(Math.min(108, 96 * a.ratio)), Math.round(Math.min(96, 108 / a.ratio)))])
+    const showcase = cluster.length > 1
+      ? [row({ flexWrap: 'wrap', justifyContent: 'center', width: 370 }, cluster.map(cell))]
+      : art ? [art.ratio > 0.8 ? artWide(art, Math.min(190, Math.round(190 * art.ratio))) : artTall(art, 204)] : null
     const icons = await Promise.all(data.skills.slice(0, 3).map((s) => pixelIconDataUri(s.skill, 96)))
     body = [
       kicker(`${data.displayName}, you are`),
-      title(data.persona.title, 62),
-      lede(data.persona.line),
-      data.brag?.persona ? fun(data.brag.persona) : null,
-      row({ justifyContent: 'center', gap: 14, marginTop: 14 }, icons.map((uri) => (uri ? image(uri, 48, 48) : null))),
-      column({ marginTop: 16 }, [facts([['XP gained', `+${formatXp(data.totalXp)}`, COLORS.green], data.daily ? ['Days trained', String(data.activeDays)] : null, ['Levels', `+${data.levelsGained}`]])]),
+      column({ width: 420, gap: 9, marginTop: 4, padding: '14px 14px 18px', borderRadius: 28, border: `3px solid ${STORY_COLORS.goldBright}`, backgroundImage: 'linear-gradient(180deg, #2a2314 0%, #1c1710 100%)', boxShadow: '0 0 46px rgba(240,201,118,0.35)' }, [
+        row({ justifyContent: 'space-between', alignSelf: 'stretch', padding: '0 6px' }, [
+          text('Player title', { fontSize: 11, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.16em', textTransform: 'uppercase' }),
+          text(`No. ${titleNumber(data.persona.key)} of ${Object.keys(TITLE_LOOKS).length}`, { fontSize: 11, fontWeight: 800, color: STORY_COLORS.goldBright, letterSpacing: '0.16em', textTransform: 'uppercase' }),
+        ]),
+        row({ justifyContent: 'center', alignSelf: 'stretch', height: 226, borderRadius: 18, border: `1px solid ${STORY_COLORS.borderStrong}`, backgroundImage: 'radial-gradient(circle at 50% 46%, #3a2e14 0%, #1d1810 62%, #0e0c09 100%)' }, showcase || icons.map((uri) => (uri ? image(uri, 72, 72) : null))),
+        title(data.persona.title, 44),
+        lede(data.persona.line),
+        data.brag?.persona ? fun(data.brag.persona, false) : null,
+        column({ marginTop: 4 }, [facts([['XP gained', `+${formatXp(data.totalXp)}`, COLORS.green], data.daily ? ['Days trained', String(data.activeDays)] : null, ['Levels', `+${data.levelsGained}`]])]),
+      ]),
     ]
   }
-  return storyFrame(data, slide, body, { extras })
+  return storyFrame(data, slide, body, { extras: [await backdropFor(data, slide), ...extras] })
 }
 
 /** data: see services/wrapped.service.js (plus `photo`, a data URI, for an uploaded picture); slide: one of data.slides; `tall` draws it 9:16 -> PNG Buffer. */
 export async function renderWrappedCardPng(data, slide = 'summary', { tall = false } = {}) {
-  return renderPng(await wear(await buildWrappedStoryTree({ ...data, tall }, slide), data.theme), tall ? STORY_TALL : STORY)
+  const themed = !!themeColours(data.theme)
+  const tree = await buildWrappedStoryTree({ ...data, tall, themed }, slide)
+  // Each slide has its own colour, except for a player wearing a theme: theirs goes on all of them.
+  return renderPng(themed ? await wear(tree, data.theme) : dressLook(tree, lookFor(slide, data.persona.key)), tall ? STORY_TALL : STORY)
 }
 
 // --- Campfire card: today's fire for one skill, in the same story shape as a Wrapped slide ---------------------------------------------
@@ -1699,8 +1810,6 @@ function wrappedHeader(data) {
   ])
 }
 
-const bigNumber = (text, size = 190, color = COLORS.gold) => node('div', { display: 'flex', fontSize: size, fontWeight: 800, color, lineHeight: 1 }, text)
-
 /** The picture a link to the Wrapped landing page unfurls into: the year, the promise and a taste of what is inside (example numbers, not anyone's). */
 export async function renderWrappedPromoCardPng(year = new Date().getFullYear()) {
   const tile = (value, label, color) =>
@@ -1713,7 +1822,8 @@ export async function renderWrappedPromoCardPng(year = new Date().getFullYear())
     node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
       node('div', { display: 'flex', flexDirection: 'column' }, [
         node('div', { display: 'flex', fontSize: 34, fontWeight: 700, color: COLORS.cream }, 'Your OSRS year, wrapped.'),
-        bigNumber(String(year), 190),
+        node('div', { display: 'flex' }, [bigYear(year, 210)]),
+        node('div', { display: 'flex', fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.32em', textTransform: 'uppercase', marginBottom: 6 }, 'The year in review'),
         node('div', { display: 'flex', fontSize: 26, color: COLORS.muted, marginTop: 8 }, 'XP, levels, streaks, 99s and your player type.'),
       ]),
       node('div', { display: 'flex', flexDirection: 'column', gap: 14 }, [tile('+8.5M', 'XP gained', COLORS.green), tile('99', 'Level up', COLORS.gold), tile('28 days', 'Longest streak', COLORS.gold)]),
@@ -1730,46 +1840,57 @@ export async function renderWrappedPromoCardPng(year = new Date().getFullYear())
 // middle cut out there: this says who it is, what they were and what they gained in that shape.
 export async function renderWrappedLinkPng(data) {
   const face = (size) => node('div', { display: 'flex', width: size, height: size, flexShrink: 0, borderRadius: Math.round(size * 0.3), border: `3px solid ${COLORS.gold}`, overflow: 'hidden' }, [data.photo ? image(data.photo, size - 6, size - 6) : pixelAvatar(data.username, size - 6)])
-  const icons = await Promise.all(data.skills.slice(0, 3).map((s) => pixelIconDataUri(s.skill, 96)))
-  const fact = (label, value) =>
-    node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }, [
-      node('div', { display: 'flex', fontSize: 40, fontWeight: 800, color: COLORS.gold }, value),
-      node('div', { display: 'flex', fontSize: 17, fontWeight: 700, color: COLORS.muted, textTransform: 'uppercase', letterSpacing: '0.08em' }, label),
-    ])
-  const title = data.persona.title
-  const brag = data.brag?.xp || data.brag?.persona || data.persona.line
+  const least = data.leastSkill
+  const art = await yearArt(data)
+  const icons = await Promise.all(data.skills.map((s) => pixelIconDataUri(s.skill, 96)))
+  const leastIcon = least ? await pixelIconDataUri(least.skill, 96) : null
+  const made = [data.daily ? `${data.activeDays} days` : null, data.levelsGained > 0 ? `+${data.levelsGained} levels` : null, data.streak.days >= 2 ? `${data.streak.days} day streak` : null].filter(Boolean).join('  ·  ')
   const xp = `+${formatXp(data.totalXp)}`
+  const line = (style, children) => node('div', { display: 'flex', boxSizing: 'border-box', alignItems: 'center', ...style }, children.filter(Boolean))
+  const word = (value, style) => node('div', { display: 'flex', ...style }, value)
   const tree = wrappedBackdrop(WIDTH, HEIGHT, [
     wrappedHeader(data),
-    node('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 40 }, [
-      node('div', { display: 'flex', flexDirection: 'column', width: 600 }, [
-        node('div', { display: 'flex', alignItems: 'center', gap: 20 }, [
-          face(96),
-          node('div', { display: 'flex', flexDirection: 'column' }, [
-            node('div', { display: 'flex', fontSize: data.displayName.length > 10 ? 42 : 50, fontWeight: 800, color: COLORS.cream, lineHeight: 1.1 }, data.displayName),
-            node('div', { display: 'flex', fontSize: 28, fontWeight: 700, color: COLORS.muted }, data.fullYear ? `was, in ${data.year},` : `is, so far in ${data.year},`),
-          ]),
+    line({ justifyContent: 'space-between', gap: 40 }, [
+      node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 460 }, [
+        line({ gap: 14 }, [face(62), word(`${data.displayName}'s`, { fontSize: 30, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.1em', textTransform: 'uppercase' })]),
+        bigYear(data.year, 168),
+        word(data.fullYear ? 'The year in review' : 'The year so far', { fontSize: 19, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.32em', textTransform: 'uppercase' }),
+        line({ gap: 14, marginTop: 16 }, [
+          word(xp, { fontSize: xp.length > 7 ? 70 : 80, fontWeight: 800, color: COLORS.green, lineHeight: 1 }),
+          word('XP', { fontSize: 30, fontWeight: 700, color: COLORS.muted }),
+          art ? line({ justifyContent: 'center', width: 70, height: 74 }, [artTall(art, Math.round(Math.min(74, 70 / art.ratio)))]) : null,
         ]),
-        node('div', { display: 'flex', fontSize: title.length > 16 ? 72 : 82, fontWeight: 800, color: COLORS.gold, lineHeight: 1.02, marginTop: 24 }, title),
-        node('div', { display: 'flex', fontSize: 28, color: '#d8ccae', fontWeight: 700, marginTop: 16, lineHeight: 1.3 }, brag),
+        word(data.persona.title, { fontSize: 28, fontWeight: 800, color: COLORS.gold, marginTop: 6 }),
+        word(made, { fontSize: 20, fontWeight: 700, color: '#d8ccae', marginTop: 4 }),
       ]),
-      node('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', width: 440, padding: '30px 20px', borderRadius: 30, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}` }, [
-        node('div', { display: 'flex', gap: 16 }, icons.filter(Boolean).map((uri) => image(uri, 54, 54))),
-        node('div', { display: 'flex', fontSize: xp.length > 7 ? 100 : 118, fontWeight: 800, color: COLORS.green, lineHeight: 1, marginTop: 14 }, xp),
-        node('div', { display: 'flex', fontSize: 26, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.1em' }, 'XP GAINED'),
-        node('div', { display: 'flex', gap: 34, marginTop: 24 }, [
-          data.daily ? fact('Days', String(data.activeDays)) : null,
-          fact('Levels', `+${data.levelsGained}`),
-          data.streak.days >= 2 ? fact('Streak', String(data.streak.days)) : null,
-        ].filter(Boolean)),
-      ]),
+      node('div', { display: 'flex', flexDirection: 'column', width: 580, gap: 13, padding: '24px 28px', borderRadius: 30, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}` }, [
+        ...data.skills.map((s, i) =>
+          line({ gap: 14, height: 42 }, [
+            line({ justifyContent: 'center', width: 40 }, [icons[i] ? image(icons[i], 36, 36) : null]),
+            word(s.skill, { fontSize: 29, fontWeight: 800, color: COLORS.cream }),
+            line({ gap: 7 }, s.levelEnd > s.levelStart
+              ? [word(String(s.levelStart), { fontSize: 23, fontWeight: 700, color: COLORS.muted }), svgIcon(18, COLORS.muted, ['M4 12h15M13 6l6 6-6 6'], { stroke: true }), word(String(s.levelEnd), { fontSize: 23, fontWeight: 800, color: s.levelEnd >= 99 ? COLORS.gold : COLORS.cream })]
+              : [word(`Level ${s.levelEnd}`, { fontSize: 23, fontWeight: 700, color: COLORS.muted })]),
+            node('div', { display: 'flex', flex: 1 }, []),
+            word(`+${formatXp(s.xp)}`, { fontSize: 29, fontWeight: 800, color: COLORS.green }),
+          ]),
+        ),
+        least
+          ? line({ gap: 14, paddingTop: 14, borderTop: `1px solid ${COLORS.border}` }, [
+              line({ justifyContent: 'center', width: 40 }, [leastIcon ? image(leastIcon, 30, 30) : null]),
+              word(`Gathering dust: ${least.skill}`, { fontSize: 23, fontWeight: 800, color: COLORS.muted }),
+              node('div', { display: 'flex', flex: 1 }, []),
+              word(leftAloneXp(least), { fontSize: 23, fontWeight: 700, color: COLORS.muted }),
+            ])
+          : null,
+      ].filter(Boolean)),
     ]),
-    node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
-      node('div', { display: 'flex', fontSize: 28, fontWeight: 800, color: COLORS.gold }, 'Think you can beat it?'),
-      node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com/wrapped'),
+    line({ justifyContent: 'space-between' }, [
+      word('What was your year?', { fontSize: 28, fontWeight: 800, color: COLORS.gold }),
+      word('tickgains.com/wrapped', { fontSize: 24, color: '#d8ccae', fontWeight: 700 }),
     ]),
   ])
-  return renderPng(await wear(tree, data.theme))
+  return renderPng(themeColours(data.theme) ? await wear(tree, data.theme) : dressLook(tree, lookFor('persona', data.persona.key)))
 }
 
 /** The picture a link to two players' years side by side unfurls into. a and b: as renderWrappedLinkPng takes. */

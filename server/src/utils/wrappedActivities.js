@@ -6,6 +6,7 @@
 //
 // Which names are not bosses must match src/utils/hiscoreActivities.js (this folder ships without src/; a test keeps the two alike).
 import { localDay } from './dates.js'
+import { BOSS_ART } from './wrappedBossArt.js'
 
 const ALL_CLUES = 'Clue Scrolls (all)'
 const TIERS = ['Beginner', 'Easy', 'Medium', 'Hard', 'Elite', 'Master']
@@ -50,6 +51,7 @@ function bossLog(scores, gainOf, since) {
       unit: 'boss kills this year',
       line: `${hunted.length} ${hunted.length === 1 ? 'boss' : 'bosses'} hunted`,
       note: `${num(total)} all time`,
+      art: BOSS_ART[hunted[0].name] || null,
       rows: hunted.slice(0, BOSS_ROWS).map((b) => ({ name: b.name, label: b.label, value: `+${num(b.gain)}`, change: null })),
     }
   }
@@ -58,6 +60,8 @@ function bossLog(scores, gainOf, since) {
     unit: 'boss kills, all time',
     line: `across ${all.length} ${all.length === 1 ? 'boss' : 'bosses'}`,
     note: since && gained > 0 ? `+${num(gained)} since ${dayShort(since)}` : null,
+    // The most killed boss, big: the sort below has to run first, so it is looked up on a sorted copy.
+    art: BOSS_ART[[...all].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))[0].name] || null,
     rows: all
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
       .slice(0, BOSS_ROWS)

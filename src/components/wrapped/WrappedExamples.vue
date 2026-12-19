@@ -1,19 +1,10 @@
 <template>
   <div ref="box" class="wlx">
-    <p class="wlx-note">Example numbers, real slides. Boss and clue slides show when the hiscores list them for you.</p>
     <!-- Every slide at once, dealt as fans. Pointing at one (or tapping it) brings it to the front. -->
     <ul class="wlx-fan" :style="fanStyle" @mouseleave="active = null">
       <li v-for="(s, i) in SLIDES" :key="s.slide" tabindex="0" :class="{ 'is-up': active === i }" :style="place(i)" @mouseenter="active = i" @focus="active = i" @click="active = i" @blur="active = null">
         <!-- The picture of the slide; the words beside it say what it is, so a screen reader skips the made-up figures -->
-        <div class="wlx-frame" aria-hidden="true" inert>
-          <div class="wr-stage" :class="`is-${s.slide}`">
-            <header class="wr-head">
-              <span class="wr-eyebrow">{{ s.name }}</span>
-              <span class="wlx-eg">Example</span>
-            </header>
-            <div class="wr-slide"><WrappedSlide :slide="s.slide" :data="data" still /></div>
-          </div>
-        </div>
+        <WrappedExampleFrame :slide="s.slide" :name="s.name" :data="data" />
         <span class="wlx-sr">{{ s.name }}: {{ s.text }}</span>
       </li>
     </ul>
@@ -25,10 +16,8 @@
 </template>
 
 <script setup>
-import '@/assets/css/wrapped.css'
-import '@/assets/css/wrapped-examples.css'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import WrappedSlide from '@/components/wrapped/WrappedSlide.vue'
+import WrappedExampleFrame from '@/components/wrapped/WrappedExampleFrame.vue'
 import { exampleWrapped } from '@/data/wrappedExample'
 
 const props = defineProps({ year: { type: Number, required: true } })

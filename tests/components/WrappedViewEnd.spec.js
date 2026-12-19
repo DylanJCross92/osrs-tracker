@@ -7,7 +7,8 @@ import WrappedView from '@/views/WrappedView.vue'
 const getWrapped = vi.fn()
 const track = vi.fn()
 const me = ref(null)
-vi.mock('@/api/cards', () => ({ cardsApi: { getWrapped: (...a) => getWrapped(...a) } }))
+vi.mock('@/composables/useWornThemes', () => ({ useWornThemes: () => ({ theme: () => null }) }))
+vi.mock('@/api/cards', () => ({ cardsApi: { getWrapped: (...a) => getWrapped(...a), wrappedImageUrl: (name, slide) => `/card/${name}/${slide}.png` } }))
 vi.mock('@/utils/analytics', () => ({ track: (...a) => track(...a) }))
 vi.mock('@/composables/useTrackerPlayer', () => ({ useTrackerPlayer: () => ({ player: me }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { username: 'zezima' }, query: { year: '2026' } }), useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }))
@@ -22,7 +23,7 @@ const open = async () => {
   return w
 }
 const toEnd = async (w) => {
-  await w.find('.wr-start').trigger('click')
+  await w.find('.wr-card-now').trigger('click')
   await flushPromises()
 }
 const links = (w) => w.findAllComponents(RouterLinkStub).map((l) => l.props('to'))
@@ -61,7 +62,7 @@ describe('Wrapped: load failures and the last slide', () => {
     const w = await open()
     await toEnd(w)
     expect(links(w)).toContainEqual({ name: 'wrappedLanding' })
-    expect(w.text()).toContain('Share this Wrapped')
+    expect(w.text()).toContain('Share this year card')
     expect(w.text()).not.toContain('View my profile')
   })
 
@@ -96,13 +97,20 @@ describe('Wrapped: load failures and the last slide', () => {
     expect(w.text()).not.toContain('Plan your next 99')
   })
 
+  it('ends on the year card, the same picture that gets shared', async () => {
+    getWrapped.mockResolvedValue(story())
+    const w = await open()
+    await toEnd(w)
+    expect(w.find('.wr-yearcard img').attributes('src')).toBe('/card/zezima/summary.png')
+  })
+
   it('counts a finished story once', async () => {
     getWrapped.mockResolvedValue(story())
     const w = await open()
     const finished = () => track.mock.calls.filter(([name]) => name === 'wrapped_complete')
     expect(finished()).toHaveLength(0)
     await toEnd(w)
-    await w.find('[aria-label="Go to slide 1 of 2"]').trigger('click')
+    await w.find('[aria-label="Go to slide 1 of 3"]').trigger('click')
     await flushPromises()
     await toEnd(w)
     expect(finished()).toHaveLength(1)

@@ -12,7 +12,7 @@ body.wr-open { overflow: hidden; }
 .wr-empty h1 { font-size: 1.4rem; margin: 0; }
 .wr-empty p { margin: 0; color: var(--muted); max-width: 40ch; }
 .wr-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--gold-bright); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.wr-stage { position: relative; display: flex; flex-direction: column; min-height: min(84vh, 780px); padding: 16px 22px 18px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(circle at 80% 8%, #3a2e14 0%, #1d1810 48%, #0e0c09 100%); overflow: hidden; outline: none; }
+.wr-stage { position: relative; display: flex; flex-direction: column; min-height: min(84vh, 780px); padding: 16px 22px 18px; border: 1px solid var(--border); border-radius: 24px; background: radial-gradient(circle at 80% 8%, var(--wr-glow, #3a2e14) 0%, var(--wr-mid, #1d1810) 48%, var(--wr-edge, #0e0c09) 100%); overflow: hidden; outline: none; }
 .wr-bars { display: flex; gap: 5px; margin: 0 0 14px; padding: 0; list-style: none; }
 .wr-bars li { position: relative; flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
 .wr-bars li.on { opacity: 0.85; }
@@ -35,7 +35,7 @@ body.wr-open { overflow: hidden; }
 .wr-start { margin-top: 12px; min-width: 160px; }
 .wr-months { display: flex; align-items: flex-end; gap: 6px; width: 100%; max-width: 380px; height: 110px; margin-top: 12px; }
 .wr-month { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
-.wr-month i { display: block; width: 100%; min-height: 3px; border-radius: 4px; background: #6a5a2c; }
+.wr-month i { display: block; width: 100%; min-height: 3px; border-radius: 4px; background: rgba(var(--gold-rgb), 0.38); }
 .wr-month.peak i { background: var(--gold-bright); }
 .wr-month small { color: var(--muted); font-size: 0.68rem; }
 .wr-rest { width: 100%; max-width: 360px; margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 0; }
@@ -110,7 +110,7 @@ body.wr-open { overflow: hidden; }
 }
 /* Wrapped autoplay: the bar of the slide on screen fills while it plays, so it is plain when the next one is coming */
 .wr-bars li.on:has(.wr-fill) { background: rgba(255, 255, 255, 0.14); opacity: 1; }
-.wr-fill { position: absolute; inset: 0; background: var(--gold-bright); transform-origin: left; transform: scaleX(0); animation: wr-fill var(--wr-dur, 7.5s) linear forwards; }
+.wr-fill { position: absolute; inset: 0; background: var(--gold-bright); transform-origin: left; transform: scaleX(0); animation: wr-fill var(--wr-dur, 6s) linear forwards; }
 .wr-stage.is-paused .wr-fill { animation-play-state: paused; }
 .wr-pause { display: grid; place-items: center; }
 @media (prefers-reduced-motion: reduce) {
@@ -164,3 +164,80 @@ body.wr-open { overflow: hidden; }
 .wrs-size button:hover { color: var(--text); }
 .wrs-size button.on { color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.12); }
 .wr-brag { margin: 0; padding: 7px 15px; border-radius: 999px; border: 1px solid var(--gold); background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); font-size: 0.92rem; font-weight: 700; text-align: center; text-wrap: balance; }
+/* Art behind each slide, the capes on the 99s, and the title as a card to collect */
+.wr-backdrop { position: absolute; z-index: 0; top: 52px; right: -40px; width: 210px; height: 230px; object-fit: contain; opacity: 0.07; color: var(--gold-bright); pointer-events: none; }
+.wr-backdrop.is-pixel { image-rendering: pixelated; }
+.wr-cape { display: block; width: auto; height: clamp(120px, 24vh, 200px); }
+.wr-capes { display: flex; justify-content: center; align-items: flex-end; gap: 8px; max-width: 100%; }
+.wr-capes img { display: block; min-width: 0; width: auto; height: clamp(80px, 15vh, 124px); object-fit: contain; }
+.wr-card { display: grid; justify-items: center; gap: 8px; width: 100%; max-width: 400px; padding: 14px 14px 18px; border: 3px solid var(--gold-bright); border-radius: 28px; background: linear-gradient(180deg, var(--panel-alt) 0%, var(--panel) 100%); box-shadow: 0 0 46px rgba(var(--gold-bright-rgb), 0.3); }
+.wr-card-top { display: flex; justify-content: space-between; width: 100%; margin: 0; padding: 0 6px; color: var(--muted); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.wr-card-top b { color: var(--gold-bright); }
+.wr-card-art { display: grid; place-items: center; width: 100%; height: clamp(96px, 17vh, 190px); padding: 10px; border: 1px solid var(--border-strong); border-radius: 18px; background: radial-gradient(circle at 50% 46%, var(--wr-glow, var(--bg-glow)) 0%, var(--panel) 62%, var(--bg-edge) 100%); }
+.wr-card-art img { max-width: 100%; max-height: 100%; min-height: 0; }
+.wr-card .wr-title.is-persona { font-size: clamp(2rem, 9vw, 2.7rem); }
+.wr-card .wr-facts { margin-top: 2px; }
+/* The big art: bosses, skill items and the campfire. It pops in and then bobs, glowing in the slide's colour. */
+.wr-art { display: block; width: 100%; max-width: 340px; height: clamp(120px, 24vh, 200px); object-fit: contain; filter: drop-shadow(0 0 22px rgba(var(--gold-bright-rgb), 0.5)); animation: wr-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both, wr-float 3.6s ease-in-out 0.6s infinite; }
+.wr-art.is-boss { max-width: 100%; height: clamp(130px, 25vh, 210px); }
+.wr-art.is-lamp { height: clamp(64px, 12vh, 100px); }
+.wr-art.is-clue { height: clamp(90px, 16vh, 140px); }
+.wr-arts { display: flex; justify-content: center; align-items: center; gap: 14px; width: 100%; }
+.wr-arts img { display: block; flex: 1; min-width: 0; max-width: 112px; height: clamp(80px, 14vh, 112px); object-fit: contain; filter: drop-shadow(0 0 16px rgba(var(--gold-bright-rgb), 0.45)); animation: wr-float 3.6s ease-in-out infinite; }
+.wr-arts img:nth-child(2) { animation-delay: 0.5s; }
+.wr-arts img:nth-child(3) { animation-delay: 1s; }
+.wr-fire { display: flex; justify-content: center; height: clamp(130px, 24vh, 190px); animation: wr-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.wr-fire .cf-art { width: auto; height: 100%; }
+.wr-cape, .wr-capes img, .wr-card-art img { animation: wr-float 3.6s ease-in-out infinite; }
+@keyframes wr-float { 50% { transform: translateY(-7px); } }
+@media (prefers-reduced-motion: reduce) {
+.wr-art, .wr-arts img, .wr-fire, .wr-cape, .wr-capes img, .wr-card-art img { animation: none; }
+}
+/* A slide too tall for the screen is scrolled to, never cut off. */
+.wr { justify-content: safe center; }
+.wr-stage { flex-shrink: 0; }
+/* Under the card the buttons sit two to a row, so the last slide still fits a phone. */
+.wr-end { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 380px; }
+.wr-end > :first-child, .wr-end > :last-child:nth-child(even) { grid-column: 1 / -1; }
+.wr-end > * { justify-content: center; text-align: center; }
+@media (max-height: 880px) {
+.wr-card { gap: 5px; padding: 10px 12px 12px; }
+.wr-end { margin-top: 8px; }
+}
+/* The All-Rounder's items: three over two */
+.wr-card-art.is-cluster { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px 8px; }
+.wr-card-art.is-cluster img { width: 30%; height: 47%; object-fit: contain; }
+/* On the narrowest phones the card's figures close up rather than push it wider than the slide. */
+.wr-card { grid-template-columns: minmax(0, 1fr); box-sizing: border-box; }
+.wr-card > * { min-width: 0; }
+.wr-card .wr-facts { gap: clamp(10px, 4vw, 22px); }
+.wr-card .wr-facts dt { font-size: 0.68rem; }
+/* Short and narrow phones: smaller art, so less has to be scrolled to, and buttons that keep to one line. */
+@media (max-height: 700px) {
+.wr-art, .wr-art.is-boss { height: 100px; }
+.wr-art.is-lamp { height: 48px; }
+.wr-art.is-clue { height: 70px; }
+.wr-arts img { height: 68px; }
+.wr-fire { height: 108px; }
+.wr-cape { height: 104px; }
+.wr-card-art { height: 88px; }
+}
+@media (max-width: 360px) {
+.wr-end { grid-template-columns: minmax(0, 1fr); }
+.wr-card .wr-title.is-persona { font-size: 1.75rem; }
+}
+.wr-card-now { margin-top: 8px; min-height: 32px; font-size: 0.88rem; font-weight: 700; color: var(--gold-bright); }
+/* The first slide gives up a little size so the link to the year card does not push the arrows off a phone screen. */
+@media (max-height: 880px) {
+.wr-stage.is-summary .wr-hero { width: 68px; height: 68px; margin-bottom: 4px; border-radius: 21px; }
+.wr-year { font-size: clamp(4.5rem, 24vw, 6.5rem); }
+.wr-teasers { margin-top: 6px; }
+.wr-stage.is-summary .wr-start { min-height: 48px; margin-top: 10px; }
+.wr-card-now { margin-top: 0; }
+}
+/* The year card on screen: sized by the screen's height so it is seen whole. */
+.wr-yearcard { flex: none; width: min(100%, calc(clamp(360px, 58dvh, 640px) * 1080 / 1755)); aspect-ratio: 1080 / 1755; padding: 0; border: 1px solid var(--border-strong); border-radius: 18px; overflow: hidden; background: var(--bg); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 30px rgba(var(--gold-bright-rgb), 0.18); cursor: pointer; animation: wr-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.wr-yearcard img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+.wr-yearcard { animation: none; }
+}

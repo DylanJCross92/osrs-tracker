@@ -16,7 +16,7 @@ const OTHERS = {
 }
 // The wiki's file names for the capes. Its item names are not always the skill's name (see src/utils/capeImage.js).
 const CAPE_NAMES = { Ranged: 'Ranging', Construction: 'Construct.' }
-const capeFile = (skill, trimmed) => `${trimmed && skill === 'Woodcutting' ? 'Woodcut.' : CAPE_NAMES[skill] || skill}_cape${trimmed ? '(t)' : ''}.png`
+export const capeFile = (skill, trimmed) => `${trimmed && skill === 'Woodcutting' ? 'Woodcut.' : CAPE_NAMES[skill] || skill}_cape${trimmed ? '(t)' : ''}.png`
 
 function hslRgb(h, s, l) {
   const a = (s / 100) * Math.min(l / 100, 1 - l / 100)

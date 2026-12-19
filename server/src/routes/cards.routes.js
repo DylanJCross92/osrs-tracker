@@ -176,9 +176,9 @@ cardsRouter.get('/players/:username/wrapped/image.png', imageLimiter, async (req
     const data = await getWrapped(player, wantedYear(req.query.year))
     if (!data) return res.status(404).end()
     const slide = data.slides.includes(req.query.slide) ? req.query.slide : 'summary'
-    // The start slide shows the player's own uploaded picture, as the story does (a WebP upload falls back to the generated one).
+    // Every picture carries the player's own uploaded picture (a WebP upload falls back to the generated one).
     const wide = req.query.shape === 'wide'
-    const photo = slide === 'summary' || wide ? await photoOf(player) : null
+    const photo = await photoOf(player)
     const card = { ...data, photo, theme: await wornThemeOf(player.id) }
     const png = wide ? await renderWrappedLinkPng(card) : await renderWrappedCardPng(card, slide, { tall: req.query.shape === 'story' })
     res.set('Content-Type', 'image/png')
