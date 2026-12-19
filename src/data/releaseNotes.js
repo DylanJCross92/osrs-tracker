@@ -26,6 +26,7 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Wrapped has a new look, on the slides and the pictures: big boss and skill art, a colour for each slide, your 99 capes, and your player title as a card to collect.', link: go('Your Wrapped', '/wrapped') },
       { kind: 'improved', text: 'Wrapped slides move on a little quicker.' },
       { kind: 'improved', text: 'The Wrapped page is shorter and shows real slide previews without scrolling.', link: go('Your Wrapped', '/wrapped') },
+      { kind: 'improved', text: 'The Wrapped page shows your own slides once it knows your name, each with a share button. Until then they are clearly marked as examples.', link: go('Your Wrapped', '/wrapped') },
       { kind: 'improved', text: 'Release notes now link straight to the pages and features they describe.' },
     ],
   },

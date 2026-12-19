@@ -2,19 +2,22 @@
 .wlx { display: grid; gap: 14px; min-width: 0; }
 
 /* The slides are drawn at the story's own size and shrunk to fit, so they look exactly as they do in it */
-.wlx-fan { --s: 0.62; display: grid; justify-content: center; margin: 0; padding: 14px 0 22px; list-style: none; }
-.wlx-fan > li { position: relative; width: calc(380px * var(--s)); border-radius: calc(24px * var(--s)); outline: none; cursor: pointer; transform: translateY(var(--y)) rotate(var(--r)); transition: transform 0.22s ease; }
+.wlx-fan { --s: 0.62; --over: 0px; display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 0 auto; padding: 14px 0 22px; list-style: none; }
+.wlx-fan > li { position: relative; flex: none; margin-right: calc(-1 * var(--over)); width: calc(380px * var(--s)); border-radius: calc(24px * var(--s)); outline: none; cursor: pointer; transform: translateY(var(--y)) rotate(var(--r)); transition: transform 0.22s ease; }
 .wlx-fan > li.is-up { z-index: 5; transform: translate(var(--dx), var(--dy)) rotate(0deg) scale(var(--up)); }
 .wlx-fan > li:focus-visible { box-shadow: 0 0 0 2px var(--gold-bright); }
 .wlx-fan .wr-stage { border-color: var(--border-strong); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
 .wlx-fan > li.is-up .wr-stage { border-color: var(--gold); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(232, 189, 85, 0.25); }
+/* On a player's own cards: press the card, or this */
+.wlx-share { position: absolute; top: 7px; right: 14px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: rgba(10, 8, 5, 0.7); color: var(--gold-bright); cursor: pointer; }
+.wlx-share:hover, .wlx-share:focus-visible { border-color: var(--gold-bright); background: rgba(10, 8, 5, 0.95); outline: none; }
 .wlx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wlx-cap { margin: 0; min-height: 3em; color: var(--muted); font-size: 0.92rem; text-align: center; }
 .wlx-cap b { margin-right: 8px; color: var(--gold-bright); }
 .wlx-frame { position: relative; width: calc(380px * var(--s)); height: calc(540px * var(--s)); }
 .wlx-frame .wr-stage { position: absolute; top: 0; left: 0; width: 380px; height: 540px; min-height: 0; padding: 16px 38px 18px; transform: scale(var(--s)); transform-origin: top left; }
 .wlx-frame .wr-slide { min-height: 0; }
-.wlx-eg { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.wlx-eg { padding: 3px 10px; border-radius: 999px; background: #f0c976; color: #1c1508; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* The story sizes its figures to the screen; inside a fixed-size picture they keep one size */
 .wlx-frame .wr-big { font-size: 6rem; }
@@ -35,6 +38,8 @@
 .wlx-frame .wr-card { gap: 6px; padding: 10px 10px 12px; }
 .wlx-frame .wr-card-art { height: 140px; }
 .wlx-frame .wr-year { font-size: 7.4rem; }
+/* A player's own year can have longer lists than a card has room for: it keeps the top of each */
+.wlx-frame .wr-rest li:nth-child(n+3) { display: none; }
 .wlx-frame .wr-slide * { animation: none; }
 
 /* The name of each slide is set larger than in the story, to stay readable once shrunk; the head reaches nearer the edges than the slide */

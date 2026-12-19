@@ -1,4 +1,4 @@
-/* Used by: views/CampfiresView.vue, views/WrappedView.vue */
+/* Used by: views/CampfiresView.vue, views/WrappedLandingView.vue, views/WrappedView.vue */
 /* ---------- Wrapped share window: over the story, centred, picture beside the actions on a wide screen ---------- */
 .wrs { position: fixed; inset: 0; z-index: 2100; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; overscroll-behavior: contain; background: rgba(6, 4, 2, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: wr-fade 0.2s ease; }
 .wrs-card { width: min(100%, 460px); max-height: calc(100dvh - 32px); overflow-y: auto; margin: auto; padding: 20px 22px 22px; border: 1px solid var(--border-strong); border-radius: 22px; background: radial-gradient(circle at 100% 0%, rgba(var(--gold-rgb), 0.14), transparent 55%), var(--panel); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); }

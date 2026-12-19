@@ -53,8 +53,13 @@
 
     <!-- What is inside -->
     <section class="wl-sec" aria-labelledby="wl-in">
-      <h2 id="wl-in">Your OSRS Year in Review {{ year }}</h2>
-      <WrappedExamples :year="year" />
+      <div class="wl-inhead">
+        <!-- Whose these are, said outright: made-up figures must never pass for the visitor's own -->
+        <h2 id="wl-in">{{ mine ? `${mine.displayName}'s` : 'Example' }} OSRS Year in Review {{ year }}</h2>
+        <button v-if="!mine" class="btn btn-ghost wl-see" type="button" @click="player ? open() : toTop()">See yours<b aria-hidden="true">→</b></button>
+      </div>
+      <WrappedExamples :year="year" :wrapped="mine" :theme="mineTheme" @share="openShare" />
+      <WrappedShareModal v-if="mine && shareSlide" :wrapped="mine" :mode="mineMode" :slide="shareSlide" @close="shareSlide = ''" />
     </section>
 
     <!-- The player types -->
@@ -130,16 +135,20 @@
 <script setup>
 import '@/assets/css/dashboard+items+wrapped-landing.css'
 import '@/assets/css/wrapped-landing.css'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import '@/assets/css/campfires+wrapped.css'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import WrappedExampleFrame from '@/components/wrapped/WrappedExampleFrame.vue'
 import WrappedExamples from '@/components/wrapped/WrappedExamples.vue'
+import WrappedShareModal from '@/components/wrapped/WrappedShareModal.vue'
 import WrappedTitles from '@/components/wrapped/WrappedTitles.vue'
+import { cardsApi } from '@/api/cards'
 import { playersApi } from '@/api/players'
 import { exampleWrapped } from '@/data/wrappedExample'
 import { WRAPPED_FAQ, fillYear } from '@/data/wrappedFaq'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
+import { useWornThemes } from '@/composables/useWornThemes'
 import { track } from '@/utils/analytics'
 import { setPageMeta } from '@/utils/pageMeta'
 import { wrappedSeason } from '@/utils/wrapped'
@@ -185,6 +194,49 @@ watch(typed, (q) => {
   }, 250)
 })
 onBeforeUnmount(() => clearTimeout(suggestTimer))
+
+// Once we know who is here, the previews become their own cards, each ready to share. Until then, and if their year cannot be read, the examples stay.
+const mine = ref(null)
+const mineMode = ref('main')
+const shareSlide = ref('')
+const { theme: wornTheme } = useWornThemes()
+const mineTheme = computed(() => (mine.value ? wornTheme(mine.value.username)?.key || '' : ''))
+let mineTimer = null
+let mineAsk = 0
+async function readMine(username, mode, ask, tries = 0) {
+  try {
+    const res = await cardsApi.getWrapped(username, year, mode)
+    if (ask !== mineAsk) return
+    // A player added a moment ago has their history imported in the background: ask again shortly.
+    if (res?.importing) {
+      if (tries < 15) mineTimer = setTimeout(() => readMine(username, mode, ask, tries + 1), 4000)
+    } else if (res?.slides?.length > 1) {
+      mine.value = res
+      mineMode.value = mode
+    }
+  } catch {
+    /* the examples stay */
+  }
+}
+watch(
+  () => (player.value ? `${player.value.username}|${player.value.mode === 'hardcore' ? 'hardcore' : 'main'}` : ''),
+  (who) => {
+    clearTimeout(mineTimer)
+    mine.value = null
+    shareSlide.value = ''
+    const ask = ++mineAsk
+    if (who) readMine(...who.split('|'), ask)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  clearTimeout(mineTimer)
+  mineAsk++
+})
+function openShare(slide) {
+  shareSlide.value = slide
+  track('wrapped_share_open', { slide })
+}
 
 function open() {
   if (!player.value) return

@@ -1,27 +1,37 @@
 <template>
   <div ref="box" class="wlx">
-    <!-- Every slide at once, dealt as fans. Pointing at one (or tapping it) brings it to the front. -->
+    <!-- Every slide at once, dealt as fans. Pointing at one brings it to the front. With a player's own slides, pressing one shares it. -->
     <ul class="wlx-fan" :style="fanStyle" @mouseleave="active = null">
-      <li v-for="(s, i) in SLIDES" :key="s.slide" tabindex="0" :class="{ 'is-up': active === i }" :style="place(i)" @mouseenter="active = i" @focus="active = i" @click="active = i" @blur="active = null">
-        <!-- The picture of the slide; the words beside it say what it is, so a screen reader skips the made-up figures -->
-        <WrappedExampleFrame :slide="s.slide" :name="s.name" :data="data" />
+      <li v-for="(s, i) in cards" :key="s.slide" :tabindex="mine ? undefined : 0" :class="{ 'is-up': active === i }" :style="place(i)" @mouseenter="active = i" @focus="active = i" @click="press(s, i)" @blur="active = null">
+        <!-- The picture of the slide; the words beside it say what it is, so a screen reader skips the figures -->
+        <WrappedExampleFrame :slide="s.slide" :name="s.name" :data="data" :mine="mine" :theme="theme" />
+        <button v-if="mine" class="wlx-share" type="button" :aria-label="`Share ${s.name}`" @click.stop="$emit('share', s.slide)" @focus="active = i" @blur="active = null"><ShareIcon name="share" :size="14" /></button>
         <span class="wlx-sr">{{ s.name }}: {{ s.text }}</span>
       </li>
     </ul>
     <p class="wlx-cap" aria-hidden="true">
-      <template v-if="active != null"><b>{{ SLIDES[active].name }}</b> {{ SLIDES[active].text }}</template>
-      <template v-else>Point at a slide, or tap it, to bring it forward.</template>
+      <template v-if="active != null && cards[active]"><b>{{ cards[active].name }}</b> {{ cards[active].text }}</template>
+      <template v-else>{{ mine ? 'Tap a card to share it.' : 'Point at a slide, or tap it, to bring it forward.' }}</template>
     </p>
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import WrappedExampleFrame from '@/components/wrapped/WrappedExampleFrame.vue'
 import { exampleWrapped } from '@/data/wrappedExample'
 
-const props = defineProps({ year: { type: Number, required: true } })
-const data = exampleWrapped(props.year)
+// Made-up slides until there is a player's own to show (`wrapped`, as the story reads it).
+const props = defineProps({
+  year: { type: Number, required: true },
+  wrapped: { type: Object, default: null },
+  theme: { type: String, default: '' },
+})
+const emit = defineEmits(['share'])
+const example = exampleWrapped(props.year)
+const mine = computed(() => !!props.wrapped)
+const data = computed(() => props.wrapped || example)
 
 const SLIDES = [
   { slide: 'xp', name: 'XP gained', text: 'Your whole year in one number, month by month.' },
@@ -35,6 +45,19 @@ const SLIDES = [
   { slide: 'extras', name: 'Clues and minigames', text: 'Clue scrolls by tier, collections logged and more.' },
   { slide: 'persona', name: 'Who you are', text: 'A player type earned by how you trained.' },
 ]
+
+// A player's own year has the slides it earned, in the story's order; the start slide is not a card.
+const cards = computed(() => {
+  if (!props.wrapped) return SLIDES
+  return props.wrapped.slides
+    .map((slide) => SLIDES.find((s) => s.slide === slide))
+    .filter(Boolean)
+    .map((s) => (s.slide === 'extras' ? { ...s, name: props.wrapped.activities?.extras?.short || s.name } : s))
+})
+function press(card, i) {
+  if (mine.value) emit('share', card.slide)
+  else active.value = i
+}
 
 // Five to a fan, two on a phone. The cards are drawn at the story's size and shrunk to whatever fills the width; each overlaps its neighbour a
 // little, tilts and drops further the further it is from the middle of its fan.
@@ -51,14 +74,16 @@ const scale = computed(() => {
   const down = cols.value === 2 ? Infinity : Math.max(0.5, (tall.value - 190) / (CARD.h * 2 - 12))
   return Math.min(0.7, across, down)
 })
-const fanStyle = computed(() => ({ '--s': scale.value, gridTemplateColumns: `repeat(${cols.value}, ${CARD.w * scale.value * STEP}px)`, paddingRight: `${CARD.w * scale.value * (1 - STEP)}px` }))
+// Each fan is centred, a last one with fewer cards included.
+const fanStyle = computed(() => ({ '--s': scale.value, '--over': `${CARD.w * scale.value * (1 - STEP)}px`, width: `${Math.ceil(CARD.w * scale.value * (1 + (cols.value - 1) * STEP)) + 1}px` }))
 function place(i) {
   const col = i % cols.value
-  const off = col - (cols.value - 1) / 2
+  const inFan = Math.min(cols.value, cards.value.length - (i - col))
+  const off = col - (inFan - 1) / 2
   // The card brought forward grows to a readable size (never wider than the page), shifted in from the edge so none of it is cut off.
   const w = CARD.w * scale.value
   const up = Math.min(Math.max(1.12, 0.82 / scale.value), (width.value - 8) / w)
-  const centre = (width.value - w * (1 + (cols.value - 1) * STEP)) / 2 + col * w * STEP + w / 2
+  const centre = (width.value - w * (1 + (inFan - 1) * STEP)) / 2 + col * w * STEP + w / 2
   const half = (w * up) / 2
   const shift = Math.min(Math.max(centre, half + 4), width.value - half - 4) - centre
   return {
