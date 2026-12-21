@@ -81,8 +81,23 @@ describe('the front of the statistics page', () => {
       today,
     })
     expect(out.visitors.map((v) => v.key)).toEqual(['a:2', 'v:1'])
+    // Nothing is said about time on a page without dwell figures, and the latest thing done is the search.
+    expect(out.visitors[1]).toMatchObject({ time: [], activeSecs: 0, lastArea: 'planner', latest: { key: 'search', label: 'Looked up a player', about: ['Zezima'] } })
     expect(out.visitors[1]).toMatchObject({ returning: true, daysEver: 4, pages: 3, events: 5, source: 'Reddit', areas: [{ area: 'planner', n: 3 }], did: [{ key: 'search', label: 'Looked up a player', n: 2, about: ['Zezima'] }] })
     expect(out.visitors[0]).toMatchObject({ returning: false, fresh: true, areas: [{ area: 'home', n: 1 }] })
+  })
+
+  it('adds where each stayed longest, how long in all, and the newest thing they did', () => {
+    const row = (name, area, about, time) => ({ pk: 'v:1', name, area, about, n: 1, first: at(today, time), last: at(today, time) })
+    const out = summarizeVisitors({
+      rows: [row('spa_page_view', 'planner', null, '09:00:00'), row('player_search', '', 'Zezima', '09:05:00'), row('spa_page_view', 'items', null, '09:10:00'), row('plan_share', '', null, '09:07:00'), row('page_interacted', '', null, '09:10:00')],
+      dwell: [{ pk: 'v:1', area: 'planner', secs: 300 }, { pk: 'v:1', area: 'items', secs: 40 }, { pk: 'v:1', area: 'player', secs: 120 }, { pk: 'v:1', area: 'clans', secs: 10 }, { pk: 'v:1', area: 'home', secs: 0 }],
+      today,
+    })
+    expect(out.visitors[0].time).toEqual([{ area: 'planner', secs: 300 }, { area: 'player', secs: 120 }, { area: 'items', secs: 40 }])
+    expect(out.visitors[0].activeSecs).toBe(470)
+    expect(out.visitors[0].lastArea).toBe('items')
+    expect(out.visitors[0].latest).toMatchObject({ key: 'share' })
   })
 
   it('ranks who shares the most, with what they shared', () => {

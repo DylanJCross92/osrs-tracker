@@ -133,7 +133,15 @@ export async function homeVisitors(days, query = '') {
      ORDER BY 1, (e.props->>'source' = 'direct'), e.at`,
     [days, keys],
   )
-  const list = summarizeVisitors({ rows, history, arrivals, today: statsDay(), shipAt: await shipAt(), keepSilent: !!found })
+  // How long each stayed in each part of the site: from a page view to their next step of any kind, counting at most five minutes (they may have left the tab).
+  const { rows: dwell } = await pool.query(
+    `SELECT pk, area, round(sum(LEAST(EXTRACT(EPOCH FROM (next - at)), 300)))::int AS secs FROM (
+       SELECT ${PERSON} AS pk, ${AREA} AS area, e.name, e.at, lead(e.at) OVER (PARTITION BY ${PERSON} ORDER BY e.at, e.id) AS next
+       ${FROM} WHERE ${KNOWN} AND ${range} AND ${PERSON} = ANY($2::text[])
+     ) t WHERE name = 'spa_page_view' AND next IS NOT NULL GROUP BY pk, area`,
+    [days, keys],
+  )
+  const list = summarizeVisitors({ rows, history, arrivals, dwell, today: statsDay(), shipAt: await shipAt(), keepSilent: !!found })
   const who = await names(list.visitors.map((v) => v.key))
   return {
     days,

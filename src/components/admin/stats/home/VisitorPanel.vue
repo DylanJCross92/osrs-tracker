@@ -18,6 +18,10 @@
         </header>
         <div class="sx-drawer-body">
           <p v-if="visitor.sub" class="sx-note">{{ visitor.sub }}</p>
+          <VisitorFacts :visitor="visitor" :from="from" wide />
+          <p v-if="visitor.did.length" class="sx-note sx-didlist"><b>Did</b> <span v-for="d in visitor.did" :key="d.key">{{ d.label }}<template v-if="d.n > 1"> ×{{ fmt(d.n) }}</template><template v-if="d.about.length">: {{ d.about.join(', ') }}</template></span></p>
+          <p v-if="visitor.areas.length" class="sx-note sx-didlist"><b>Looked at</b> <span v-for="a in visitor.areas.slice(0, 8)" :key="a.area">{{ areaLabel(a.area) }}<template v-if="a.n > 1"> ×{{ fmt(a.n) }}</template></span></p>
+          <h3 class="sx-steps-title">Step by step</h3>
           <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
           <p v-else-if="!sessions" class="st-empty">Loading…</p>
           <VisitorTimeline v-else :sessions="sessions" :words="words" />
@@ -31,7 +35,8 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import VisitorTimeline from '../VisitorTimeline.vue'
-import { ago } from '../statsFormat'
+import VisitorFacts from './VisitorFacts.vue'
+import { ago, areaLabel, fmt } from '../statsFormat'
 
 // One visitor's steps, in a panel over the page: it scrolls by itself, so the list behind stays where it was.
 // (The page is held still by utils/modalScrollLock.js, which watches for aria-modal.)

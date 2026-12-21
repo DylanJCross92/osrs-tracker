@@ -25,11 +25,7 @@
             <em v-if="v.kind === 'account'" class="sx-tag">Signed in</em>
           </span>
           <span class="sx-when">{{ ago(v.last) }}</span>
-          <span v-if="from(v)" class="sx-from">{{ from(v) }}</span>
-          <span v-if="v.did.length" class="sx-did">
-            <span v-for="d in v.did" :key="d.key"><b>{{ d.label }}<template v-if="d.n > 1"> ×{{ fmt(d.n) }}</template></b><template v-if="d.about.length">: {{ d.about.join(', ') }}</template></span>
-          </span>
-          <span class="sx-saw">{{ looked(v) }}</span>
+          <VisitorFacts :visitor="v" :from="from(v)" />
           <span v-if="v.match" class="sx-match">Matched: {{ stepText(v.match) }}<template v-if="v.hits > 1"> · {{ fmt(v.hits) }} steps</template></span>
         </button>
       </li>
@@ -43,14 +39,15 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { statsApi } from '@/api/stats'
+import VisitorFacts from './VisitorFacts.vue'
 import VisitorPanel from './VisitorPanel.vue'
-import { ago, areaLabel, count, fmt } from '../statsFormat'
+import { stepText } from './visitorFacts'
+import { ago, count, fmt } from '../statsFormat'
 import { useStatsLoad } from '../useStatsLoad'
-import { describeEvent } from '@/utils/describeEvent'
 import { searchWords } from '@/utils/eventSearch'
 import { originPlace } from '@/utils/visitOrigin'
 
-// Each visitor and what they have been doing, readable without opening anything; opening one shows every step, in a panel.
+// Each visitor at a glance (where from, most time on, latest, how active); opening one shows the same with everything they did, in a panel.
 const RANGES = [{ days: 1, label: 'Today' }, { days: 7, label: '7 days' }]
 const FILTERS = [{ key: 'all', label: 'All' }, { key: 'returning', label: 'Returning' }, { key: 'new', label: 'New' }, { key: 'account', label: 'Signed in' }]
 const FIRST = 8
@@ -114,15 +111,6 @@ const status = computed(() => {
   return `${count(shown.value.length, 'visitor')} ${search.value ? 'matching' : when}, most recent first.${more}`
 })
 
-const stepText = (step) => {
-  const e = describeEvent(step.name, step.props)
-  return `${e.text}${e.detail ? ` ${e.detail}` : ''}`
-}
-function looked(v) {
-  if (!v.areas.length) return 'No page views in this time.'
-  const parts = v.areas.slice(0, 5).map((a) => `${areaLabel(a.area)}${a.n > 1 ? ` ×${fmt(a.n)}` : ''}`)
-  return `Looked at ${parts.join(' · ')}${v.areas.length > 5 ? ` and ${v.areas.length - 5} more` : ''}`
-}
 // Where they came from, and the shared link they opened, when either was kept.
 function from(v) {
   const place = originPlace(v.source, v.referrer, v.tag)

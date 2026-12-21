@@ -26,7 +26,7 @@ vi.mock('@/api/stats', () => ({
       total: 2,
       scanners: 0,
       visitors: [
-        { key: 'a:1', kind: 'account', label: 'Zezima', sub: '', last: '2026-12-14T14:59:00Z', returning: true, daysEver: 4, source: 'Reddit', areas: [{ area: 'planner', n: 3 }], did: [{ key: 'search', label: 'Looked up a player', n: 2, about: ['Lynx'] }] },
+        { key: 'a:1', kind: 'account', label: 'Zezima', sub: '', last: '2026-12-14T14:59:00Z', returning: true, daysEver: 4, source: 'Reddit', events: 40, activeSecs: 1500, time: [{ area: 'planner', secs: 900 }, { area: 'player', secs: 300 }], latest: { key: 'search', label: 'Looked up a player', about: ['Lynx'] }, areas: [{ area: 'planner', n: 3 }], did: [{ key: 'search', label: 'Looked up a player', n: 2, about: ['Lynx'] }] },
         { key: `v:${'ab'.repeat(16)}`, kind: 'visitor', label: 'Visitor ababab', sub: '', last: '2026-12-14T14:00:00Z', returning: false, daysEver: 1, source: '', areas: [], did: [] },
       ],
     })),
@@ -80,15 +80,28 @@ describe('the front of the statistics page', () => {
     const w = await make()
     const rows = w.findAll('.sx-row')
     expect(rows[0].text()).toContain('Returning · 4 days')
-    expect(rows[0].text()).toContain('from Reddit')
-    expect(rows[0].text()).toContain('Looked up a player ×2: Lynx')
-    expect(rows[0].text()).toContain('Looked at Account Planner ×3')
+    // Four facts to read at a glance: where from, most time on, the latest thing done, and how active.
+    const facts = rows[0].findAll('.sx-fact').map((f) => f.text())
+    expect(facts).toHaveLength(4)
+    expect(facts[0]).toBe('Came fromReddit')
+    expect(facts[1]).toContain('Account Planner · 15m')
+    expect(facts[1]).toContain('then Player profiles · 5m')
+    expect(facts[2]).toBe('LatestLooked up a player: Lynx')
+    expect(facts[3]).toContain('Active')
+    expect(facts[3]).toContain('40 steps · 25m on the site')
+    // One with nothing recorded still reads cleanly.
+    expect(rows[1].findAll('.sx-fact').map((f) => f.text())).toEqual(['Came fromNot recorded', 'Most time onNo page views', 'LatestNothing yet', 'Just looking0 steps'])
     expect(statsApi.journey).not.toHaveBeenCalled()
     await rows[0].trigger('click')
     await flushPromises()
     expect(statsApi.journey).toHaveBeenCalledWith('a:1', 30)
     expect(w.find('[role="dialog"] .vz-steps').text()).toContain('Viewed Account Planner')
     expect(w.find('[role="dialog"] h2').text()).toBe('Zezima')
+    // The panel opens with the same facts, then what they did and where, then the steps.
+    const panel = w.find('[role="dialog"]')
+    expect(panel.findAll('.sx-fact')).toHaveLength(4)
+    expect(panel.text()).toContain('Did Looked up a player ×2: Lynx')
+    expect(panel.text()).toContain('Looked at Account Planner ×3')
   })
 
   it('leaves a visitor by the close button, the Escape key or a click beside the panel', async () => {

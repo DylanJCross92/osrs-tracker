@@ -136,19 +136,35 @@ export function summarizeHome({ people = [], uses = [], recent = [], today, now 
   }
 }
 
+/** The most recently done kind of thing: { key, label, about, at }, or null when they only looked around. */
+function latestAction(did, order) {
+  const newest = [...did].sort((x, y) => new Date(y[1].last) - new Date(x[1].last) || order.get(x[0]) - order.get(y[0]))[0]
+  if (!newest) return null
+  const [key, d] = newest
+  return { key, label: ACTION_GROUPS.find((g) => g.key === key).label, about: [...d.about].slice(0, 3), at: new Date(d.last).toISOString() }
+}
+
 /**
  * One line per visitor: what they looked at and what they did. rows: [{ pk, name, area, about, n, first, last }] within the time shown;
  * history: [{ pk, days, firstDay }] over everything kept; arrivals: [{ pk, source, referrer, tag, linkKind, linkItem }] (their first arrival in that
- * time that came from somewhere, or their first direct one). Newest first. Browsers that only opened a page and left are counted in `scanners` rather than listed (unless keepSilent).
+ * time that came from somewhere, or their first direct one); dwell: [{ pk, area, secs }] how long each stayed in each part of the site (until their next step, at most a few minutes a page). Newest first. Browsers that only opened a page and left are counted in `scanners` rather than listed (unless keepSilent).
  */
-export function summarizeVisitors({ rows = [], history = [], arrivals = [], today, shipAt = null, keepSilent = false, limit = 150 }) {
+export function summarizeVisitors({ rows = [], history = [], arrivals = [], dwell = [], today, shipAt = null, keepSilent = false, limit = 150 }) {
   const past = new Map(history.map((h) => [h.pk, h]))
   const came = new Map(arrivals.map((a) => [a.pk, a]))
+  const stayed = new Map()
+  for (const d of dwell) {
+    const secs = Number(d.secs) || 0
+    if (secs <= 0) continue
+    const list = stayed.get(d.pk) || []
+    list.push({ area: d.area || 'home', secs })
+    stayed.set(d.pk, list)
+  }
   const map = new Map()
   for (const r of rows) {
     let v = map.get(r.pk)
     if (!v) {
-      v = { pk: r.pk, events: 0, pages: 0, interacted: false, first: r.first, last: r.last, areas: new Map(), did: new Map(), other: 0 }
+      v = { pk: r.pk, events: 0, pages: 0, interacted: false, first: r.first, last: r.last, areas: new Map(), areaLast: new Map(), did: new Map(), other: 0 }
       map.set(r.pk, v)
     }
     if (new Date(r.first) < new Date(v.first)) v.first = r.first
@@ -163,6 +179,7 @@ export function summarizeVisitors({ rows = [], history = [], arrivals = [], toda
       v.pages += n
       const area = r.area || 'home'
       v.areas.set(area, (v.areas.get(area) || 0) + n)
+      if (!v.areaLast.has(area) || new Date(r.last) > new Date(v.areaLast.get(area))) v.areaLast.set(area, r.last)
       continue
     }
     const group = actionGroup(r.name)
@@ -170,8 +187,9 @@ export function summarizeVisitors({ rows = [], history = [], arrivals = [], toda
       if (r.name !== 'login' && r.name !== 'session_resumed') v.other += n
       continue
     }
-    const did = v.did.get(group) || { n: 0, about: new Set() }
+    const did = v.did.get(group) || { n: 0, about: new Set(), last: r.last }
     did.n += n
+    if (new Date(r.last) > new Date(did.last)) did.last = r.last
     if (r.about) did.about.add(r.about)
     v.did.set(group, did)
   }
@@ -203,6 +221,11 @@ export function summarizeVisitors({ rows = [], history = [], arrivals = [], toda
       did: [...v.did]
         .sort((x, y) => order.get(x[0]) - order.get(y[0]))
         .map(([key, d]) => ({ key, label: ACTION_GROUPS.find((g) => g.key === key).label, n: d.n, about: [...d.about].slice(0, 3) })),
+      // Where they stayed longest (nothing when it cannot be told, such as a single page), the newest thing they did, and the page they were last on.
+      time: (stayed.get(v.pk) || []).sort((x, y) => y.secs - x.secs).slice(0, 3),
+      activeSecs: (stayed.get(v.pk) || []).reduce((sum, d) => sum + d.secs, 0),
+      latest: latestAction(v.did, order),
+      lastArea: [...v.areaLast].sort((x, y) => new Date(y[1]) - new Date(x[1]))[0]?.[0] || '',
       other: v.other,
       silent,
     })
