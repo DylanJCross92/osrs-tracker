@@ -18,6 +18,12 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-21',
     items: [
+      { kind: 'new', text: 'The planner search box now takes more than one goal in a line: "99 mining, 80 slayer, dragon slayer 2, fire cape" becomes one plan, and it tells you how it read what you typed.', link: go('Planner', '/planner/new') },
+      { kind: 'new', text: 'Type a way to train in the search box ("99 woodcutting teaks", "mining via motherlode") and the plan uses it.', link: go('Planner', '/planner/new') },
+      { kind: 'new', text: 'Type a time into the search box: "99 fishing in 2 weeks" says if it fits, and how many hours a day it needs; "what can I do in 10 hours" lists goals that fit.', link: go('Planner', '/planner/new') },
+      { kind: 'new', text: 'Type money into the search box: "make 50m" starts a money plan, and "afford twisted bow" aims it at the price.', link: go('Planner', '/planner/new') },
+      { kind: 'new', text: 'Type whole-account goals: "max", "total level 2000", "combat 100" and "quest cape", and settings like "ironman", "f2p" or "4 hours a day".', link: go('Planner', '/planner/new') },
+      { kind: 'improved', text: 'The search box shows lines to try, and offers a correction when a word is mistyped ("99 wodcutting").', link: go('Planner', '/planner/new') },
       { kind: 'fixed', text: 'Going back or forward between pages on a phone no longer flashes a white screen first: the page is dark from the start, and the fonts no longer hold it up.' },
       { kind: 'new', text: 'In the Smart Planner you can set how much gp you want to make while you train. The plan keeps going until it earns it, and says how close it gets.', link: go('Planner', '/planner') },
       { kind: 'improved', text: 'A plan to make money now says at the top how it makes money: what each skill earns and the best-paying method for it.', link: go('Planner', '/planner') },

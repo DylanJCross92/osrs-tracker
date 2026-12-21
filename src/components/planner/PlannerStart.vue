@@ -8,8 +8,10 @@
       <label class="pf-search">
         <span class="sr-only">Search a skill, quest, item or personalized plan, type a goal such as 93 ranged, or ask for suggestions such as AFK training</span>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="makeTyped" />
+        <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="enter" />
       </label>
+      <!-- Lines that work in the box -->
+      <p v-if="home" class="pf-try"><span>Try</span> <button v-for="line in EXAMPLES" :key="line" type="button" class="btn-text" @click="query = line">{{ line }}</button></p>
       <div class="pf-choices" role="group" aria-label="What to plan">
         <button v-for="c in CHOICES" :key="c.key" type="button" class="pf-choice" :class="[`is-${c.key}`, { on: type === c.key }]" :aria-pressed="type === c.key" @click="choose(c.key)">
           <PlanKindIcon :kind="c.icon" :size="18" />
@@ -55,12 +57,39 @@
       <SiteSelect v-model="sort" :options="SORTS" aria-label="Sort by difficulty" align="left" />
     </div>
 
+    <!-- More than one goal, a time, money, a way to train or a setting: what was understood, and what it will do -->
+    <p v-if="command?.problem" class="pf-none pf-cmd-problem" role="status">{{ command.problem }}</p>
+    <section v-if="commandOk" class="pf-group pf-cmd is-plan" aria-labelledby="pf-cmd-h">
+      <header class="pf-group-head">
+        <h3 id="pf-cmd-h"><PlanKindIcon kind="plan" />Here's what I'll do</h3>
+      </header>
+      <p class="pf-cmd-read">Reading this as <template v-for="(p, i) in commandOk.phrases" :key="i"><b>{{ p }}</b><template v-if="i < commandOk.phrases.length - 1"> · </template></template></p>
+      <ul v-if="commandOk.hours != null || accountNote || derivedNotes.length || verdict || commandOk.money || moneyItem" class="pf-cmd-list">
+        <li v-if="commandOk.hours != null">Plan for {{ commandOk.hours }} h a day<small v-if="commandOk.hours !== hoursPerDay"> (it is {{ hoursPerDay }} h now)</small></li>
+        <li v-if="accountNote">Plan this as {{ accountNote }}</li>
+        <li v-for="n in derivedNotes" :key="n">{{ n }}</li>
+        <li v-if="verdict" :class="verdict.fits ? 'is-fit' : 'is-short'">
+          {{ verdict.text }}
+          <button v-if="verdict.need && commandOk.hours == null" type="button" class="btn-text" @click="useNeededHours">Use {{ verdict.need }} h a day</button>
+        </li>
+        <li v-if="commandOk.money">A money plan for the best-paying training until it has earned about {{ goalText(commandOk.money) }} gp.</li>
+        <li v-else-if="moneyItem">{{ priceText }}<template v-if="moneyAim"> A money plan would earn that.</template></li>
+      </ul>
+      <div class="pf-cmd-act">
+        <button v-if="moneyAim" type="button" class="btn" :class="hasPlan ? 'btn-ghost' : 'btn-primary'" @click="makeMoneyPlan">Make my money plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+        <button v-if="hasPlan" type="button" class="btn btn-primary" @click="makeFromCommand">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+        <button v-else-if="commandOk.items.length || commandOk.account || commandOk.hours != null" type="button" class="btn btn-primary" @click="makeFromCommand">{{ commandOk.items.length ? 'Add to my goals' : 'Apply' }}</button>
+      </div>
+      <p v-if="cmdNote" class="pf-note" role="status">{{ cmdNote }}</p>
+      <p v-if="moneyAim && !hasPlayer" class="pf-note">A money plan is made from your levels, so add your RuneScape name first.</p>
+    </section>
+
     <!-- A goal typed into the box ("93 ranged"): what it takes, and a plan from it -->
     <section v-if="typed" class="pf-group pf-typed is-skills" aria-labelledby="pf-typed-h">
       <header class="pf-group-head">
         <h3 id="pf-typed-h"><PlanKindIcon kind="skills" />{{ typed.rows.length > 1 ? 'Your goals' : 'Your goal' }}</h3>
         <!-- With several goals the buttons act on all of them, so they head the list; one goal has them in its row. -->
-        <div v-if="typed.rows.length > 1 && typed.ready.length" class="pf-typed-act">
+        <div v-if="typed.rows.length > 1 && typed.ready.length && !typed.viaCommand" class="pf-typed-act">
           <small v-if="typed.ready.length > 1 && typed.hours">{{ formatHours(typed.hours) }} in all</small>
           <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add to your plan' }}</button>
           <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
@@ -78,7 +107,7 @@
             {{ r.figure }}
             <small v-if="r.cost" :class="{ profit: r.profit }">{{ r.cost }}</small>
           </span>
-          <div v-if="typed.rows.length === 1 && !r.disabled" class="pf-typed-act">
+          <div v-if="typed.rows.length === 1 && !r.disabled && !typed.viaCommand" class="pf-typed-act">
             <button type="button" class="btn btn-ghost" :aria-pressed="typed.added" :aria-label="typed.added ? 'Remove from your plan' : 'Add to your plan'" @click="toggleTyped">{{ typed.added ? 'Added' : 'Add' }}</button>
             <button type="button" class="btn btn-primary" @click="makeTyped">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
           </div>
@@ -146,7 +175,7 @@
       </ul>
     </section>
     <p v-if="status === 'done' && !doneQuests.size" class="pf-none">No quests are marked complete yet. Tick them off in <RouterLink :to="{ name: 'quests' }">Quests &amp; diaries</RouterLink>.</p>
-    <p v-else-if="!home && !found.length && !readyQuests.length && !typed" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <p v-else-if="!home && !found.length && !readyQuests.length && !typed && !commandOk" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="mean"> Did you mean <button type="button" class="btn-text pf-mean" @click="query = mean">{{ mean }}</button>?</template><template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
     <!-- Long lists carry on as they are scrolled -->
     <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
     <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
@@ -230,7 +259,12 @@ import { featuredPlans, recommendedPlans } from '@/utils/recommendedPlans'
 import { goalsForLevels, questRequirements } from '@/utils/requirementPlan'
 import { track } from '@/utils/analytics'
 import { parseTypedGoals, skillNamed } from '@/utils/typedGoals'
+import { accountText, commandPlans, parseCommand } from '@/utils/searchCommands'
+import { EXAMPLES, didYouMean } from '@/utils/searchSuggest'
+import { goalText } from '@/utils/smartProfile'
+import { midOf, usePrices } from '@/utils/priceBook'
 import { itemNeeds, needsText } from '@/utils/itemNeeds'
+import { DEFAULT_PROFILE } from '@/utils/smartProfile'
 import { itemGoalTo } from '@/utils/itemWiki'
 import { questsForLevel } from '@/utils/skillQuests'
 import { searchIntent } from '@/utils/searchIntent'
@@ -255,7 +289,7 @@ const props = defineProps({
   // Kept by the page while this is away: { type, query } as they were left.
   memory: { type: Object, default: null },
 })
-const emit = defineEmits(['use', 'open', 'build', 'smart', 'smart-open', 'account'])
+const emit = defineEmits(['use', 'open', 'build', 'smart', 'smart-open', 'account', 'hours'])
 
 // The four ways to start. None chosen ('') shows the few suggestions instead of a list.
 const CHOICES = [
@@ -545,40 +579,53 @@ const make = (c) => c.make()
 const planRows = (hits) => hits.map((c) => c.make()).map((r) => ({ ...r, rec: r.id === readyPlans.value[0]?.id }))
 
 // --- goals typed into the search box ---
-function typedRow({ skill, level, xp: wantXp }) {
-  const target = wantXp ? { xp: wantXp } : { level }
+function typedRow({ skill, level, xp: wantXp, method, via, minLevel }) {
+  // (no amount, as when a line only names a way to train: the next milestone)
+  const target = wantXp ? { xp: wantXp } : level ? { level } : null
   const asked = wantXp ? `${formatNum(wantXp)} XP` : level
-  const row = { key: `goal-${skill}`, skill, target, title: `${skill} to ${asked}`, image: skillIconSrc(skill), sub: '', figure: '', hours: 0, disabled: false }
+  const row = { key: `goal-${skill}`, skill, target, method: method || '', title: target ? `${skill} to ${asked}` : `${skill}, next milestone`, image: skillIconSrc(skill), sub: '', figure: '', hours: 0, disabled: false }
   if (locked.value.has(skill)) return { ...row, sub: lockText(skill), disabled: true }
   // Quests already picked that pay into this skill count towards it.
   const credit = tray.quests.value.filter((slug) => getQuest(slug)?.rewards[skill])
-  const e = props.estimate?.(skill, credit.length ? { ...target, quests: credit } : target)
+  const e = props.estimate?.(skill, target && credit.length ? { ...target, quests: credit } : target || undefined, method || undefined)
   if (!e) return row
   if (e.target == null) {
     const stopped = e.cap < 99 && e.level >= e.cap
     return { ...row, sub: stopped ? `Level ${e.cap} is your build's limit` : `You're already there, at level ${e.level}`, figure: 'Done', disabled: true, done: true }
   }
-  const short = wantXp ? e.cap < 99 && xpAtLevel(e.cap) < wantXp : e.target < level
-  const days = props.hoursPerDay && e.hours > props.hoursPerDay ? ` · ${formatDays(Math.ceil(e.hours / props.hoursPerDay))} at ${props.hoursPerDay} h/day` : ''
+  const short = wantXp ? e.cap < 99 && xpAtLevel(e.cap) < wantXp : level ? e.target < level : false
+  const days = hoursEach.value && e.hours > hoursEach.value ? ` · ${formatDays(Math.ceil(e.hours / hoursEach.value))} at ${hoursEach.value} h/day` : ''
   return {
     ...row,
-    title: short ? `${skill} to ${e.target}` : row.title,
-    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}${short ? " · your build's limit" : ''}${credit.length ? ` · counts ${credit.length === 1 ? '1 quest' : `${credit.length} quests`}` : ''}`,
+    title: short ? `${skill} to ${e.target}` : target ? row.title : `${skill} to ${e.target}`,
+    sub: `Level ${e.level} → ${e.target} · ${formatNum(e.xp)} XP${days}${short ? " · your build's limit" : ''}${credit.length ? ` · counts ${credit.length === 1 ? '1 quest' : `${credit.length} quests`}` : ''}${via ? ` · ${via}${minLevel > e.level ? ` from level ${minLevel}` : ''}` : ''}`,
     figure: e.hours ? formatHours(e.hours) : 'No rate yet',
     cost: e.hours ? gpText(e.netGp) : '',
     profit: e.netGp > 0,
     hours: e.hours || 0,
   }
 }
-const sameTarget = (a, b) => !!a && a.level === b.level && a.xp === b.xp
+const sameTarget = (a, b) => !!a && !!b && a.level === b.level && a.xp === b.xp
+const levelsNow = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.level])) : null))
+// A line that is only skill goals keeps its own buttons. Anything else (several kinds of goal, a time, a way to train) is a command, with buttons of its own.
+const typedAsk = computed(() => parseTypedGoals(query.value))
+const command = computed(() => {
+  if (typedAsk.value || searchIntent(query.value)) return null
+  return parseCommand(query.value, { levels: levelsNow.value, locked: locked.value })
+})
+const commandOk = computed(() => (command.value && !command.value.problem ? command.value : null))
+// The hours a day the rows work in: the ones typed, else the plan's own.
+const hoursEach = computed(() => commandOk.value?.hours ?? props.hoursPerDay)
 const typed = computed(() => {
-  const asked = parseTypedGoals(query.value)
+  const c = commandOk.value
+  const asked = typedAsk.value ?? (c && (c.goals.length || c.base) ? { goals: c.goals, base: c.base } : null)
   if (!asked) return null
   const all = (asked.base ? SKILL_NAMES.map((skill) => ({ skill, level: asked.base })) : asked.goals).map(typedRow)
   // "base 70" lists only the skills still short of it.
   const rows = asked.base ? all.filter((r) => !r.disabled) : all
   const ready = rows.filter((r) => !r.disabled)
   return {
+    viaCommand: !typedAsk.value,
     base: asked.base,
     rows,
     ready,
@@ -586,17 +633,142 @@ const typed = computed(() => {
     added: ready.length > 0 && ready.every((r) => sameTarget(tray.targets.value[r.skill], r.target)),
   }
 })
-const addAll = () => typed.value.ready.forEach((r) => tray.setTarget(r.skill, r.target))
+// (a row with a way to train and no amount aims for the skill's next milestone)
+function addGoalRow(r) {
+  if (r.target) tray.setTarget(r.skill, r.target)
+  else if (!tray.skills.value.includes(r.skill)) tray.toggleSkill(r.skill)
+  if (r.method && tray.methods.value[r.skill] !== r.method) tray.toggleMethod(r.skill, r.method)
+}
+const addAll = () => typed.value.ready.forEach(addGoalRow)
 function toggleTyped() {
   if (typed.value.added) return typed.value.ready.forEach((r) => tray.toggleSkill(r.skill))
   addAll()
 }
 // Anything already picked goes into the same plan.
 function makeTyped() {
+  if (typed.value?.viaCommand) return makeFromCommand()
   if (!typed.value?.ready.length) return
   track('planner_typed_goal', { goals: typed.value.ready.length, base: !!typed.value.base })
   addAll()
   build()
+}
+
+// --- commands: several goals, a time, money, a way to train, settings ---
+// What fits in the time asked about: each skill's next milestone that takes no longer, the longest first (the most for the time).
+const budgetHours = computed(() => {
+  const b = commandOk.value?.budget
+  return !b ? 0 : b.playHours ?? b.days * hoursEach.value
+})
+const budgetRows = computed(() => {
+  if (!budgetHours.value || !props.estimate) return []
+  return SKILL_NAMES.filter((s) => !locked.value.has(s))
+    .map((s) => ({ s, e: props.estimate(s) }))
+    .filter(({ e }) => e && e.target != null && e.hours > 0 && e.hours <= budgetHours.value)
+    .sort((a, b) => b.e.hours - a.e.hours)
+    .slice(0, 12)
+    .map(({ s }) => skillRow(s))
+})
+const budgetLabel = computed(() => (budgetRows.value.length ? `Goals that fit ${formatHours(budgetHours.value)}` : `Nothing fits ${formatHours(budgetHours.value)}`))
+const moneyItem = computed(() => (commandOk.value?.afford ? itemGoalById(commandOk.value.afford) : null))
+// The price of an item to afford is asked for once it is named.
+let releasePrices = null
+watch(
+  moneyItem,
+  (item) => {
+    releasePrices?.()
+    releasePrices = item ? usePrices([item.name]) : null
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => releasePrices?.())
+const MIN_AIM = 1_000_000
+const moneyAim = computed(() => {
+  const c = commandOk.value
+  if (!c) return 0
+  if (c.money) return c.money
+  const price = moneyItem.value ? midOf(moneyItem.value.name) : null
+  return price ? Math.min(100_000_000_000, Math.max(MIN_AIM, Math.round(price))) : 0
+})
+const goalsHours = computed(() => (typed.value?.ready || []).reduce((sum, r) => sum + r.hours, 0))
+// Whether the goals fit the time asked for, and the hours a day that would make them.
+const verdict = computed(() => {
+  const c = commandOk.value
+  if (!c?.deadline || !goalsHours.value) return null
+  const total = goalsHours.value
+  const hpd = hoursEach.value
+  if (c.deadline.playHours != null) {
+    const cap = c.deadline.playHours
+    return total <= cap
+      ? { fits: true, text: `About ${formatHours(total)} of play, so it fits in ${cap} h.` }
+      : { fits: false, text: `About ${formatHours(total)} of play, which is ${formatHours(total - cap)} more than ${cap} h.` }
+  }
+  const days = c.deadline.days
+  const takes = Math.ceil(total / hpd)
+  if (takes <= days) return { fits: true, text: `About ${formatDays(takes)} at ${hpd} h a day, so it fits in ${formatDays(days)}.` }
+  const need = Math.ceil((total / days) * 2) / 2
+  if (need > 24) return { fits: false, text: `About ${formatHours(total)} of play. Even at 24 h a day that is more than ${formatDays(days)}.` }
+  return { fits: false, need, text: `To finish in ${formatDays(days)} you need about ${need} h a day. At ${hpd} h a day it takes about ${formatDays(takes)}.` }
+})
+const derivedNotes = computed(() =>
+  (commandOk.value?.derived || []).map((d) => {
+    const what = d.kind === 'total' ? 'total level' : 'combat level'
+    if (d.reached) return `You already have ${what} ${d.from}.`
+    const n = (typed.value?.rows || []).length
+    return `${what.replace(/^./, (c) => c.toUpperCase())} ${d.from} now: ${n} skill${n === 1 ? '' : 's'} to raise to reach ${d.target}${d.kind === 'total' ? ', the cheapest levels first' : ', the best combat for the XP'}.`
+  }),
+)
+const accountNote = computed(() => (commandOk.value?.account ? accountText(commandOk.value.account).join(', ') : ''))
+// What a command does on its own, apart from the goals listed under it: each is a line, with a button when it can be done alone.
+const hasPlan = computed(() => commandPlans(commandOk.value) && (typed.value?.ready.length || commandOk.value.quests.length))
+const priceText = computed(() => {
+  if (!moneyItem.value) return ''
+  const price = midOf(moneyItem.value.name)
+  return price ? `${itemName(moneyItem.value)} costs about ${formatGp(price).replace(/^\+/, '')}.` : `${itemName(moneyItem.value)} has no Grand Exchange price to aim for.`
+})
+const cmdNote = ref('')
+// A mistyped word put right, offered when nothing matched.
+const mean = computed(() => (words.value.length && !type.value ? didYouMean(query.value, { levels: levelsNow.value, locked: locked.value }) : ''))
+watch(query, () => (cmdNote.value = ''))
+async function applySettings() {
+  const c = commandOk.value
+  if (!c) return
+  if (c.account) emit('account', c.account)
+  if (c.hours != null) emit('hours', c.hours)
+  // The rows follow the new account and hours once they have come back down.
+  if (c.account || c.hours != null) await nextTick()
+}
+async function makeFromCommand() {
+  const c = commandOk.value
+  if (!c) return
+  const asked = { ...c, rows: typed.value?.ready || [] }
+  track('planner_command', { goals: asked.rows.length, quests: c.quests.length, items: c.items.length, hours: c.hours != null, account: !!c.account, deadline: !!c.deadline })
+  await applySettings()
+  const rows = (typed.value?.ready || []).filter((r) => !r.disabled)
+  for (const id of c.items) {
+    const item = itemGoalById(id)
+    if (item && !chasingItem(id) && !tray.items.value.includes(id)) pickItem(item)
+  }
+  for (const slug of c.quests) if (!tray.quests.value.includes(slug)) tray.toggleQuest(slug)
+  rows.forEach(addGoalRow)
+  if (tray.skills.value.length || tray.quests.value.length) return build()
+  cmdNote.value = c.items.length ? 'Added to your goals.' : c.account || c.hours != null ? 'Done.' : ''
+}
+function makeMoneyPlan() {
+  const c = commandOk.value
+  if (!c || !moneyAim.value) return
+  track('planner_command_money', { gp: moneyAim.value, afford: !!c.afford })
+  applySettings()
+  emit('smart', { ...DEFAULT_PROFILE, goal: 'money', moneyGoal: moneyAim.value, hours: c.hours ?? props.hoursPerDay })
+}
+const useNeededHours = () => emit('hours', verdict.value.need)
+
+// Enter does what the main button under the line does.
+function enter() {
+  if (typed.value) return makeTyped()
+  const c = commandOk.value
+  if (!c) return
+  if (hasPlan.value || c.items.length || c.account || c.hours != null) return makeFromCommand()
+  if (moneyAim.value) makeMoneyPlan()
 }
 
 // --- quests that help with a level ---
@@ -604,7 +776,7 @@ const done = useDoneQuests()
 const router = useRouter()
 // The skills being aimed at: the typed goals (a few of them), or the skill the search names.
 const helpFor = computed(() => {
-  if (typed.value) return typed.value.base || typed.value.ready.length > 3 ? [] : typed.value.ready.map((r) => ({ skill: r.skill, level: r.target.level || levelAtXp(r.target.xp, true) }))
+  if (typed.value) return typed.value.base || typed.value.ready.length > 3 ? [] : typed.value.ready.filter((r) => r.target).map((r) => ({ skill: r.skill, level: r.target.level || levelAtXp(r.target.xp, true) }))
   const skill = skillNamed(query.value)
   return skill && !locked.value.has(skill) && (!type.value || type.value === 'skills' || type.value === 'quests') ? [{ skill, level: 99 }] : []
 })
@@ -728,7 +900,6 @@ const readyRows = computed(() =>
 // --- suggestions asked for in words: "afk training", "money making", "easy quests", "rare items" ---
 // Answered whichever kind is chosen above, since the words say what is wanted.
 const intent = computed(() => searchIntent(query.value))
-const levelsNow = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.level])) : null))
 const EFFORT = { AFK: 'AFK', Low: 'Low effort', Medium: 'Medium effort', High: 'High effort' }
 function methodRow({ skill, method, rate, gp, later }) {
   return {
@@ -781,6 +952,17 @@ const found = computed(() => {
   const rowsOf = (k, list) => (k === 'ready' ? planRows(list) : list.map(make))
   const groups = []
   const add = (k, rows, extra = {}) => rows.length && groups.push({ id: k, key: k, icon: k, label: '', see: false, total: rows.length, rows, ...extra })
+
+  // A command lists the quests and items it names, and what fits the time it asks about
+  if (commandOk.value) {
+    const c = commandOk.value
+    const quests = c.quests.map((slug) => questPool.value.find((q) => q.slug === slug)).filter(Boolean)
+    add('quests', quests.map(questRow), { label: 'Quests' })
+    const ids = [...c.items, ...(c.afford && !c.items.includes(c.afford) ? [c.afford] : [])]
+    add('items', ids.map(itemGoalById).filter(Boolean).map(itemRow), { label: 'Items' })
+    if (c.budget) add('skills', budgetRows.value, { label: budgetLabel.value, note: props.hasPlayer ? 'Your next milestones' : 'From level 1. Add your name above to see yours' })
+    return groups
+  }
 
   if (asked.value) {
     const { key, label, note, list } = asked.value

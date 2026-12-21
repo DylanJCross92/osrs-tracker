@@ -36,6 +36,9 @@ ALIASES.set('melee', ['Attack', 'Strength', 'Defence'])
 const FILLER = new Set(['to', 'lvl', 'lv', 'level', 'levels', 'xp', 'exp', 'and', 'get', 'reach', 'hit', 'train', 'in', 'i', 'want', 'my', 'a', 'goal', 'skill', 'skills'])
 const EVERY = new Set(['base', 'all'])
 
+/** Every word that names a skill: the names, the short forms. */
+export const skillWords = () => [...ALIASES.keys()]
+
 /** The skills a word names (a short name, or the unfinished start of one), or null. */
 export function skillsFor(word) {
   if (ALIASES.has(word)) return ALIASES.get(word)
@@ -46,13 +49,13 @@ export function skillsFor(word) {
 
 /** The one skill the text names ("ranged", "wc"), or null. */
 export function skillNamed(text) {
-  const words = tokens(text)
+  const words = goalTokens(text)
   const found = words.length === 1 ? skillsFor(words[0]) : null
   return found?.length === 1 ? found[0] : null
 }
 
 /** "93" is a level, "13m" or "500000" is experience. */
-function amountFor(word) {
+export function amountFor(word) {
   const found = /^(\d+(?:\.\d+)?)([km]?)s?$/.exec(word)
   if (!found) return null
   const value = Number(found[1]) * (found[2] === 'k' ? 1_000 : found[2] === 'm' ? 1_000_000 : 1)
@@ -60,7 +63,7 @@ function amountFor(word) {
   return Number.isInteger(value) && value >= 2 ? { level: value } : null
 }
 
-const tokens = (text) =>
+export const goalTokens = (text) =>
   String(text || '')
     .toLowerCase()
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
@@ -77,7 +80,7 @@ const tokens = (text) =>
  * One amount covers every skill named ("70 att str def"); several are paired off in the order typed ("93 ranged 80 magic").
  */
 export function parseTypedGoals(text) {
-  const words = tokens(text)
+  const words = goalTokens(text)
   if (!words.length) return null
   const parts = []
   let every = false
@@ -95,6 +98,8 @@ export function parseTypedGoals(text) {
   const amounts = parts.filter((p) => p.amount)
   const named = parts.filter((p) => p.skill)
   if (!amounts.length) return null
+  // "max" on its own is every skill at 99.
+  if (!named.length && !every && words.length === 1 && (words[0] === 'max' || words[0] === 'maxed')) return { goals: [], base: 99 }
   if (every) return !named.length && amounts.length === 1 && amounts[0].amount.level ? { goals: [], base: amounts[0].amount.level } : null
   if (!named.length) return null
   const goals = new Map()

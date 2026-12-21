@@ -29,8 +29,13 @@ describe('parseTypedGoals', () => {
     for (const text of ['base 70', 'base 70s', 'all 70', 'all skills to 70', '70 all']) expect(parseTypedGoals(text), text).toEqual({ goals: [], base: 70 })
   })
 
+  it('reads max on its own as every skill at 99', () => {
+    expect(parseTypedGoals('max')).toEqual({ goals: [], base: 99 })
+    expect(parseTypedGoals('maxed')).toEqual({ goals: [], base: 99 })
+  })
+
   it('leaves everything else to the ordinary search', () => {
-    for (const text of ['', 'ranged', '99', 'magic shortbow', 'dragon slayer 2', 'twisted bow', '99 cape', '93 ran', '1 attack', 'base ranged 70', '93 ranged 80', 'max']) expect(parseTypedGoals(text), text).toBeNull()
+    for (const text of ['', 'ranged', '99', 'magic shortbow', 'dragon slayer 2', 'twisted bow', '99 cape', '93 ran', '1 attack', 'base ranged 70', '93 ranged 80']) expect(parseTypedGoals(text), text).toBeNull()
     for (const name of [...QUEST_LIST.map((q) => q.name), ...ITEM_GOALS.map((i) => i.name)]) expect(parseTypedGoals(name), name).toBeNull()
   })
 })

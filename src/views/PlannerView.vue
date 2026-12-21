@@ -66,6 +66,7 @@
         @smart="startSmart"
         @smart-open="(open) => (smartOpen = open)"
         @account="applyAccountPatch"
+        @hours="setHours"
       >
         <!-- The same name box as at the top of the page, for the Smart Planner window that covers it -->
         <template #name-box>
@@ -2090,13 +2091,13 @@ const withQuests = (goal, slugs) => {
   return extra.length ? { ...goal, quests: [...new Set([...(goal.quests || []), ...extra])] } : goal
 }
 // What that milestone takes, worked out from the very goal that picking the skill would make, so the row and the plan agree.
-function skillEstimate(skill, to) {
+function skillEstimate(skill, to, methodId) {
   const rules = accountRules()
   if (!SKILL_NAMES.includes(skill) || isLocked(rules, skill)) return null
   const level = levelAtXp(Math.max(Math.floor(playerXp(skill) ?? xpAtLevel(startLevel(skill))), 0), true)
   const cap = skillCap(rules, skill)
   const next = to ? null : nextMilestone(level, cap)
-  const goal = to || next != null ? skillGoal(skill, to) : null
+  const goal = to || next != null ? skillGoal(skill, to, methodId) : null
   if (!goal) return { level: to && cap >= 99 ? level : Math.min(level, cap), cap, target: null }
   const target = to ? levelAtXp(goal.targetXp, true) : next
   const g = withBlocked(resolveGoal(goal, globalStrategy.value, gpValue.value))

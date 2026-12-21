@@ -31,6 +31,9 @@ const HARD = new Set(['hard', 'hardest', 'difficult', 'master', 'grandmaster', '
 const SHORT = new Set(['short', 'shortest', 'quick', 'quickest', 'fast', 'fastest'])
 const LONG = new Set(['long', 'longest'])
 
+/** The words that ask for a kind of training (afk, profit, cheap, fast...). */
+export const intentWords = () => Object.values(MODES).flat()
+
 const modeOf = (word) => Object.keys(MODES).find((m) => MODES[m].includes(word)) || null
 
 /**

@@ -118,3 +118,23 @@ body:has(.gsb) .pf-make { bottom: 108px; }
   .pf-fig small { display: inline; margin-left: 8px; }
   .pf-add, .pf-chasing { grid-column: 3; grid-row: 1 / span 2; }
 }
+
+/* Commands typed into the box: things to try, what was understood, and what it will do */
+.pf-try { margin: 10px 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.8; text-align: center; }
+.pf-try .btn-text { margin: 0 7px; font-size: inherit; font-weight: 600; }
+.pf-cmd-read { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; }
+.pf-cmd-read b { color: var(--text); font-weight: 700; }
+.pf-cmd-list { margin: 0 0 10px; padding: 0; list-style: none; }
+.pf-cmd-list li { padding: 9px 0; border-top: 1px solid var(--border); color: var(--text); font-size: 0.95rem; line-height: 1.45; }
+.pf-cmd-list li small { color: var(--muted); }
+.pf-cmd-list li.is-fit { color: var(--xp-green); }
+.pf-cmd-list li.is-short { color: #e58a7c; }
+.pf-cmd-list .btn-text { margin-left: 6px; }
+.pf-cmd-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 6px 0 8px; }
+.pf-cmd-act .btn { white-space: nowrap; }
+.pf-cmd-problem { color: #e58a7c; }
+.pf-mean { font-weight: 700; }
+@media (max-width: 560px) {
+  .pf-cmd-act .btn { flex: 1 1 auto; }
+}
+

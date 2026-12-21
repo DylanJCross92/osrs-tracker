@@ -354,4 +354,102 @@ describe('the planner start page: one search, one list, one plan', () => {
     await w.find('.pf-open').trigger('click')
     expect(w.emitted('open')).toHaveLength(1)
   })
+
+  describe('commands typed into the box', () => {
+    const estimate = (skill, to) => ({ level: 50, cap: 99, target: to?.level ?? 60, xp: 1_000_000, hours: 40, netGp: 0 })
+    const type = async (w, text) => {
+      await w.find('input[type="search"]').setValue(text)
+      await flushPromises()
+    }
+
+    it('shows what it understood for a line of several kinds of goal, and makes one plan of them', async () => {
+      const w = await mountIt({ hasPlayer: true, estimate })
+      await type(w, '99 mining, 80 slayer, dragon slayer 2, fire cape')
+      expect(w.find('.pf-cmd-read').text()).toBe('Reading this as Mining to 99 · Slayer to 80 · Quest: Dragon Slayer II · Item: Fire cape')
+      expect(w.findAll('.pf-goal')).toHaveLength(2)
+      // the goals have no buttons of their own: the panel's do the whole line
+      expect(w.find('.pf-typed-act').exists()).toBe(false)
+      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await flushPromises()
+      expect(w.emitted('build')[0][0]).toMatchObject({ skills: ['Mining', 'Slayer'], quests: ['dragon-slayer-ii'], targets: { Mining: { level: 99 }, Slayer: { level: 80 } } })
+    })
+
+    it('says whether goals fit the time asked for, and offers the hours a day that would', async () => {
+      const w = await mountIt({ hasPlayer: true, estimate, hoursPerDay: 2 })
+      await type(w, '99 mining in 2 weeks')
+      expect(w.find('.pf-cmd-list .is-short').text()).toContain('you need about 3 h a day')
+      await w.find('.pf-cmd-list .btn-text').trigger('click')
+      expect(w.emitted('hours')[0]).toEqual([3])
+      await w.setProps({ hoursPerDay: 8 })
+      expect(w.find('.pf-cmd-list .is-fit').text()).toContain('fits in 14 days')
+    })
+
+    it('applies settings typed with a goal before it makes the plan', async () => {
+      const w = await mountIt({ hasPlayer: true, estimate })
+      await type(w, '70 attack ironman at 6 hours a day')
+      expect(w.find('.pf-cmd-list').text()).toContain('Plan for 6 h a day')
+      expect(w.find('.pf-cmd-list').text()).toContain('Plan this as Ironman')
+      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await flushPromises()
+      expect(w.emitted('account')[0][0]).toEqual({ iron: true, ironKind: 'standard' })
+      expect(w.emitted('hours')[0]).toEqual([6])
+      expect(w.emitted('build')).toHaveLength(1)
+    })
+
+    it('applies a setting on its own', async () => {
+      const w = await mountIt()
+      await type(w, 'f2p')
+      expect(w.find('.pf-cmd-act .btn-primary').text()).toBe('Apply')
+      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await flushPromises()
+      expect(w.emitted('account')[0][0]).toEqual({ members: false })
+      expect(w.emitted('build')).toBeUndefined()
+    })
+
+    it('starts a money plan for the amount typed', async () => {
+      const w = await mountIt({ hasPlayer: true, hoursPerDay: 4 })
+      await type(w, 'make 50m')
+      expect(w.find('.pf-cmd-list').text()).toContain('50M gp')
+      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      expect(w.emitted('smart')[0][0]).toMatchObject({ goal: 'money', moneyGoal: 50_000_000, hours: 4 })
+    })
+
+    it('sets the way to train for a goal', async () => {
+      const seen = []
+      const w = await mountIt({ hasPlayer: true, estimate: (skill, to, method) => (seen.push(method), estimate(skill, to)) })
+      await type(w, '99 woodcutting teaks, 70 attack')
+      expect(seen).toContain('woodcutting-teak')
+      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await flushPromises()
+      expect(w.emitted('build')[0][0]).toMatchObject({ skills: ['Woodcutting', 'Attack'], methods: { Woodcutting: 'woodcutting-teak' } })
+    })
+
+    it('lists the goals that fit a time', async () => {
+      const w = await mountIt({ hasPlayer: true, hoursPerDay: 2, estimate: (skill) => ({ level: 50, cap: 99, target: 60, xp: 1000, hours: skill === 'Mining' ? 5 : 50, netGp: 0 }) })
+      await type(w, 'what can I do in 10 hours')
+      expect(w.findAll('.pf-group-head h3').map((h) => h.text())).toContain('Goals that fit 10 h')
+      expect(names(w).filter((n) => ['Mining', 'Slayer'].includes(n))).toEqual(['Mining'])
+    })
+
+    it('explains a line it cannot do, and offers a word put right', async () => {
+      const w = await mountIt()
+      await type(w, 'combat 130')
+      expect(w.find('.pf-cmd-problem').text()).toContain('126')
+      await type(w, '99 wodcutting')
+      expect(w.find('.pf-none').text()).toContain('Did you mean 99 woodcutting?')
+      await w.find('.pf-mean').trigger('click')
+      expect(w.find('input[type="search"]').element.value).toBe('99 woodcutting')
+    })
+
+    it('offers lines to try, and leaves plain searches and goals as they were', async () => {
+      const w = await mountIt()
+      await w.find('.pf-try .btn-text').trigger('click')
+      expect(w.find('input[type="search"]').element.value).toBe('93 ranged')
+      await type(w, 'dragon slayer 2')
+      expect(w.find('.pf-cmd').exists()).toBe(false)
+      await type(w, '93 ranged')
+      expect(w.find('.pf-cmd').exists()).toBe(false)
+      expect(w.find('.pf-typed-act').exists()).toBe(true)
+    })
+  })
 })
