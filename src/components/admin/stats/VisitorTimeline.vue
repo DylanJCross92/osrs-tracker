@@ -1,24 +1,31 @@
 <template>
+  <div>
+  <!-- What the person did is the default; the site's own events (a nudge appearing, a lookup finishing) are one switch away -->
+  <label v-if="hiddenTotal || showAll" class="vz-hide">
+    <input v-model="showAll" type="checkbox" />
+    <span>Also show what the site did by itself <small>({{ hiddenTotal }} hidden: nudges, menus opening, lookups finishing)</small></span>
+  </label>
   <ol class="vz-sessions">
     <li v-for="(s, i) in sessions" :key="s.start" class="vz-session">
       <button type="button" class="vz-session-head" :aria-expanded="open.has(i)" @click="toggle(i)">
         <b>{{ dayWhen(s.start) }}</b>
-        <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(s.events.length, 'step') }}<template v-if="cameFrom(s)"> · {{ cameFrom(s) }}</template></span>
+        <span><em v-if="gist(s)" class="vz-gist">{{ gist(s) }}</em>{{ time(s.start) }}<template v-if="time(s.end) !== time(s.start)"> to {{ time(s.end) }}</template> · {{ count(steps(s).length, 'step') }}<template v-if="cameFrom(s)"> · {{ cameFrom(s) }}</template></span>
         <i class="vz-chev" :class="{ open: open.has(i) }" aria-hidden="true" />
       </button>
       <ol v-if="open.has(i)" class="vz-steps">
-        <li v-for="(e, n) in s.events" :key="n" :class="[describe(e).kind, { 'is-match': stepMatches(e, words) }]">
+        <li v-for="(e, n) in steps(s)" :key="n" :class="[describe(e).kind, { 'is-match': stepMatches(e, words), 'is-bg': describe(e).background }]">
           <time :datetime="e.at">{{ timeSec(e.at) }}</time>
           <span class="vz-dot" aria-hidden="true" />
-          <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small><small v-if="describe(e).origin" class="vz-origin">{{ describe(e).origin }}</small></span>
+          <span class="vz-what"><b>{{ describe(e).text }}<template v-if="describe(e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(e).detail))}` }}</template></b><code v-if="describe(e).kind === 'page'">{{ describe(e).detail }}</code><small v-else-if="describe(e).detail">{{ describe(e).detail }}</small><small v-if="describe(e).origin" class="vz-origin">{{ describe(e).origin }}</small><small v-if="e.times > 1" class="vz-times">×{{ e.times }}</small></span>
         </li>
       </ol>
     </li>
   </ol>
+  </div>
 </template>
 
 <script setup>
-import { reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { areaLabel, count } from './statsFormat'
 import { describeEvent } from '@/utils/describeEvent'
 import { stepMatches } from '@/utils/eventSearch'
@@ -45,6 +52,21 @@ watch(
   { immediate: true },
 )
 watch(() => props.words.join(' '), openMatches)
+
+// The steps of a visit worth reading: what the person did, with the same step repeated straight after itself (a plan saved three times in one
+// second) folded into one with a count. A step that matches what is being searched for stays, whatever it is.
+const showAll = ref(false)
+const isShown = (e) => showAll.value || !describe(e).background || stepMatches(e, props.words)
+function steps(session) {
+  const out = []
+  for (const e of session.events.filter(isShown)) {
+    const last = out[out.length - 1]
+    if (last && last.name === e.name && JSON.stringify(last.props) === JSON.stringify(e.props)) last.times++
+    else out.push({ ...e, times: 1 })
+  }
+  return out
+}
+const hiddenTotal = computed(() => props.sessions.reduce((sum, s) => sum + s.events.filter((e) => describe(e).background && !stepMatches(e, props.words)).length, 0))
 
 const toggle = (i) => (open.has(i) ? open.delete(i) : open.add(i))
 const describe = (e) => describeEvent(e.name, e.props)

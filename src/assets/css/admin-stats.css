@@ -176,6 +176,10 @@
 .vz-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; font-size: 0.88rem; }
 .vz-what b { font-weight: 600; }
 .vz-steps li.page .vz-what b { color: var(--muted); font-weight: 500; }
+/* What the site did by itself, when shown: quieter than what the person did */
+.vz-steps li.is-bg .vz-what b { color: var(--muted); font-weight: 500; }
+.vz-steps li.is-bg .vz-dot { border-color: var(--muted); background: var(--bg); }
+.vz-what small.vz-times { padding: 0 6px; border-radius: 999px; background: var(--panel); color: var(--text); font-weight: 700; }
 .vz-what code { min-width: 0; max-width: 100%; padding: 1px 6px; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 0.8rem; overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
 .vz-what small { min-width: 0; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
 .vz-what small.vz-origin { flex-basis: 100%; color: var(--text); }

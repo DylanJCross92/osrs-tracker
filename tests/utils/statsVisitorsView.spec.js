@@ -59,7 +59,7 @@ describe('Visitors tab', () => {
     expect(steps).toHaveLength(3)
     expect(steps[0]).toContain('Plan share')
     expect(steps[0]).toContain('method: copy_link')
-    expect(steps[1]).toContain('Search started')
+    expect(steps[1]).toContain('Started typing a player name')
     expect(steps[2]).toContain('Viewed')
     expect(w.text()).toContain('Signed-in account')
   })
