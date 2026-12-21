@@ -172,11 +172,12 @@
 .vz-steps li.is-bg .vz-what b { color: var(--muted); font-weight: 500; }
 .vz-steps li.is-bg .vz-dot { border-color: var(--muted); background: var(--bg); }
 /* A new day, and where a visit began: notes on the same line as the steps */
-.vz-steps li.vz-day { padding-top: 16px; }
-.vz-steps li.vz-day:first-child { padding-top: 4px; }
+.vz-steps li.vz-day { margin-top: 14px; padding-top: 14px; border-top: 2px solid var(--gold-bright); }
+.vz-steps li.vz-day:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
 .vz-dot.is-day { width: 12px; height: 12px; margin: 3px 0 0 1px; border-color: var(--gold); background: var(--bg); }
 .vz-steps li.vz-day .vz-what b { color: var(--gold-bright); font-size: 0.95rem; }
-.vz-steps li.vz-visit { padding: 3px 0 7px; }
+.vz-steps li.vz-visit { margin-top: 8px; padding: 9px 0 7px; border-top: 1px solid var(--border); }
+.vz-steps li.vz-visit:first-child, .vz-steps li.vz-day + li.vz-visit { margin-top: 0; padding-top: 3px; border-top: 0; }
 .vz-note { grid-column: 3; color: var(--muted); font-size: 0.76rem; font-style: italic; overflow-wrap: anywhere; }
 .vz-more { margin: 8px 0 0; font-size: 0.85rem; }
 .vz-what small.vz-times { padding: 0 6px; border-radius: 999px; background: var(--panel); color: var(--text); font-weight: 700; }

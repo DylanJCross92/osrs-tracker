@@ -19,7 +19,7 @@
         <span class="vz-note">{{ r.text }}</span>
       </li>
       <li v-else class="vz-step" :class="[describe(r.e).kind, { 'is-match': stepMatches(r.e, words), 'is-bg': describe(r.e).background }]">
-        <time :datetime="r.e.at">{{ timeSec(r.e.at) }}</time>
+        <time :datetime="r.e.at">{{ time(r.e.at) }}</time>
         <span class="vz-dot" aria-hidden="true" />
         <span class="vz-what"><b>{{ describe(r.e).text }}<template v-if="describe(r.e).kind === 'page'">{{ ` ${areaLabel(areaOf(describe(r.e).detail))}` }}</template></b><code v-if="describe(r.e).kind === 'page'">{{ describe(r.e).detail }}</code><small v-else-if="describe(r.e).detail">{{ describe(r.e).detail }}</small><small v-if="describe(r.e).origin" class="vz-origin">{{ describe(r.e).origin }}</small><small v-if="r.e.times > 1" class="vz-times">×{{ r.e.times }}</small></span>
       </li>
@@ -112,5 +112,4 @@ function visitNote(s, n) {
 const dayKey = (iso) => new Date(iso).toDateString()
 const dayWhen = (iso) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const time = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-const timeSec = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 </script>

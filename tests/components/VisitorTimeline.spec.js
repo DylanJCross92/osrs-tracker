@@ -55,6 +55,13 @@ describe('Visitor timeline', () => {
     expect(order).toEqual(['vz-day', 'vz-visit', 'vz-step', 'vz-step', 'vz-day', 'vz-visit', 'vz-step', 'vz-step'])
   })
 
+  it('shows each step\'s time as hours and minutes only', () => {
+    const w = mount(VisitorTimeline, { props: { sessions } })
+    const times = w.findAll('.vz-steps li.vz-step time').map((t) => t.text())
+    expect(times).toHaveLength(3)
+    for (const t of times) expect(t).toMatch(/^\d{1,2}:\d{2}\s?[AP]M$/i)
+  })
+
   it('shows the latest steps first and offers the earlier ones', async () => {
     const many = Array.from({ length: 160 }, (_, i) => ({ at: `2026-12-20T14:${String(59 - (i % 60)).padStart(2, '0')}:00.000Z`, name: 'planner_new_plan', props: { n: i } }))
     const w = mount(VisitorTimeline, { props: { sessions: [{ start: many[159].at, end: many[0].at, events: many }] } })
