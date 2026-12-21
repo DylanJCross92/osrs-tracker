@@ -145,7 +145,7 @@ function latestAction(did, order) {
 }
 
 /**
- * One line per visitor: what they looked at and what they did. rows: [{ pk, name, area, about, n, first, last }] within the time shown;
+ * One line per visitor: what they looked at and what they did (over everything kept about them, however long ago). rows: [{ pk, name, area, about, n, first, last }] within the time shown;
  * history: [{ pk, days, firstDay }] over everything kept; arrivals: [{ pk, source, referrer, tag, linkKind, linkItem }] (their first arrival in that
  * time that came from somewhere, or their first direct one); dwell: [{ pk, area, secs }] how long each stayed in each part of the site (until their next step, at most a few minutes a page). Newest first. Browsers that only opened a page and left are counted in `scanners` rather than listed (unless keepSilent).
  */

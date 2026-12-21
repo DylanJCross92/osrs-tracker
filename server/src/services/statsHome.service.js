@@ -107,8 +107,9 @@ async function names(keys) {
 const MOST_PEOPLE = 300
 
 /**
- * The visitors of today (days 1) or the last 7 days, each with what they looked at and did. With `query`, the people whose steps match it
- * (see searchVisitors), each with the step that matched.
+ * The visitors of today (days 1) or the last 7 days, each with what they looked at and did. The time only picks who is listed: what is said about
+ * each person (their steps, time on the site, pages, what they did, where they first came from) covers everything kept about them, not just that
+ * time. With `query`, the people whose steps match it (see searchVisitors), each with the step that matched.
  */
 export async function homeVisitors(days, query = '') {
   const q = String(query || '').trim()
@@ -117,38 +118,41 @@ export async function homeVisitors(days, query = '') {
   if (found && !matches.size) return { days, total: 0, scanners: 0, visitors: [] }
   // A search looks back a whole number of days from now; the plain list keeps to the calendar, like the figures above it.
   const range = found ? `e.at > now() - $1::int * interval '1 day'` : `e.day > ${SQL_STATS_TODAY} - $1::int`
-  const { rows } = await pool.query(
-    `WITH ev AS (SELECT ${PERSON} AS pk, e.name, ${AREA} AS area, coalesce(e.props->>'player', e.props->>'shared_item') AS about, e.at ${FROM} WHERE ${KNOWN} AND ${range}),
-          top AS (SELECT pk FROM ev ${found ? 'WHERE pk = ANY($2::text[])' : ''} GROUP BY pk ORDER BY max(at) DESC LIMIT ${MOST_PEOPLE})
-     SELECT ev.pk, ev.name, ev.area, ev.about, count(*)::int AS n, min(ev.at) AS first, max(ev.at) AS last
-     FROM ev JOIN top USING (pk) GROUP BY ev.pk, ev.name, ev.area, ev.about`,
+  const { rows: who } = await pool.query(
+    `SELECT pk FROM (SELECT ${PERSON} AS pk, e.at ${FROM} WHERE ${KNOWN} AND ${range}) ev ${found ? 'WHERE pk = ANY($2::text[])' : ''} GROUP BY pk ORDER BY max(at) DESC LIMIT ${MOST_PEOPLE}`,
     found ? [days, [...matches.keys()]] : [days],
   )
-  const keys = [...new Set(rows.map((r) => r.pk))]
+  const keys = who.map((r) => r.pk)
   if (!keys.length) return { days, total: 0, scanners: 0, visitors: [] }
+  // Everything kept about those people, whenever it happened (steps are kept for about 13 months).
+  const { rows } = await pool.query(
+    `SELECT ${PERSON} AS pk, e.name, ${AREA} AS area, coalesce(e.props->>'player', e.props->>'shared_item') AS about, count(*)::int AS n, min(e.at) AS first, max(e.at) AS last
+     ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[]) GROUP BY 1, 2, 3, 4`,
+    [keys],
+  )
   const { rows: history } = await pool.query(`SELECT ${PERSON} AS pk, count(DISTINCT e.day)::int AS days, min(e.day)::text AS "firstDay" ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[]) GROUP BY 1`, [keys])
   const { rows: arrivals } = await pool.query(
     `SELECT DISTINCT ON (1) ${PERSON} AS pk, e.props->>'source' AS source, e.props->>'referrer' AS referrer, e.props->>'link_kind' AS "linkKind", e.props->>'link_item' AS "linkItem", e.props->>'utm_source' AS tag
-     ${FROM} WHERE ${KNOWN} AND e.name = 'spa_page_view' AND e.props ? 'source' AND e.at > now() - ($1::int + 1) * interval '1 day' AND ${PERSON} = ANY($2::text[])
+     ${FROM} WHERE ${KNOWN} AND e.name = 'spa_page_view' AND e.props ? 'source' AND ${PERSON} = ANY($1::text[])
      ORDER BY 1, (e.props->>'source' = 'direct'), e.at`,
-    [days, keys],
+    [keys],
   )
-  // How long each stayed in each part of the site: from a page view to their next step of any kind, counting at most five minutes (they may have left the tab).
+  // How long each has stayed in each part of the site, in all: from a page view to their next step of any kind, counting at most five minutes (they may have left the tab).
   const { rows: dwell } = await pool.query(
     `SELECT pk, area, round(sum(LEAST(EXTRACT(EPOCH FROM (next - at)), 300)))::int AS secs FROM (
        SELECT ${PERSON} AS pk, ${AREA} AS area, e.name, e.at, lead(e.at) OVER (PARTITION BY ${PERSON} ORDER BY e.at, e.id) AS next
-       ${FROM} WHERE ${KNOWN} AND ${range} AND ${PERSON} = ANY($2::text[])
+       ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[])
      ) t WHERE name = 'spa_page_view' AND next IS NOT NULL GROUP BY pk, area`,
-    [days, keys],
+    [keys],
   )
   const list = summarizeVisitors({ rows, history, arrivals, dwell, today: statsDay(), shipAt: await shipAt(), keepSilent: !!found })
-  const who = await names(list.visitors.map((v) => v.key))
+  const named = await names(list.visitors.map((v) => v.key))
   return {
     days,
     ...list,
     visitors: list.visitors.map((v) => {
       const hit = matches.get(v.key)
-      return { ...v, ...who.get(v.key), ...(hit && { match: hit.match, hits: hit.hits }) }
+      return { ...v, ...named.get(v.key), ...(hit && { match: hit.match, hits: hit.hits }) }
     }),
   }
 }

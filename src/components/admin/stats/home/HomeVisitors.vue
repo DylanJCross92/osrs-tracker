@@ -108,7 +108,7 @@ const status = computed(() => {
   const when = days.value === 1 ? 'today' : 'in the last 7 days'
   if (!shown.value.length) return search.value || filter.value !== 'all' ? `Nobody matches ${when}.` : `Nobody has visited ${when} yet.`
   const more = !search.value && filter.value === 'all' && data.value.total > data.value.visitors.length ? ` The ${fmt(data.value.visitors.length)} most recent are listed.` : ''
-  return `${count(shown.value.length, 'visitor')} ${search.value ? 'matching' : when}, most recent first.${more}`
+  return `${count(shown.value.length, 'visitor')} ${search.value ? 'matching' : when}, most recent first.${more} The steps, time on the site and the rest count everything recorded about each person, not only ${days.value === 1 ? 'today' : 'this week'}.`
 })
 
 // Where they came from, and the shared link they opened, when either was kept.
