@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-21',
     items: [
+      { kind: 'improved', text: 'Quests that help with a skill goal are now listed best first: each shows how long it takes in all (the training it needs first, plus the quest), what its XP is worth, and whether that makes the goal faster or slower overall.', link: go('Planner', '/planner/new') },
       { kind: 'new', text: 'The planner search box now takes more than one goal in a line: "99 mining, 80 slayer, dragon slayer 2, fire cape" becomes one plan, and it tells you how it read what you typed.', link: go('Planner', '/planner/new') },
       { kind: 'new', text: 'Type a way to train in the search box ("99 woodcutting teaks", "mining via motherlode") and the plan uses it.', link: go('Planner', '/planner/new') },
       { kind: 'new', text: 'Type a time into the search box: "99 fishing in 2 weeks" says if it fits, and how many hours a day it needs; "what can I do in 10 hours" lists goals that fit.', link: go('Planner', '/planner/new') },

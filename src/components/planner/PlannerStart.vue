@@ -128,7 +128,7 @@
             <b class="pf-name">{{ r.title }}</b>
             <small>{{ r.sub }}</small>
           </span>
-          <span class="pf-fig">{{ r.figure }}</span>
+          <span class="pf-fig">{{ r.figure }}<small v-if="r.cost" :class="r.tone">{{ r.cost }}</small></span>
           <button type="button" class="btn pf-add" :class="r.added ? 'btn-primary' : 'btn-ghost'" :aria-pressed="r.added" :aria-label="`${r.added ? 'Remove' : 'Add'} ${r.title}`" @click="tray.toggleQuest(r.id)">{{ r.added ? 'Added' : 'Add' }}</button>
         </li>
       </ul>
@@ -237,7 +237,8 @@ import ItemGoalSuggest from '@/components/itemgoals/ItemGoalSuggest.vue'
 import { buildOf } from '@/data/builds'
 import { ITEM_GOALS, ITEM_GROUPS, itemGoalById } from '@/data/itemGoals'
 import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
-import { QUEST_CAPE, getQuest } from '@/data/quests'
+import { QUEST_CAPE, getQuest, questChain } from '@/data/quests'
+import { questWorth, rankByWorth } from '@/utils/questWorth'
 import { getMethod } from '@/data/trainingMethods'
 import { completedQuestSlugs } from '@/utils/questCounts'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
@@ -780,26 +781,58 @@ const helpFor = computed(() => {
   const skill = skillNamed(query.value)
   return skill && !locked.value.has(skill) && (!type.value || type.value === 'skills' || type.value === 'quests') ? [{ skill, level: 99 }] : []
 })
-function helpRow(skill, q) {
+// With a player, each quest is weighed: the levels it still asks for are trained first, then the quests before it and the quest itself, against the
+// time its XP saves on the goal. The list is best first. Without one there is nothing to weigh it by, so the biggest rewards come first.
+const weighed = computed(() => props.hasPlayer && !!props.estimate)
+const helpGoals = computed(() => Object.fromEntries(helpFor.value.map((g) => [g.skill, g.level])))
+function helpRow(skill, level, q) {
   const xp = props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.xp])) : null
-  const short = goalsForLevels(questRequirements(q.id, confirmations.value).skills, xp).length
-  return {
+  const missing = goalsForLevels(questRequirements(q.id, confirmations.value).skills, xp)
+  const short = missing.length
+  const row = {
     key: `help-${q.id}`,
     id: q.id,
     title: q.name,
-    sub: q.xp ? `Gives ${formatNum(q.xp)} ${skill} XP` : `Opens ${q.unlocks}`,
+    sub: [q.xp ? `Gives ${formatNum(q.xp)} ${skill} XP` : `Opens ${q.unlocks}`, weighed.value && short ? `${short} skill${short === 1 ? '' : 's'} to train first` : ''].filter(Boolean).join(' · '),
     figure: !props.hasPlayer ? '' : short ? `${short} skill${short === 1 ? '' : 's'} to train first` : 'Ready to start',
+    cost: '',
+    tone: '',
+    opens: !q.xp,
     added: tray.quests.value.includes(q.id),
   }
+  if (!weighed.value) return row
+  const minutes = questChain(q.id).filter((id) => !new Set(done.value).has(id) && !doneQuests.value.has(id)).reduce((sum, id) => sum + (getQuest(id)?.minutes || 0), 0)
+  const worth = questWorth({
+    xp: q.xp,
+    goal: { skill, level },
+    missing: missing.map((g) => ({ skill: g.skill, level: levelAtXp(g.targetXp, true) })),
+    minutes,
+    goals: helpGoals.value,
+    estimate: props.estimate,
+  })
+  row.worth = worth
+  row.figure = worth.blocked ? 'Not for your build' : `${formatHours(worth.totalHours)} in all`
+  if (!worth.blocked && q.xp) {
+    // The bottom line, with the quest and its training counted: faster or slower than only training the skill. Within a quarter of an hour is the same.
+    const net = Math.abs(worth.netHours)
+    row.cost = net < SAME_HOURS ? 'About the same overall' : worth.netHours > 0 ? `Saves ${formatHours(net)} overall` : `${formatHours(net)} slower overall`
+    row.tone = net < SAME_HOURS ? 'pf-same' : worth.netHours > 0 ? 'profit' : 'pf-slower'
+    if (worth.savedHours >= 0.05) row.sub = `Gives ${formatNum(q.xp)} ${skill} XP, worth ${formatHours(worth.savedHours)} of ${skill}${short ? ` · ${short} skill${short === 1 ? '' : 's'} to train first` : ''}`
+  }
+  return row
 }
+// The most listed at once; the pool each skill draws from is wider when the list is ranked, so the best are not cut off before they are weighed.
+const HELP_LIMIT = 6
+const SAME_HOURS = 0.25
 const helpQuests = computed(() => {
   const seen = new Set()
-  const each = helpFor.value.length > 1 ? 2 : 4
-  return helpFor.value.flatMap(({ skill, level }) =>
-    questsForLevel(skill, level, { done: new Set(done.value), rules: props.account, rewards: each, unlocks: helpFor.value.length > 1 ? 1 : 2 })
+  const many = helpFor.value.length > 1
+  const rows = helpFor.value.flatMap(({ skill, level }) =>
+    questsForLevel(skill, level, { done: new Set(done.value), rules: props.account, rewards: weighed.value ? (many ? 5 : 8) : many ? 2 : 4, unlocks: many ? 1 : 2 })
       .filter((q) => !seen.has(q.id) && seen.add(q.id))
-      .map((q) => helpRow(skill, q)),
+      .map((q) => helpRow(skill, level, q)),
   )
+  return (weighed.value ? rankByWorth(rows) : rows).slice(0, HELP_LIMIT)
 })
 
 const allAdded = computed(() => helpQuests.value.every((r) => r.added) && (!typed.value?.ready.length || typed.value.added))

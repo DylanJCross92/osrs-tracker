@@ -54,6 +54,8 @@
 .pf-fig { justify-self: end; color: var(--text); font-size: 0.88rem; font-weight: 700; text-align: right; }
 .pf-fig small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
 .pf-fig small.profit { color: var(--green, #8fd18f); }
+.pf-fig small.pf-slower { color: #e58a7c; }
+.pf-fig small.pf-same { color: var(--gold-bright); }
 .pf-add { justify-self: stretch; }
 .pf .pf-add:disabled { opacity: 0.35; cursor: default; }
 /* "Completed" and "Ready" are there to be read. */

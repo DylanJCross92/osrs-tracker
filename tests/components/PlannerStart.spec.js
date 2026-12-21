@@ -452,4 +452,37 @@ describe('the planner start page: one search, one list, one plan', () => {
       expect(w.find('.pf-typed-act').exists()).toBe(true)
     })
   })
+
+  describe('quests that help', () => {
+    // Mining 93 to 99 is 100 h for a million XP; any other skill is 10 h to the level asked.
+    const estimate = (skill, to) => (skill === 'Mining' ? { level: 93, cap: 99, target: to?.level ?? 99, xp: 1_000_000, hours: 100, netGp: 0 } : { level: 1, cap: 99, target: to?.level ?? 50, xp: 50_000, hours: 10, netGp: 0 })
+    const helpRows = (w) => w.findAll('.pf-help .pf-row').map((r) => ({ name: r.find('.pf-name').text(), fig: r.find('.pf-fig').text() }))
+
+    it('shows each one with the time it takes in all, with the training it needs, and ranks them best first', async () => {
+      const w = await mountIt({ hasPlayer: true, estimate })
+      await w.find('input[type="search"]').setValue('99 mining')
+      await flushPromises()
+      const rows = helpRows(w)
+      expect(rows.length).toBeGreaterThan(1)
+      expect(rows.length).toBeLessThanOrEqual(6)
+      expect(rows.every((r) => /in all|Not for your build/.test(r.fig))).toBe(true)
+      expect(w.find('.pf-help .pf-row small').text()).toContain('Gives')
+      // The bottom line is coloured: green for faster, red for slower, yellow for about the same.
+      const verdicts = w.findAll('.pf-help .pf-fig small').map((n) => ({ text: n.text(), cls: n.classes() }))
+      expect(verdicts.length).toBeGreaterThan(0)
+      for (const v of verdicts) {
+        if (/^Saves/.test(v.text)) expect(v.cls).toContain('profit')
+        else if (/slower overall$/.test(v.text)) expect(v.cls).toContain('pf-slower')
+        else expect(v.cls).toContain('pf-same')
+      }
+    })
+
+    it('keeps the biggest rewards first when there is no player to weigh them for', async () => {
+      const w = await mountIt()
+      await w.find('input[type="search"]').setValue('99 mining')
+      await flushPromises()
+      expect(helpRows(w).length).toBeGreaterThan(0)
+      expect(helpRows(w).every((r) => !/in all/.test(r.fig))).toBe(true)
+    })
+  })
 })
