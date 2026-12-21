@@ -89,7 +89,6 @@
 .au-starts th[scope="row"] { white-space: normal; }
 .au-take { margin: 0 0 14px; max-width: 70ch; font-size: 1rem; line-height: 1.5; }
 .au-more { margin-top: 10px; font-size: 0.85rem; }
-.vz-gist { display: block; color: var(--text); font-style: normal; font-weight: 600; }
 .au-from .stt .st-card-head h3 { margin: 0; }
 .au-origins + .au-next, .au-from > h3.au-next { margin-top: 26px; }
 .au-convert { display: grid; gap: 12px; min-width: 0; }
@@ -158,14 +157,7 @@
 .vz-tiles div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
 .vz-tiles span { color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
 .vz-tiles b { color: var(--gold-bright); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-.vz-sessions { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.vz-session { min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
-.vz-session-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.vz-session-head b { color: var(--gold-bright); }
-.vz-session-head span { flex: 1; color: var(--muted); font-size: 0.85rem; }
-.vz-chev { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.15s; }
-.vz-chev.open { transform: rotate(-135deg); }
-.vz-steps { margin: 0; padding: 4px 14px 12px; list-style: none; position: relative; }
+.vz-steps { margin: 0; padding: 4px 0 12px; list-style: none; position: relative; }
 .vz-steps li { display: grid; grid-template-columns: 78px 14px minmax(0, 1fr); gap: 8px; align-items: start; padding: 5px 0; position: relative; }
 .vz-steps li::before { content: ''; position: absolute; left: 92px; top: 0; bottom: 0; width: 2px; background: var(--border); }
 .vz-steps li:first-child::before { top: 14px; }
@@ -179,6 +171,14 @@
 /* What the site did by itself, when shown: quieter than what the person did */
 .vz-steps li.is-bg .vz-what b { color: var(--muted); font-weight: 500; }
 .vz-steps li.is-bg .vz-dot { border-color: var(--muted); background: var(--bg); }
+/* A new day, and where a visit began: notes on the same line as the steps */
+.vz-steps li.vz-day { padding-top: 16px; }
+.vz-steps li.vz-day:first-child { padding-top: 4px; }
+.vz-dot.is-day { width: 12px; height: 12px; margin: 3px 0 0 1px; border-color: var(--gold); background: var(--bg); }
+.vz-steps li.vz-day .vz-what b { color: var(--gold-bright); font-size: 0.95rem; }
+.vz-steps li.vz-visit { padding: 3px 0 7px; }
+.vz-note { grid-column: 3; color: var(--muted); font-size: 0.76rem; font-style: italic; overflow-wrap: anywhere; }
+.vz-more { margin: 8px 0 0; font-size: 0.85rem; }
 .vz-what small.vz-times { padding: 0 6px; border-radius: 999px; background: var(--panel); color: var(--text); font-weight: 700; }
 .vz-what code { min-width: 0; max-width: 100%; padding: 1px 6px; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 0.8rem; overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
 .vz-what small { min-width: 0; color: var(--muted); font-size: 0.78rem; overflow-wrap: anywhere; }
@@ -188,10 +188,8 @@
 .vz-list { position: static; max-height: 360px; min-width: 0; }
 }
 @media (max-width: 520px) {
-.vz-steps { padding: 4px 10px 10px; }
 .vz-steps li { grid-template-columns: 64px 14px minmax(0, 1fr); gap: 6px; }
 .vz-steps li::before { left: 76px; }
-.vz-session-head { gap: 8px; padding: 10px; flex-wrap: wrap; }
 }
 /* ---------- Statistics: the Overview tab ---------- */
 .so-attn { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }

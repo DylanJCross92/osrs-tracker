@@ -12,7 +12,7 @@ const events = [
   { at: at('25'), name: 'spa_page_view', props: { page_path: '/planner' } },
 ]
 const sessions = [{ start: at('25'), end: at('30'), events }]
-const rows = (w) => w.findAll('.vz-steps li').map((li) => li.text())
+const rows = (w) => w.findAll('.vz-steps li.vz-step').map((li) => li.text())
 
 describe('Visitor timeline', () => {
   it('shows what the person did, and folds a repeat into one step', () => {
@@ -32,6 +32,36 @@ describe('Visitor timeline', () => {
     await w.find('.vz-hide input').setValue(true)
     expect(rows(w)).toHaveLength(5)
     expect(w.findAll('.vz-steps li.is-bg')).toHaveLength(2)
+  })
+
+  it('is one timeline across visits and days, with a note where a day changes and where a visit began', () => {
+    const next = (d, m) => `2026-12-${d}T14:${m}:00.000Z`
+    const view = (d, m, path) => ({ at: next(d, m), name: 'spa_page_view', props: { page_path: path, landing: true, source: 'discord' } })
+    const two = [
+      { start: next('20', '10'), end: next('20', '12'), events: [view('20', '12', '/clans'), view('20', '10', '/')] },
+      { start: next('19', '10'), end: next('19', '11'), events: [view('19', '11', '/planner'), view('19', '10', '/quests')] },
+    ]
+    const w = mount(VisitorTimeline, { props: { sessions: two } })
+    expect(rows(w)).toHaveLength(4)
+    expect(w.findAll('.vz-steps li.vz-day')).toHaveLength(2)
+    const notes = w.findAll('.vz-steps li.vz-visit').map((n) => n.text())
+    expect(notes).toHaveLength(2)
+    expect(notes[0]).toContain('2 steps')
+    expect(notes[0]).toContain('from Discord')
+    // Nothing folds away, so there is nothing to open.
+    expect(w.find('[aria-expanded]').exists()).toBe(false)
+    // Newest first: the day note comes before the steps of that day.
+    const order = w.findAll('.vz-steps li').map((li) => li.classes().find((c) => ['vz-day', 'vz-visit', 'vz-step'].includes(c)))
+    expect(order).toEqual(['vz-day', 'vz-visit', 'vz-step', 'vz-step', 'vz-day', 'vz-visit', 'vz-step', 'vz-step'])
+  })
+
+  it('shows the latest steps first and offers the earlier ones', async () => {
+    const many = Array.from({ length: 160 }, (_, i) => ({ at: `2026-12-20T14:${String(59 - (i % 60)).padStart(2, '0')}:00.000Z`, name: 'planner_new_plan', props: { n: i } }))
+    const w = mount(VisitorTimeline, { props: { sessions: [{ start: many[159].at, end: many[0].at, events: many }] } })
+    expect(rows(w)).toHaveLength(150)
+    await w.find('.vz-more').trigger('click')
+    expect(rows(w)).toHaveLength(160)
+    expect(w.find('.vz-more').exists()).toBe(false)
   })
 
   it('keeps a hidden kind of event that is being searched for', () => {

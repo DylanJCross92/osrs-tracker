@@ -53,10 +53,6 @@
 .st.is-stats .vz-tiles { gap: 0 24px; }
 .st.is-stats .vz-tiles div { padding: 8px 0; border: 0; border-radius: 0; background: none; }
 .st.is-stats .vz-tiles span { letter-spacing: 0; text-transform: none; font-size: 0.82rem; }
-.st.is-stats .vz-sessions { gap: 0; }
-.st.is-stats .vz-session { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
-.st.is-stats .vz-session-head { padding-left: 0; padding-right: 0; }
-.st.is-stats .vz-steps { padding-left: 0; padding-right: 0; }
 
 /* Funnels */
 .st.is-stats .fn-controls { padding-top: 18px; }

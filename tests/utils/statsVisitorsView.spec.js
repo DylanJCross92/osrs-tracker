@@ -55,7 +55,7 @@ describe('Visitors tab', () => {
     expect(rows[1].text()).toContain('Visitor ababab')
     // The most recent visitor is open without a click.
     expect(rows[0].classes()).toContain('on')
-    const steps = w.findAll('.vz-steps li').map((li) => li.text())
+    const steps = w.findAll('.vz-steps li.vz-step').map((li) => li.text())
     expect(steps).toHaveLength(3)
     expect(steps[0]).toContain('Plan share')
     expect(steps[0]).toContain('method: copy_link')

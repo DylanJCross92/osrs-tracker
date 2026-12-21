@@ -117,6 +117,3 @@
 .sx-drawer-close { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
 .sx-drawer-close:hover, .sx-drawer-close:focus-visible { border-color: var(--gold); color: var(--gold-bright); }
 .sx-drawer-body { flex: 1; min-height: 0; padding: 6px 20px 28px; overflow-y: auto; overscroll-behavior: contain; }
-.sx-drawer .vz-sessions { gap: 0; }
-.sx-drawer .vz-session { flex: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; }
-.sx-drawer .vz-session-head, .sx-drawer .vz-steps { padding-left: 0; padding-right: 0; }
