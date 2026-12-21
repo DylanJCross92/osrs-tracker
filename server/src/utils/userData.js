@@ -74,7 +74,7 @@ function cleanPlannerProfile(v) {
   if (typeof v.members === 'boolean') out.members = v.members
   if (typeof v.iron === 'boolean') out.iron = v.iron
   if (PLANNER_GOALS.includes(v.goal)) out.goal = v.goal
-  if (Number.isFinite(Number(v.hours))) out.hours = Math.min(12, Math.max(0.5, Math.round(Number(v.hours) * 2) / 2))
+  if (Number.isFinite(Number(v.hours))) out.hours = Math.min(24, Math.max(0.5, Math.round(Number(v.hours) * 2) / 2))
   if (PLANNER_GP.includes(v.gp)) out.gp = v.gp
   if (PLANNER_BUILDS.includes(v.build)) out.build = v.build
   if (PLANNER_IRON_KINDS.includes(v.ironKind)) out.ironKind = v.ironKind

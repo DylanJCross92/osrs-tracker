@@ -16,6 +16,13 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-20',
+    items: [
+      { kind: 'improved', text: 'The Smart Planner now looks like the planner start page: gold and flat, with simple choices and round buttons, so "Not sure? Pick for me" feels like part of the same page.', link: go('Planner', '/planner') },
+      { kind: 'improved', text: 'In the Smart Planner you pick 2, 4 or 8 hours a day with one tap, or type any number up to 24.', link: go('Planner', '/planner') },
+    ],
+  },
+  {
     date: '2026-12-18',
     items: [
       { kind: 'new', text: 'AFK training guides: every method you can leave running, with XP and gp an hour, for all skills or just melee, Ranged, Magic, Woodcutting, Fishing or Mining.', link: go('AFK guides', '/afk') },

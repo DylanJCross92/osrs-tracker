@@ -63,7 +63,7 @@ describe('planner profile (the Smart Planner answers)', () => {
     expect(out.plannerProfile.value).toEqual({ members: false, goal: 'money', hours: 3, gp: 'rich', experience: 'veteran', iron: true })
   })
   it('ignores an unknown choice and a value that is not an object', () => {
-    expect(sanitizeUserData({ plannerProfile: { value: { goal: 'nope', gp: 'lots', experience: 'god', hours: 99 } } }).plannerProfile.value).toEqual({ hours: 12 })
+    expect(sanitizeUserData({ plannerProfile: { value: { goal: 'nope', gp: 'lots', experience: 'god', hours: 99 } } }).plannerProfile.value).toEqual({ hours: 24 })
     expect(sanitizeUserData({ plannerProfile: { value: { goal: 'afk' } } }).plannerProfile.value.goal).toBe('afk')
     expect(sanitizeUserData({ plannerProfile: { value: { goal: 'hardcore' } } }).plannerProfile.value.goal).toBe('hardcore')
     expect(sanitizeUserData({ plannerProfile: { value: 'x' } }).plannerProfile).toBeUndefined()

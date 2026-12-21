@@ -11,7 +11,7 @@ const skills = (levels) => at(levels)
 describe('answers', () => {
   it('falls back to safe defaults for anything unknown', () => {
     expect(cleanProfile(null)).toEqual(DEFAULT_PROFILE)
-    expect(cleanProfile({ goal: 'nonsense', hours: 99, gp: 'x', experience: 5, members: 'yes' })).toMatchObject({ goal: 'skills', hours: 12, gp: 'low', experience: 'returning', members: true })
+    expect(cleanProfile({ goal: 'nonsense', hours: 99, gp: 'x', experience: 5, members: 'yes' })).toMatchObject({ goal: 'skills', hours: 24, gp: 'low', experience: 'returning', members: true })
     expect(cleanProfile({ hours: 0 }).hours).toBe(0.5)
   })
   it('turns time and starting gp into planner settings', () => {

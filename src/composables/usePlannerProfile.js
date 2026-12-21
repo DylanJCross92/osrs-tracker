@@ -22,7 +22,7 @@ const saved = read()
 // The account kind (members, ironman and its kind, the build) is always what was chosen last anywhere on the site, so the Smart Planner never disagrees with
 // the account setup above it.
 const accountNow = () => ({ members: membersPref(), iron: ironPref(), build: buildPref(), ironKind: ironKindPref(), world: worldPref() })
-const profile = ref(cleanProfile(saved ? { ...saved, ...accountNow() } : { hours: Math.min(12, playHours()), ...accountNow() }))
+const profile = ref(cleanProfile(saved ? { ...saved, ...accountNow() } : { hours: Math.min(24, playHours()), ...accountNow() }))
 const touched = ref(!!saved && Object.keys(saved).length > 0)
 
 watch(

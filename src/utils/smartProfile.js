@@ -44,7 +44,7 @@ export function cleanProfile(raw) {
   return {
     members: typeof r.members === 'boolean' ? r.members : DEFAULT_PROFILE.members,
     goal: iron && goal === 'money' ? DEFAULT_PROFILE.goal : goal,
-    hours: Number.isFinite(hours) ? Math.min(12, Math.max(0.5, Math.round(hours * 2) / 2)) : DEFAULT_PROFILE.hours,
+    hours: Number.isFinite(hours) ? Math.min(24, Math.max(0.5, Math.round(hours * 2) / 2)) : DEFAULT_PROFILE.hours,
     gp: pick(r.gp, GP_LEVELS, DEFAULT_PROFILE.gp),
     experience: pick(r.experience, EXPERIENCE, DEFAULT_PROFILE.experience),
     iron,

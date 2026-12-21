@@ -1,0 +1,78 @@
+/* Used by: components/planner/SmartPlanner.vue and SmartPlannerBody.vue. The Smart Planner wears the planner start page's look (see planner-find.css):
+   gold only, a bold gold heading, pills for the steps, flat rows with hairlines and a round button at the end of each, rounded tiles for pictures. */
+
+/* ---------- The window's head ---------- */
+.spm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0 0 14px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+.spl-title { flex: 1; min-width: 0; }
+.spl-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.spm-head h2 { margin: 2px 0 2px; color: var(--gold-bright); font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.01em; }
+.spm-head p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.spm-head > button { flex: none; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: none; color: var(--text); font: inherit; font-size: 1rem; cursor: pointer; }
+.spm-head > button:hover, .spm-head > button:focus-visible { border-color: var(--gold); color: var(--gold-bright); outline: none; }
+/* Beta is a quiet tag, like the Free tag in the top bar */
+.beta-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, 0.045); color: var(--muted); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.12em; line-height: 1.5; text-transform: uppercase; vertical-align: middle; -webkit-text-fill-color: currentColor; }
+
+/* ---------- Where you are: pills, like the start page's choices ---------- */
+.spw-progress ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 20px; padding: 0; }
+.spw-progress button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+.spw-progress button:disabled { cursor: default; opacity: 0.45; }
+.spw-progress button:not(:disabled):hover, .spw-progress button:not(:disabled):focus-visible { background: rgba(var(--gold-rgb), 0.12); outline: none; }
+.spw-progress button span { display: inline; width: auto; height: auto; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8rem; }
+.spw-progress li.on button { background: rgba(var(--gold-rgb), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.6); color: var(--gold-bright); }
+.spw-progress li.on button span { background: none; color: var(--gold-bright); }
+.spw-progress li.done button span { color: var(--gold-bright); }
+
+/* ---------- Each step ---------- */
+.spw-step h3 { margin: 0 0 6px; color: var(--gold-bright); font-size: 1.35rem; letter-spacing: -0.01em; }
+.spw-step .spl-ask legend { color: var(--text); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* A choice is a flat row with a round button at its end, as in the start page's lists: empty until chosen, a gold tick when chosen */
+.spw .spl-choices { gap: 0 28px; }
+.spw .spl-choices button { position: relative; padding: 12px 48px 12px 0; border: 0; border-bottom: 1px solid rgba(64, 54, 31, 0.5); border-radius: 0; background: none; }
+.spw .spl-choices button:hover { background: rgba(var(--gold-rgb), 0.05); border-bottom-color: rgba(64, 54, 31, 0.5); }
+.spw .spl-choices button b { font-weight: 800; }
+.spw .spl-choices button::after { content: ''; position: absolute; top: 50%; right: 4px; width: 30px; height: 30px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 50%; transform: translateY(-50%); transition: background 0.12s, border-color 0.12s; }
+.spw .spl-choices button.on { background: none; border-bottom-color: rgba(64, 54, 31, 0.5); color: var(--gold-bright); }
+.spw .spl-choices button.on small { color: var(--muted); }
+.spw .spl-choices button.on::after { border-color: var(--gold); background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1508' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L19 7'/%3E%3C/svg%3E") center / 16px no-repeat; }
+/* the goals carry a picture in a rounded tile, like the start page's rows */
+.spw .spl-choices button.on .spw-goal-art { background: rgba(var(--gold-rgb), 0.2); }
+
+/* hours and gp are pills, as the start page's choices are; gp's coins pile up with the amount */
+.spw-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.spw-pills button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.spw-pills button:hover, .spw-pills button:focus-visible { background: rgba(var(--gold-rgb), 0.12); outline: none; }
+.spw-pills button.on { background: rgba(var(--gold-rgb), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.6); color: var(--gold-bright); }
+.spw-other { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px 0 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.spw-other:focus-within { background: rgba(var(--gold-rgb), 0.12); }
+.spw-other.on { background: rgba(var(--gold-rgb), 0.18); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.6); color: var(--gold-bright); }
+.spw .spw-other input { width: 4.2ch; min-width: 0; margin: 0; padding: 9px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font: inherit; text-align: center; outline: none; box-shadow: none; }
+.spw .spw-other.on input { color: var(--gold-bright); }
+.spw-coins { display: inline-flex; }
+.spw-coins img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+.spw-coins img + img { margin-left: -6px; }
+
+/* "So far we would start with ..." is a quiet line, not a coloured bar */
+.spw-teaser { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(64, 54, 31, 0.5); border-radius: 0; background: none; color: var(--muted); font-size: 0.88rem; }
+.spw-teaser span { color: var(--gold-bright); }
+.spw-teaser b { color: var(--text); font-weight: 700; }
+
+/* ---------- The plan ---------- */
+.spw-chips button { border: 0; background: rgba(255, 255, 255, 0.045); font-weight: 700; }
+.spw-chips button:hover, .spw-chips button:focus-visible { background: rgba(var(--gold-rgb), 0.12); outline: none; }
+.spl-phase header b { font-weight: 800; }
+.spl-phase li img { box-sizing: content-box; padding: 9px; border-radius: 12px; background: rgba(140, 196, 255, 0.1); }
+.spw-quest { flex: none; display: grid; place-items: center; font-size: 1.1rem; width: 44px; height: 44px; border-radius: 12px; background: rgba(143, 217, 160, 0.1); color: #8fd9a0; }
+.spl-quests { color: var(--gold-bright) !important; }
+.spl-checks { padding: 10px 0 0; border: 0; border-top: 1px solid rgba(64, 54, 31, 0.5); border-radius: 0; }
+.spl-skel { height: 48px; border-radius: 12px; animation: smo-shimmer 1.1s ease-in-out infinite; animation-delay: var(--d); background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 30%, rgba(var(--gold-rgb), 0.12) 50%, rgba(255, 255, 255, 0.04) 70%); background-size: 220% 100%; }
+
+/* the name box, when the player is not known yet: the start page's round search */
+.spw .pt-find .add-player-form input { border-radius: 999px; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.08), rgba(var(--gold-rgb), 0.02)), var(--panel-alt); }
+
+@media (max-width: 560px) {
+  .spm-head h2 { font-size: 1.35rem; }
+  .spw .spl-choices { gap: 0; }
+  .spw-progress button { font-size: 0; padding: 7px 12px; gap: 0; }
+  .spw-progress button span { font-size: 0.8rem; }
+}

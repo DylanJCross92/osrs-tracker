@@ -10,9 +10,6 @@
       <div v-if="open" class="modal-overlay" @click.self="close">
         <div class="modal-card spm" role="dialog" aria-modal="true" aria-labelledby="spm-h">
           <header class="spm-head">
-            <span class="spl-spark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z" /></svg>
-            </span>
             <div class="spl-title">
               <span class="spl-eyebrow">Tailored to you <span class="beta-tag" title="Still being tuned: plans can be off, so check them before you start">Beta</span></span>
               <h2 id="spm-h">Smart Planner</h2>

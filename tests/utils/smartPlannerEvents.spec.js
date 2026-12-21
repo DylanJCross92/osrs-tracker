@@ -5,7 +5,7 @@ import { xpAtLevel } from '@/utils/planner'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 
 // What the Smart Planner reports to the site's own event log: one "plan viewed" for each time the plan is really on screen, and one answer for a
-// change, not one per notch of a slider.
+// change, not one per tap.
 const events = []
 vi.mock('@/utils/analytics', () => ({ track: (name, params) => events.push({ name, ...params }) }))
 const { default: SmartPlannerBody } = await import('@/components/planner/SmartPlannerBody.vue')
@@ -47,10 +47,9 @@ describe('Smart Planner events', () => {
     const w = mount(SmartPlannerBody, { props: { skills, hasPlayer: true, playerLabel: 'Test' }, global: { stubs } })
     await w.findAll('button').find((b) => /^Continue$/.test(b.text().trim())).trigger('click')
     await w.findAll('button').find((b) => /^Continue$/.test(b.text().trim())).trigger('click')
-    const range = w.find('input[type=range]')
-    for (const v of [3, 3.5, 4, 4.5]) {
-      range.element.value = String(v)
-      await range.trigger('input')
+    // tapping several amounts in a row
+    for (const label of ['4 h', '8 h', '2 h', '4 h']) {
+      await w.findAll('.spw-pills button').find((b) => b.text().trim() === label).trigger('click')
     }
     expect(events.filter((e) => e.name === 'smart_planner_answer' && e.question === 'hours')).toHaveLength(1)
   })

@@ -531,12 +531,6 @@ b.path-name { font-size: 1.12rem; }
 .smo-name p { max-width: none; }
 .smo-name-lead { margin: 0 0 10px; padding: 2px 0 2px 12px; border-left: 2px solid #c9b6ff; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
 .smo-name-lead b { color: var(--text); }
-.spl-title { flex: 1; }
-.spl-spark { position: relative; flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; color: #1b1508; background: linear-gradient(135deg, #f9e3a8, #c9b6ff); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 6px 26px rgba(167, 139, 250, 0.45); }
-.spl-title { min-width: 0; }
-.spl-eyebrow { display: block; color: #d8c8ff; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
-.spl-title h2 { margin: 2px 0 2px; font-size: 1.7rem; letter-spacing: -0.01em; background: linear-gradient(95deg, #fbe7ad 10%, #e6dcff 60%, #c9b6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.spl-title p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .spl-ask { margin: 0; padding: 16px 0; border: 0; min-width: 0; background: linear-gradient(var(--border), var(--border)) top left / 100% 1px no-repeat; }
 .spl-ask:first-child { background: none; padding-top: 4px; }
 .spl-ask legend { padding: 0; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
@@ -576,42 +570,21 @@ b.path-name { font-size: 1.12rem; }
 .spl-phase li { padding-left: 0; }
 .spl-more { margin-left: 0; }
 }
-.spm-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
-.spm-head .spl-title { flex: 1; }
-.spm-head h2 { margin: 2px 0 2px; font-size: 1.7rem; letter-spacing: -0.01em; background: linear-gradient(95deg, #fbe7ad 10%, #e6dcff 60%, #c9b6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.spm-head p { margin: 0; color: var(--muted); font-size: 0.95rem; }
-@media (max-width: 560px) {
-.spm-head .spl-spark { display: none; }
-}
 /* The Smart Planner, one question at a time */
-.spw-progress ol { display: flex; gap: 4px 6px; flex-wrap: wrap; list-style: none; margin: 0 0 18px; padding: 0; }
-.spw-progress button { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
-.spw-progress button:disabled { cursor: default; opacity: 0.5; }
-.spw-progress button span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-strong); font-size: 0.74rem; }
-.spw-progress li.on button span { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
-.spw-progress li.done button span { border-color: var(--gold); color: var(--gold-bright); }
 .spw-step { min-height: 220px; }
-.spw-step h3 { margin: 0 0 6px; font-size: 1.35rem; }
 .spw-sub { margin: 0 0 16px; color: var(--muted); }
 .spw-step .spl-ask { padding: 14px 0; }
 .spw-step .spl-ask:first-of-type { background: none; padding-top: 6px; }
 .spl-choices.two { grid-template-columns: 1fr 1fr; }
 .spl-choices.three { grid-template-columns: repeat(3, 1fr); }
 .spw-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0 12px; padding: 0; }
-.spw-chips button { display: inline-flex; align-items: baseline; gap: 8px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 0.84rem; cursor: pointer; }
-.spw-chips button:hover { border-color: var(--gold); }
 .spw-chips small { color: var(--muted); font-size: 0.72rem; }
-.spw-quest { flex: none; display: grid; place-items: center; width: 26px; color: #f0c976; font-size: 1.1rem; }
-.spw-teaser { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(167, 139, 250, 0.1); color: #d8c8ff; font-size: 0.88rem; }
-.spw-teaser b { color: var(--text); font-weight: 600; }
 .spw-nav { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .spw-grow { flex: 1; }
 .spw-result .spl-phase.later { padding: 8px 0; }
 .spw-result .spl-sum { margin: 14px 0 0; }
 @media (max-width: 560px) {
 .spl-choices.two, .spl-choices.three { grid-template-columns: 1fr; }
-.spw-progress button { font-size: 0; padding: 5px; gap: 0; }
-.spw-progress button span { font-size: 0.74rem; }
 .spw-step { min-height: 0; }
 }
 /* Less space: the planner's start header and the Smart Planner card */
@@ -621,8 +594,6 @@ b.path-name { font-size: 1.12rem; }
 .planner-top.is-start .pt-title h1 { font-size: 1.55rem; margin: 0 0 4px; }
 .planner-top.is-start .pt-title p { max-width: none; font-size: 0.92rem; line-height: 1.4; margin: 0; }
 .pt-hint-start { margin-top: 8px; }
-.spm-head .spl-spark { width: 40px; height: 40px; border-radius: 12px; }
-.spm-head h2 { font-size: 1.4rem; }
 @media (max-width: 640px) {
 .planner-top.is-start .pt-title h1 { font-size: 1.3rem; }
 }
@@ -630,7 +601,7 @@ b.path-name { font-size: 1.12rem; }
 .spl-main .spl-why { color: #cfc5ad; }
 /* ---------- Imagery on the start cards, goal list, GE pill, name dropdown ---------- */
 .spl-choices button.spw-goal { flex-direction: row; align-items: center; gap: 14px; }
-.spw-goal-art { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 108px; padding: 6px 8px; box-sizing: border-box; border-radius: 12px; background: rgba(0, 0, 0, 0.28); }
+.spw-goal-art { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px; width: 108px; padding: 6px 8px; box-sizing: border-box; border-radius: 12px; background: rgba(var(--gold-rgb), 0.1); }
 .spw-goal-art img { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; }
 .spl-choices button.on .spw-goal-art { background: rgba(var(--gold-bright-rgb), 0.14); }
 .spw-goal-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -644,17 +615,6 @@ b.path-name { font-size: 1.12rem; }
 }
 /* The plans page: an empty card first in the grid starts a new plan */
 @media (max-width: 560px) {
-}
-/* Gp you can spend: a pile of coins that grows with the amount */
-.spl-gp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.spl-gp button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 12px 8px 10px; border: 1px solid var(--border); border-radius: 14px; background: rgba(0, 0, 0, 0.18); color: var(--muted); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s; }
-.spl-gp button:hover { color: var(--text); border-color: var(--border-strong); }
-.spl-gp .coin-stack { position: relative; display: block; width: 108px; height: 88px; filter: grayscale(0.3) brightness(0.85); transition: filter 0.12s; }
-.spl-gp .coin-stack img { position: absolute; width: 36px; height: 35px; image-rendering: pixelated; }
-.spl-gp button:hover .coin-stack, .spl-gp button.on .coin-stack { filter: none; }
-@media (max-width: 560px) {
-.spl-gp { grid-template-columns: repeat(2, 1fr); }
-.spl-gp .coin-stack { transform: scale(0.85); height: 76px; margin-bottom: -6px; }
 }
 .planner-top.is-start .pt-title { flex: 1 1 100%; min-width: 0; }
 .pt-toprow .pt-live { margin-top: 0; margin-left: auto; }
@@ -680,8 +640,6 @@ b.path-name { font-size: 1.12rem; }
 .byo-lvl.maxed { color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.2); }
 /* The start page: build your own and the Smart Planner, side by side */
 /* Beta tag on the Smart Planner */
-.beta-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(201, 182, 255, 0.5); background: rgba(167, 139, 250, 0.16); color: #d8c8ff; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.12em; line-height: 1.5; text-transform: uppercase; vertical-align: middle; -webkit-text-fill-color: #d8c8ff; }
-.spl-eyebrow .beta-tag { margin-left: 6px; }
 /* A recommended plan: the title opens a preview, and the whole card is its click area (the "Use this plan" button stays its own) */
 /* The tooltip over the finish-line bar */
 .fl-track { position: relative; }
@@ -709,7 +667,6 @@ b.path-name { font-size: 1.12rem; }
 .fl-tip-cost { background: rgba(217, 105, 90, 0.14); }
 .fl-tip-cost b { color: #f0907f; }
 /* Smart Planner: what the plan assumed, and the "this plan looks wrong" window */
-.spl-checks { margin: 12px 0 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.86rem; color: var(--muted); }
 .spl-checks summary { cursor: pointer; color: var(--text); font-weight: 600; }
 .spl-checks ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
 .spl-checks-h { display: block; margin-top: 10px; color: var(--text); }

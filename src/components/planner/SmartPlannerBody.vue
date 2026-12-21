@@ -49,21 +49,22 @@
       <h3 id="spw-h">How much time and gp do you have?</h3>
       <fieldset class="spl-ask">
         <legend>Hours a day you can play</legend>
-        <div class="pset-hours">
-          <div class="pset-read"><b>{{ profile.hours }}</b> hour{{ profile.hours === 1 ? '' : 's' }} a day</div>
-          <div class="pset-range">
-            <button type="button" aria-label="Half an hour less" :disabled="profile.hours <= 0.5" @click="set({ hours: profile.hours - 0.5 }, 'hours')">−</button>
-            <input type="range" min="0.5" max="12" step="0.5" :value="profile.hours" :style="{ '--fill': fill + '%' }" aria-label="Hours played per day" @input="set({ hours: Number($event.target.value) }, 'hours')" />
-            <button type="button" aria-label="Half an hour more" :disabled="profile.hours >= 12" @click="set({ hours: profile.hours + 0.5 }, 'hours')">+</button>
-          </div>
+        <div class="spw-pills" role="radiogroup" aria-label="Hours played per day">
+          <button v-for="h in HOURS" :key="h" type="button" role="radio" :aria-checked="profile.hours === h" :class="{ on: profile.hours === h }" @click="set({ hours: h }, 'hours')">{{ h }} h</button>
+          <!-- custom: any whole number of hours, up to a whole day -->
+          <label class="spw-other" :class="{ on: !HOURS.includes(profile.hours) }">
+            <span>Custom</span>
+            <NumberInput :model-value="HOURS.includes(profile.hours) || !Number.isInteger(profile.hours) ? null : profile.hours" :min="1" :max="24" commit="blur" placeholder="–" aria-label="Custom number of hours a day, up to 24" @update:model-value="(v) => v && set({ hours: v }, 'hours')" />
+            <span aria-hidden="true">h</span>
+          </label>
         </div>
       </fieldset>
       <!-- An ironman cannot buy anything, so there is no gp to ask about -->
       <fieldset v-if="!profile.iron" class="spl-ask">
         <legend>Gp you can spend</legend>
-        <div class="spl-gp" role="radiogroup" aria-label="Starting gp">
+        <div class="spw-pills" role="radiogroup" aria-label="Starting gp">
           <button v-for="(g, i) in GP_LEVELS" :key="g.key" type="button" role="radio" :aria-checked="profile.gp === g.key" :class="{ on: profile.gp === g.key }" @click="set({ gp: g.key }, 'gp')">
-            <CoinStack :level="i + 1" />
+            <span class="spw-coins" aria-hidden="true"><img v-for="n in i + 1" :key="n" src="/icons/methods/coins_10000.png" alt="" width="20" height="20" /></span>
             <span>{{ g.label }}</span>
           </button>
         </div>
@@ -159,12 +160,13 @@
 </template>
 
 <script setup>
+import '@/assets/css/smart-planner.css'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import NumberInput from '@/components/NumberInput.vue'
 import { usePlannerProfile } from '@/composables/usePlannerProfile'
 import { useDoneQuests } from '@/composables/useDoneQuests'
 import { EXPERIENCE, GOALS, GP_LEVELS, recommend } from '@/utils/smartPlanner'
 import { skillIconSrc } from '@/utils/osrsSkills'
-import CoinStack from '@/components/planner/CoinStack.vue'
 import SmartPlanReport from '@/components/planner/SmartPlanReport.vue'
 import { formatGp, formatHours } from '@/utils/planner'
 import { track } from '@/utils/analytics'
@@ -211,7 +213,8 @@ function go(i) {
   track('smart_planner_step', { step: STEPS[step.value].key })
 }
 
-const fill = computed(() => ((profile.value.hours - 0.5) / 11.5) * 100)
+// Three amounts to tap; the custom box takes any other whole number of hours up to 24
+const HOURS = [2, 4, 8]
 const gpShort = (n) => formatGp(Math.round(n)).replace(/ gp$/, '')
 // "Make money" reads as "make money" mid-sentence, but a title that opens with an acronym ("AFK training") keeps its capitals
 const lower = (t) => (/^[A-Z]{2}/.test(t) ? t : `${t.charAt(0).toLowerCase()}${t.slice(1)}`)
