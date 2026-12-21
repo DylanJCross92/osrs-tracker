@@ -61,6 +61,13 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#16130e" />
+    <meta name="color-scheme" content="dark" />
+    <!-- The page is dark from the very first paint. Without this the screen is white until the stylesheet arrives, which is what a phone
+         shows for a moment when it goes back or forward to a page it has to load again. (Keep the colours in step with --bg in main.css.) -->
+    <style>
+      html { background: #16130e; color-scheme: dark; }
+      body { margin: 0; background: #16130e; }
+    </style>
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="TickGains" />
@@ -82,10 +89,16 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The fonts load without holding the page back (it draws with the system font and swaps when they arrive). -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500&display=swap" rel="stylesheet" />
+    </noscript>
 
     <script type="application/ld+json">
       {

@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-21',
     items: [
+      { kind: 'fixed', text: 'Going back or forward between pages on a phone no longer flashes a white screen first: the page is dark from the start, and the fonts no longer hold it up.' },
       { kind: 'new', text: 'In the Smart Planner you can set how much gp you want to make while you train. The plan keeps going until it earns it, and says how close it gets.', link: go('Planner', '/planner') },
       { kind: 'improved', text: 'A plan to make money now says at the top how it makes money: what each skill earns and the best-paying method for it.', link: go('Planner', '/planner') },
       { kind: 'improved', text: 'The top of a plan you have not started is cleaner, with less in the way before you begin.' },
