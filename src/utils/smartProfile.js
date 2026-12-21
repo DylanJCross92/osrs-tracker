@@ -28,6 +28,7 @@ export const GP_LEVELS = [
   { key: 'rich', label: '100M or more', strategy: AUTO_FAST, gpValue: 6_000_000, budget: null },
 ]
 
+export const MAX_MONEY_GOAL = 100_000_000_000
 export const DEFAULT_PROFILE = { members: true, goal: 'skills', hours: 2, gp: 'low', experience: 'returning', iron: false, build: 'main', ironKind: 'standard', world: 'normal' }
 
 /** Answers that are safe to use: anything unknown falls back to the default. */
@@ -41,6 +42,9 @@ export function cleanProfile(raw) {
   const build = cleanBuild(r.build)
   // A level 3 skiller has no combat to plan, so that goal becomes the plain skills plan.
   const goal = build === 'skiller' && picked === 'combat' ? DEFAULT_PROFILE.goal : picked
+  // How much gp a plan to make money should aim to earn (whole gp, 1M up to 100B); left out when there is no aim.
+  const aim = Math.round(Number(r.moneyGoal))
+  const moneyGoal = Number.isFinite(aim) && aim >= 1_000_000 ? Math.min(aim, MAX_MONEY_GOAL) : 0
   return {
     members: typeof r.members === 'boolean' ? r.members : DEFAULT_PROFILE.members,
     goal: iron && goal === 'money' ? DEFAULT_PROFILE.goal : goal,
@@ -52,13 +56,22 @@ export function cleanProfile(raw) {
     ironKind: cleanIronKind(r.ironKind),
     // Hardcore Worlds characters are main accounts, so it never goes with ironman.
     world: iron ? 'normal' : cleanWorld(r.world),
+    ...(moneyGoal && !iron && goal === 'money' ? { moneyGoal } : {}),
   }
 }
 
+
+/** 10_000_000 -> "10M", 1_500_000_000 -> "1.5B". */
+export function goalText(gp) {
+  const n = Number(gp) || 0
+  if (n >= 1e9) return `${Number((n / 1e9).toFixed(2))}B`
+  if (n >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`
+  return `${Math.round(n / 1e3)}K`
+}
 
 const label = (list, key) => list.find((x) => x.key === key)?.label || ''
 /** The answers in a few words, for a line on the plan: "Members · Combat and bossing · 2 h a day · Veteran · Ironman". */
 export function describeProfile(raw) {
   const p = cleanProfile(raw)
-  return [p.members ? 'Members' : 'Free-to-play', label(GOALS, p.goal), `${p.hours} h a day`, label(EXPERIENCE, p.experience), p.iron ? ironKindOf(p.ironKind).label : p.world === 'hardcore' ? 'Hardcore Worlds' : null, p.build !== 'main' ? buildOf(p.build).short : null].filter(Boolean).join(' · ')
+  return [p.members ? 'Members' : 'Free-to-play', label(GOALS, p.goal), `${p.hours} h a day`, label(EXPERIENCE, p.experience), p.iron ? ironKindOf(p.ironKind).label : p.world === 'hardcore' ? 'Hardcore Worlds' : null, p.build !== 'main' ? buildOf(p.build).short : null, p.moneyGoal ? `Aim ${goalText(p.moneyGoal)} gp` : null].filter(Boolean).join(' · ')
 }

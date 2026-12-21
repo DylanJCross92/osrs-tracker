@@ -16,6 +16,15 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-21',
+    items: [
+      { kind: 'new', text: 'In the Smart Planner you can set how much gp you want to make while you train. The plan keeps going until it earns it, and says how close it gets.', link: go('Planner', '/planner') },
+      { kind: 'improved', text: 'A plan to make money now says at the top how it makes money: what each skill earns and the best-paying method for it.', link: go('Planner', '/planner') },
+      { kind: 'improved', text: 'The top of a plan you have not started is cleaner, with less in the way before you begin.' },
+      { kind: 'improved', text: '"Review requirements" on a plan opens a window over the plan showing what you are missing, instead of taking you down the page.' },
+    ],
+  },
+  {
     date: '2026-12-20',
     items: [
       { kind: 'improved', text: 'The Smart Planner now looks like the planner start page: gold and flat, with simple choices and round buttons, so "Not sure? Pick for me" feels like part of the same page.', link: go('Planner', '/planner') },

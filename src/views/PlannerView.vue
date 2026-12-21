@@ -104,6 +104,7 @@
       <PlannerHero :name="readyName || 'My training plan'" :back-to="mode === 'new' ? null : { name: 'planner' }" :search-back="mode === 'new'" @back="backToSearch" :player="player" :strategy-label="strategyName" :hours-per-day="hoursPerDay" :goal-count="goals.length" :tailored="tailoredText" @settings="openSettings()">
         <template #actions><PlannerSavedPlans v-bind="savedPlansProps" hide-switcher v-on="savedPlansOn" /></template>
         <template #summary>
+          <PlanPurpose v-if="smartProfile && plans.length" :profile="smartProfile" :plans="plans" :timeline="timeline" />
           <PlanPicks v-if="picks" :picks="picks" :goals="goals" :live-goals="liveGoals" />
           <PlannerFinishLine v-if="!progress" :timeline="timeline" :hours-per-day="hoursPerDay" @see-route="scrollToPath" @see-skill="goToSkill" />
         </template>
@@ -134,7 +135,7 @@
           </div>
           <button class="callout-x" type="button" aria-label="Dismiss" title="Dismiss" @click="template = null">✕</button>
         </div>
-        <div v-else-if="template && !template.recommendedId" class="ps-template" role="status">
+        <div v-else-if="template && !template.recommendedId && !template.smart" class="ps-template" role="status">
           <span>Using <b>{{ template.name }}</b><template v-if="template.rsn"> by {{ template.rsn }}</template>. Every goal now starts from your current stats. Nothing of the original player's progress was copied.</span>
           <button class="btn-text" type="button" @click="template = null">Dismiss</button>
         </div>
@@ -154,9 +155,10 @@
         <TrackerLink v-if="goals.length" :unconfirmed="routeIssues.blocked + routeIssues.unconfirmed" place="plan" />
         <p v-if="routeIssues.blocked" class="gb-alert" role="status">
           <span>⚠ {{ routeIssues.blocked }} skill{{ routeIssues.blocked === 1 ? '' : 's' }} use a method you may be missing a requirement for.</span>
-          <button class="btn-text" type="button" @click="reviewRequirements">Review requirements</button>
+          <button class="btn-text" type="button" aria-haspopup="dialog" @click="reviewRequirements">Review requirements</button>
         </p>
       </PlannerHero>
+      <PlannerRequirementsModal v-if="showRequirements" :skills="blockedRoutes" @close="showRequirements = false" />
 
       <!-- The pace chart first, then every skill's steps -->
       <PlannerProgress
@@ -266,6 +268,7 @@ import '@/assets/css/requirements.css'
 import '@/assets/css/planner.css'
 import '@/assets/css/planner+player-detail+shared-plan.css'
 import '@/assets/css/dashboard+planner.css'
+import '@/assets/css/plan-top.css'
 import { offerAccountAfterSave } from '@/composables/useSavePrompt'
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -284,6 +287,8 @@ import PlannerStart from '@/components/planner/PlannerStart.vue'
 import PlannerOverview from '@/components/planner/PlannerOverview.vue'
 import { SYNCED_EVENT } from '@/utils/accountData'
 import PlannerHero from '@/components/planner/PlannerHero.vue'
+import PlanPurpose from '@/components/planner/PlanPurpose.vue'
+import PlannerRequirementsModal from '@/components/planner/PlannerRequirementsModal.vue'
 import PlannerPath from '@/components/planner/PlannerPath.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import { buildSteps, withCompleted } from '@/utils/planSteps'
@@ -1181,10 +1186,11 @@ function confirmRemoveSkill() {
   const i = goals.value.findIndex((g) => g.skill === skill)
   if (i >= 0) removeSkill(i)
 }
-// The first skill that uses a method with something missing, opened on its requirements.
+// What is missing, shown in a window over the plan (not by taking the page down to the skill): every skill whose route uses a method with something missing.
+const showRequirements = ref(false)
+const blockedRoutes = computed(() => routeIssues.value.blockedSkills.map((skill) => ({ skill, plan: plans.value[goals.value.findIndex((g) => g.skill === skill)] })).filter((s) => s.plan))
 function reviewRequirements() {
-  const skill = routeIssues.value.blockedSkills[0]
-  if (skill) openSkillEditor(skill, 'requirements')
+  if (blockedRoutes.value.length) showRequirements.value = true
 }
 const showSettings = ref(false)
 function openSettings(toPlayer = false) {

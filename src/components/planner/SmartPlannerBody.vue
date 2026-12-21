@@ -59,6 +59,19 @@
           </label>
         </div>
       </fieldset>
+      <!-- A plan to make money can aim at an amount: it goes on until it has earned it (or says how far it gets) -->
+      <fieldset v-if="profile.goal === 'money' && !profile.iron" class="spl-ask">
+        <legend>Gp you want to make while you train</legend>
+        <div class="spw-pills" role="radiogroup" aria-label="Gp to make">
+          <button type="button" role="radio" :aria-checked="!profile.moneyGoal" :class="{ on: !profile.moneyGoal }" @click="set({ moneyGoal: 0 }, 'money_goal')">No target</button>
+          <button v-for="g in MONEY_GOALS" :key="g" type="button" role="radio" :aria-checked="profile.moneyGoal === g" :class="{ on: profile.moneyGoal === g }" @click="set({ moneyGoal: g }, 'money_goal')">{{ goalText(g) }}</button>
+          <label class="spw-other" :class="{ on: !!profile.moneyGoal && !MONEY_GOALS.includes(profile.moneyGoal) }">
+            <span>Custom</span>
+            <NumberInput :model-value="!profile.moneyGoal || MONEY_GOALS.includes(profile.moneyGoal) ? null : Math.round(profile.moneyGoal / 1e6)" :min="1" :max="100000" commit="blur" placeholder="–" aria-label="Custom amount of gp to make, in millions" @update:model-value="(v) => v && set({ moneyGoal: v * 1e6 }, 'money_goal')" />
+            <span aria-hidden="true">M</span>
+          </label>
+        </div>
+      </fieldset>
       <!-- An ironman cannot buy anything, so there is no gp to ask about -->
       <fieldset v-if="!profile.iron" class="spl-ask">
         <legend>Gp you can spend</legend>
@@ -163,6 +176,7 @@
 import '@/assets/css/smart-planner.css'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NumberInput from '@/components/NumberInput.vue'
+import { goalText } from '@/utils/smartProfile'
 import { usePlannerProfile } from '@/composables/usePlannerProfile'
 import { useDoneQuests } from '@/composables/useDoneQuests'
 import { EXPERIENCE, GOALS, GP_LEVELS, recommend } from '@/utils/smartPlanner'
@@ -215,6 +229,7 @@ function go(i) {
 
 // Three amounts to tap; the custom box takes any other whole number of hours up to 24
 const HOURS = [2, 4, 8]
+const MONEY_GOALS = [10_000_000, 50_000_000, 100_000_000, 500_000_000]
 const gpShort = (n) => formatGp(Math.round(n)).replace(/ gp$/, '')
 // "Make money" reads as "make money" mid-sentence, but a title that opens with an acronym ("AFK training") keeps its capitals
 const lower = (t) => (/^[A-Z]{2}/.test(t) ? t : `${t.charAt(0).toLowerCase()}${t.slice(1)}`)

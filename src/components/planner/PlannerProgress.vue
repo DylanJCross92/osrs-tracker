@@ -1,5 +1,5 @@
 <template>
-  <section class="pp" :class="{ complete: progress.complete }" aria-label="Plan progress">
+  <section class="pp" :class="{ complete: progress.complete, 'is-fresh': fresh }" aria-label="Plan progress">
     <!-- Share the pace chart as a picture (the same window as sharing a route) -->
     <button v-if="exportInfo && series && !view.complete" class="btn btn-ghost pp-share" type="button" aria-haspopup="dialog" @click="sharing = true"><ShareIcon name="share" :size="15" />Share</button>
     <SharePaceModal v-if="sharing" :series="series" :info="exportInfo" :link="shareLink" @close="sharing = false" />
@@ -14,13 +14,13 @@
         <small>{{ finish.untilText }}</small>
       </div>
       <div class="pp-head">
-        <b class="pp-pct">
+        <b v-if="!fresh" class="pp-pct">
           <template v-if="focusPer"><img :src="skillIconSrc(focusPer.skill)" alt="" width="20" height="20" />{{ view.complete ? `${focusPer.skill} complete` : `${focusPer.skill} ${pctText} complete` }}</template>
           <template v-else>{{ view.complete ? 'Plan complete' : `${pctText} complete` }}</template>
         </b>
-        <span v-if="badge && !view.complete" class="pp-badge" :class="`is-${badge.kind}`">{{ badge.text }}</span>
+        <span v-if="badge && !view.complete && !fresh" class="pp-badge" :class="`is-${badge.kind}`">{{ badge.text }}</span>
         <button v-if="focusPer" class="pp-focus" type="button" @click="$emit('focus', '')">Show all skills</button>
-        <span class="pp-xp">{{ formatNum(view.gainedXp) }} XP gained · {{ formatNum(view.remainingXp) }} left</span>
+        <span class="pp-xp">{{ fresh ? `${formatNum(view.remainingXp)} XP to go` : `${formatNum(view.gainedXp)} XP gained · ${formatNum(view.remainingXp)} left` }}</span>
       </div>
     </div>
 
@@ -63,9 +63,9 @@
         </component>
       </div>
       <p class="pp-meta">
-        <span>{{ progress.completedGoals }} of {{ progress.goalCount }} goal{{ progress.goalCount === 1 ? '' : 's' }} complete</span>
-        <span v-if="baselineAt">{{ start?.state === 'not-started' ? `Made ${fmtDate(baselineAt)}` : `Started ${fmtDate(start?.startedAt || baselineAt)}` }}</span>
-        <span v-if="gpMade != null && !readonly">Made so far <b :class="gpMade >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(gpMade) }}</b></span>
+        <span v-if="!fresh">{{ progress.completedGoals }} of {{ progress.goalCount }} goal{{ progress.goalCount === 1 ? '' : 's' }} complete</span>
+        <span v-if="baselineAt && !fresh">{{ start?.state === 'not-started' ? `Made ${fmtDate(baselineAt)}` : `Started ${fmtDate(start?.startedAt || baselineAt)}` }}</span>
+        <span v-if="gpMade != null && !readonly && !fresh">Made so far <b :class="gpMade >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(gpMade) }}</b></span>
         <span v-if="updatedAt">Stats updated {{ formatRelative(updatedAt) }}</span>
       </p>
     </div>
@@ -86,7 +86,7 @@
     <div v-else-if="!readonly && start && start.state === 'paused' && !view.complete" class="pp-start" role="status">
       <p><b>Paused.</b> No XP in {{ skillText }} since {{ start.lastGainAt ? shortDate(start.lastGainAt, true) : shortDate(start.startedAt, true) }}. It carries on when you train again, and time off does not count against the schedule.</p>
     </div>
-    <p v-if="!readonly" class="pp-foot">
+    <p v-if="!readonly && !fresh" class="pp-foot">
       Progress is measured from the stats this plan started with.
       <button class="btn-text" type="button" @click="$emit('rebase')">Restart from today's stats</button>
       <button v-if="canStart && start && start.state !== 'not-started'" class="btn-text" type="button" @click="$emit('start', 'hold')">Mark as not started</button>
@@ -134,6 +134,8 @@ const props = defineProps({
   gpMade: { type: Number, default: null },
 })
 const sharing = ref(false)
+// A plan that has not started: nothing to report yet, so the top says only when it ends and how far it is, in a quiet line
+const fresh = computed(() => !props.readonly && props.start?.state === 'not-started' && !props.progress.complete && !props.focus)
 defineEmits(['rebase', 'focus', 'start'])
 // "Cooking", "Prayer, Attack or Defence", "any of its 7 skills".
 const skillText = computed(() => {

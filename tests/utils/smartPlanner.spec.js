@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanProfile, DEFAULT_PROFILE, f2pCap, HARDCORE_SKILLS, planFromProfile, recommend, settingsFor } from '@/utils/smartPlanner'
 import { methodsForSkill } from '@/data/trainingMethods'
-import { xpAtLevel } from '@/utils/planner'
+import { planGoal, xpAtLevel } from '@/utils/planner'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { F2P_SKILLS } from '@/data/plannerMilestones'
 
@@ -310,3 +310,24 @@ describe('the item planning goal', () => {
   })
 })
 
+
+describe('an aim for how much gp to make', () => {
+  const mid = skills({ all: 50 })
+  const earned = (p) => p.goals.reduce((sum, g) => sum + (planGoal(g).netGp || 0), 0)
+
+  it('keeps the aim on the answers only for a plan to make money', () => {
+    expect(cleanProfile({ goal: 'money', moneyGoal: 50_000_000 }).moneyGoal).toBe(50_000_000)
+    expect(cleanProfile({ goal: 'skills', moneyGoal: 50_000_000 })).not.toHaveProperty('moneyGoal')
+    expect(cleanProfile({ goal: 'money', iron: true, moneyGoal: 50_000_000 })).not.toHaveProperty('moneyGoal')
+    expect(cleanProfile({ goal: 'money', moneyGoal: 5 })).not.toHaveProperty('moneyGoal')
+    expect(cleanProfile({ goal: 'money', moneyGoal: 9e15 }).moneyGoal).toBe(100_000_000_000)
+  })
+
+  it('makes a plan that earns at least the aim, when the aim is within reach', () => {
+    const small = planFromProfile({ goal: 'money', hours: 8 }, mid, {})
+    const aimed = planFromProfile({ goal: 'money', hours: 8, moneyGoal: 100_000_000 }, mid, {})
+    expect(earned(aimed)).toBeGreaterThanOrEqual(100_000_000)
+    expect(earned(aimed)).toBeGreaterThan(earned(small))
+    expect(aimed.profile.moneyGoal).toBe(100_000_000)
+  })
+})

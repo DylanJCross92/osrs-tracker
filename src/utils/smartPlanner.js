@@ -173,7 +173,7 @@ function moneyNowPhase(states, profile, done = new Set(), hoursPerDay = 2) {
   best.sort((a, b) => b.m.gpPerHour - a.m.gpPerHour || (a.s.skill < b.s.skill ? -1 : 1))
   // Each skill is trained for the best-paying method at every level (the planner's profit strategy), as far as about 40 hours go, so the
   // step is a real stretch of play that moves on to the next method when this one runs out.
-  const stretch = ({ s, m }) => {
+  const stretch = ({ s, m }, cap = MONEY_STEP_HOURS) => {
     const f2p = profile.members ? null : new Set(f2pIds(s.skill))
     // The methods this player can actually do (everything but the skill's own level is checked), so the profit route never needs a quest they lack.
     const allowedMethodIds = methodsForSkill(s.skill).filter((x) => !(f2p && !f2p.has(x.id)) && methodFits(x, profile) && canUseMethod(x, { ...levels, [s.skill]: 99 }, done)).map((x) => x.id)
@@ -183,13 +183,32 @@ function moneyNowPhase(states, profile, done = new Set(), hoursPerDay = 2) {
     for (const t of candidates) {
       const plan = planGoal({ ...base, targetXp: xpAtLevel(t) })
       // A step for making money must not lose money, so it stops where the best route turns into a cost.
-      if (plan.complete !== false && plan.hours != null && plan.hours <= MONEY_STEP_HOURS && (plan.netGp == null || plan.netGp >= 0)) {
+      if (plan.complete !== false && plan.hours != null && plan.hours <= cap && (plan.netGp == null || plan.netGp >= 0)) {
         to = t
         break
       }
     }
     if (to == null) return null
     return { ...base, targetXp: xpAtLevel(to), why: [`${m.name} pays about ${gpShortText(m.gpPerHour)} gp an hour now, and the plan moves to the next best method as you level.`] }
+  }
+  // Aiming for an amount: the best-paying skills, each for as long as it takes, until the plan earns it. A longer stretch for each skill when the short
+  // ones do not add up to it. What is left of the aim, if the plan still falls short, is for the plan to say.
+  const aim = profile.moneyGoal || 0
+  if (aim > 0) {
+    let goals = []
+    for (const cap of [MONEY_STEP_HOURS, MONEY_STEP_HOURS * 4, MONEY_STEP_HOURS * 16, MONEY_STEP_HOURS * 64]) {
+      goals = []
+      let earned = 0
+      for (const b of best) {
+        const g = stretch(b, cap)
+        if (!g || !(g.targetXp > g.currentXp)) continue
+        goals.push(g)
+        earned += planGoal(g).netGp || 0
+        if (earned >= aim) break
+      }
+      if (earned >= aim) break
+    }
+    return goals.length ? { id: 'money-now', title: 'Make money while you train', why: 'The best-paying methods you can already do, for long enough to reach your aim. Check each one’s requirements before you start.', goals } : null
   }
   // The top three, then more of them until the plan is about a week of play (at most six).
   const goals = []

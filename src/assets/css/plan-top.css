@@ -1,0 +1,59 @@
+/* Used by: views/PlannerView.vue (the top of a plan: PlanPurpose.vue, PlannerProgress.vue before the plan has started, TrackerLink.vue on the plan). Flat like the planner start
+   page: space and hairlines, gold only, a round tile behind each picture. */
+
+/* ---------- What the plan is for ---------- */
+.ppu { padding: 18px 0 4px; border-top: 1px solid var(--border); }
+.ppu-kicker { color: var(--muted); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ppu-head { margin: 4px 0 6px; color: var(--gold-bright); font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ppu-aim { height: 6px; margin: 8px 0 10px; max-width: 420px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.ppu-aim i { display: block; height: 100%; border-radius: 999px; background: var(--gold); }
+.ppu-sub { margin: 0; max-width: 66ch; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.ppu-rows { list-style: none; margin: 14px 0 0; padding: 0; }
+.ppu-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid rgba(64, 54, 31, 0.5); }
+.ppu-row:last-child { border-bottom: 1px solid rgba(64, 54, 31, 0.5); }
+.ppu-row img { box-sizing: content-box; width: 28px; height: 28px; padding: 8px; border-radius: 12px; background: rgba(var(--gold-rgb), 0.1); object-fit: contain; image-rendering: pixelated; }
+.ppu-main { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.ppu-main b { font-weight: 800; }
+.ppu-lv { margin-left: 6px; color: var(--muted); font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.ppu-main small { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.ppu-fig { display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.35; white-space: nowrap; }
+.ppu-fig b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.ppu-fig small { color: var(--muted); font-size: 0.78rem; }
+@media (max-width: 560px) {
+  .ppu-head { font-size: 1.3rem; }
+  .ppu-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .ppu-fig { grid-column: 2; align-items: flex-start; text-align: left; flex-direction: row; flex-wrap: wrap; gap: 0 10px; }
+}
+
+/* the answers a plan was made from are a quiet line, not a coloured one */
+.hero .pgh-tailored { color: var(--muted); }
+.hero .pgh-tailored svg { color: var(--gold-bright); }
+
+/* ---------- A plan that has not started: when it ends, and nothing else to report yet ---------- */
+.pp.is-fresh { padding: 16px 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.pp.is-fresh .pp-top.has-finish { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.pp.is-fresh .pp-top.has-finish { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.pp.is-fresh .pp-head { justify-content: flex-end; }
+.pp.is-fresh .pp-xp { margin-left: 0; font-size: 0.9rem; }
+@media (max-width: 640px) {
+  .pp.is-fresh .pp-top.has-finish { grid-template-columns: minmax(0, 1fr); }
+  .pp.is-fresh .pp-head { justify-content: flex-start; }
+}
+.pp.is-fresh .pp-start { margin: 6px 0 0; padding: 0; border-left: 0; color: var(--muted); font-size: 0.86rem; }
+.pp.is-fresh .pp-start b { color: var(--text); }
+.pp.is-fresh .pp-share { top: 14px; right: 0; }
+
+/* ---------- The quest and diary tracker pointer, on a plan: one flat line ---------- */
+.ptl.at-plan { padding: 12px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.ptl.at-plan .ptl-ico { color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.1); }
+.ptl.at-plan .ptl-text .ptl-eyebrow { color: var(--muted); }
+.ptl.at-plan .ptl-next { border-color: var(--border); }
+.ptl.at-plan .ptl-next:hover { border-color: var(--gold); }
+.ptl.at-plan .ptl-next-label { color: var(--muted); }
+
+/* ---------- The requirements window ---------- */
+.prq-lead { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.prq-skill { padding: 12px 0 4px; border-top: 1px solid var(--border); }
+.prq-skill:first-of-type { border-top: 0; }
+.prq-skill h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 1.05rem; }
+.prq-skill h3 img { image-rendering: pixelated; }
