@@ -8,7 +8,7 @@ import { intentWords, searchIntent } from '@/utils/searchIntent'
 import { parseTypedGoals, skillWords, skillsFor } from '@/utils/typedGoals'
 
 /** Lines that work in the box, to show as things to try. Every one is read by one of its parsers (a test keeps it so). */
-export const EXAMPLES = ['93 ranged', '99 mining, 80 slayer, fire cape', 'afk training', 'make 50m', 'combat 100', '99 fishing in 2 weeks']
+export const EXAMPLES = ['93 ranged', '99 mining, 80 slayer', 'make 50m', 'afk training']
 
 const COMMAND_WORDS = [
   'ironman', 'hardcore', 'ultimate', 'group', 'members', 'skiller', 'zerker', 'berserker', 'afford', 'total', 'combat', 'level', 'hours', 'weeks', 'month', 'months',

@@ -10,8 +10,8 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="enter" />
       </label>
-      <!-- Lines that work in the box -->
-      <p v-if="home" class="pf-try"><span>Try</span> <button v-for="line in EXAMPLES" :key="line" type="button" class="btn-text" @click="query = line">{{ line }}</button></p>
+      <!-- Lines that work in the box: a small note under the search while it is pointed at or typed in (the page stays as it is) -->
+      <p v-if="home" class="pf-try"><span>Try</span> <button v-for="line in EXAMPLES" :key="line" type="button" class="btn-text" @mousedown.prevent @click="query = line">{{ line }}</button></p>
       <div class="pf-choices" role="group" aria-label="What to plan">
         <button v-for="c in CHOICES" :key="c.key" type="button" class="pf-choice" :class="[`is-${c.key}`, { on: type === c.key }]" :aria-pressed="type === c.key" @click="choose(c.key)">
           <PlanKindIcon :kind="c.icon" :size="18" />

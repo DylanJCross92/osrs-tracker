@@ -6,7 +6,7 @@
 .pf-search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.16), 0 10px 30px rgba(0, 0, 0, 0.35); }
 .pf-search svg { flex: none; }
 .pf-search input[type='search'], .pf-search input[type='search']:focus { flex: 1; width: 100%; min-width: 0; margin: 0; padding: 15px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font: inherit; font-size: 1.08rem; outline: none; box-shadow: none; }
-.pf-find { display: grid; gap: 14px; scroll-margin-top: 80px; }
+.pf-find { position: relative; display: grid; gap: 14px; scroll-margin-top: 80px; }
 .pf-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pf-choice { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.045); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
 .pf-choice svg { color: var(--kind); }
@@ -120,8 +120,16 @@ body:has(.gsb) .pf-make { bottom: 108px; }
 }
 
 /* Commands typed into the box: things to try, what was understood, and what it will do */
-.pf-try { margin: 10px 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.8; text-align: center; }
-.pf-try .btn-text { margin: 0 7px; font-size: inherit; font-weight: 600; }
+.pf-try { position: absolute; z-index: 6; top: 58px; left: 50%; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; width: max-content; gap: 4px 16px; max-width: 100%; margin: 0; padding: 7px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow-md); color: var(--muted); font-size: 0.84rem; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.15s ease; pointer-events: none; }
+.pf-search:hover ~ .pf-try, .pf-search:focus-within ~ .pf-try, .pf-try:hover, .pf-try:focus-within { opacity: 1; visibility: visible; pointer-events: auto; }
+.pf-try .btn-text { min-height: 0; padding: 0; font-size: inherit; font-weight: 600; }
+@media (max-width: 480px) {
+  .pf-try { flex-wrap: nowrap; gap: 4px 10px; padding: 7px 12px; font-size: 0.78rem; white-space: nowrap; }
+  .pf-try .btn-text:nth-of-type(n + 4) { display: none; }
+}
+@media (max-width: 360px) {
+  .pf-try .btn-text:nth-of-type(n + 3) { display: none; }
+}
 .pf-cmd-read { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; }
 .pf-cmd-read b { color: var(--text); font-weight: 700; }
 .pf-cmd-list { margin: 0 0 10px; padding: 0; list-style: none; }
