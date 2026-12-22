@@ -65,6 +65,7 @@ import { getHome } from './services/home.service.js'
 import { backfillAllMilestones } from './services/milestones.service.js'
 import { formatXp } from './services/cardImage.service.js'
 import { injectCardMeta, escapeHtml } from './utils/cardMeta.js'
+import { questPageBody, questSkillBody, questXpBody, questListBody } from './utils/questPagesHtml.js'
 import { isKnownRoute } from './utils/knownRoutes.js'
 import { rateLimit } from './utils/rateLimit.js'
 import { imagesRouter } from './routes/images.routes.js'
@@ -268,6 +269,10 @@ const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', 
 const skillSummaries = readBuilt('calculator-summaries.json', {})
 const guidePages = readBuilt('guide-pages.json', [])
 const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
+// The quest pages (/quests/dragon-slayer-ii, /quests/xp/mining, /quests/xp, /quests/all), written at build time from the planner's own quest data.
+const questContent = readBuilt('quest-pages.json', null)
+const questPageBySlug = new Map((questContent?.pages || []).map((p) => [p.slug, p]))
+const questHubBySlug = new Map((questContent?.hubs || []).map((h) => [h.slug, h]))
 // What is known about each Grand Exchange item beyond its price (uses, sources, related items), written at build time: lower case name -> page facts.
 const itemPages = readBuilt('item-pages.json', {})
 
@@ -339,6 +344,14 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
+    ...(questContent
+      ? [
+          { path: '/quests/all', changefreq: 'monthly', priority: '0.7', lastmod: builtOn },
+          { path: '/quests/xp', changefreq: 'monthly', priority: '0.7', lastmod: builtOn },
+          ...questContent.hubs.map((h) => ({ path: h.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
+          ...questContent.pages.map((p) => ({ path: p.path, changefreq: 'monthly', priority: '0.6', lastmod: builtOn })),
+        ]
+      : []),
     { path: '/release-notes', changefreq: 'weekly', priority: '0.3' },
     { path: '/contact', changefreq: 'monthly', priority: '0.3' },
     { path: '/privacy', changefreq: 'yearly', priority: '0.2' },
@@ -771,6 +784,8 @@ if (distExists) {
     ['/afk', 'AFK training'],
     ['/money-making', 'Money making'],
     ['/guides', 'Skill guide maps'],
+    ['/quests/all', 'Quest list'],
+    ['/quests/xp', 'Quest XP rewards'],
     ['/clans', 'Clans'],
     ['/items', 'Grand Exchange prices'],
     ['/compare', 'Compare players'],
@@ -897,6 +912,63 @@ if (distExists) {
       paragraphs: ['Tick off every Old School RuneScape quest, miniquest and Achievement Diary tier you have finished. See your quest points, what each quest needs and gives, and which training methods they open up in the TickGains account planner. No account needed; sign up free to keep it on every device.'],
     }),
   )
+  // Quest pages: every quest, the XP quests give by skill and one page per quest (see src/data/questPages.js). Registered after /quests, before the catch-all.
+  if (questContent) {
+    const crumbList = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE_URL}${item}` })) })
+    const webPage = (name, url, description) => ({ '@context': 'https://schema.org', '@type': 'WebPage', name, url, description, isPartOf: { '@type': 'WebSite', name: 'TickGains', url: SITE_URL } })
+    const sendQuestPage = (res, { title, description, path: pagePath, jsonLd, bodyHtml }) =>
+      res.send(injectCardMeta(indexHtmlTemplate, { title, description, imageUrl: `${SITE_URL}/og-default.png`, pageUrl: `${SITE_URL}${pagePath}`, jsonLd, bodyHtml }))
+
+    app.get('/quests/all', (req, res) => {
+      const list = questContent.list
+      sendQuestPage(res, {
+        title: list.title,
+        description: list.description,
+        path: list.path,
+        jsonLd: [webPage(list.h1, `${SITE_URL}${list.path}`, list.description), crumbList([['Quests', '/quests'], ['Every quest', list.path]])],
+        bodyHtml: questListBody(list),
+      })
+    })
+    app.get('/quests/xp', (req, res) => {
+      const index = questContent.index
+      sendQuestPage(res, {
+        title: index.title,
+        description: index.description,
+        path: index.path,
+        jsonLd: [webPage(index.h1, `${SITE_URL}${index.path}`, index.description), crumbList([['Quests', '/quests'], ['Quest XP rewards', index.path]])],
+        bodyHtml: questXpBody(index),
+      })
+    })
+    app.get('/quests/xp/:skill', (req, res) => {
+      const hub = questHubBySlug.get(String(req.params.skill).toLowerCase())
+      if (!hub) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.params.skill !== hub.slug) return res.redirect(301, keepQuery(req, hub.path))
+      sendQuestPage(res, {
+        title: hub.title,
+        description: hub.description,
+        path: hub.path,
+        jsonLd: [webPage(hub.h1, `${SITE_URL}${hub.path}`, hub.description), crumbList([['Quests', '/quests'], ['Quest XP rewards', '/quests/xp'], [hub.skill, hub.path]])],
+        bodyHtml: questSkillBody(hub),
+      })
+    })
+    app.get('/quests/:slug', (req, res, next) => {
+      if (req.params.slug === 'route') return next()
+      const page = questPageBySlug.get(String(req.params.slug).toLowerCase())
+      if (!page) return res.status(404).sendFile(path.join(distPath, 'index.html'))
+      if (req.params.slug !== page.slug) return res.redirect(301, keepQuery(req, page.path))
+      sendQuestPage(res, {
+        title: page.title,
+        description: page.description,
+        path: page.path,
+        jsonLd: [
+          webPage(page.h1, `${SITE_URL}${page.path}`, page.description),
+          crumbList([['Quests', '/quests'], ['Every quest', '/quests/all'], [page.name, page.path]]),
+          ...(page.faq.length ? [faqLd(page.faq)] : []),
+        ],
+        bodyHtml: questPageBody(page, questContent.checked),
+      })
+    })
+  }
   app.get('/release-notes', (req, res) =>
     plainPage(res, {
       title: "Release Notes: What's New on TickGains | TickGains",

@@ -72,6 +72,7 @@
       <h4>Opens in the planner</h4>
       <MethodCards :unlocks="r.unlocks" />
     </section>
+    <p v-if="guidePath" class="trk-wiki"><RouterLink :to="guidePath">{{ r.name }}: the full guide, with time and what its XP is worth</RouterLink></p>
     <p v-if="r.info?.url" class="trk-wiki"><a :href="r.info.url" target="_blank" rel="noopener">{{ r.name }} on the OSRS Wiki</a></p>
   </div>
 </template>
@@ -94,6 +95,7 @@ import PlanLevels from '@/components/tracker/PlanLevels.vue'
 import { ALL_QUESTS, getQuest, questChain } from '@/data/quests'
 import { questSlug } from '@/utils/questSlug'
 import MethodCards from '@/components/tracker/MethodCards.vue'
+import { hasQuestPage, questPagePath } from '@/data/questPaths'
 
 // Everything about one quest: what it needs, what it gives and what it opens, with the way to mark it done. Beside the list on a wide screen, in a sheet on a phone.
 // inline: shown under the quest's own row in a list, which already has its name and its tick box, so those are left out and the rest is laid out to be short.
@@ -119,6 +121,11 @@ function routeHere() {
   router.push({ name: 'questRoute', params: { slug: props.r.slug } })
   emit('route')
 }
+// The quest's own page (/quests/<quest>), for the ones that have one.
+const guidePath = computed(() => {
+  const q = getQuest(props.r.slug)
+  return hasQuestPage(q) ? questPagePath(q) : ''
+})
 const req = computed(() => questRequirements(props.r.slug, confirmations.value))
 const hasNeeds = computed(() => {
   const r = props.r

@@ -16,6 +16,14 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-22',
+    items: [
+      { kind: 'new', text: 'A page for every quest: the Wiki\'s description, what to have before you start (levels, quest points, the quests to finish first and how long they all take, items to bring, what is recommended), what it gives, what its XP is worth in training time at levels 30, 60 and 80, and what it opens. The quest list has a search box for a name or a skill.', link: go('Quest guides', '/quests/all') },
+      { kind: 'new', text: 'Quest XP by skill: pick a skill and see every quest that gives it XP, biggest first, with the time each takes in all, plus the quests that give XP lamps.', link: go('Quest XP', '/quests/xp') },
+      { kind: 'improved', text: 'Open any quest in the quest tracker and there is now a link to its full guide.', link: go('Quest tracker', '/quests') },
+    ],
+  },
+  {
     date: '2026-12-21',
     items: [
       { kind: 'fixed', text: 'No more bare text flashing up while the site reloads after an update: it stays dark, with a small spinner if the load takes a moment.' },

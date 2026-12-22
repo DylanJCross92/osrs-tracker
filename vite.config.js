@@ -63,6 +63,9 @@ function calculatorMeta() {
         // The skill guide maps (/guides/farming) too.
         const guidePages = await loader.ssrLoadModule('/src/data/guides/pages.js')
         writeFileSync(`${dir}/guide-pages.json`, JSON.stringify(guidePages.allGuidePages()))
+        // The quest pages (/quests/dragon-slayer-ii, /quests/xp/mining, /quests/all) too.
+        const quests = await loader.ssrLoadModule('/src/data/questPages.js')
+        writeFileSync(`${dir}/quest-pages.json`, JSON.stringify(quests.allQuestContent()))
         // What the site knows about each Grand Exchange item (uses, sources, related items) for the item pages.
         const itemUses = await loader.ssrLoadModule('/src/data/itemUses.js')
         writeFileSync(`${dir}/item-pages.json`, JSON.stringify(itemUses.allItemPages()))
