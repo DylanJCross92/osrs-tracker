@@ -3,7 +3,7 @@
     <header class="pgh">
       <div class="pgh-title">
         <h1>Quest and diary tracker</h1>
-        <p class="pgh-sub">Tick off what you have done. The planner skips that XP and suggests what to do next.</p>
+        <p class="pgh-sub">Tick off what you have done. The planner skips that XP and suggests what to do next. Looking something up? <RouterLink to="/quests/all">Quest guides</RouterLink> and <RouterLink to="/quests/xp">quest XP by skill</RouterLink>.</p>
       </div>
       <!-- The same membership choice as in the account settings and every planner: free-to-play shows the free quests only -->
       <div class="pgh-actions trk-acct">

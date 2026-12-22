@@ -132,6 +132,7 @@ const footerCols = computed(() => [
       { label: 'Skill calculators', to: { name: 'calculators' } },
       { label: 'Item goals', to: { name: 'plannerNew', query: { type: 'items' } } },
       { label: 'Quest & diary tracker', to: { name: 'quests' } },
+      { label: 'Quest guides', to: { name: 'questAll' } },
       { label: 'Training methods', to: { name: 'methods' } },
       { label: 'AFK training', to: { name: 'afk' } },
       { label: 'Money making', to: { name: 'moneyMaking' } },
