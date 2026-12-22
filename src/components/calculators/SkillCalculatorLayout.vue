@@ -84,7 +84,7 @@
       <div class="calc-method-row">
         <div class="calc-method-picker">
           <span>Training method</span>
-          <MethodPicker v-model="methodChoice" :methods="methods" :routes="methodRoutes" />
+          <MethodPicker v-model="methodChoice" :methods="methods" :routes="methodRoutes" :hours-for="hoursForMethod" />
         </div>
         <template v-if="methodChoice === 'custom'">
           <label><span>XP per hour</span><NumberInput v-model="customXp" :min="1" :max="10000000" /></label>
@@ -180,7 +180,7 @@
 
       <!-- Comparison -->
       <section v-if="methods.length > 1" class="card">
-        <PlannerCompare :goal="goal" :plans="strategyPlans" :plan="plan" :selected-id="resolvedId" @pick="pickRoute" />
+        <PlannerCompare :goal="goal" :plans="strategyPlans" :plan="plan" :selected-id="resolvedId" open-methods @pick="pickRoute" />
       </section>
 
       <!-- Quests -->
@@ -263,6 +263,7 @@ import {
   levelAtXp,
   planGoal,
   compareStrategies,
+  compareMethods,
   relevantMethods,
   profitableMethods,
   formatNum,
@@ -445,6 +446,12 @@ function applyPreset(pr) {
 }
 const plan = computed(() => (inputError.value ? null : planGoal(goal.value)))
 const strategyPlans = computed(() => (inputError.value ? null : compareStrategies(goal.value)))
+// The hours the whole goal takes on each method, worked out the same way as the compare table, so the picker can show them (no goal yet: none).
+const methodHours = computed(() => {
+  if (inputError.value || !(plan.value && plan.value.remainingXp > 0)) return new Map()
+  return new Map(compareMethods(goal.value).map((r) => [r.method.id, r.plan.hours]))
+})
+const hoursForMethod = (m) => methodHours.value.get(m.id) ?? null
 
 // A method that no longer applies after the levels change falls back to the best route.
 watch(methods, (list) => {

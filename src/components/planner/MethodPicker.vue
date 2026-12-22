@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="mpick" :class="{ open: open || inline, inline }">
+  <div ref="root" class="mpick" :class="{ open: open || inline, inline, 'has-time': !!hoursFor }">
     <button v-if="!inline" class="mpick-trigger" type="button" :aria-expanded="open" aria-haspopup="listbox" @click="open = !open" @keydown.esc="open = false">
       <span class="mpick-trigger-main">
         <b>{{ current.name }}</b>
@@ -63,6 +63,8 @@
               <small>GP/hr</small>{{ gpText(m.gpPerHour) }}
               <span v-if="m.gpPerHour != null" class="mpick-bar" :class="m.gpPerHour >= 0 ? 'pos' : 'neg'"><span :style="{ width: `${(Math.abs(m.gpPerHour) / maxGp) * 100}%` }" /></span>
             </span>
+            <!-- How long the whole goal takes on this method (the route may use other methods before or after it) -->
+            <span v-if="hoursFor" class="mpick-cell mpick-time" :class="{ 'is-best': m.id === quickestId }"><small>Time</small>{{ timeText(m) }}</span>
             <span class="mpick-cell mpick-int"><small>Effort</small>{{ m.intensity }}</span>
             <!-- Farming runs: what opens up as the levels come, instead of the long note on herb patches -->
             <span v-if="m.runBased && opensUp(m).length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
@@ -110,7 +112,7 @@ import NewTag from '@/components/NewTag.vue'
 import { placesLine } from '@/data/methodLocations'
 import MethodPlaces from '@/components/planner/MethodPlaces.vue'
 import MethodRangeBar from '@/components/planner/MethodRangeBar.vue'
-import { formatNum, formatGp, formatGpRange } from '@/utils/planner'
+import { formatNum, formatGp, formatGpRange, formatHours } from '@/utils/planner'
 import { gpOverXp, withRuns } from '@/utils/farmingRuns'
 import { xpAtLevel } from '@/utils/xpLevels'
 import { averageBetween, hasTiers, rateRange, rateRangeBetween } from '@/utils/methodRates'
@@ -146,6 +148,8 @@ const props = defineProps({
   // the rates for those levels, and is ranked on their average, instead of the average over all of its levels.
   fromLevel: { type: Number, default: null },
   toLevel: { type: Number, default: null },
+  // How long the goal takes on a method: (method) => hours, or null when there is no figure. Adds a Time column when given.
+  hoursFor: { type: Function, default: null },
 })
 const emit = defineEmits(['update:modelValue', 'update:farmRuns'])
 const farmOpen = ref(false)
@@ -183,17 +187,21 @@ const off = (m) => (props.reasonFor ? props.reasonFor(m) : '') || (account?.valu
 // Tags and bars only compare the methods that can be picked.
 const note = (m) => (props.noteFor ? props.noteFor(m) : '')
 const usable = computed(() => items.value.filter((m) => !off(m) && !note(m)))
-const columns = [
+const columns = computed(() => [
   { key: 'level', label: 'Level' },
   { key: 'xp', label: 'XP/hr' },
   { key: 'gp', label: 'GP/hr' },
-]
+  ...(props.hoursFor ? [{ key: 'time', label: 'Time' }] : []),
+])
+// The time to the goal for a method, as the compare table works it out: hours, or null for a method with no figure.
+const hoursOf = (m) => (props.hoursFor ? props.hoursFor(m) : null)
+const timeText = (m) => { const h = hoursOf(m); return h == null ? '-' : formatHours(h) }
 
 function setSort(key) {
   if (sortKey.value === key) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc'
   else {
     sortKey.value = key
-    sortDir.value = key === 'level' ? 'asc' : 'desc'
+    sortDir.value = key === 'level' || key === 'time' ? 'asc' : 'desc'
   }
 }
 
@@ -229,14 +237,20 @@ const spanOf = (m) => {
   if (!hasTiers(m)) return { min: m.xpPerHour, max: m.xpPerHour }
   return hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
 }
-const valueOf = (m) => (sortKey.value === 'level' ? m.minLevel : sortKey.value === 'xp' ? rateOf(m) : m.gpPerHour ?? -Infinity)
+const valueOf = (m) => (sortKey.value === 'level' ? m.minLevel : sortKey.value === 'xp' ? rateOf(m) : sortKey.value === 'time' ? hoursOf(m) ?? Infinity : m.gpPerHour ?? -Infinity)
 const sorted = computed(() => {
   const dir = sortDir.value === 'asc' ? 1 : -1
-  return [...items.value].sort((a, b) => Number(!!off(a)) - Number(!!off(b)) || (valueOf(a) - valueOf(b)) * dir || a.minLevel - b.minLevel)
+  return [...items.value].sort((a, b) => Number(!!off(a)) - Number(!!off(b)) || (valueOf(a) === valueOf(b) ? 0 : (valueOf(a) - valueOf(b)) * dir) || a.minLevel - b.minLevel)
 })
 
 const maxXp = computed(() => Math.max(...usable.value.map((m) => spanOf(m).max), 1))
 const maxGp = computed(() => Math.max(...usable.value.map((m) => Math.abs(m.gpPerHour ?? 0)), 1))
+// The method with the shortest time to the goal, among those that can be picked.
+const quickestId = computed(() => {
+  if (!props.hoursFor) return null
+  const timed = usable.value.filter((m) => hoursOf(m) != null)
+  return timed.length ? timed.reduce((a, b) => (hoursOf(b) < hoursOf(a) ? b : a)).id : null
+})
 const fastestId = computed(() => usable.value.reduce((a, b) => (rateOf(b) > (a ? rateOf(a) : 0) ? b : a), null)?.id)
 const topProfitId = computed(() => {
   const p = usable.value.filter((m) => m.gpPerHour != null && m.gpPerHour > 0)

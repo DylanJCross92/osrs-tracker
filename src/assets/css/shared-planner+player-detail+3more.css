@@ -27,6 +27,10 @@
 .mpick-sortbar button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
 .mpick-sortbar i { font-style: normal; margin-left: 3px; }
 .mpick-sortbar > :nth-child(5) { visibility: hidden; }
+.mpick.has-time .mpick-sortbar, .mpick.has-time .mpick-row { grid-template-columns: minmax(0, 2.2fr) 0.7fr 1.2fr 1.3fr 0.9fr 0.8fr; }
+.mpick.has-time .mpick-sortbar > :nth-child(5) { visibility: visible; }
+.mpick.has-time .mpick-sortbar > :nth-child(6) { visibility: hidden; }
+.mpick-time.is-best { color: var(--xp-green); font-weight: 700; }
 .mpick-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .mpick-row { width: 100%; display: grid; grid-template-columns: minmax(0, 2.2fr) 0.7fr 1.2fr 1.3fr 0.8fr; gap: 10px; align-items: center; padding: 9px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 10px; font: inherit; text-align: left; cursor: pointer; }
 .mpick-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -49,6 +53,7 @@
 .mpick-trigger-stats { display: none; }
 .mpick-sortbar { display: none; }
 .mpick-row { grid-template-columns: 1fr 1fr 1fr; }
+.mpick.has-time .mpick-row { grid-template-columns: 1fr 1fr 1fr 1fr; }
 .mpick-name { grid-column: 1 / -1; }
 .mpick-int { display: none; }
 .mpick-cell small { display: block; }
@@ -248,6 +253,7 @@
 .mpick-item { position: relative; }
 .mpick-row { padding-right: 50px; }
 /* every row keeps room for the pin, so the columns line up whether or not a method has one */
+.mpick-sortbar { padding-right: 51px; padding-left: 11px; }
 .mpick-map { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg); color: var(--gold-bright); cursor: pointer; }
 .mpick-map:hover, .mpick-map:focus-visible, .mpick-map.on { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.16); outline: none; }
 .mpick-places { position: fixed; z-index: 3000; margin: 0; padding: 12px 14px 10px; border: 1px solid var(--gold); border-radius: 12px; background: var(--panel, #1b1914); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
@@ -261,3 +267,7 @@
 .rlt-lv { font-weight: 700; }
 .rlt-rate { color: var(--gold-bright); font-variant-numeric: tabular-nums; }
 .rlt-when { text-align: right; }
+
+.planner-table tr.is-pickable { cursor: pointer; }
+.planner-table tr.is-pickable:hover td { background: rgba(255, 255, 255, 0.03); }
+.planner-compare-more { margin-top: 8px; }

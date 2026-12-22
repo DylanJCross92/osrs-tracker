@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-22',
     items: [
+      { kind: 'improved', text: 'Skill calculators: the method list now shows how long your goal takes on each method, and you can sort by it. The method comparison is open under the results, and clicking a method in it switches to that method.', link: go('Skill calculators', '/calculators') },
       { kind: 'improved', text: 'On the quest XP page, the XP each skill gets from quests now shows in green with a plus sign.', link: go('Quest XP by skill', '/quests/xp') },
       { kind: 'improved', text: 'The Planner menu is shorter: five entries instead of eleven. Quest guides now sit under Quests, and the maps, AFK training, money making and method comparisons sit under Training methods.', link: go('Training methods', '/methods') },
       { kind: 'new', text: 'A page for every quest: the Wiki\'s description, what to have before you start (levels, quest points, the quests to finish first and how long they all take, items to bring, what is recommended), what it gives, what its XP is worth in training time at levels 30, 60 and 80, and what it opens. The quest list has a search box for a name or a skill.', link: go('Quest guides', '/quests/all') },
