@@ -31,12 +31,14 @@
             <div class="wrs-actions">
               <button v-if="canShareImage" class="btn btn-primary wrs-copy" type="button" :disabled="!file" @click="shareImage"><ShareIcon name="share" />{{ file ? 'Share image' : 'Getting the picture ready…' }}</button>
               <CopyButton class="btn wrs-copy" :class="canShareImage ? 'btn-ghost' : 'btn-primary'" :action="copyLink"><ShareIcon name="link" />Copy link</CopyButton>
+              <a class="btn share-x" :href="facebookUrl" target="_blank" rel="noopener" @click="shareFacebook"><ShareIcon name="facebook" />Facebook</a>
+              <a class="btn share-x" :href="whatsappUrl" target="_blank" rel="noopener" @click="sent('whatsapp')"><ShareIcon name="whatsapp" />WhatsApp</a>
               <a class="btn share-x" :href="xUrl" target="_blank" rel="noopener" @click="sent('x')"><ShareIcon name="x" />Post on X</a>
               <a class="btn btn-ghost" :href="redditUrl" target="_blank" rel="noopener" @click="sent('reddit')"><ShareIcon name="reddit" />Reddit</a>
               <CopyButton v-if="canCopyImage" class="btn btn-ghost" :action="copyImage" busy-label="Copying…"><ShareIcon name="image" />Copy image</CopyButton>
               <button v-if="canNativeShare && !canShareImage" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
             </div>
-            <p class="wrs-hint">The link shows a preview card in Discord, X and Reddit. To post the picture itself, {{ canShareImage ? 'use Share image' : 'download or copy it' }}.</p>
+            <p class="wrs-hint">The link shows a preview card in Discord, Facebook, WhatsApp, X and Reddit. To post the picture itself, {{ canShareImage ? 'use Share image' : 'download or copy it' }}.</p>
           </div>
         </div>
       </div>
@@ -71,10 +73,15 @@ const SIZES = [{ key: 'post', label: 'Post', note: 'Discord, Reddit, X' }, { key
 const size = ref('post')
 const imageUrl = computed(() => cardsApi.wrappedImageUrl(props.wrapped.username, picked.value, props.wrapped.year, props.mode, false, size.value === 'story' ? 'story' : ''))
 const filename = computed(() => `${props.wrapped.username}-wrapped-${props.wrapped.year}-${picked.value}${size.value === 'story' ? '-story' : ''}.png`)
-const link = computed(() => cardsApi.wrappedShareUrl(props.wrapped.username, props.wrapped.year, props.mode))
-const text = computed(() => shareText(props.wrapped))
-const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text.value)}&url=${encodeURIComponent(link.value)}&hashtags=OSRS`)
-const redditUrl = computed(() => `https://www.reddit.com/submit?url=${encodeURIComponent(link.value)}&title=${encodeURIComponent(text.value)}`)
+// Every button gives a link marked with its own name (?utm_source=wrapped-facebook), so the visitor log shows which way of sharing brings people in.
+const linkFor = (method) => cardsApi.wrappedShareUrl(props.wrapped.username, props.wrapped.year, props.mode, `wrapped-${method}`)
+// The challenge is only offered for the main account: the head-to-head page is not made for hardcore years.
+const text = computed(() => shareText(props.wrapped, { challenge: props.mode === 'main' }))
+const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text.value)}&url=${encodeURIComponent(linkFor('x'))}&hashtags=OSRS`)
+const redditUrl = computed(() => `https://www.reddit.com/submit?url=${encodeURIComponent(linkFor('reddit'))}&title=${encodeURIComponent(text.value)}`)
+// Facebook shows the link's preview card (its own text box is up to the person); WhatsApp sends the words and the link together.
+const facebookUrl = computed(() => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(linkFor('facebook'))}&hashtag=${encodeURIComponent('#TickGainsWrapped')}`)
+const whatsappUrl = computed(() => `https://wa.me/?text=${encodeURIComponent(`${text.value} ${linkFor('whatsapp')}`)}`)
 const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 const canCopyImage = typeof navigator !== 'undefined' && !!navigator.clipboard?.write && typeof window !== 'undefined' && typeof window.ClipboardItem !== 'undefined'
 const sent = (method) => track('wrapped_share', { method, slide: picked.value, size: size.value, item: props.wrapped.username.toLowerCase() })
@@ -108,16 +115,26 @@ async function shareImage() {
   if (!file.value) return
   sent('native')
   try {
-    await navigator.share({ files: [file.value], text: `${text.value} ${link.value}` })
+    await navigator.share({ files: [file.value], text: `${text.value} ${linkFor('native')}` })
   } catch {
     // Dismissed.
   }
 }
 
+// Facebook only takes the link (and a hashtag) from the page that opens it, not the words, so the caption is copied first and the toast says to paste it.
+async function shareFacebook() {
+  sent('facebook')
+  try {
+    await navigator.clipboard.writeText(text.value)
+    showToast('Caption copied. Paste it into your post.')
+  } catch {
+    // The post still opens with the link; the caption is shown above to copy by hand.
+  }
+}
 async function copyLink() {
   sent('copy_link')
   try {
-    await navigator.clipboard.writeText(link.value)
+    await navigator.clipboard.writeText(linkFor('copy'))
     showToast('Link copied!')
     return true
   } catch {
@@ -140,7 +157,7 @@ async function copyImage() {
 async function nativeShare() {
   sent('native')
   try {
-    await navigator.share({ title: text.value, text: text.value, url: link.value })
+    await navigator.share({ title: text.value, text: text.value, url: linkFor('native') })
   } catch {
     // Dismissed.
   }

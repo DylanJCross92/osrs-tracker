@@ -14,7 +14,7 @@ function cardQuery(skill, period, mode) {
 // Raise this when the Wrapped pictures are redrawn. Browsers keep a picture by its address for a while, so a new look needs a new one.
 const WRAPPED_LOOK = '4'
 
-function wrappedQuery(year, mode, { slide, download, shape, look } = {}) {
+function wrappedQuery(year, mode, { slide, download, shape, look, tag } = {}) {
   const params = new URLSearchParams()
   if (year) params.set('year', String(year))
   if (slide) params.set('slide', slide)
@@ -22,6 +22,8 @@ function wrappedQuery(year, mode, { slide, download, shape, look } = {}) {
   if (mode === 'hardcore') params.set('mode', 'hardcore')
   if (download) params.set('download', '1')
   if (look) params.set('v', look)
+  // Which button a shared link came from: the visitor log counts a link's utm_source, so it says which way of sharing brings people in.
+  if (tag) params.set('utm_source', tag)
   const qs = params.toString()
   return qs ? `?${qs}` : ''
 }
@@ -47,7 +49,7 @@ export const cardsApi = {
   // `shape`: 'story' draws the slide 9:16, for phone Stories.
   wrappedImageUrl: (username, slide, year, mode, download = false, shape = '') => `${BASE_URL}/players/${encodeURIComponent(username)}/wrapped/image.png${wrappedQuery(year, mode, { slide, download, shape, look: WRAPPED_LOOK })}`,
   // The link people share: the server gives it the summary card as its preview, then the app opens the story.
-  wrappedShareUrl: (username, year, mode) => `${window.location.origin}/player/${encodeURIComponent(username)}/wrapped${wrappedQuery(year, mode)}`,
+  wrappedShareUrl: (username, year, mode, tag = '') => `${window.location.origin}/player/${encodeURIComponent(username)}/wrapped${wrappedQuery(year, mode, { tag })}`,
   cardQuery,
   frozenImageUrl: (slug) => `${BASE_URL}/cards/${encodeURIComponent(slug)}/image.png`,
 }
