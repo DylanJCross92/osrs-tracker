@@ -14,3 +14,13 @@ describe('injectCardMeta preloadData', () => {
     expect(injectCardMeta(template, base)).not.toContain('rel="preload"')
   })
 })
+
+describe('injectCardMeta bodyHtml', () => {
+  it('puts the page text for crawlers in a wrapper the page style keeps out of sight until the app starts', async () => {
+    const html = injectCardMeta(template, { ...base, bodyHtml: '<main><h1>Hello</h1></main>' })
+    expect(html).toContain('<div id="app"><div class="seo-prerender"><main><h1>Hello</h1></main></div></div>')
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    expect(readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')).toMatch(/\.seo-prerender\s*\{[^}]*position:\s*absolute/)
+  })
+})

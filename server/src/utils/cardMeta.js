@@ -55,8 +55,9 @@ export function injectCardMeta(template, { title, description, imageUrl, pageUrl
     html = html.replace('</head>', `<script type="application/ld+json">${json}</script></head>`)
   }
   if (bodyHtml) {
-    // Crawler-visible content: the app replaces the contents of #app when it mounts. Callers escape their text.
-    html = html.replace('<div id="app"></div>', `<div id="app">${bodyHtml}</div>`)
+    // Crawler-visible content: the app replaces the contents of #app when it mounts. Callers escape their text. It is for search engines and
+    // link previews, not people, so the page's own style (in index.html) keeps it out of sight until then instead of flashing as bare text.
+    html = html.replace('<div id="app"></div>', `<div id="app"><div class="seo-prerender">${bodyHtml}</div></div>`)
   }
   return html
 }

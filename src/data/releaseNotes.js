@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-21',
     items: [
+      { kind: 'fixed', text: 'No more bare text flashing up while the site reloads after an update: it stays dark, with a small spinner if the load takes a moment.' },
       { kind: 'new', text: 'Sharing your Wrapped: Facebook and WhatsApp buttons, and the post now asks friends if they can beat your year.', link: go('Wrapped', '/wrapped') },
       { kind: 'improved', text: 'Quests that help with a skill goal are now listed best first: each shows how long it takes in all (the training it needs first, plus the quest), what its XP is worth, and whether that makes the goal faster or slower overall.', link: go('Planner', '/planner/new') },
       { kind: 'new', text: 'The planner search box now takes more than one goal in a line: "99 mining, 80 slayer, dragon slayer 2, fire cape" becomes one plan, and it tells you how it read what you typed.', link: go('Planner', '/planner/new') },
