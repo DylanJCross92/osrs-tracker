@@ -36,7 +36,7 @@
           <li v-for="s in hub.skills" :key="s.path">
             <RouterLink :to="s.path">
               <img :src="skillIconSrc(s.skill)" alt="" width="24" height="24" />
-              <span>{{ s.skill }}<small>{{ s.count }} quests · {{ formatNum(s.total) }} XP</small></span>
+              <span>{{ s.skill }}<small>{{ s.count }} quests · <b class="qpg-gain">+{{ formatNum(s.total) }} XP</b></small></span>
             </RouterLink>
           </li>
         </ul>

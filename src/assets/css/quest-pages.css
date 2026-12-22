@@ -38,6 +38,7 @@
 .qpg-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 18px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .qpg-rows a { font-weight: 700; overflow-wrap: anywhere; }
 .qpg-rows .qpg-sub { grid-column: 1; color: var(--muted); font-size: 0.8rem; }
+.qpg-gain { color: var(--xp-green); font-weight: 800; font-variant-numeric: tabular-nums; }
 .qpg-rows .qpg-xp { color: var(--xp-green); font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
 .qpg-rows .qpg-time { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 4.5em; }
 .qpg-cta { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
