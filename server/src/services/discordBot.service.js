@@ -5,9 +5,10 @@ import { pool } from '../db.js'
 import { addPlayer, getLatestSnapshot, getPlayerByUsername } from './players.service.js'
 import { getWeeklyCardData } from './cards.service.js'
 import { profileGoals } from './goals.service.js'
+import { getWrapped, seasonYear, wantedYear } from './wrapped.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, planReply, priceReply, readInteraction, SKILLS, statsReply, xpReply } from '../utils/discordBot.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, planReply, priceReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
 
 // A name nobody has looked up yet is tracked on the spot, like the site's Track Player box. That asks the game's hiscores, so it is capped
 // for the whole bot: past this, a new name has to be added on the site.
@@ -79,6 +80,18 @@ const handlers = {
     const player = await playerFor(options.player, userId)
     // Only what the owner shows on their profile, the same as a visitor sees there.
     return planReply(player, await profileGoals(player.id))
+  },
+
+  async wrapped({ options }, userId) {
+    const player = await playerFor(options.player, userId)
+    // The year just ended during January, else this one; or the year asked for.
+    const year = options.year ? wantedYear(options.year) : seasonYear()
+    const data = await getWrapped(player, year)
+    if (data) return wrappedReply(data)
+    if (player.womImportStatus === 'pending' || player.womImportStatus === 'running') {
+      throw new Sorry(`I am still bringing in ${escapeMd(player.displayName)}'s history, which takes up to a minute. Try again shortly.`)
+    }
+    throw new Sorry(`Not enough of ${year} to look back on yet for ${escapeMd(player.displayName)}. A few tracked days are needed.`)
   },
 
   async price({ options }) {

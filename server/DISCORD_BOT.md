@@ -1,6 +1,6 @@
 # The Discord bot
 
-Slash commands for TickGains: `/gains`, `/stats`, `/plan`, `/price`, `/xp`, `/compare` and `/me`. There is no bot process to run: Discord calls
+Slash commands for TickGains: `/gains`, `/stats`, `/plan`, `/wrapped`, `/price`, `/xp`, `/compare` and `/me`. There is no bot process to run: Discord calls
 `POST /api/discord/interactions` on this server for every command (code: `routes/discord.routes.js`, `services/discordBot.service.js`,
 `utils/discordBot.js`). Each request is signed by Discord and checked first.
 

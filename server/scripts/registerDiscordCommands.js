@@ -18,3 +18,5 @@ if (!res.ok) {
 }
 const done = await res.json()
 console.log(`Registered ${done.length} commands${guildId ? ` for server ${guildId}` : ' everywhere'}: ${done.map((c) => '/' + c.name).join(', ')}`)
+// What Discord stored for each: installed to a server (0) and/or a person (1); usable in servers (0), the bot's DMs (1), other DMs and group chats (2).
+for (const c of done) console.log(`  /${c.name}  installs ${JSON.stringify(c.integration_types ?? 'not set')}  used in ${JSON.stringify(c.contexts ?? 'not set')}`)

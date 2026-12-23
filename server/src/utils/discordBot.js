@@ -46,7 +46,7 @@ const playerOption = (description = 'The player. Leave it out to use yours (set 
 
 // What is sent to Discord to register the commands (scripts/registerDiscordCommands.js). A command that asks for a player and gets none uses the one
 // the person linked with /me set. Required options must come before optional ones.
-export const COMMANDS = [
+const DEFINITIONS = [
   {
     name: 'gains',
     description: 'XP gained today, this week or this month, with the top skills.',
@@ -58,6 +58,11 @@ export const COMMANDS = [
   },
   { name: 'stats', description: 'Levels, total XP and rank.', options: [playerOption()] },
   { name: 'plan', description: "A player's plan and goals from the Account Planner, with progress.", options: [playerOption()] },
+  {
+    name: 'wrapped',
+    description: "A player's year in review: XP, levels, best day, streak and their playstyle.",
+    options: [playerOption(), { type: INTEGER, name: 'year', description: 'The year (default: this year, or last year during January).', required: false, min_value: 2020, max_value: 2100 }],
+  },
   { name: 'price', description: 'The Grand Exchange price of an item, with how it has moved.', options: [{ type: STRING, name: 'item', description: 'The item name.', required: true, autocomplete: true, max_length: 100 }] },
   {
     name: 'xp',
@@ -83,6 +88,10 @@ export const COMMANDS = [
     ],
   },
 ]
+
+// Where the commands can be used: installed in a server (0) or on a person's own account (1), and in servers (0), in the bot's DMs (1) and in any
+// other DM or group chat (2). Without this a command is shown in servers only.
+export const COMMANDS = DEFINITIONS.map((c) => ({ ...c, integration_types: [0, 1], contexts: [0, 1, 2] }))
 
 /** The command name, the subcommand if there is one, and the options as { name: value }. */
 export function readInteraction(data) {
@@ -248,6 +257,36 @@ export function planReply(player, data) {
   }
   embed.fields = fields
   return { embeds: [embed] }
+}
+
+/** /wrapped. `data` is wrapped.service getWrapped(): the year in numbers. */
+export function wrappedReply(data, { cacheBust = Date.now() } = {}) {
+  const e = { color: GOLD, url: `${profileUrl(data.username)}/wrapped?year=${data.year}`, footer }
+  e.title = `${data.displayName}: ${data.year} Wrapped${data.complete ? '' : ' so far'}`
+  e.description = data.persona ? `**${data.persona.title}**\n${data.persona.line}` : `Their ${data.year} in numbers.`
+  const day = (d) => stamp(`${d}T12:00:00Z`, 'D')
+  const fields = [
+    { name: 'XP gained', value: `${compact(data.totalXp)} XP`, inline: true },
+    { name: 'Levels gained', value: data.totalLevel ? `${data.levelsGained} (total ${data.totalLevel.start} → ${data.totalLevel.end})` : String(data.levelsGained ?? '-'), inline: true },
+    { name: 'Active days', value: `${data.activeDays} of ${data.trackedDays} tracked`, inline: true },
+  ]
+  if (data.bestDay) fields.push({ name: 'Best day', value: `${compact(data.bestDay.xp)} XP${data.bestDay.skill ? ` in ${data.bestDay.skill}` : ''}\n${day(data.bestDay.day)}`, inline: true })
+  if (data.streak?.days > 1) fields.push({ name: 'Longest streak', value: `${data.streak.days} days`, inline: true })
+  if (data.busiestMonth?.xp > 0) fields.push({ name: 'Busiest month', value: `${data.busiestMonth.label} · ${compact(data.busiestMonth.xp)} XP`, inline: true })
+  const top = (data.skills || []).slice(0, 3)
+  if (top.length) {
+    fields.push({
+      name: 'Top skills',
+      value: top.map((s) => `**${s.skill}** ${compact(s.xp)} XP (${Math.round(s.share * 100)}%)${s.levelEnd > s.levelStart ? ` · ${s.levelStart} → ${s.levelEnd}` : ''}`).join('\n'),
+      inline: false,
+    })
+  }
+  const nines = (data.ninetyNines || []).map((n) => `${n.skill} ${day(n.day)}`)
+  if (data.maxed) fields.push({ name: 'Maxed', value: 'Every skill is 99.', inline: false })
+  else if (nines.length) fields.push({ name: `99s this year (${nines.length})`, value: nines.slice(0, 5).join('\n') + (nines.length > 5 ? `\nand ${nines.length - 5} more` : ''), inline: false })
+  e.fields = fields
+  e.image = { url: `${SITE()}/api/players/${encodeURIComponent(data.username)}/wrapped/image.png?shape=wide&year=${data.year}&v=${cacheBust}` }
+  return { embeds: [e] }
 }
 
 /** /price. `item` is one row of ge.service getItemIndex(). */

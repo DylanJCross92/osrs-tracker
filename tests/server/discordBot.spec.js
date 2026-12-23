@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, gainsReply, levelGrid, matchItems, percent, planReply, plus, priceReply, readInteraction, statsReply, verifyDiscordRequest, xpReply,
+  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, gainsReply, levelGrid, matchItems, percent, planReply, plus, priceReply, readInteraction, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
 } from '../../server/src/utils/discordBot.js'
 
 // Express lives with the server's own packages.
@@ -63,11 +63,17 @@ describe('the command list follows Discord rules', () => {
       }
     }
   })
+  it('can be used in servers and in DMs, installed to a server or to a person', () => {
+    for (const c of COMMANDS) {
+      expect(c.integration_types).toEqual([0, 1])
+      expect(c.contexts).toEqual([0, 1, 2])
+    }
+  })
   it('offers every skill plus Overall for gains, and a player box with the game limit', () => {
     const gains = COMMANDS.find((c) => c.name === 'gains')
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'stats', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'stats', 'wrapped', 'xp'])
   })
 })
 
@@ -179,6 +185,30 @@ describe('the replies', () => {
     const only = planReply(p, { goals: [], plan: null, plans: [{ planId: 'x', name: 'Max', inHeader: true, isGoal: false, count: 24, percent: 5, reached: 1 }] }).embeds[0]
     expect(only.title).toBe('A_b: Max')
     expect(only.fields).toEqual([])
+  })
+  it('/wrapped: the playstyle, the headline numbers, the top skills, the 99s and the picture', () => {
+    const data = {
+      year: 2026, username: 'dylanz297', displayName: 'Dylanz297', complete: false, trackedDays: 64, activeDays: 48, totalXp: 19908714, levelsGained: 258,
+      totalLevel: { start: 182, end: 440 }, persona: { title: 'The Marathoner', line: '44 days in a row, without a break.' },
+      bestDay: { day: '2026-12-16', xp: 893303, skill: 'Mining' }, streak: { days: 44 }, busiestMonth: { label: 'Nov', xp: 9411575 },
+      skills: [{ skill: 'Agility', xp: 11582516, share: 0.58, levelStart: 77, levelEnd: 99 }, { skill: 'Mining', xp: 8000000, share: 0.4, levelStart: 90, levelEnd: 90 }],
+      ninetyNines: [{ skill: 'Agility', day: '2026-11-28' }], maxed: false,
+    }
+    const e = wrappedReply(data, { cacheBust: 3 }).embeds[0]
+    expect(e.title).toBe('Dylanz297: 2026 Wrapped so far')
+    expect(e.description).toBe('**The Marathoner**\n44 days in a row, without a break.')
+    const f = (name) => e.fields.find((x) => x.name === name)?.value
+    expect(f('XP gained')).toBe('19.91M XP')
+    expect(f('Levels gained')).toBe('258 (total 182 → 440)')
+    expect(f('Active days')).toBe('48 of 64 tracked')
+    expect(f('Best day')).toMatch(/^893K XP in Mining\n<t:\d+:D>$/)
+    expect(f('Longest streak')).toBe('44 days')
+    expect(f('Busiest month')).toBe('Nov · 9.41M XP')
+    expect(f('Top skills').split('\n')).toEqual(['**Agility** 11.58M XP (58%) · 77 → 99', '**Mining** 8M XP (40%)'])
+    expect(f('99s this year (1)')).toMatch(/^Agility <t:\d+:D>$/)
+    expect(e.image.url).toContain('/api/players/dylanz297/wrapped/image.png?shape=wide&year=2026&v=3')
+    expect(e.url).toMatch(/\/player\/dylanz297\/wrapped\?year=2026$/)
+    expect(wrappedReply({ ...data, complete: true, maxed: true, streak: { days: 1 }, busiestMonth: null, bestDay: null, persona: null }).embeds[0].title).toBe('Dylanz297: 2026 Wrapped')
   })
   it('/compare: who leads in how many skills', () => {
     const mk = (name, xp, week) => ({ player: { username: name.toLowerCase(), displayName: name }, snap: { overallLevel: 1800, overallXp: 1e7, overallRank: 10, skills: Object.fromEntries(SKILLS.map((s) => [s, { xp }])) }, week })
