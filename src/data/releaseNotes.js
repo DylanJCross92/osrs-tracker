@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-22',
     items: [
+      { kind: 'new', text: 'The TickGains Discord bot: type /gains, /stats, /plan, /wrapped, /price, /xp or /compare in any Discord server or DM to see a player\'s XP gains, levels, Account Planner goals, year in review, live Grand Exchange prices, the XP and time to a level, or two players side by side. Add it to a server or to your own account, and link your player name once with /me set. Your account page has a Discord bot tab with the steps.', link: go('Your account', '/account?tab=discord') },
       { kind: 'improved', text: 'Skill calculators: the method list now shows how long your goal takes on each method, and you can sort by it. The method comparison is open under the results, and clicking a method in it switches to that method.', link: go('Skill calculators', '/calculators') },
       { kind: 'improved', text: 'On the quest XP page, the XP each skill gets from quests now shows in green with a plus sign.', link: go('Quest XP by skill', '/quests/xp') },
       { kind: 'improved', text: 'The Planner menu is shorter: five entries instead of eleven. Quest guides now sit under Quests, and the maps, AFK training, money making and method comparisons sit under Training methods.', link: go('Training methods', '/methods') },

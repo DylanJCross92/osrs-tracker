@@ -22,6 +22,7 @@
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { TWIN_NOTICE, useTwinNotice } from '@/composables/useTwinNotice'
+import { useDiscordBotNotice } from '@/composables/useDiscordBotNotice'
 import { useMyPlayer } from '@/composables/useMyPlayer'
 import { track } from '@/utils/analytics'
 
@@ -31,9 +32,11 @@ const QUIET = ['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmai
 const route = useRoute()
 const { pending, dismiss } = useTwinNotice()
 const { ownName } = useMyPlayer()
+// The Discord bot note comes first; this one waits until it has been seen.
+const { pending: botFirst } = useDiscordBotNotice()
 
 const onTwins = computed(() => route.name === 'twin')
-const show = computed(() => pending.value && !!route.name && !onTwins.value && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
+const show = computed(() => pending.value && !botFirst.value && !!route.name && !onTwins.value && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
 const target = computed(() => (ownName.value ? { name: 'twin', params: { username: ownName.value } } : { name: 'twin' }))
 
 // Someone who opens Twins on their own does not need telling about it.

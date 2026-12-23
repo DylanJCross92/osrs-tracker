@@ -9,6 +9,7 @@
         <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ d }} days</button>
       </div>
     </header>
+    <AnnouncementPanel announcement-key="discord-bot-2026-12" />
     <AnnouncementPanel />
     <UsageSection :days="days" />
     <UsersList :days="days" @go="openVisitor" />

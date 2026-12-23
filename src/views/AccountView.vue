@@ -21,6 +21,7 @@
       <main class="hub-main">
         <AccountProfiles v-if="tab === 'profiles'" />
         <AccountNotifications v-else-if="tab === 'notifications'" @unread="onUnread" />
+        <AccountDiscordBot v-else-if="tab === 'discord'" />
         <AccountRunelite v-else-if="tab === 'runelite'" />
 
         <div v-else class="hub-stack">
@@ -76,6 +77,7 @@ import RoleBadges from '@/components/RoleBadges.vue'
 import AccountProfiles from '@/components/account/AccountProfiles.vue'
 import AccountNotifications from '@/components/account/AccountNotifications.vue'
 import AccountRunelite from '@/components/account/AccountRunelite.vue'
+import AccountDiscordBot from '@/components/account/AccountDiscordBot.vue'
 import { logOut, useAuth, waitForAuth } from '@/composables/useAuth'
 import { useGainPeriod } from '@/composables/useGainPeriod'
 import { useRivals } from '@/composables/useRivals'
@@ -110,6 +112,7 @@ const showRunelite = computed(() => isAdmin.value || runeliteLinked.value || !!r
 const TABS = computed(() => [
   { key: 'profiles', label: 'Profiles' },
   { key: 'notifications', label: 'Notifications' },
+  { key: 'discord', label: 'Discord bot' },
   ...(showRunelite.value ? [{ key: 'runelite', label: 'RuneLite' }] : []),
   { key: 'settings', label: 'Settings' },
 ])

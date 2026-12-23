@@ -68,4 +68,15 @@ describe('the announcement panel', () => {
     api.announcement.mockResolvedValue(status({ ownSender: false }))
     expect(button(await open(), 'Send to 5 people').attributes('disabled')).toBeDefined()
   })
+
+  it('is the panel of the announcement it was given, so two can sit side by side', async () => {
+    api.announcement.mockResolvedValue(status({ subject: 'The bot' }))
+    const w = mount(AnnouncementPanel, { props: { announcementKey: 'discord-bot-2026-12' } })
+    await flushPromises()
+    expect(api.announcement).toHaveBeenCalledWith('discord-bot-2026-12')
+    await button(w, 'Send me a test').trigger('click')
+    await flushPromises()
+    expect(api.announcementTest).toHaveBeenCalledWith('discord-bot-2026-12')
+    expect(w.find('h2').attributes('id')).toBe('ann-h-discord-bot-2026-12')
+  })
 })

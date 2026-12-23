@@ -3,6 +3,7 @@
     <SiteHeader />
     <MyPlayerBar />
     <main class="app-main">
+      <DiscordBotNotice />
       <TwinNotice />
       <FeatureNotice />
       <RouterView />
@@ -35,13 +36,14 @@
 
 <script setup>
 import { track } from '@/utils/analytics'
-import { DISCORD_URL } from '@/config'
+import { DISCORD_BOT_URL, DISCORD_URL } from '@/config'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import MyPlayerBar from '@/components/MyPlayerBar.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import FeatureNotice from '@/components/FeatureNotice.vue'
 import TwinNotice from '@/components/TwinNotice.vue'
+import DiscordBotNotice from '@/components/DiscordBotNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
 import AuthModal from '@/components/AuthModal.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'
@@ -148,6 +150,7 @@ const footerCols = computed(() => [
     links: [
       { label: 'About', to: { name: 'about' } },
       { label: 'Join our Discord', href: DISCORD_URL },
+      { label: 'Add the Discord bot', href: DISCORD_BOT_URL },
       { label: 'Release notes', to: { name: 'releaseNotes' } },
       { label: 'Contact', to: { name: 'contact' } },
       { label: 'Privacy', to: { name: 'privacy' } },

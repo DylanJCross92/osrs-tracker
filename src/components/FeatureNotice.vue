@@ -22,6 +22,7 @@ import { useRoute } from 'vue-router'
 import { NOTICE, useFeatureNotice } from '@/composables/useFeatureNotice'
 import { useThemeNote } from '@/composables/useThemeNote'
 import { useTwinNotice } from '@/composables/useTwinNotice'
+import { useDiscordBotNotice } from '@/composables/useDiscordBotNotice'
 import { capeImage } from '@/utils/capeImage'
 import { track } from '@/utils/analytics'
 
@@ -32,8 +33,10 @@ const route = useRoute()
 const { pending, dismiss } = useFeatureNotice()
 // The OSRS Twins note comes first; this one waits until it has been seen.
 const { pending: twinsFirst } = useTwinNotice()
+// The Discord bot note comes before both.
+const { pending: botFirst } = useDiscordBotNotice()
 
-const wanted = computed(() => pending.value && !twinsFirst.value && !!route.name && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
+const wanted = computed(() => pending.value && !twinsFirst.value && !botFirst.value && !!route.name && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
 const note = useThemeNote(route, wanted)
 const show = computed(() => wanted.value && !!note.value)
 

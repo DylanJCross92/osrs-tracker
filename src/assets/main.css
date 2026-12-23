@@ -1944,6 +1944,8 @@ input[type="checkbox"]:disabled { opacity: 0.5; cursor: default; }
 .whatsnew-venn circle { fill-opacity: 0.16; stroke-width: 1.5; }
 .whatsnew-venn .wv-a { fill: var(--gold-bright); stroke: var(--gold-bright); }
 .whatsnew-venn .wv-b { fill: #7cb869; stroke: #7cb869; }
+.whatsnew-venn .wb-box { fill: rgba(var(--gold-rgb), 0.14); stroke: var(--gold-bright); stroke-width: 1.5; }
+.whatsnew-venn .wb-slash { fill: none; stroke: var(--gold-bright); stroke-width: 3; stroke-linecap: round; }
 @keyframes whatsnew-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) {
 .whatsnew { animation: none; }

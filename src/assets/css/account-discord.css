@@ -1,0 +1,29 @@
+/* The Discord bot tab on the account page (components/account/AccountDiscordBot.vue). Flat: space and hairlines, no boxes. */
+.adb { max-width: 760px; }
+.adb-head h2 { margin: 0 0 6px; }
+.adb-head p { margin: 0 0 14px; color: var(--muted); }
+.adb-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.adb-actions small { color: var(--muted); font-size: 0.82rem; }
+.adb-actions small b { color: var(--text); font-weight: 600; }
+.adb-part { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+.adb-part h3 { margin: 0 0 14px; font-size: 1rem; }
+.adb-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.adb-steps li { display: flex; gap: 14px; }
+.adb-steps li > div { flex: 1; min-width: 0; }
+.adb-steps b { display: block; }
+.adb-steps p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.adb-num { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid rgba(var(--gold-rgb), 0.5); border-radius: 50%; color: var(--gold-bright); font-size: 0.82rem; font-weight: 700; }
+.adb-code { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+.adb-code code { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-edge); color: var(--text); overflow-wrap: anywhere; }
+.adb p code, .adb-fine code { color: var(--gold-bright); }
+.adb-steps b.adb-name { display: inline; color: var(--text); }
+.adb-cmds { margin: 0; }
+.adb-cmds > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+.adb-cmds > div:first-child { border-top: 0; padding-top: 0; }
+.adb-cmds dt { margin: 0; }
+.adb-cmds dt code { color: var(--gold-bright); font-weight: 700; }
+.adb-cmds dd { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.adb-fine { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; }
+@media (max-width: 480px) {
+  .adb-cmds > div { grid-template-columns: 1fr; gap: 2px; }
+}

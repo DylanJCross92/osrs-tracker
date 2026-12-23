@@ -1,8 +1,8 @@
 <template>
-  <section v-if="isOwner && !putAway && (data || error)" class="ann" aria-labelledby="ann-h">
+  <section v-if="isOwner && !putAway && (data || error)" class="ann" :aria-labelledby="`ann-h-${KEY}`">
     <div class="ann-head">
       <div>
-        <h2 id="ann-h">Announcement email</h2>
+        <h2 :id="`ann-h-${KEY}`">Announcement email</h2>
         <p v-if="data" class="ann-sub">{{ data.subject }}</p>
       </div>
       <div v-if="data && !finished" class="ann-actions">
@@ -27,8 +27,8 @@
       <p v-if="!data.configured" class="ann-warn" role="alert">Email is not set up on this server (no RESEND_API_KEY), so nothing can be sent.</p>
       <p v-else-if="!data.ownSender" class="ann-warn" role="alert">The site's own sending address (NOTIFY_FROM) is not set, so the send to the list is switched off. A test to yourself still works.</p>
 
-      <div v-if="asking" class="ann-confirm" role="alertdialog" aria-labelledby="ann-confirm-h">
-        <p id="ann-confirm-h"><b>Email {{ people(data.remaining) }} now?</b> This cannot be undone.</p>
+      <div v-if="asking" class="ann-confirm" role="alertdialog" :aria-labelledby="`ann-confirm-h-${KEY}`">
+        <p :id="`ann-confirm-h-${KEY}`"><b>Email {{ people(data.remaining) }} now?</b> This cannot be undone.</p>
         <div class="ann-actions">
           <button type="button" class="btn btn-ghost" @click="asking = false">Cancel</button>
           <button type="button" class="btn btn-primary" :disabled="!!busy" @click="send">{{ busy === 'send' ? 'Starting…' : 'Yes, send it' }}</button>
@@ -58,7 +58,9 @@ import { useAuth } from '@/composables/useAuth'
 // The owner's announcement email (what it says is in server/src/utils/announcementEmail.js): a preview, a test to your own address, and the
 // send to the list. Once it has gone out the panel shows how it went, and from the next visit it is gone. Only the site owner sees it; the
 // server refuses anyone else.
-const KEY = 'themes-2026-12'
+// Which announcement (a key in utils/announcementEmail.js). Each one has its own panel, which goes away once it has been sent.
+const props = defineProps({ announcementKey: { type: String, default: 'themes-2026-12' } })
+const KEY = props.announcementKey
 const LOOK_AGAIN_MS = 3000
 const { user } = useAuth()
 const isOwner = computed(() => !!user.value?.roles?.includes('owner'))
