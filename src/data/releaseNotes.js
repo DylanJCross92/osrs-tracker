@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-23',
     items: [
+      { kind: 'improved', text: 'A clan\'s page now shows who runs it: the owner and any moderators are named under the clan\'s name, and tagged in the member list.' },
       { kind: 'fixed', text: 'Sharks at the Fishing Guild were offered from level 50 in the planner, but they need 76 Fishing (the guild itself only needs 68). They now start at 76. We checked every other training method\'s starting level against the wiki, and Blackjacking is now named for what it trains at 45.' },
       { kind: 'improved', text: 'XP rates now show the range a regular player can expect. The figures we had were the best case the wiki gives (perfect clicks, no mistakes), so methods that depend on clicking, like gnome benches, now read as a range, for example 830K-1.1M xp/h instead of 1.1M, with the time at a typical pace next to the best-case time in the planner and calculators.' },
       { kind: 'improved', text: 'The Discord bot\'s /xp now works out the day you reach a level the same way the dashboard\'s What\'s next does, so the two always give the same date.' },

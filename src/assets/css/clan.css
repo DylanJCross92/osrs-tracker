@@ -153,3 +153,5 @@
 .clan-detail .clan-danger .cl-panel { border-color: var(--border); }
 .clan-detail .clan-invite-card { margin-top: 12px; }
 .clan-role.is-official { background: rgba(var(--gold-rgb), 0.16); }
+.cd-staff a { color: var(--text); font-weight: 600; text-decoration: none; }
+.cd-staff a:hover { color: var(--gold-bright); text-decoration: none; }

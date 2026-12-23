@@ -23,6 +23,10 @@
         <p class="cd-meta">
           <span><b>{{ view.members.length }}</b> {{ view.members.length === 1 ? 'member' : 'members' }}</span>
           <span>Created {{ createdText }}</span>
+          <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
+          <span v-if="mods.length" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
+            <template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template>
+          </span>
         </p>
       </header>
 
@@ -102,7 +106,8 @@
                   <span class="clan-name">
                     <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
                     <svg v-if="m.verified" class="clan-tick" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verified owner"><title>Verified: this profile's owner joined</title><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.5" /></svg>
-                    <span v-if="m.role === 'mod'" class="clan-chip">Mod</span>
+                    <span v-if="m.isOwner" class="clan-chip">Owner</span>
+                    <span v-else-if="m.role === 'mod'" class="clan-chip">Mod</span>
                   </span>
                   <small><OverallLevel :level="m.overallLevel" empty="Not synced yet" /></small>
                 </div>
@@ -232,6 +237,9 @@ watch(() => route.params.slug, () => {
   load()
 })
 
+// Who runs the clan, from its members: the owner's own profile (when they have joined with one) and any moderators.
+const owner = computed(() => view.value?.members.find((m) => m.isOwner) || null)
+const mods = computed(() => (view.value?.members || []).filter((m) => m.role === 'mod' && !m.isOwner))
 const roleLabel = computed(() => ({ owner: 'Owner', mod: 'Moderator', member: 'Member' })[view.value?.viewer.role] || '')
 const createdText = computed(() => new Date(view.value.clan.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }))
 const profileRoute = (m) => ({ name: 'playerDetail', params: { username: m.username } })
