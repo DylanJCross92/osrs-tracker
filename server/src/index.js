@@ -70,6 +70,7 @@ import { isKnownRoute } from './utils/knownRoutes.js'
 import { rateLimit } from './utils/rateLimit.js'
 import { imagesRouter } from './routes/images.routes.js'
 import { runeliteRouter } from './routes/runelite.routes.js'
+import { discordRouter } from './routes/discord.routes.js'
 import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } from './utils/pageCards.js'
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
@@ -93,6 +94,9 @@ app.use(
     credentials: true,
   }),
 )
+// The Discord bot reads its request as raw bytes (Discord signs them), so it comes before the JSON reader.
+app.use('/api/discord', discordRouter)
+
 // Bigger than the default so saved plans can be synced; every endpoint still validates what it accepts.
 app.use(express.json({ limit: '700kb' }))
 

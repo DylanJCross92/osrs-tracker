@@ -1,0 +1,153 @@
+// What the Discord bot does when someone uses a command: finds the player or item, works out the answer with the same code the site uses, and
+// returns the reply to send. A person never sees an error page: every failure becomes a short sentence. (Message shapes: utils/discordBot.js.)
+
+import { pool } from '../db.js'
+import { addPlayer, getLatestSnapshot, getPlayerByUsername } from './players.service.js'
+import { getWeeklyCardData } from './cards.service.js'
+import { getItemIndex, GeUnavailableError } from './ge.service.js'
+import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, priceReply, readInteraction, SKILLS, statsReply, xpReply } from '../utils/discordBot.js'
+
+// A name nobody has looked up yet is tracked on the spot, like the site's Track Player box. That asks the game's hiscores, so it is capped
+// for the whole bot: past this, a new name has to be added on the site.
+const NEW_PLAYERS_PER_HOUR = 20
+const added = []
+function mayAddAnother(now = Date.now()) {
+  while (added.length && added[0] < now - 3_600_000) added.shift()
+  if (added.length >= NEW_PLAYERS_PER_HOUR) return false
+  added.push(now)
+  return true
+}
+
+/** Said to the person, as the reply, when what they asked for cannot be done. Anything else is a real fault and is logged. */
+class Sorry extends Error {}
+
+/** The tracked player for what someone typed, tracking them first when they are new. Throws Sorry with the reason. */
+async function playerNamed(raw) {
+  const name = cleanPlayerName(raw)
+  if (!name) throw new Sorry('That is not a player name. Names are up to 12 letters, numbers, spaces, hyphens or underscores.')
+  const found = await getPlayerByUsername(name)
+  if (found) return found
+  if (!mayAddAnother()) throw new Sorry(`I am not tracking ${escapeMd(name)} yet, and too many new players were added in the last hour. Add them on tickgains.com, or try again later.`)
+  try {
+    await addPlayer(name)
+  } catch (err) {
+    if (err instanceof PlayerNotFoundError) throw new Sorry(`I could not find ${escapeMd(name)} on the hiscores. Check the spelling (the player needs to have been in game).`)
+    if (err instanceof HiscoresUnavailableError) throw new Sorry('The game hiscores are not answering right now. Try again in a minute.')
+    // Someone else added them in the meantime: that is fine, they are tracked now.
+    if (err?.status !== 409) throw err
+  }
+  const now = await getPlayerByUsername(name)
+  if (!now) throw new Sorry(`I could not start tracking ${escapeMd(name)}.`)
+  return now
+}
+
+async function linkedPlayer(discordUserId) {
+  const { rows } = await pool.query('SELECT p.username FROM discord_links l JOIN players p ON p.id = l.player_id WHERE l.discord_user_id = $1', [discordUserId])
+  return rows[0] ? getPlayerByUsername(rows[0].username) : null
+}
+
+/** The player a command is about: the one typed, else the one this person linked. */
+async function playerFor(typed, discordUserId) {
+  if (typed != null && String(typed).trim() !== '') return playerNamed(typed)
+  const mine = await linkedPlayer(discordUserId)
+  if (!mine) throw new Sorry('Say which player, or link yours once with `/me set` and I will use it from then on.')
+  return mine
+}
+
+async function snapshotOf(player) {
+  const snap = await getLatestSnapshot(player.id)
+  if (!snap) throw new Sorry(`I have no numbers for ${escapeMd(player.displayName)} yet. Try again in a minute.`)
+  return snap
+}
+
+const handlers = {
+  async gains({ options }, userId) {
+    const player = await playerFor(options.player, userId)
+    const data = await getWeeklyCardData(player.id, options.skill || 'Overall', options.period || 'week')
+    if (!data) throw new Sorry(`I have no numbers for ${escapeMd(player.displayName)} yet. Try again in a minute.`)
+    return gainsReply(data)
+  },
+
+  async stats({ options }, userId) {
+    const player = await playerFor(options.player, userId)
+    return statsReply(player, await snapshotOf(player))
+  },
+
+  async price({ options }) {
+    const { items, updatedAt } = await getItemIndex().catch((err) => {
+      if (err instanceof GeUnavailableError) throw new Sorry('Prices are not available right now. Try again in a few minutes.')
+      throw err
+    })
+    const item = findItem(items, options.item)
+    if (!item) throw new Sorry(`I could not find a priced item called "${String(options.item).slice(0, 60)}". Pick one from the list as you type.`)
+    return priceReply(item, updatedAt)
+  },
+
+  async xp({ options }, userId) {
+    const skill = SKILLS.find((s) => s === options.skill)
+    if (!skill) throw new Sorry('Pick a skill from the list.')
+    const level = Math.min(126, Math.max(2, Math.floor(Number(options.level) || 99)))
+    // Without a name or a link it still answers: what the level takes in total.
+    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    if (!player) return xpReply({ skill, level })
+    const snap = await snapshotOf(player)
+    const month = await getWeeklyCardData(player.id, skill, 'month')
+    return xpReply({ skill, level, player, totalXp: snap.skills?.[skill]?.xp ?? 0, perDay: month ? Math.max(0, month.xpGained) / 30 : null })
+  },
+
+  async compare({ options }, userId) {
+    const [a, b] = [await playerFor(options.player, userId), await playerNamed(options.versus)]
+    if (a.id === b.id) throw new Sorry('That is the same player twice. Pick someone to compare with.')
+    const side = async (player) => ({ player, snap: await snapshotOf(player), week: (await getWeeklyCardData(player.id, 'Overall', 'week'))?.xpGained ?? null })
+    return compareReply(await side(a), await side(b))
+  },
+
+  async me({ sub, options }, userId) {
+    if (sub === 'set') {
+      const player = await playerNamed(options.player)
+      await pool.query(
+        `INSERT INTO discord_links (discord_user_id, player_id) VALUES ($1, $2)
+         ON CONFLICT (discord_user_id) DO UPDATE SET player_id = EXCLUDED.player_id, created_at = now()`,
+        [userId, player.id],
+      )
+      return notice(`Linked to **${escapeMd(player.displayName)}**. Now \`/gains\`, \`/stats\` and the rest work without typing a name.`)
+    }
+    if (sub === 'clear') {
+      const { rowCount } = await pool.query('DELETE FROM discord_links WHERE discord_user_id = $1', [userId])
+      return notice(rowCount ? 'Done. I have forgotten your player.' : 'You did not have a player linked.')
+    }
+    const mine = await linkedPlayer(userId)
+    return notice(mine ? `You are linked to **${escapeMd(mine.displayName)}**. Change it with \`/me set\`, or remove it with \`/me clear\`.` : 'No player linked yet. Use `/me set` with your player name.')
+  },
+}
+
+/** Commands whose answer is only for the person who asked (the others are shown to the whole channel). */
+export const privateCommands = new Set(['me'])
+
+/** The reply to a slash command. Never throws: a failure is a short message. `userId` is the Discord user who used it. */
+export async function runCommand(data, userId) {
+  const parsed = readInteraction(data)
+  const handler = handlers[parsed.command]
+  if (!handler) return notice('I do not know that command.')
+  try {
+    return await handler(parsed, userId)
+  } catch (err) {
+    if (err instanceof Sorry) return notice(err.message)
+    console.error(`[discord] /${parsed.command} failed:`, err)
+    return notice('Something went wrong on my side. Try again in a moment.')
+  }
+}
+
+/** The suggestions shown while someone types in an option that has them (only the price command's item). */
+export async function runAutocomplete(data) {
+  const { command, focused } = readInteraction(data)
+  if (command !== 'price' || focused?.name !== 'item') return []
+  try {
+    const { items } = await getItemIndex()
+    // Discord shows at most 25 and each name or value at most 100 characters.
+    return matchItems(items, focused.value, 25).map((i) => ({ name: i.name.slice(0, 100), value: i.name.slice(0, 100) }))
+  } catch {
+    return []
+  }
+}

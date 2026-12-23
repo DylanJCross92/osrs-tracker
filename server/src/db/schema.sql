@@ -899,3 +899,10 @@ CREATE TABLE IF NOT EXISTS build_assets (
   body BYTEA NOT NULL,
   seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Which player each Discord user linked with the bot's /me set, so its commands work without typing a name. Only the Discord user id is kept.
+CREATE TABLE IF NOT EXISTS discord_links (
+  discord_user_id TEXT PRIMARY KEY,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

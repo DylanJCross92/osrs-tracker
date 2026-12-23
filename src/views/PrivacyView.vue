@@ -56,6 +56,12 @@
       goals, and a picture. This is shown to everyone who views that profile. Pictures are shrunk in your browser and stored with the
       profile; you can remove them at any time, and site admins can remove content that breaks the rules.
     </p>
+    <h2>Discord bot</h2>
+    <p>
+      The TickGains Discord bot only answers slash commands. It cannot read messages in your server. When you use a command, Discord sends us the command, what you typed into it and your
+      Discord user id, which we use to reply and do not keep. The one exception is <code>/me set</code>: it stores your Discord user id next to the player name you linked, so the other commands work
+      without typing it. <code>/me clear</code> removes it, and so does asking us on the contact page. A player name the bot has not seen before is added to the tracker, the same as searching for it on the site.
+    </p>
     <h2>Usage analytics</h2>
     <p>
       TickGains uses Google Tag Manager and Google Analytics to understand which pages and features are used. These

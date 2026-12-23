@@ -1,0 +1,315 @@
+// The pure parts of the Discord bot: checking that a request really came from Discord, the list of slash commands, reading what the person
+// typed, and the shape of every reply. Nothing here touches the database or the network, so it is all tested directly (tests/server/discordBot.spec.js).
+// The code that looks things up and answers is services/discordBot.service.js.
+
+import crypto from 'node:crypto'
+import { xpAtLevel, levelAtXp } from './xp.js'
+
+const SITE = () => process.env.SITE_URL || 'https://tickgains.com'
+export const GOLD = 0xd9af52
+const MAX_AGE_SECONDS = 300
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Is this request from Discord?
+// Discord signs every request with the application's key: the signature is over the timestamp header followed by the exact body bytes.
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+// The 12 bytes that turn a raw 32 byte Ed25519 public key into the DER form Node reads.
+const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex')
+
+export function verifyDiscordRequest({ publicKey, signature, timestamp, rawBody, now = Date.now() }) {
+  try {
+    if (!/^[0-9a-f]{64}$/i.test(publicKey || '') || !/^[0-9a-f]{128}$/i.test(signature || '')) return false
+    const sent = Number(timestamp)
+    if (!Number.isFinite(sent) || Math.abs(now / 1000 - sent) > MAX_AGE_SECONDS) return false
+    const key = crypto.createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, Buffer.from(publicKey, 'hex')]), format: 'der', type: 'spki' })
+    return crypto.verify(null, Buffer.concat([Buffer.from(String(timestamp)), Buffer.from(rawBody)]), key, Buffer.from(signature, 'hex'))
+  } catch {
+    return false
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// The commands
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+export const SKILLS = [
+  'Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking',
+  'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing',
+]
+
+const STRING = 3
+const INTEGER = 4
+const SUB_COMMAND = 1
+const choice = (name) => ({ name, value: name })
+const playerOption = (description = 'The player. Leave it out to use yours (set with /me set).') => ({ type: STRING, name: 'player', description, required: false, max_length: 12 })
+
+// What is sent to Discord to register the commands (scripts/registerDiscordCommands.js). A command that asks for a player and gets none uses the one
+// the person linked with /me set. Required options must come before optional ones.
+export const COMMANDS = [
+  {
+    name: 'gains',
+    description: 'XP gained today, this week or this month, with the top skills.',
+    options: [
+      playerOption(),
+      { type: STRING, name: 'period', description: 'How far back (default: this week).', required: false, choices: [{ name: 'Today', value: 'day' }, { name: 'This week', value: 'week' }, { name: 'Last 30 days', value: 'month' }] },
+      { type: STRING, name: 'skill', description: 'One skill, or Overall (default).', required: false, choices: ['Overall', ...SKILLS].map(choice) },
+    ],
+  },
+  { name: 'stats', description: 'Levels, total XP and rank.', options: [playerOption()] },
+  { name: 'price', description: 'The Grand Exchange price of an item, with how it has moved.', options: [{ type: STRING, name: 'item', description: 'The item name.', required: true, autocomplete: true, max_length: 100 }] },
+  {
+    name: 'xp',
+    description: 'The XP to a level, and how long it takes at your recent pace.',
+    options: [
+      { type: STRING, name: 'skill', description: 'The skill.', required: true, choices: SKILLS.map(choice) },
+      { type: INTEGER, name: 'level', description: 'The level to reach (default: 99).', required: false, min_value: 2, max_value: 126 },
+      playerOption('The player, for the time it takes. Leave it out to use yours.'),
+    ],
+  },
+  {
+    name: 'compare',
+    description: 'Two players side by side.',
+    options: [{ type: STRING, name: 'versus', description: 'The player to compare with.', required: true, max_length: 12 }, playerOption('The first player. Leave it out to use yours.')],
+  },
+  {
+    name: 'me',
+    description: 'Link your player name, so the other commands work without typing it.',
+    options: [
+      { type: SUB_COMMAND, name: 'set', description: 'Link your player name.', options: [{ type: STRING, name: 'player', description: 'Your player name.', required: true, max_length: 12 }] },
+      { type: SUB_COMMAND, name: 'show', description: 'See which player is linked.' },
+      { type: SUB_COMMAND, name: 'clear', description: 'Forget your linked player.' },
+    ],
+  },
+]
+
+/** The command name, the subcommand if there is one, and the options as { name: value }. */
+export function readInteraction(data) {
+  const out = { command: data?.name || '', sub: null, options: {}, focused: null }
+  let opts = data?.options || []
+  if (opts[0]?.type === SUB_COMMAND) {
+    out.sub = opts[0].name
+    opts = opts[0].options || []
+  }
+  for (const o of opts) {
+    out.options[o.name] = o.value
+    if (o.focused) out.focused = { name: o.name, value: String(o.value ?? '') }
+  }
+  return out
+}
+
+/** A player name as the game allows one (letters, digits, spaces, hyphens and underscores, 1 to 12 long), or null. */
+export function cleanPlayerName(raw) {
+  const name = String(raw ?? '').replace(/\s+/g, ' ').trim()
+  return /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : null
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Words and numbers
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+const trim = (s) => s.replace(/\.0+(?=[KMB]$)/, '').replace(/(\.\d)0(?=[KMB]$)/, '$1')
+
+/** 2234905 -> "2.23M", 893300 -> "893K", 1900 -> "1.9K", 42 -> "42". */
+export function compact(n) {
+  if (!Number.isFinite(n)) return '-'
+  const a = Math.abs(n)
+  const sign = n < 0 ? '-' : ''
+  if (a >= 1e9) return trim(`${sign}${(a / 1e9).toFixed(2)}B`)
+  if (a >= 1e6) return trim(`${sign}${(a / 1e6).toFixed(a >= 1e8 ? 0 : 2)}M`)
+  if (a >= 1e3) return trim(`${sign}${(a / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`)
+  return `${sign}${Math.round(a)}`
+}
+export const plus = (n) => (n > 0 ? `+${compact(n)}` : compact(n))
+export const full = (n) => (Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '-')
+export const gp = (n) => (n == null ? '-' : `${full(n)} gp`)
+
+export function percent(p) {
+  if (p == null || !Number.isFinite(p)) return 'no change data'
+  if (Math.abs(p) < 0.05) return '0%'
+  return `${p > 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(Math.abs(p) >= 10 ? 0 : 1)}%`
+}
+
+/** A name safe to put in Discord's text: its formatting characters are escaped. */
+export const escapeMd = (s) => String(s ?? '').replace(/([\\*_~`|>])/g, '\\$1')
+
+const stamp = (date, style) => `<t:${Math.floor(new Date(date).getTime() / 1000)}:${style}>`
+export const PERIOD_TEXT = { day: 'today', week: 'this week', month: 'in the last 30 days' }
+export const PERIOD_DAYS = { day: 1, week: 7, month: 30 }
+
+const profileUrl = (username) => `${SITE()}/player/${encodeURIComponent(username)}`
+const footer = { text: 'tickgains.com' }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Replies. Each returns the body of a Discord message: { embeds: [...] }.
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+export function notice(text) {
+  return { embeds: [{ description: text, color: GOLD }] }
+}
+
+/** /gains. `data` is cards.service getWeeklyCardData(). */
+export function gainsReply(data, { cacheBust = Date.now() } = {}) {
+  const name = escapeMd(data.displayName)
+  const when = PERIOD_TEXT[data.period] || 'this week'
+  const embed = { color: GOLD, url: profileUrl(data.username), footer }
+  if (data.skill === 'Overall') {
+    embed.title = `${data.displayName}: ${plus(data.xpGained)} XP ${when}`
+    if (data.xpGained > 0 && data.topSkills?.length) {
+      embed.description = data.topSkills
+        .map((s) => `**${s.skill}** ${plus(s.xp)} XP${s.levelEnd > s.levelStart ? ` (level ${s.levelStart} → ${s.levelEnd})` : ''}`)
+        .join('\n')
+    } else {
+      embed.description = `No XP gained ${when} yet, ${name}.`
+    }
+    embed.fields = [{ name: 'Overall', value: `Level ${data.overallLevel ?? '-'} · ${compact(data.overallXp)} XP`, inline: true }]
+  } else {
+    embed.title = `${data.displayName}: ${plus(data.xpGained)} ${data.skill} XP ${when}`
+    const lines = [`Level ${data.level}${data.levelGained > 0 ? ` (up ${data.levelGained} from ${data.levelStart})` : ''} · ${compact(data.totalXp)} XP`]
+    if (data.rankGained) lines.push(`Rank ${data.rankGained > 0 ? 'up' : 'down'} ${full(Math.abs(data.rankGained))} places`)
+    if (data.level < 99) lines.push(`${compact(Math.max(0, xpAtLevel(data.level + 1) - data.totalXp))} XP to level ${data.level + 1}`)
+    embed.description = lines.join('\n')
+  }
+  embed.image = { url: `${SITE()}/api/players/${encodeURIComponent(data.username)}/card/weekly/image.png?skill=${encodeURIComponent(data.skill)}&period=${data.period}&v=${cacheBust}` }
+  return { embeds: [embed] }
+}
+
+const ABBREV = {
+  Attack: 'Att', Defence: 'Def', Strength: 'Str', Hitpoints: 'HP', Ranged: 'Rng', Prayer: 'Pray', Magic: 'Mag', Cooking: 'Cook', Woodcutting: 'WC',
+  Fletching: 'Fletch', Fishing: 'Fish', Firemaking: 'FM', Crafting: 'Craft', Smithing: 'Smith', Mining: 'Mine', Herblore: 'Herb', Agility: 'Agil',
+  Thieving: 'Thief', Slayer: 'Slay', Farming: 'Farm', Runecraft: 'RC', Hunter: 'Hunt', Construction: 'Con', Sailing: 'Sail',
+}
+
+/** The skill levels as a block of text, four to a row. */
+export function levelGrid(skills) {
+  const cells = SKILLS.map((s) => `${(ABBREV[s] || s).padEnd(6)}${String(skills?.[s]?.level ?? '-').padStart(3)}`)
+  const rows = []
+  for (let i = 0; i < cells.length; i += 4) rows.push(cells.slice(i, i + 4).join('  '))
+  return '```\n' + rows.join('\n') + '\n```'
+}
+
+/** /stats. */
+export function statsReply(player, snap) {
+  const rank = snap.overallRank > 0 ? ` · rank ${full(snap.overallRank)}` : ''
+  return {
+    embeds: [
+      {
+        color: GOLD,
+        title: player.displayName,
+        url: profileUrl(player.username),
+        description: `**Overall ${snap.overallLevel}** · ${full(snap.overallXp)} XP${rank}\n${levelGrid(snap.skills)}`,
+        fields: [{ name: 'Updated', value: stamp(snap.capturedAt, 'R'), inline: true }],
+        footer,
+      },
+    ],
+  }
+}
+
+/** /price. `item` is one row of ge.service getItemIndex(). */
+export function priceReply(item, updatedAt) {
+  const fields = [
+    { name: 'Buy', value: gp(item.high), inline: true },
+    { name: 'Sell', value: gp(item.low), inline: true },
+    { name: 'Margin after tax', value: item.margin == null ? '-' : gp(item.margin), inline: true },
+    { name: 'Moved', value: `1 day ${percent(item.change1)}\n7 days ${percent(item.change7)}\n30 days ${percent(item.change30)}`, inline: true },
+    { name: 'Traded a day', value: full(item.volume), inline: true },
+    { name: 'Buy limit', value: item.limit ? `${full(item.limit)} per 4 hours` : '-', inline: true },
+  ]
+  return {
+    embeds: [
+      {
+        color: GOLD,
+        title: item.name,
+        url: `${SITE()}/items/${item.slug}`,
+        description: `${item.members ? 'Members item' : 'Free to play item'}${updatedAt ? ` · prices ${stamp(updatedAt, 'R')}` : ''}`,
+        fields,
+        footer,
+      },
+    ],
+  }
+}
+
+/** /xp. `snap` and `perDay` are optional: without a player it only says what the level takes. */
+export function xpReply({ skill, level, player = null, totalXp = null, perDay = null, now = Date.now() }) {
+  const target = xpAtLevel(level)
+  const link = `${SITE()}/calculators/${skill.toLowerCase()}`
+  const embed = { color: GOLD, url: link, footer }
+  if (totalXp == null) {
+    embed.title = `${skill}: level ${level}`
+    embed.description = `Level ${level} ${skill} is **${full(target)} XP** in total.\nLink your player with \`/me set\` and this shows how long it takes you.`
+  } else {
+    const left = target - totalXp
+    embed.title = `${player.displayName}: ${skill} to level ${level}`
+    if (left <= 0) {
+      embed.description = `Already there: ${full(totalXp)} XP, level ${levelAtXp(totalXp, true)}.`
+    } else {
+      const lines = [`**${full(left)} XP** to go (${full(totalXp)} of ${full(target)}).`]
+      if (perDay > 0) {
+        const days = Math.ceil(left / perDay)
+        lines.push(`At ${compact(perDay)} XP a day (your last 30 days) that is about **${days} day${days === 1 ? '' : 's'}**, around ${stamp(now + days * 86_400_000, 'D')}.`)
+      } else {
+        lines.push('No XP in this skill in the last 30 days, so there is no pace to work it out from.')
+      }
+      embed.description = lines.join('\n')
+    }
+  }
+  embed.fields = [{ name: 'Fastest ways to train', value: `[${skill} calculator](${link})`, inline: false }]
+  return { embeds: [embed] }
+}
+
+/** /compare. Each side is { player, snap, week } with `week` the xp gained in the last 7 days (or null). */
+export function compareReply(a, b) {
+  let aAhead = 0
+  let bAhead = 0
+  for (const s of SKILLS) {
+    const x = a.snap.skills?.[s]?.xp ?? 0
+    const y = b.snap.skills?.[s]?.xp ?? 0
+    if (x > y) aAhead++
+    else if (y > x) bAhead++
+  }
+  const side = ({ player, snap, week }) =>
+    [`Level **${snap.overallLevel}**`, `${compact(snap.overallXp)} XP`, snap.overallRank > 0 ? `Rank ${full(snap.overallRank)}` : null, week == null ? null : `${plus(week)} XP this week`].filter(Boolean).join('\n')
+  const lead = aAhead === bAhead ? `Level on skills: ${aAhead} each.` : `${escapeMd(aAhead > bAhead ? a.player.displayName : b.player.displayName)} leads in ${Math.max(aAhead, bAhead)} of ${SKILLS.length} skills (${aAhead} to ${bAhead}).`
+  return {
+    embeds: [
+      {
+        color: GOLD,
+        title: `${a.player.displayName} vs ${b.player.displayName}`,
+        url: `${SITE()}/compare/${encodeURIComponent(a.player.username)}/${encodeURIComponent(b.player.username)}`,
+        description: lead,
+        fields: [
+          { name: a.player.displayName, value: side(a), inline: true },
+          { name: b.player.displayName, value: side(b), inline: true },
+        ],
+        footer,
+      },
+    ],
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// Looking for an item by what someone typed
+// ---------------------------------------------------------------------------------------------------------------------------------------
+
+/** Up to `limit` items whose names match, best first: names that start with the text, then names that contain it. Only items with a price. */
+export function matchItems(items, text, limit = 25) {
+  const q = String(text || '').trim().toLowerCase()
+  if (!q) return []
+  const starts = []
+  const has = []
+  for (const it of items) {
+    if (it.price == null) continue
+    const n = it.name.toLowerCase()
+    if (n === q) starts.unshift(it)
+    else if (n.startsWith(q)) starts.push(it)
+    else if (n.includes(q)) has.push(it)
+    if (starts.length >= limit) break
+  }
+  return [...starts, ...has].slice(0, limit)
+}
+
+/** The item someone meant: an exact name or address first, else the best match. */
+export function findItem(items, text) {
+  const q = String(text || '').trim().toLowerCase()
+  return items.find((i) => i.price != null && (i.name.toLowerCase() === q || i.slug === q)) || matchItems(items, q, 1)[0] || null
+}
