@@ -154,6 +154,7 @@ const footerCols = computed(() => [
       { label: 'Release notes', to: { name: 'releaseNotes' } },
       { label: 'Contact', to: { name: 'contact' } },
       { label: 'Privacy', to: { name: 'privacy' } },
+      { label: 'Terms', to: { name: 'terms' } },
       loggedIn.value ? { label: 'Your account', to: { name: 'account' } } : { label: 'Log in or sign up', to: { name: 'login' } },
     ],
   },

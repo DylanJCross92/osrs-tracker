@@ -12,6 +12,7 @@ export const KNOWN_ROUTES = [
   '/quests/:slug',
   '/release-notes',
   '/privacy',
+  '/terms',
   '/contact',
   '/unsubscribe',
   '/discover',

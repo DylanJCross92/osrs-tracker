@@ -359,6 +359,7 @@ app.get('/sitemap.xml', async (req, res) => {
     { path: '/release-notes', changefreq: 'weekly', priority: '0.3' },
     { path: '/contact', changefreq: 'monthly', priority: '0.3' },
     { path: '/privacy', changefreq: 'yearly', priority: '0.2' },
+    { path: '/terms', changefreq: 'yearly', priority: '0.2' },
   ]
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries
     .map(
@@ -989,6 +990,16 @@ if (distExists) {
       path: '/privacy',
       h1: 'TickGains Privacy Policy',
       paragraphs: ['How TickGains handles data: public OSRS hiscores snapshots, optional accounts, an optional email list, a simple record of what is used, and analytics.'],
+    }),
+  )
+
+  app.get('/terms', (req, res) =>
+    plainPage(res, {
+      title: 'Terms of Service | TickGains',
+      description: 'The terms for using TickGains, its RuneLite plugin and its Discord bot: a free fan-made OSRS tool, not affiliated with Jagex.',
+      path: '/terms',
+      h1: 'TickGains Terms of Service',
+      paragraphs: ['The terms for using TickGains, its RuneLite plugin and its Discord bot: a free fan-made tool for Old School RuneScape, not affiliated with Jagex, provided as it is.'],
     }),
   )
 

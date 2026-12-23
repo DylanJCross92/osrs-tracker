@@ -37,6 +37,7 @@ const routes = [
   { path: '/quests/:slug', name: 'questPage', component: () => import('@/views/QuestPagesView.vue') },
   { path: '/release-notes', name: 'releaseNotes', component: () => import('@/views/ReleaseNotesView.vue') },
   { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },
+  { path: '/terms', name: 'terms', component: () => import('@/views/TermsView.vue') },
   { path: '/contact', name: 'contact', component: () => import('@/views/ContactView.vue') },
   { path: '/unsubscribe', name: 'unsubscribe', component: () => import('@/views/UnsubscribeView.vue') },
   {
