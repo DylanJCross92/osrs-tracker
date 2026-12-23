@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, gainsReply, levelGrid, matchItems, percent, plus, priceReply, readInteraction, statsReply, verifyDiscordRequest, xpReply,
+  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, gainsReply, levelGrid, matchItems, percent, planReply, plus, priceReply, readInteraction, statsReply, verifyDiscordRequest, xpReply,
 } from '../../server/src/utils/discordBot.js'
 
 // Express lives with the server's own packages.
@@ -67,7 +67,7 @@ describe('the command list follows Discord rules', () => {
     const gains = COMMANDS.find((c) => c.name === 'gains')
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'price', 'stats', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'stats', 'xp'])
   })
 })
 
@@ -143,6 +143,42 @@ describe('the replies', () => {
     expect(pace).toContain('about **4 days**')
     expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 14000000, perDay: 1 }).embeds[0].description).toContain('Already there')
     expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, perDay: 0 }).embeds[0].description).toContain('no pace')
+  })
+  it('/plan: the featured plan, the goals still to do first, what is reached, and every shown plan', () => {
+    const p = { username: 'dylanz297', displayName: 'Dylanz297' }
+    const g = (skill, title, percent, extra = {}) => ({ skill, title, percent, remainingXp: 239200, reached: percent === 100, pinned: false, ...extra })
+    const data = {
+      goals: [g('Mining', '94 Mining', 97), g('Smithing', '35 Smithing', 40, { pinned: true, remainingXp: 1900 }), g('Agility', '99 Agility', 100, { reachedAt: '2026-12-01' })],
+      plan: null,
+      plans: [
+        { planId: 'a', name: 'Mining plan', inHeader: true, isGoal: false, count: 1, percent: 60, reached: 0 },
+        { planId: 'b', name: 'Max cape', inHeader: false, isGoal: true, count: 3, percent: 62, reached: 1 },
+        { planId: 'c', name: 'Quest cape', inHeader: false, isGoal: false, count: 0, percent: 0, reached: 0 },
+      ],
+    }
+    const e = planReply(p, data).embeds[0]
+    expect(e.title).toBe('Dylanz297: Mining plan')
+    expect(e.description).toBe('**60%** done · 0 of 1 goals reached')
+    const next = e.fields.find((f) => f.name.startsWith('Next up'))
+    expect(next.name).toBe('Next up in Max cape')
+    const lines = next.value.split('\n')
+    expect(lines[0]).toBe('**35 Smithing** ▰▰▰▰▱▱▱▱▱▱ 40%')
+    expect(lines[1]).toBe('1.9K XP to go · pinned')
+    expect(lines[2]).toContain('**94 Mining** ▰▰▰▰▰▰▰▰▰▰ 97%')
+    expect(e.fields.find((f) => f.name === 'Reached (1)').value).toBe('✓ 99 Agility')
+    expect(e.fields.find((f) => f.name === 'Plans shown').value.split('\n')).toEqual(['**Mining plan** · 60% · 0 of 1 goals', '**Max cape** · 62% · 1 of 3 goals', '**Quest cape**'])
+    expect(e.url).toMatch(/\/player\/dylanz297\?tab=goals$/)
+  })
+  it('/plan: nothing shown, only reached goals, and one plan whose goals are not public', () => {
+    const p = { username: 'a', displayName: 'A_b' }
+    expect(planReply(p, { goals: [], plan: null, plans: [] }).embeds[0].description).toContain('A\\_b has no plan or goals shown')
+    const done = planReply(p, { goals: [{ skill: 'Mining', title: '99 Mining', percent: 100, reached: true }], plan: null, plans: [] }).embeds[0]
+    expect(done.title).toBe('A_b: Goals')
+    expect(done.description).toBe('1 of 1 goals reached')
+    expect(done.fields[0].name).toBe('Reached (1)')
+    const only = planReply(p, { goals: [], plan: null, plans: [{ planId: 'x', name: 'Max', inHeader: true, isGoal: false, count: 24, percent: 5, reached: 1 }] }).embeds[0]
+    expect(only.title).toBe('A_b: Max')
+    expect(only.fields).toEqual([])
   })
   it('/compare: who leads in how many skills', () => {
     const mk = (name, xp, week) => ({ player: { username: name.toLowerCase(), displayName: name }, snap: { overallLevel: 1800, overallXp: 1e7, overallRank: 10, skills: Object.fromEntries(SKILLS.map((s) => [s, { xp }])) }, week })

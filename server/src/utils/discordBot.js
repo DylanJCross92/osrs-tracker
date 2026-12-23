@@ -57,6 +57,7 @@ export const COMMANDS = [
     ],
   },
   { name: 'stats', description: 'Levels, total XP and rank.', options: [playerOption()] },
+  { name: 'plan', description: "A player's plan and goals from the Account Planner, with progress.", options: [playerOption()] },
   { name: 'price', description: 'The Grand Exchange price of an item, with how it has moved.', options: [{ type: STRING, name: 'item', description: 'The item name.', required: true, autocomplete: true, max_length: 100 }] },
   {
     name: 'xp',
@@ -203,6 +204,50 @@ export function statsReply(player, snap) {
       },
     ],
   }
+}
+
+const bar = (percent) => {
+  const filled = Math.round(Math.min(Math.max(percent, 0), 100) / 10)
+  return '▰'.repeat(filled) + '▱'.repeat(10 - filled)
+}
+const MAX_NEXT = 6
+const planLine = (p) => `**${escapeMd(p.name)}**${p.count ? ` · ${p.percent}% · ${p.reached} of ${p.count} goals` : ''}`
+
+/**
+ * /plan. `data` is goals.service profileGoals(): { goals, plan, plans }, only what the owner shows on their profile. The headline is the plan the profile
+ * features. The goal list is that of the profile's goal plan (which may be another plan: only it has its goals public one by one), not yet reached first.
+ */
+export function planReply(player, data) {
+  const goals = data?.goals || []
+  const plans = data?.plans || []
+  const url = `${profileUrl(player.username)}?tab=goals`
+  if (!goals.length && !plans.length) {
+    return notice(`${escapeMd(player.displayName)} has no plan or goals shown on their profile. Build one in the [Account Planner](${SITE()}/planner) and turn on **Show this plan on my profile**.`)
+  }
+  const head = plans.find((p) => p.inHeader) || data?.plan || null
+  const goalPlan = plans.find((p) => p.isGoal)
+  const open = goals.filter((g) => !g.reached).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.percent - a.percent)
+  const done = goals.filter((g) => g.reached).sort((a, b) => new Date(b.reachedAt || 0) - new Date(a.reachedAt || 0))
+  const embed = { color: GOLD, url, footer: { text: 'Make your own at tickgains.com/planner' } }
+  embed.title = `${player.displayName}: ${head?.name || 'Goals'}`
+  embed.description = head ? `**${head.percent}%** done · ${head.reached} of ${head.count} goals reached` : `${done.length} of ${goals.length} goals reached`
+  const fields = []
+  const from = goalPlan && goalPlan.name !== head?.name ? ` in ${escapeMd(goalPlan.name)}` : ''
+  if (open.length) {
+    const lines = open.slice(0, MAX_NEXT).map((g) => `**${g.title}** ${bar(g.percent)} ${g.percent}%\n${compact(g.remainingXp)} XP to go${g.pinned ? ' · pinned' : ''}`)
+    if (open.length > MAX_NEXT) lines.push(`and ${open.length - MAX_NEXT} more`)
+    fields.push({ name: `Next up${from}`, value: lines.join('\n'), inline: false })
+  }
+  if (done.length) {
+    const names = done.slice(0, 3).map((g) => `✓ ${g.title}`)
+    if (done.length > 3) names.push(`and ${done.length - 3} more`)
+    fields.push({ name: `Reached${open.length ? '' : from} (${done.length})`, value: names.join('\n'), inline: false })
+  }
+  if (plans.length > 1 || (plans.length === 1 && !head)) {
+    fields.push({ name: 'Plans shown', value: plans.slice(0, 5).map(planLine).join('\n') + (plans.length > 5 ? `\nand ${plans.length - 5} more` : ''), inline: false })
+  }
+  embed.fields = fields
+  return { embeds: [embed] }
 }
 
 /** /price. `item` is one row of ge.service getItemIndex(). */

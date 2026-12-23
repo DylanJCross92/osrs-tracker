@@ -1,6 +1,6 @@
 # The Discord bot
 
-Slash commands for TickGains: `/gains`, `/stats`, `/price`, `/xp`, `/compare` and `/me`. There is no bot process to run: Discord calls
+Slash commands for TickGains: `/gains`, `/stats`, `/plan`, `/price`, `/xp`, `/compare` and `/me`. There is no bot process to run: Discord calls
 `POST /api/discord/interactions` on this server for every command (code: `routes/discord.routes.js`, `services/discordBot.service.js`,
 `utils/discordBot.js`). Each request is signed by Discord and checked first.
 
@@ -8,7 +8,7 @@ Slash commands for TickGains: `/gains`, `/stats`, `/price`, `/xp`, `/compare` an
 
 1. <https://discord.com/developers/applications> > New Application. Copy the **Application ID** and **Public Key** (General Information).
 2. Bot > Reset Token and copy it. It is only used by the command script below; never put it on Render.
-3. On Render set `DISCORD_APP_PUBLIC_KEY` (and optionally `DISCORD_APP_ID`) and deploy. Until the key is set the address answers 503.
+3. On Render set `DISCORD_APP_PUBLIC_KEY` (the Public Key only; the Application ID and bot token are never put on Render) and deploy. Until the key is set the address answers 503.
 4. General Information > **Interactions Endpoint URL** = `https://tickgains.com/api/discord/interactions`. Discord sends a test ping and only saves it if
    the server answers it correctly, so step 3 has to be live first.
 5. Register the commands from your own computer:

@@ -4,9 +4,10 @@
 import { pool } from '../db.js'
 import { addPlayer, getLatestSnapshot, getPlayerByUsername } from './players.service.js'
 import { getWeeklyCardData } from './cards.service.js'
+import { profileGoals } from './goals.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, priceReply, readInteraction, SKILLS, statsReply, xpReply } from '../utils/discordBot.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, planReply, priceReply, readInteraction, SKILLS, statsReply, xpReply } from '../utils/discordBot.js'
 
 // A name nobody has looked up yet is tracked on the spot, like the site's Track Player box. That asks the game's hiscores, so it is capped
 // for the whole bot: past this, a new name has to be added on the site.
@@ -72,6 +73,12 @@ const handlers = {
   async stats({ options }, userId) {
     const player = await playerFor(options.player, userId)
     return statsReply(player, await snapshotOf(player))
+  },
+
+  async plan({ options }, userId) {
+    const player = await playerFor(options.player, userId)
+    // Only what the owner shows on their profile, the same as a visitor sees there.
+    return planReply(player, await profileGoals(player.id))
   },
 
   async price({ options }) {
