@@ -18,6 +18,7 @@ import { averageGpRate, averageRate } from '@/utils/methodRates'
 import { meleeRates } from '@/utils/combatRates'
 import { farmingRates } from '@/utils/farmingRuns'
 import { DEFAULT_RUNS } from '@/data/farmingRuns'
+import { typicalFactorFor } from '@/data/typicalRates'
 
 // intensity: 'AFK' | 'Low' | 'Medium' | 'High'
 // A method only contributes xp between xpForLevel(minLevel) and
@@ -47,6 +48,8 @@ const m = (skill, id, name, minLevel, xpPerHourGiven, gpPerHour, intensity, desc
       return gpPerHourFor(fullId, xpPerHour, savedGp)
     },
     savedGpPerHour: savedGp,
+    // The xp rate above is the best case; a typical player gets this share of it (see data/typicalRates.js).
+    typicalFactor: typicalFactorFor(fullId, intensity),
     intensity,
     requirements,
     fastest,

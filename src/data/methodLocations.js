@@ -171,7 +171,7 @@ const RAW = {
   'construction-mythical-capes': 'Your house: mounted mythical capes (3 teak planks each); needs Dragon Slayer II',
   'construction-mahogany-tables': 'Your house, dining room: mahogany tables (6 planks each)',
   'construction-oak-doors': 'Your house: the demon butler fetches 25 oak planks',
-  'construction-gnome-benches': 'Your superior garden (level 77): gnome benches; two adjacent hotspots',
+  'construction-gnome-benches': 'Your superior garden: gnome benches (level 77 to build); two adjacent hotspots',
   // --- Combat
   'attack-crabs': 'Ammonite Crabs (Fossil Island): 100 HP; needs Bone Voyage ; Sand Crabs (Hosidius south coast): a bank chest on the beach ; Rock Crabs (north of Rellekka): no quest, 50 HP, less crowded',
   'attack-sand-crabs': 'Sand Crabs (Avium Savannah): less competition; needs Children of the Sun ; Sand Crabs (Hosidius south coast): a bank chest mid-beach and an altar close ; Sand Crabs (Crabclaw Isle): needs 10,000 coins; often occupied',

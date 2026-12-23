@@ -115,7 +115,7 @@ import MethodRangeBar from '@/components/planner/MethodRangeBar.vue'
 import { formatNum, formatGp, formatGpRange, formatHours } from '@/utils/planner'
 import { gpOverXp, withRuns } from '@/utils/farmingRuns'
 import { xpAtLevel } from '@/utils/xpLevels'
-import { averageBetween, hasTiers, rateRange, rateRangeBetween } from '@/utils/methodRates'
+import { averageBetween, hasTiers, rateRange, rateRangeBetween, typicalRangeText } from '@/utils/methodRates'
 import { methodAvailability, unmetText } from '@/utils/requirements'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
@@ -228,7 +228,7 @@ const rateText = (m) => {
     const f = (n) => formatNum(Math.round(n * 24))
     return r.min === r.max ? f(r.max) : `${f(r.min)}-${f(r.max)}`
   }
-  if (!hasTiers(m)) return formatNum(m.xpPerHour)
+  if (!hasTiers(m)) return typicalRangeText(m) || formatNum(m.xpPerHour)
   const r = hasLevels.value ? rateRangeBetween(m, props.fromLevel, props.toLevel - 1) : rateRange(m)
   return r.text
 }

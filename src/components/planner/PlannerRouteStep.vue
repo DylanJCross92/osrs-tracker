@@ -23,9 +23,9 @@
       <dl class="prs-facts">
         <div><dt>{{ step.done ? 'XP gained' : 'XP to gain' }}</dt><dd>{{ formatNum(step.seg.xp) }}</dd></div>
         <div v-if="step.seg.calendar"><dt>XP per day</dt><dd>~{{ formatNum(step.seg.xpPerDay) }}<small> (more as better crops open up)</small></dd></div>
-        <div v-else-if="step.seg.xpPerHour"><dt>XP per hour</dt><dd>~{{ formatNum(step.seg.xpPerHour) }}<small v-if="stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel)"> ({{ stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel) }} as you level)</small></dd></div>
+        <div v-else-if="step.seg.xpPerHour"><dt>XP per hour</dt><dd>~{{ formatNum(step.seg.xpPerHour) }}<small v-if="typical" title="The rate above is the best case the wiki gives. A typical player gets less: this is our estimate."> (best case; typically about {{ formatNum(typical.rate) }})</small><small v-if="stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel)"> ({{ stepRangeText(step.seg.method, step.seg.startLevel, step.seg.endLevel) }} as you level)</small></dd></div>
         <div v-if="step.seg.calendar"><dt>Time</dt><dd>{{ daysLabel(step.seg) }}<small> waiting on crops, {{ formatHours(step.seg.hours) }} of runs</small></dd></div>
-        <div v-else><dt>Time</dt><dd>{{ step.seg.hours == null ? '-' : formatHours(step.seg.hours) }}</dd></div>
+        <div v-else><dt>Time</dt><dd>{{ step.seg.hours == null ? '-' : formatHours(step.seg.hours) }}<small v-if="typical && typical.hours != null" title="At a typical player's pace, our estimate. The time above is the best case."> (about {{ formatHours(typical.hours) }} at a typical pace)</small></dd></div>
         <div class="gp-figure">
           <dt>Net GP</dt>
           <dd :class="step.seg.netGp == null ? '' : step.seg.netGp >= 0 ? 'planner-gain' : 'planner-cost'">
@@ -51,7 +51,7 @@
 import { computed, inject } from 'vue'
 import GpTip from '@/components/planner/GpTip.vue'
 import { isLive } from '@/utils/methodPricing'
-import { segmentMethod, stepRangeText } from '@/utils/methodRates'
+import { hasTypicalRange, segmentMethod, stepRangeText, typicalHours, typicalRate } from '@/utils/methodRates'
 import RequirementList from '@/components/planner/RequirementList.vue'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { methodAvailability, routeFlag } from '@/utils/requirements'
@@ -75,5 +75,11 @@ const reqCtx = inject(plannerRequirementContext, null)
 const avail = computed(() => (props.step.seg.method?.requirements && reqCtx ? methodAvailability(props.step.seg.method, reqCtx.value) : null))
 const flag = computed(() => routeFlag(props.step.seg.method, reqCtx?.value))
 const icon = computed(() => methodIconSrc(props.step.seg.method))
+// The rate and time for a typical player, when the method has a range (the figures on the step are the best case).
+const typical = computed(() => {
+  const seg = props.step.seg
+  if (!seg.method || seg.calendar || !seg.xpPerHour || !hasTypicalRange(seg.method)) return null
+  return { rate: typicalRate(seg.xpPerHour, seg.method), hours: typicalHours(seg.hours, seg.method) }
+})
 const fmt = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 </script>

@@ -121,7 +121,7 @@
       <template v-if="plan && plan.remainingXp > 0">
         <div class="plan-tiles">
           <div class="plan-tile"><span>XP remaining</span><b>{{ formatNum(plan.remainingXp) }}</b><small v-if="plan.questXp">{{ formatNum(plan.questXp) }} covered by quests</small></div>
-          <div class="plan-tile"><span>Estimated time</span><b>{{ formatHours(plan.hours) }}</b><small>{{ levelAtXp(currentXpNum, true) }} → {{ levelAtXp(targetXpNum, true) }}</small></div>
+          <div class="plan-tile"><span>Estimated time</span><b>{{ formatHours(plan.hours) }}</b><small>{{ levelAtXp(currentXpNum, true) }} → {{ levelAtXp(targetXpNum, true) }}</small><small v-if="typicalExtra > 0.05" class="plan-typical" title="The time above is the best case the wiki gives for these methods. A typical player is slower: this is our estimate.">about {{ formatHours(plan.hours + typicalExtra) }} at a typical pace</small></div>
           <div class="plan-tile gp-figure">
             <span>Estimated GP</span>
             <b :class="gpClass(plan.netGp)">{{ plan.netGp == null ? 'No GP data' : formatGp(plan.netGp) }}</b>
@@ -249,7 +249,7 @@ import { getMethod, methodsForSkill } from '@/data/trainingMethods'
 import { questsForSkill } from '@/data/quests'
 import { useDoneQuests } from '@/composables/useDoneQuests'
 import { SKILL_INFO } from '@/data/skillInfo'
-import { rateLabel } from '@/utils/methodRates'
+import { rateLabel, typicalExtraHours } from '@/utils/methodRates'
 import { goalsForSkill } from '@/data/calculatorGoals'
 import {
   MAX_XP,
@@ -445,6 +445,8 @@ function applyPreset(pr) {
   track('calc_method_preset', { skill, preset: pr.label })
 }
 const plan = computed(() => (inputError.value ? null : planGoal(goal.value)))
+// How much longer the plan takes at a typical pace than at the best case the wiki gives (0 when its methods do not vary much).
+const typicalExtra = computed(() => (plan.value ? typicalExtraHours(plan.value) : 0))
 const strategyPlans = computed(() => (inputError.value ? null : compareStrategies(goal.value)))
 // The hours the whole goal takes on each method, worked out the same way as the compare table, so the picker can show them (no goal yet: none).
 const methodHours = computed(() => {
@@ -489,6 +491,7 @@ const extras = computed(() => {
   const out = []
   if (!p || !(p.hours > 0)) return out
   out.push({ label: 'Average XP per hour', value: formatNum(p.remainingXp / p.hours) })
+  if (typicalExtra.value > 0.05) out.push({ label: 'At a typical pace', value: formatNum(p.remainingXp / (p.hours + typicalExtra.value)) })
   if (p.netGp != null && !ironModeRef.value) out.push({ label: 'Average GP per hour', value: formatGp(p.netGp / p.hours), cls: gpClass(p.netGp) })
   if (hasMaterials.value && materials.value.actions > 0) out.push({ label: 'Actions required', value: formatNum(materials.value.actions) })
   if (laps.value.length && lapData.value.complete) out.push({ label: 'Laps required', value: formatNum(laps.value.reduce((a, l) => a + l.laps, 0)) })

@@ -3,6 +3,7 @@
 // its `xpPerHour`. For a tiered method `xpPerHour` is the average over its level range (see averageRate), so anything that has no
 // level to hand still gets a sensible single number.
 import { levelAtXp, xpAtLevel } from '@/utils/xpLevels'
+import { RANGE_BELOW } from '@/data/typicalRates'
 
 export const hasTiers = (method) => Array.isArray(method?.rates) && method.rates.length > 0
 
@@ -94,9 +95,55 @@ export function ladderSteps(method, max = 6) {
   return steps.filter((_, i) => picked.has(i))
 }
 
-/** How a method's xp an hour reads where there is room for one figure: '85K-220K' for a tiered method, '125,000' otherwise. */
+// A method's xp rate is its best case (what the wiki says it can do). A typical player gets a share of it: `typicalFactor` (data/typicalRates.js).
+/** The share of the best-case rate a typical player gets, 1 when the method has no range worth showing. */
+export const typicalFactor = (method) => {
+  const f = Number(method?.typicalFactor)
+  return method && !method.runBased && f > 0 && f <= RANGE_BELOW ? f : 1
+}
+/** True when a typical player's rate is far enough below the best case to show both. */
+export const hasTypicalRange = (method) => typicalFactor(method) < 1
+
+/** What a typical player gets from a best-case rate, to two significant figures ('1,100,000' with a share of 0.75 gives 830,000). */
+export function typicalRate(rate, method) {
+  const v = rate * typicalFactor(method)
+  const step = 10 ** Math.max(Math.floor(Math.log10(Math.max(v, 1))) - 1, 0)
+  return Math.round(v / step) * step
+}
+
+/** Hours at a typical pace, from the hours at the best case (null stays null). */
+export const typicalHours = (hours, method) => (hours == null || !hasTypicalRange(method) ? hours : hours / typicalFactor(method))
+
+/**
+ * The hours a plan (or a list of plans) takes beyond its best-case time when it is trained at a typical pace: the sum over its steps of the extra time
+ * each method with a range needs. 0 when no step has a range. Add it to the plan's own hours for the typical total.
+ */
+export function typicalExtraHours(planOrPlans) {
+  let extra = 0
+  for (const p of Array.isArray(planOrPlans) ? planOrPlans : [planOrPlans]) {
+    for (const s of p?.segments || []) {
+      if (s.method && !s.calendar && s.hours > 0 && hasTypicalRange(s.method)) extra += typicalHours(s.hours, s.method) - s.hours
+    }
+  }
+  return extra
+}
+
+// 1,100,000 reads '1.1M' in a range (shortRate would say '1100K').
+const rangeFigure = (n) => (n >= 1_000_000 ? `${+(n / 1_000_000).toFixed(2)}M` : shortRate(n))
+
+/** '830K-1.1M' for a method with a range: a typical player's rate up to the best case. Else '', so a caller shows its usual figure. */
+export function typicalRangeText(method, best = method?.xpPerHour) {
+  if (!hasTypicalRange(method) || !(best > 0)) return ''
+  return `${rangeFigure(typicalRate(best, method))}-${rangeFigure(best)}`
+}
+
+/** How a method's xp an hour reads where there is room for one figure: '85K-220K' for a tiered method, '125,000' otherwise. A method with a typical range reads from the typical rate up to the best. */
 export function rateLabel(method) {
-  return hasTiers(method) ? rateRange(method).text : Number(method.xpPerHour).toLocaleString('en-US')
+  if (hasTiers(method)) {
+    const r = rateRange(method)
+    return hasTypicalRange(method) ? `${rangeFigure(typicalRate(r.min, method))}-${rangeFigure(r.max)}` : r.text
+  }
+  return typicalRangeText(method) || Number(method.xpPerHour).toLocaleString('en-US')
 }
 
 /** The same range for the levels a step of a plan covers (reaching toLevel), or '' when the rate does not change across them. */

@@ -1700,8 +1700,8 @@ input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-o
 .plan-tiles { grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
 .plan-tile { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 10px 14px; }
 .plan-tile b { font-size: 1.1rem; }
-.plan-tile small:not(.gp-incomplete) { display: none; }
-.plan-tile small.gp-incomplete { flex-basis: 100%; }
+.plan-tile small:not(.gp-incomplete):not(.plan-typical) { display: none; }
+.plan-tile small.gp-incomplete, .plan-tile small.plan-typical { flex-basis: 100%; }
 }
 .planner-itemised-title { margin: 0 0 4px; font-size: 1.15rem; }
 @media (max-width: 640px) {

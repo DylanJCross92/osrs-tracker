@@ -42,7 +42,7 @@
               <em v-if="badgeOf(seg)" class="rtl-badge" :class="`is-${badgeOf(seg).kind}`" :title="badgeOf(seg).title">{{ badgeOf(seg).text }}</em>
             </span>
             <small class="rtl-meta">
-              <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${formatNum(seg.xpPerHour)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
+              <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate" :title="rateNote(seg)">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${rateText(seg)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
             </small>
             <small v-if="placesLine(seg.method)" class="rtl-where" title="The best places to train this. Open the method to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</small>
           </span>
@@ -92,7 +92,7 @@
         <em v-if="placesLine(seg.method)" class="rm-where" title="The best places to train this. Open the step to see them all."><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>{{ placesLine(seg.method) }}</em>
       </span>
       <span class="planner-step-meta">
-        <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${formatNum(seg.xpPerHour)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
+        <span class="rm-xp">{{ formatNum(seg.xp) }} xp</span><template v-if="seg.xpPerHour"><i class="rm-dot" aria-hidden="true" /><span class="rm-rate" :title="rateNote(seg)">~{{ seg.calendar ? `${formatNum(seg.xpPerDay)} xp/day` : `${rateText(seg)} xp/h` }}</span><RateLadderTip v-if="!seg.calendar && stepRangeText(seg.method, seg.startLevel, seg.endLevel)" :method="seg.method" :start-level="seg.startLevel" :end-level="seg.endLevel">{{ stepRangeText(seg.method, seg.startLevel, seg.endLevel) }} as you level</RateLadderTip></template>
       </span>
       <span class="planner-step-gp gp-figure" :class="gpClass(seg.netGp)"><i v-if="seg.method && seg.method.id && isLive(seg.method.id, seg.method.xpPerHour)" class="live-dot" title="Worked out from live Grand Exchange prices" aria-hidden="true" /><GpTip :method="seg.method && !seg.netGpRange && seg.method.gpPerHour !== undefined && seg.method.id ? segmentMethod(seg) : null" :hours="seg.hours">{{ seg.netGp == null ? 'Unpriced' : seg.netGpRange ? formatGpRange(seg.netGpRange) : formatGp(seg.netGp) }}</GpTip></span>
       <span class="planner-step-hours">{{ seg.hours == null ? '-' : seg.calendar ? daysLabel(seg) : formatHours(seg.hours) }}</span>
@@ -159,7 +159,7 @@ import GpTip from '@/components/planner/GpTip.vue'
 import MethodPicker from '@/components/planner/MethodPicker.vue'
 import PlannerQuestSheet from '@/components/planner/PlannerQuestSheet.vue'
 import { routeFlag } from '@/utils/requirements'
-import { averageBetween, segmentMethod, stepRangeText } from '@/utils/methodRates'
+import { averageBetween, hasTypicalRange, segmentMethod, stepRangeText, typicalRangeText } from '@/utils/methodRates'
 import RouteReqTip from '@/components/planner/RouteReqTip.vue'
 import RateLadderTip from '@/components/planner/RateLadderTip.vue'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
@@ -169,6 +169,10 @@ import { formatNum, formatHours, formatGp, formatGpRange } from '@/utils/planner
 import { daysLabel } from '@/utils/farmingRuns'
 import { isLive } from '@/utils/methodPricing'
 import { placesLine } from '@/data/methodLocations'
+
+// A step's xp an hour: the best case the wiki gives, with what a typical player gets when the method differs a lot ('830K-1.1M').
+const rateText = (seg) => (hasTypicalRange(seg.method) ? typicalRangeText(seg.method, seg.xpPerHour) : formatNum(seg.xpPerHour))
+const rateNote = (seg) => (hasTypicalRange(seg.method) && !seg.calendar ? 'From what a typical player gets (our estimate) up to the best case the wiki gives.' : undefined)
 
 // With a skill, every step can be changed: the player picks the method for that set of levels and the parent stores it.
 const props = defineProps({

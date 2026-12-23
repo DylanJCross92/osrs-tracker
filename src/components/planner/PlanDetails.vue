@@ -1,7 +1,7 @@
 <template>
   <div class="plan-details">
     <div v-if="!hideTiles" class="plan-tiles">
-      <div class="plan-tile"><span>Training time</span><b>{{ formatHours(totals.totalHours) }}</b><small>{{ totals.days == null ? '' : `${totals.days.toLocaleString('en-US')} day${totals.days === 1 ? '' : 's'} at ${plan.hoursPerDay} h/day` }}</small></div>
+      <div class="plan-tile"><span>Training time</span><b>{{ formatHours(totals.totalHours) }}</b><small>{{ totals.days == null ? '' : `${totals.days.toLocaleString('en-US')} day${totals.days === 1 ? '' : 's'} at ${plan.hoursPerDay} h/day` }}</small><small v-if="typicalExtra > 0.05" class="plan-typical" title="The time above is the best case the wiki gives for these methods. A typical player is slower: this is our estimate.">about {{ formatHours(totals.totalHours + typicalExtra) }} at a typical pace</small></div>
       <div class="plan-tile">
         <span>Net GP</span>
         <b :class="gpClass(totals.netGp)">{{ totals.netGp == null ? 'No GP data' : formatGp(totals.netGp) }}</b>
@@ -47,6 +47,7 @@ import PlannerProgress from '@/components/planner/PlannerProgress.vue'
 import PlannerRoute from '@/components/planner/PlannerRoute.vue'
 import { usePlayersStore } from '@/stores/players'
 import { getMethod } from '@/data/trainingMethods'
+import { typicalExtraHours } from '@/utils/methodRates'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { formatGp, formatHours, formatNum, isAuto, levelAtXp, planGoal, planTotals } from '@/utils/planner'
 import { STRATEGY_LABELS, buildProgress, buildTimeline, liveGoalFor, resolveGoal } from '@/utils/plannerTools'
@@ -82,6 +83,8 @@ const tracking = computed(() => props.mode === 'live' && !!player.value?.latest 
 const liveGoals = computed(() => props.plan.goals.map((g) => (tracking.value ? liveGoalFor(g, player.value.latest.skills?.[g.skill]?.xp) : g)))
 const shown = computed(() => (tracking.value ? liveGoals.value.map((g) => planGoal(resolve(g))) : originalPlans.value))
 const totals = computed(() => planTotals(originalPlans.value, props.plan.hoursPerDay))
+// How much longer the plan takes at a typical pace than at the best case the wiki gives (0 when its methods do not vary much).
+const typicalExtra = computed(() => typicalExtraHours(originalPlans.value))
 const progress = computed(() => (tracking.value ? buildProgress(props.plan.goals, liveGoals.value, originalPlans.value, shown.value, props.plan.hoursPerDay, props.plan.statsAt, new Date(), undefined, player.value.latest.skills?.Hitpoints?.xp) : null))
 // The XP the whole plan brings, with the Hitpoints that comes from its combat goals (see combatHitpoints).
 const hitpointsXp = computed(() => (progress.value ? progress.value.hitpointsGained + progress.value.hitpointsLeft : totals.value.hitpoints?.xp || 0))

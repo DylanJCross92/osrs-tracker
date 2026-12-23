@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-23',
     items: [
+      { kind: 'improved', text: 'XP rates now show the range a regular player can expect. The figures we had were the best case the wiki gives (perfect clicks, no mistakes), so methods that depend on clicking, like gnome benches, now read as a range, for example 830K-1.1M xp/h instead of 1.1M, with the time at a typical pace next to the best-case time in the planner and calculators.' },
       { kind: 'improved', text: 'The Discord bot\'s /xp now works out the day you reach a level the same way the dashboard\'s What\'s next does, so the two always give the same date.' },
       { kind: 'new', text: 'The Discord bot has a /quest command: pick any quest or miniquest and it lists the skill levels, the quests to finish first, anything else it needs and the rewards. Give it a player (or link yours with /me set) and each skill level is ticked or crossed against theirs.' },
     ],
