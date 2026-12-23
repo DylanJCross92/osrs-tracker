@@ -34,7 +34,8 @@ describe('requirements that need nothing to confirm', () => {
     const iron = requirementsFor(TRAINING_METHODS.find((m) => m.id === 'mining-guild-iron'))
     expect(iron.some((r) => r.kind === 'unlock')).toBe(false)
     const sharks = requirementsFor(TRAINING_METHODS.find((m) => m.id === 'fishing-sharks'))
-    expect(sharks.map((r) => r.id)).toContain('skill:fishing:68')
+    // The guild only wants 68; sharks themselves need 76, which is the method's own level, so no separate need is listed.
+    expect(sharks.some((r) => r.kind === 'skill')).toBe(false)
     expect(sharks.some((r) => r.kind === 'unlock')).toBe(false)
   })
 
