@@ -16,6 +16,13 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-23',
+    items: [
+      { kind: 'improved', text: 'The Discord bot\'s /xp now works out the day you reach a level the same way the dashboard\'s What\'s next does, so the two always give the same date.' },
+      { kind: 'new', text: 'The Discord bot has a /quest command: pick any quest or miniquest and it lists the skill levels, the quests to finish first, anything else it needs and the rewards. Give it a player (or link yours with /me set) and each skill level is ticked or crossed against theirs.' },
+    ],
+  },
+  {
     date: '2026-12-22',
     items: [
       { kind: 'new', text: 'A terms of service page, linked from the footer next to the privacy policy.', link: go('Terms of Service', '/terms') },

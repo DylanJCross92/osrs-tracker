@@ -12,7 +12,7 @@ describe('the Discord bot announcement email', () => {
 
   it('names every command and has an Add to Discord button to the real install link', () => {
     expect(mail.subject).toBe('New: the TickGains Discord bot')
-    for (const c of ['/gains', '/stats and /compare', '/plan', '/wrapped', '/price', '/xp', '/me set']) {
+    for (const c of ['/gains', '/stats and /compare', '/plan', '/wrapped', '/quest', '/price', '/xp', '/me set']) {
       expect(mail.html).toContain(c)
       expect(mail.text).toContain(c)
     }

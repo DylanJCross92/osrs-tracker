@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, gainsReply, levelGrid, matchItems, percent, planReply, plus, priceReply, readInteraction, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
+  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, findQuest, gainsReply, levelGrid, matchItems, matchQuests, percent, planReply, plus, priceReply, questReply, readInteraction, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
 } from '../../server/src/utils/discordBot.js'
 
 // Express lives with the server's own packages.
@@ -73,7 +73,7 @@ describe('the command list follows Discord rules', () => {
     const gains = COMMANDS.find((c) => c.name === 'gains')
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'stats', 'wrapped', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'quest', 'stats', 'wrapped', 'xp'])
   })
 })
 
@@ -144,11 +144,17 @@ describe('the replies', () => {
     expect(xpReply({ skill: 'Mining', level: 99 }).embeds[0].description).toContain('13,034,431 XP')
     const now = Date.UTC(2026, 11, 22)
     const p = { displayName: 'A' }
-    const pace = xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 13034431 - 1000000, perDay: 250000, now }).embeds[0].description
+    const pace = xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 13034431 - 1000000, pace: { perDay: 300000, offset: 17, dateKey: '2027-01-09', days: 16.6 }, now }).embeds[0].description
     expect(pace).toContain('1,000,000 XP** to go')
-    expect(pace).toContain('about **4 days**')
-    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 14000000, perDay: 1 }).embeds[0].description).toContain('Already there')
-    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, perDay: 0 }).embeds[0].description).toContain('no pace')
+    expect(pace).toContain('about 300K XP a day this week')
+    expect(pace).toContain('**Sat, Jan 9, 2027**, in 17 days')
+    const soon = (offset) => xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, pace: { perDay: 1000, offset, dateKey: '2026-12-23', days: 1 } }).embeds[0].description
+    expect(soon(0)).toContain(', today.')
+    expect(soon(1)).toContain(', tomorrow.')
+    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 14000000, pace: { perDay: 1 } }).embeds[0].description).toContain('Already there')
+    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, pace: { perDay: 0 } }).embeds[0].description).toContain('no pace')
+    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, pace: { notTrained: true } }).embeds[0].description).toContain('not trained Mining in the last few days')
+    expect(xpReply({ skill: 'Mining', level: 99, player: p, totalXp: 100, pace: null }).embeds[0].description).toContain('not tracked them for long enough')
   })
   it('/plan: the featured plan, the goals still to do first, what is reached, and every shown plan', () => {
     const p = { username: 'dylanz297', displayName: 'Dylanz297' }
@@ -238,6 +244,64 @@ describe('finding an item', () => {
     expect(findItem(items, 'dragon-bolts').name).toBe('Dragon bolts')
     expect(findItem(items, 'unpriced')).toBe(null)
     expect(findItem(items, 'zzz')).toBe(null)
+  })
+})
+
+describe('/quest', () => {
+  const pages = [
+    { name: 'Dragon Slayer I', slug: 'dragon-slayer-i', path: '/quests/dragon-slayer-i' },
+    { name: 'Dragon Slayer II', slug: 'dragon-slayer-ii', path: '/quests/dragon-slayer-ii', kind: 'quest', members: true, difficulty: 'Grandmaster', length: 'Very Long', timeText: '5 h', qp: 5, qpReq: 200, combat: 100, start: 'Talk to Alec Kincade outside the Myths\' Guild.',
+      own: [{ skill: 'Magic', level: 75 }, { skill: 'Smithing', level: 70 }],
+      before: [{ name: 'Family Crest' }, { name: 'Lost City' }],
+      chain: { levels: [{ skill: 'Magic', level: 75 }, { skill: 'Smithing', level: 70 }, { skill: 'Slayer', level: 18 }] },
+      other: ['Started the pyre ship portion of the Barbarian Training miniquest'],
+      rewards: [{ skill: 'Smithing', xp: 80000, text: '80,000 Smithing XP' }], lamps: [{ text: '25,000 XP four times', skills: '' }] },
+    { name: 'The Restless Ghost', slug: 'the-restless-ghost', path: '/quests/the-restless-ghost' },
+    { name: 'Cook\'s Assistant', slug: 'cooks-assistant', path: '/quests/cooks-assistant', kind: 'quest', members: false, difficulty: 'Novice', length: 'Short', timeText: '15 min', qp: 1, own: [], before: [], chain: { levels: [] }, other: [], rewards: [{ skill: 'Cooking', xp: 300, text: '300 Cooking XP' }], lamps: [] },
+  ]
+  it('puts the exact name first, then names that start with it, then names that contain it', () => {
+    expect(matchQuests(pages, 'dragon slayer ii').map((p) => p.name)).toEqual(['Dragon Slayer II'])
+    expect(matchQuests(pages, 'dragon slayer').map((p) => p.name)).toEqual(['Dragon Slayer I', 'Dragon Slayer II'])
+    expect(matchQuests(pages, 'ghost').map((p) => p.name)).toEqual(['The Restless Ghost'])
+    expect(matchQuests(pages, 'restless').map((p) => p.name)).toEqual(['The Restless Ghost'])
+    expect(matchQuests(pages, '')).toEqual([])
+    expect(findQuest(pages, 'DRAGON-SLAYER-II').name).toBe('Dragon Slayer II')
+    expect(findQuest(pages, 'zzz')).toBe(null)
+  })
+  it('lists what the quest needs, with a link to its page', () => {
+    const e = questReply(pages[1]).embeds[0]
+    expect(e.title).toBe('Dragon Slayer II')
+    expect(e.url).toBe('https://tickgains.com/quests/dragon-slayer-ii')
+    expect(e.description).toContain('Grandmaster · Members · Very Long · about 5 h')
+    expect(e.description).toContain('Talk to Alec Kincade')
+    const field = (n) => e.fields.find((f) => f.name.startsWith(n))?.value
+    expect(field('Skill levels')).toBe('**75** Magic\n**70** Smithing')
+    expect(field('Quests to finish first (2)')).toBe('Family Crest, Lost City')
+    expect(field('Skill levels for the whole chain')).toBe('**18** Slayer')
+    expect(field('Also needed')).toContain('200 quest points')
+    expect(field('Also needed')).toContain('pyre ship')
+    expect(field('Recommended combat')).toBe('100')
+    expect(field('Rewards')).toContain('80,000 Smithing XP')
+    expect(field('Rewards')).toContain('25,000 XP four times lamp')
+    expect(field('Rewards')).toContain('5 quest points')
+  })
+  it('marks each skill level as met or short when it knows a player\'s levels', () => {
+    const e = questReply(pages[1], { player: { displayName: 'Zezima' }, levels: { Magic: 80, Smithing: 60 } }).embeds[0]
+    expect(e.fields[0].value).toBe('✅ **75** Magic\n❌ **70** Smithing (you: 60)')
+    expect(e.fields.find((f) => f.name.startsWith('Skill levels for')).value).toBe('❌ **18** Slayer (you: -)')
+    expect(e.footer.text).toContain('Zezima')
+    expect(e.footer.text).toContain('Quest progress is not tracked')
+  })
+  it('says so when a quest asks for nothing', () => {
+    const e = questReply(pages[3]).embeds[0]
+    expect(e.fields[0].value).toBe('None')
+    expect(e.fields.some((f) => f.name.startsWith('Quests to finish first'))).toBe(false)
+    expect(e.description).toContain('Free to play')
+  })
+  it('never goes past Discord\'s size limits', () => {
+    const big = { ...pages[1], own: Array.from({ length: 60 }, (_, i) => ({ skill: `Skill number ${i}`, level: 50 })), before: Array.from({ length: 80 }, (_, i) => ({ name: `Quest with a long name ${i}` })) }
+    const e = questReply(big).embeds[0]
+    for (const f of e.fields) expect(f.value.length).toBeLessThanOrEqual(1024)
   })
 })
 

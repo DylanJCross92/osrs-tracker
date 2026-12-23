@@ -646,6 +646,25 @@ export async function getSnapshots(playerId) {
   return result.rows.map(mapSnapshotRow)
 }
 
+/**
+ * The snapshots a pace is measured from, oldest first: the player's tracked ones (from when TickGains started tracking them) in the last `days` days, and the newest
+ * one before that as the starting point. The same as the site's tracked snapshots, without loading years of history.
+ */
+export async function getRecentTrackedSnapshots(playerId, days = 10) {
+  const result = await pool.query(
+    `SELECT captured_at, overall_xp, overall_level, overall_rank, skills, life
+     FROM snapshots
+     WHERE player_id = $1
+       AND captured_at >= GREATEST(
+         (SELECT created_at - interval '1 minute' FROM players WHERE id = $1),
+         COALESCE((SELECT max(captured_at) FROM snapshots WHERE player_id = $1 AND captured_at < now() - ($2 * interval '1 day')), '-infinity'::timestamptz)
+       )
+     ORDER BY captured_at ASC`,
+    [playerId, days],
+  )
+  return result.rows.map(mapSnapshotRow)
+}
+
 /** One skill's saved XP and level over time, oldest first (the current life only, for a character that has started over). */
 export async function getSkillHistory(playerId, skill) {
   const { rows } = await pool.query(

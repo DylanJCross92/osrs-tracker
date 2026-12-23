@@ -74,6 +74,14 @@ const DEFINITIONS = [
     ],
   },
   {
+    name: 'quest',
+    description: 'What a quest needs: skill levels, quests to finish first, other requirements and rewards.',
+    options: [
+      { type: STRING, name: 'quest', description: 'The quest name.', required: true, autocomplete: true, max_length: 100 },
+      playerOption('A player to check the skill levels against. Leave it out to use yours, if you linked one.'),
+    ],
+  },
+  {
     name: 'compare',
     description: 'Two players side by side.',
     options: [{ type: STRING, name: 'versus', description: 'The player to compare with.', required: true, max_length: 12 }, playerOption('The first player. Leave it out to use yours.')],
@@ -143,6 +151,8 @@ export function percent(p) {
 /** A name safe to put in Discord's text: its formatting characters are escaped. */
 export const escapeMd = (s) => String(s ?? '').replace(/([\\*_~`|>])/g, '\\$1')
 
+/** A game day ('2026-12-23') as "Fri, Jan 9, 2027" (the same for everyone: it is the day, not a moment). */
+const gameDayText = (key) => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
 const stamp = (date, style) => `<t:${Math.floor(new Date(date).getTime() / 1000)}:${style}>`
 export const PERIOD_TEXT = { day: 'today', week: 'this week', month: 'in the last 30 days' }
 export const PERIOD_DAYS = { day: 1, week: 7, month: 30 }
@@ -313,8 +323,8 @@ export function priceReply(item, updatedAt) {
   }
 }
 
-/** /xp. `snap` and `perDay` are optional: without a player it only says what the level takes. */
-export function xpReply({ skill, level, player = null, totalXp = null, perDay = null, now = Date.now() }) {
+/** /xp. `totalXp` and `pace` (from utils/xpPace.js skillPace) are optional: without a player it only says what the level takes. */
+export function xpReply({ skill, level, player = null, totalXp = null, pace = null, now = Date.now() }) {
   const target = xpAtLevel(level)
   const link = `${SITE()}/calculators/${skill.toLowerCase()}`
   const embed = { color: GOLD, url: link, footer }
@@ -328,11 +338,17 @@ export function xpReply({ skill, level, player = null, totalXp = null, perDay = 
       embed.description = `Already there: ${full(totalXp)} XP, level ${levelAtXp(totalXp, true)}.`
     } else {
       const lines = [`**${full(left)} XP** to go (${full(totalXp)} of ${full(target)}).`]
-      if (perDay > 0) {
-        const days = Math.ceil(left / perDay)
-        lines.push(`At ${compact(perDay)} XP a day (your last 30 days) that is about **${days} day${days === 1 ? '' : 's'}**, around ${stamp(now + days * 86_400_000, 'D')}.`)
+      if (pace?.perDay > 0 && pace.dateKey && pace.days < 730) {
+        const when = pace.offset <= 0 ? 'today' : pace.offset === 1 ? 'tomorrow' : `in ${pace.offset} days`
+        lines.push(`At the pace you have been training (about ${compact(pace.perDay)} XP a day this week) you reach it around **${gameDayText(pace.dateKey)}**, ${when}.`)
+      } else if (pace?.notTrained) {
+        lines.push(`You have not trained ${skill} in the last few days, so there is no pace to work it out from.`)
+      } else if (pace?.perDay > 0) {
+        lines.push('At your pace that is more than two years away.')
+      } else if (pace) {
+        lines.push('No XP in this skill in the last week, so there is no pace to work it out from.')
       } else {
-        lines.push('No XP in this skill in the last 30 days, so there is no pace to work it out from.')
+        lines.push('I have not tracked them for long enough to work out a pace yet.')
       }
       embed.description = lines.join('\n')
     }
@@ -374,6 +390,71 @@ export function compareReply(a, b) {
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Looking for an item by what someone typed
 // ---------------------------------------------------------------------------------------------------------------------------------------
+
+/** Up to `limit` quests whose names match, best first: the exact name, names that start with the text, then names that contain it. */
+export function matchQuests(pages, text, limit = 25) {
+  const q = String(text || '').trim().toLowerCase()
+  if (!q) return []
+  const starts = []
+  const has = []
+  for (const p of pages) {
+    const n = p.name.toLowerCase()
+    if (n === q || p.slug === q) starts.unshift(p)
+    else if (n.startsWith(q) || n.replace(/^(the|a) /, '').startsWith(q)) starts.push(p)
+    else if (n.includes(q)) has.push(p)
+  }
+  return [...starts, ...has].slice(0, limit)
+}
+
+/** The quest someone meant: the exact name first, else the best match. */
+export function findQuest(pages, text) {
+  return matchQuests(pages, text, 1)[0] || null
+}
+
+const FIELD_MAX = 1000
+const fit = (lines, max = FIELD_MAX) => {
+  let out = ''
+  for (let i = 0; i < lines.length; i++) {
+    const next = out ? `${out}\n${lines[i]}` : lines[i]
+    if (next.length > max) return `${out}\n+${lines.length - i} more`
+    out = next
+  }
+  return out
+}
+
+/**
+ * /quest. `page` is one entry of questPages(). With `levels` (the player's level in each skill, { Magic: 70 }) every skill level is marked as met or
+ * not. Quest progress is not known, only levels, and the reply says so.
+ */
+export function questReply(page, { player, levels } = {}) {
+  const has = (skill) => (levels ? Number(levels[skill]) || 0 : null)
+  const row = (r) => {
+    if (!levels) return `**${r.level}** ${r.skill}`
+    const mine = has(r.skill)
+    return mine >= r.level ? `✅ **${r.level}** ${r.skill}` : `❌ **${r.level}** ${r.skill} (you: ${mine || '-'})`
+  }
+  const facts = [page.difficulty, page.kind === 'miniquest' ? 'Miniquest' : null, page.members ? 'Members' : 'Free to play', page.length, page.timeText ? `about ${page.timeText}` : null].filter(Boolean)
+  const fields = []
+  fields.push({ name: 'Skill levels', value: page.own?.length ? fit(page.own.map(row)) : 'None', inline: false })
+  if (page.before?.length) {
+    const names = page.before.map((b) => b.name)
+    const shown = names.slice(0, 12).join(', ')
+    fields.push({ name: `Quests to finish first (${names.length})`, value: fit([names.length > 12 ? `${shown} and ${names.length - 12} more` : shown]), inline: false })
+    const extra = (page.chain?.levels || []).filter((c) => (page.own || []).find((o) => o.skill === c.skill)?.level !== c.level)
+    if (extra.length) fields.push({ name: 'Skill levels for the whole chain', value: fit([extra.map(row).join(' · ')]), inline: false })
+  }
+  const other = [...(page.qpReq ? [`${page.qpReq} quest points`] : []), ...(page.other || [])]
+  if (other.length) fields.push({ name: 'Also needed', value: fit(other.map((t) => `• ${t}`)), inline: false })
+  if (page.combat) fields.push({ name: 'Recommended combat', value: `${page.combat}${page.combatGuess ? ' (estimate)' : ''}`, inline: true })
+  const rewards = [...(page.rewards || []).map((r) => r.text), ...(page.lamps || []).map((l) => `${l.text} lamp${l.skills ? ` (${l.skills})` : ''}`), ...(page.qp ? [`${page.qp} quest point${page.qp === 1 ? '' : 's'}`] : [])]
+  if (rewards.length) fields.push({ name: 'Rewards', value: fit(rewards.map((t) => `• ${t}`)), inline: false })
+  const lines = [facts.join(' · ')]
+  if (page.start) lines.push(`**Start:** ${page.start}`)
+  const text = levels && player ? `Skill levels checked against ${player.displayName}. Quest progress is not tracked, only levels. tickgains.com` : 'tickgains.com'
+  return {
+    embeds: [{ color: GOLD, title: page.name, url: `${SITE()}${page.path}`, description: lines.join('\n').slice(0, 1500), fields, footer: { text } }],
+  }
+}
 
 /** Up to `limit` items whose names match, best first: names that start with the text, then names that contain it. Only items with a price. */
 export function matchItems(items, text, limit = 25) {

@@ -2,13 +2,16 @@
 // returns the reply to send. A person never sees an error page: every failure becomes a short sentence. (Message shapes: utils/discordBot.js.)
 
 import { pool } from '../db.js'
-import { addPlayer, getLatestSnapshot, getPlayerByUsername } from './players.service.js'
+import { addPlayer, getLatestSnapshot, getPlayerByUsername, getRecentTrackedSnapshots } from './players.service.js'
 import { getWeeklyCardData } from './cards.service.js'
 import { profileGoals } from './goals.service.js'
 import { getWrapped, seasonYear, wantedYear } from './wrapped.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { cleanPlayerName, compareReply, escapeMd, findItem, gainsReply, matchItems, notice, planReply, priceReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
+import { questPages } from '../utils/questBook.js'
+import { skillPace } from '../utils/xpPace.js'
+import { xpAtLevel } from '../utils/xp.js'
 
 // A name nobody has looked up yet is tracked on the spot, like the site's Track Player box. That asks the game's hiscores, so it is capped
 // for the whole bot: past this, a new name has to be added on the site.
@@ -112,8 +115,23 @@ const handlers = {
     const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
     if (!player) return xpReply({ skill, level })
     const snap = await snapshotOf(player)
-    const month = await getWeeklyCardData(player.id, skill, 'month')
-    return xpReply({ skill, level, player, totalXp: snap.skills?.[skill]?.xp ?? 0, perDay: month ? Math.max(0, month.xpGained) / 30 : null })
+    const totalXp = snap.skills?.[skill]?.xp ?? 0
+    // The date comes from the same calculation as the dashboard's "What's next", so the two always agree.
+    const pace = skillPace(await getRecentTrackedSnapshots(player.id), skill, xpAtLevel(level) - totalXp)
+    return xpReply({ skill, level, player, totalXp, pace })
+  },
+
+  async quest({ options }, userId) {
+    const pages = questPages()
+    if (!pages.length) throw new Sorry('The quest list is not available right now. Try again in a minute.')
+    const page = findQuest(pages, options.quest)
+    if (!page) throw new Sorry(`I could not find a quest called "${String(options.quest).slice(0, 60)}". Pick one from the list as you type.`)
+    // A named player is checked against; otherwise the linked one, if any. With neither it just lists what the quest needs.
+    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    if (!player) return questReply(page)
+    const snap = await snapshotOf(player)
+    const levels = Object.fromEntries(Object.entries(snap.skills || {}).map(([skill, s]) => [skill, s?.level ?? 0]))
+    return questReply(page, { player, levels })
   },
 
   async compare({ options }, userId) {
@@ -159,9 +177,12 @@ export async function runCommand(data, userId) {
   }
 }
 
-/** The suggestions shown while someone types in an option that has them (only the price command's item). */
+/** The suggestions shown while someone types in an option that has them (the price command's item and the quest command's quest). */
 export async function runAutocomplete(data) {
   const { command, focused } = readInteraction(data)
+  if (command === 'quest' && focused?.name === 'quest') {
+    return matchQuests(questPages(), focused.value, 25).map((p) => ({ name: p.name.slice(0, 100), value: p.name.slice(0, 100) }))
+  }
   if (command !== 'price' || focused?.name !== 'item') return []
   try {
     const { items } = await getItemIndex()

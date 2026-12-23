@@ -8,7 +8,7 @@
     <p class="whatsnew-text">
       <small>New: the TickGains Discord bot</small>
       <b id="botnotice-title">Check gains, plans and prices without leaving Discord</b>
-      <span>Type /gains, /stats, /plan, /wrapped, /price, /xp or /compare in any server or DM. Free, and it cannot read your messages.</span>
+      <span>Type /gains, /stats, /plan, /wrapped, /quest, /price, /xp or /compare in any server or DM. Free, and it cannot read your messages.</span>
     </p>
     <a class="whatsnew-go" :href="DISCORD_BOT_URL" target="_blank" rel="noopener" @click="follow">Add to Discord<i aria-hidden="true">→</i></a>
     <button class="whatsnew-close" type="button" aria-label="Dismiss" @click="close">

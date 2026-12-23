@@ -16,7 +16,7 @@ describe('the Discord bot tab on the account page', () => {
     expect(add.attributes('href')).toBe('https://discord.com/oauth2/authorize?client_id=1585129808944431258')
     expect(add.attributes('target')).toBe('_blank')
     expect(add.attributes('rel')).toContain('noopener')
-    for (const c of ['/gains', '/stats', '/plan', '/wrapped', '/price', '/xp', '/compare', '/me']) expect(w.find('.adb-cmds').text()).toContain(c)
+    for (const c of ['/gains', '/stats', '/plan', '/wrapped', '/quest', '/price', '/xp', '/compare', '/me']) expect(w.find('.adb-cmds').text()).toContain(c)
   })
 
   it('tells someone with a player to use their own name with /me set, and offers to copy it', async () => {

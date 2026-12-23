@@ -52,6 +52,7 @@ const COMMANDS = [
   { name: '/stats', text: 'Levels, total XP and rank for any player.' },
   { name: '/plan', text: 'The plans and goals a player shows from the Account Planner, with progress and the XP left.' },
   { name: '/wrapped', text: 'Your year in review: playstyle, best day, longest streak and the 99s you earned.' },
+  { name: '/quest', text: 'What a quest needs: skill levels (checked against your own), quests to finish first, other requirements and rewards.' },
   { name: '/price', text: 'Live Grand Exchange prices and how they moved, with item names suggested as you type.' },
   { name: '/xp', text: 'The XP to any level and how long it takes at your own recent pace.' },
   { name: '/compare', text: 'Two players side by side.' },

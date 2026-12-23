@@ -47,6 +47,7 @@ export function discordBotEmail({ unsubscribeUrl = '' } = {}) {
         { title: '/stats and /compare', text: 'Levels, total XP and rank for any player, or two players side by side.' },
         { title: '/plan', text: 'The plans and goals a player shows from the Account Planner, with progress bars and the XP left.' },
         { title: '/wrapped', text: 'Your year in review: your playstyle, best day, longest streak and the 99s you earned.' },
+        { title: '/quest', text: 'What any quest needs: skill levels checked against your own, the quests to finish first, and the rewards.' },
         { title: '/price', text: 'Live Grand Exchange prices, how they have moved and the margin after tax. Item names suggest as you type.' },
         { title: '/xp', text: 'The XP to any level and how long it takes at your own recent pace.' },
       ],

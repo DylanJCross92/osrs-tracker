@@ -31,7 +31,7 @@ describe('the note about the Discord bot', () => {
   it('names the commands and links to adding the bot, in a new tab', async () => {
     const w = await open()
     expect(w.text()).toContain('New: the TickGains Discord bot')
-    for (const c of ['/gains', '/stats', '/plan', '/wrapped', '/price', '/xp', '/compare']) expect(w.text()).toContain(c)
+    for (const c of ['/gains', '/stats', '/plan', '/wrapped', '/quest', '/price', '/xp', '/compare']) expect(w.text()).toContain(c)
     const link = w.find('a.whatsnew-go')
     expect(link.attributes('href')).toBe('https://discord.com/oauth2/authorize?client_id=1585129808944431258')
     expect(link.attributes('target')).toBe('_blank')
