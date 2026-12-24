@@ -18,7 +18,7 @@
     <div v-if="skills.length > 1" class="cx-skills" role="group" aria-label="Filter by skill">
       <button type="button" class="cx-chip" :class="{ on: !skill }" :aria-pressed="!skill" @click="skill = ''">All</button>
       <button v-for="s in skills" :key="s" type="button" class="cx-chip" :class="{ on: skill === s }" :aria-pressed="skill === s" :title="s" @click="skill = skill === s ? '' : s">
-        <img :src="skillIconSrc(s)" alt="" width="18" height="18" />{{ s }}
+        <img :src="iconForName(s)" alt="" width="18" height="18" />{{ s }}
       </button>
     </div>
 
@@ -30,7 +30,7 @@
       <ul v-else-if="shown.length" class="cx-list">
         <li v-for="c in shown" :key="c.id">
           <RouterLink class="cx-row" :to="{ name: 'competition', params: { id: c.id } }">
-            <span class="cx-ico" aria-hidden="true"><img :src="skillIconSrc(skillOf(c))" alt="" width="26" height="26" /></span>
+            <span class="cx-ico" aria-hidden="true"><img :src="iconForName(skillOf(c))" alt="" width="26" height="26" /></span>
 
             <span class="cx-main">
               <span class="cx-name">
@@ -50,19 +50,19 @@
             <span class="cx-stat">
               <template v-if="c.my">
                 <b>You: #{{ c.my.rank }}<template v-if="c.my.of"> of {{ c.my.of }}</template></b>
-                <small v-if="c.my.gain > 0" class="is-gain">+{{ formatXp(c.my.gain) }} XP</small>
+                <small v-if="c.my.gain > 0" class="is-gain">{{ gainText(c, c.my.gain) }}</small>
               </template>
               <template v-else-if="c.status === 'finished'">
                 <template v-if="c.top">
                   <b><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3" /></svg>{{ c.top.displayName }}<template v-if="c.tied"> and {{ c.tied - 1 }} more</template></b>
-                  <small class="is-gain">+{{ formatXp(c.top.gain) }} XP</small>
+                  <small class="is-gain">{{ gainText(c, c.top.gain) }}</small>
                 </template>
                 <b v-else class="is-muted">No winner</b>
               </template>
               <template v-else-if="c.status === 'running'">
                 <template v-if="c.top">
                   <b>{{ c.top.displayName }}</b>
-                  <small class="is-gain">leads +{{ formatXp(c.top.gain) }} XP</small>
+                  <small class="is-gain">leads {{ gainText(c, c.top.gain) }}</small>
                 </template>
                 <b v-else class="is-muted">{{ c.entrants }} {{ c.entrants === 1 ? 'player' : 'players' }}</b>
               </template>
@@ -100,7 +100,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { lengthText } from '@/utils/competitionForm'
 import { EXPLORE_TABS, firstTab, mineEntries, progressOf, skillOf, skillsIn, whenText, withSkill } from '@/utils/exploreCompetitions'
-import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { gainText, iconForName } from '@/utils/competitionMetric'
 
 // The Explore list on the Clans page: what other clans are running, what is coming up and who won lately, in one place with a tab for
 // each, and a "Mine" tab for the competitions the visitor is in. Each row is a timeline, so how far along it is reads at a glance.

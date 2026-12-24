@@ -2,7 +2,7 @@
   <ul class="clan-comps">
     <li v-for="c in items" :key="c.id" class="clan-comp" :class="`is-${c.status}`">
       <RouterLink class="clan-comp-link" :to="{ name: 'competition', params: { id: c.id } }" :aria-label="`Open ${c.title}`">
-        <span class="clan-comp-icon" aria-hidden="true"><img :src="skillIconSrc(c.metric === 'overall_xp' ? 'Overall' : c.skill)" alt="" width="30" height="30" /></span>
+        <span class="clan-comp-icon" aria-hidden="true"><img :src="metricIcon(c)" alt="" width="30" height="30" /></span>
         <span class="clan-comp-body">
           <span class="clan-comp-top">
             <b>{{ c.title }}</b>
@@ -20,7 +20,7 @@
           <span v-if="c.status === 'running'" class="clan-comp-track" aria-hidden="true"><i :style="{ width: `${progressOf(c)}%` }" /></span>
           <span v-if="c.winners.length" class="clan-winner">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.trophy" :key="d" :d="d" /></svg>
-            {{ c.winners.map((w) => w.displayName).join(' and ') }} won with +{{ formatXp(c.winners[0].gain) }}
+            {{ c.winners.map((w) => w.displayName).join(' and ') }} won with {{ c.metric === 'activity' ? gainText(c, c.winners[0].gain) : `+${formatXp(c.winners[0].gain)}` }}
           </span>
         </span>
         <span class="clan-comp-clock" :class="{ 'is-live': c.status === 'running' }">{{ clockText(c, now) }}</span>
@@ -32,13 +32,14 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { clockText } from '@/utils/competitionForm'
-import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { formatXp } from '@/utils/osrsSkills'
+import { gainText, metricIcon, metricLabel as metricText } from '@/utils/competitionMetric'
 import { RECORD_ICONS } from '@/utils/recordText'
 
 // A clan's competitions as rows: what it measures, when it runs, how far along it is and who won. Used on the clan page's Overview and Competitions tabs.
 defineProps({ items: { type: Array, required: true } })
 
-const metricLabel = (c) => (c.metric === 'overall_xp' ? 'Overall XP' : `${c.skill} XP`)
+const metricLabel = metricText
 const dayText = (d) => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(new Date(d).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
 const statusLabel = (c) => ({ scheduled: 'Upcoming', running: 'Running', finished: 'Finished', cancelled: 'Cancelled' })[c.status] || c.status
 

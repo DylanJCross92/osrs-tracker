@@ -18,7 +18,7 @@
 
         <div class="cmt-hero-main">
           <span class="cmt-hero-icon" aria-hidden="true">
-            <img :src="skillIconSrc(c.metric === 'overall_xp' ? 'Overall' : c.skill)" alt="" width="40" height="40" />
+            <img :src="metricIcon(c)" alt="" width="40" height="40" />
           </span>
           <div class="cmt-hero-title">
             <h1>{{ c.title }}</h1>
@@ -67,18 +67,18 @@
         <div>
           <p class="cmt-winner-label">{{ winners.length > 1 ? 'Tied for first' : 'Winner' }}</p>
           <p class="cmt-winner-name"><template v-for="(w, i) in winners" :key="w.username"><template v-if="i">{{ i === winners.length - 1 ? ' and ' : ', ' }}</template><RouterLink :to="profileRoute(w)">{{ w.displayName }}</RouterLink></template></p>
-          <p class="cmt-winner-gain">+{{ formatXp(winners[0].gain) }} XP{{ c.metric === 'skill_xp' ? ` in ${c.skill}` : '' }}</p>
+          <p class="cmt-winner-gain">{{ gainText(c, winners[0].gain) }}{{ c.metric === 'skill_xp' ? ` in ${c.skill}` : '' }}</p>
         </div>
       </section>
-      <section v-else-if="c.status === 'finished'" class="card cmt-winner is-none">Nobody gained any XP in this competition, so there is no winner.</section>
+      <section v-else-if="c.status === 'finished'" class="card cmt-winner is-none">{{ nobodyText(c) }} in this competition, so there is no winner.</section>
       <section v-else-if="c.status === 'cancelled'" class="card cmt-winner is-none">This competition was cancelled.</section>
 
       <!-- The standings -->
       <section class="card clan-card" aria-labelledby="cmt-board-h">
         <header class="dash-card-head">
           <h2 id="cmt-board-h" class="sec-title">{{ c.status === 'finished' ? 'Final standings' : 'Leaderboard' }}</h2>
-          <span v-if="c.status === 'running'" class="dash-hint">XP gained since {{ startText }}</span>
-          <span v-else-if="c.status === 'finished'" class="dash-hint">XP gained from {{ startText }} to {{ endText }}</span>
+          <span v-if="c.status === 'running'" class="dash-hint">{{ gainedLead }} since {{ startText }}</span>
+          <span v-else-if="c.status === 'finished'" class="dash-hint">{{ gainedLead }} from {{ startText }} to {{ endText }}</span>
         </header>
 
         <p v-if="!rows.length" class="dash-empty">Nobody is taking part.</p>
@@ -103,7 +103,7 @@
             <div class="cmt-score">
               <template v-if="r.pending"><small>{{ c.status === 'scheduled' ? 'Starting soon' : 'Waiting for a start' }}</small></template>
               <template v-else>
-                <b :class="{ 'stat-gain': r.gain > 0 }">{{ r.gain > 0 ? `+${formatXp(r.gain)}` : '0' }}</b>
+                <b :class="{ 'stat-gain': r.gain > 0 }">{{ r.gain > 0 ? (activityRace ? gainText(c, r.gain) : `+${formatXp(r.gain)}`) : '0' }}</b>
                 <small v-if="r.gap > 0">{{ formatXp(r.gap) }} behind</small>
                 <small v-else-if="r.gap === 0 && r.gain > 0">tied</small>
               </template>
@@ -119,7 +119,7 @@
           <h2 id="cmt-join-h" class="sec-title">{{ openJoin ? (isOpen ? 'Join the race' : 'Join the next race') : 'Take part' }}</h2>
         </header>
         <template v-if="isOpen && openJoin">
-          <p class="cmt-join-text">Add your RuneScape name and you are in. XP you gained since it started counts if TickGains was already tracking you, otherwise it counts from when you join. Everyone is welcome.</p>
+          <p class="cmt-join-text">Add your RuneScape name and you are in. {{ activityRace ? 'What you scored' : 'XP you gained' }} since it started counts if TickGains was already tracking you, otherwise it counts from when you join. Everyone is welcome.</p>
           <ClanAskToJoin :slug="c.clan.slug" instant from="competition" :members="memberNames" @joined="load" />
         </template>
         <p v-else-if="openJoin" class="cmt-join-text">A new race starts every Monday, open to every player.</p>
@@ -173,7 +173,7 @@
                 <b v-else class="is-none">No winner</b>
                 <small>{{ h.title }}</small>
               </span>
-              <span v-if="h.winners.length" class="cmt-past-gain stat-gain">+{{ formatXp(h.winners[0].gain) }}</span>
+              <span v-if="h.winners.length" class="cmt-past-gain stat-gain">{{ h.metric === 'activity' ? gainText(h, h.winners[0].gain) : `+${formatXp(h.winners[0].gain)}` }}</span>
             </RouterLink>
           </li>
         </ol>
@@ -200,6 +200,7 @@ import { competitionsApi } from '@/api/clans'
 import { useToast } from '@/composables/useToast'
 import { clockText, fullDateTime, lengthText } from '@/utils/competitionForm'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { gainText, isActivityRace, metricIcon, metricLabel as metricText, nobodyText } from '@/utils/competitionMetric'
 import { setPageMeta } from '@/utils/pageMeta'
 import { RECORD_ICONS } from '@/utils/recordText'
 
@@ -220,7 +221,7 @@ async function load() {
   try {
     data.value = await competitionsApi.get(route.params.id)
     notFound.value = false
-    setPageMeta({ title: data.value.competition.title, description: `${data.value.competition.title}, an XP competition in ${data.value.competition.clan.name} on TickGains.`, path: `/competitions/${route.params.id}`, noindex: true })
+    setPageMeta({ title: data.value.competition.title, description: `${data.value.competition.title}, a ${metricLabel.value} competition in ${data.value.competition.clan.name} on TickGains.`, path: `/competitions/${route.params.id}`, noindex: true })
   } catch (err) {
     data.value = null
     notFound.value = err instanceof ApiError && err.status === 404
@@ -249,7 +250,10 @@ const isOpen = computed(() => ['scheduled', 'running'].includes(c.value.status))
 const pastEnd = computed(() => now.value >= new Date(c.value.endsAt).getTime())
 const clock = computed(() => clockText(c.value, now.value))
 const statusLabel = computed(() => ({ scheduled: 'Upcoming', running: pastEnd.value ? 'Finishing up' : 'Running', finished: 'Finished', cancelled: 'Cancelled' })[c.value.status])
-const metricLabel = computed(() => (c.value.metric === 'overall_xp' ? 'Overall XP' : `${c.value.skill} XP`))
+const metricLabel = computed(() => metricText(c.value))
+const activityRace = computed(() => isActivityRace(c.value))
+// "XP gained", or what an activity race counts ("Zulrah kills").
+const gainedLead = computed(() => (activityRace.value ? metricText(c.value) : 'XP gained'))
 const startText = computed(() => fullDateTime(c.value.startsAt))
 const endText = computed(() => fullDateTime(c.value.endsAt))
 const dayText = (d) => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(new Date(d).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
@@ -324,7 +328,7 @@ const bySkill = computed(() => {
 const shownSkills = computed(() => (allSkills.value ? bySkill.value : bySkill.value.slice(0, SKILLS_SHOWN)))
 
 const note = computed(() => {
-  if (c.value.status === 'scheduled') return 'The leaderboard starts moving once the competition begins. Everyone is measured from their XP at the start.'
+  if (c.value.status === 'scheduled') return 'The leaderboard starts moving once the competition begins. Everyone is measured from their ' + (activityRace.value ? 'score' : 'XP') + ' at the start.'
   if (c.value.status === 'running') return 'Gains update each time the hiscores are checked, about once an hour. Final numbers are taken from a fresh check when it ends.'
   if (c.value.status === 'finished') return 'Final numbers were taken from a fresh hiscores check when the competition ended.'
   return ''

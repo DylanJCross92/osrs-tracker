@@ -27,12 +27,12 @@
       <ul v-else-if="liveShown.length" class="cld-list">
         <li v-for="c in liveShown" :key="c.id">
           <RouterLink class="cld-row" :to="{ name: 'competition', params: { id: c.id } }">
-            <span class="cld-ico" aria-hidden="true"><img :src="skillIconSrc(skillOf(c))" alt="" width="24" height="24" /></span>
+            <span class="cld-ico" aria-hidden="true"><img :src="iconForName(skillOf(c))" alt="" width="24" height="24" /></span>
             <span class="cld-main">
               <b>{{ c.title }}</b>
               <small>{{ c.clan.name }} · {{ c.top ? `${c.top.displayName} leads` : `${c.entrants} ${c.entrants === 1 ? 'player' : 'players'}` }}</small>
             </span>
-            <span class="cld-gain" :class="{ 'is-time': !c.top }">{{ c.top ? `+${formatXp(c.top.gain)}` : whenText(c, now) }}</span>
+            <span class="cld-gain" :class="{ 'is-time': !c.top }">{{ c.top ? (c.metric === 'activity' ? gainText(c, c.top.gain) : `+${formatXp(c.top.gain)}`) : whenText(c, now) }}</span>
           </RouterLink>
         </li>
       </ul>
@@ -45,7 +45,8 @@
 <script setup>
 import { computed } from 'vue'
 import { skillOf, whenText } from '@/utils/exploreCompetitions'
-import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { formatXp } from '@/utils/osrsSkills'
+import { gainText, iconForName } from '@/utils/competitionMetric'
 
 // The top of the Clans page: the clans ahead this week and the competitions running, side by side.
 const props = defineProps({ clans: { type: Array, default: () => [] }, live: { type: Array, default: () => [] }, loading: { type: Boolean, default: false } })

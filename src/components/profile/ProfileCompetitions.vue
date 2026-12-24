@@ -35,7 +35,7 @@
           <RouterLink :to="{ name: 'competition', params: { id: r.id } }">
             <span class="pc-place" :class="{ gold: r.rank === 1 && r.gain > 0 }">{{ ordinal(r.rank) }}</span>
             <span class="pc-what"><b>{{ r.title }}</b><small>{{ r.label }} · {{ r.clanName }} · {{ r.of }} players</small></span>
-            <span class="pc-gain">+{{ formatXp(r.gain) }} XP</span>
+            <span class="pc-gain">+{{ formatXp(r.gain) }}{{ r.xp === false ? '' : ' XP' }}</span>
             <span class="pc-date">{{ day(r.endsAt) }}</span>
           </RouterLink>
         </li>

@@ -33,7 +33,7 @@ import ShareIcon from '@/components/ShareIcon.vue'
 import { competitionsApi } from '@/api/clans'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
-import { formatXp } from '@/utils/osrsSkills'
+import { gainText } from '@/utils/competitionMetric'
 
 // The share window of a competition page: a picture of the title and the top five (drawn by the server from live numbers), a line of text that says
 // who leads or won, and the usual ways to send it. `winners` are the rows ranked first with a gain; `rows` the whole board.
@@ -51,7 +51,7 @@ const link = computed(() => competitionsApi.pageUrl(props.competition.id))
 const finished = computed(() => props.competition.status === 'finished')
 const open = computed(() => ['scheduled', 'running'].includes(props.competition.status))
 const names = computed(() => props.winners.map((w) => w.displayName).join(' and '))
-const gain = computed(() => (props.winners[0] ? `+${formatXp(props.winners[0].gain)} XP` : ''))
+const gain = computed(() => (props.winners[0] ? gainText(props.competition, props.winners[0].gain) : ''))
 const headline = computed(() => {
   if (finished.value) return props.winners.length ? `${names.value} won with ${gain.value}` : 'No winner'
   return props.winners.length ? `${names.value} ${props.winners.length > 1 ? 'lead' : 'leads'} with ${gain.value}` : 'The race is on'

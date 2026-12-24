@@ -1,6 +1,7 @@
 // A player's lifetime record in competitions, worked out from the frozen results of every competition they finished: wins, podium
 // finishes, how many they took part in, their best place, a winning streak and the XP they gained while competing, plus the badges
 // those earn. Pure, so it is tested without a database; nothing here is stored, so a badge is always something really won.
+import { metricLabel } from './competitions.js'
 
 /** A race needs at least this many players who gained something to count: winning a race against nobody means nothing. */
 export const MIN_FIELD = 2
@@ -27,8 +28,10 @@ export function competitionRecord(rows, playerId) {
     entries.push({
       id: row.id,
       title: row.title,
-      label: row.metric === 'overall_xp' ? 'Overall XP' : `${row.skill} XP`,
+      label: metricLabel(row),
       skill: row.metric === 'overall_xp' ? 'Overall' : row.skill,
+      // Only XP races count towards the XP total and the skill champion badges; a boss or clue race counts as a competition played and won.
+      xp: row.metric !== 'activity',
       official: Boolean(row.official),
       clanName: row.clan_name || '',
       endsAt: row.ends_at,
@@ -53,7 +56,7 @@ export function competitionRecord(rows, playerId) {
   const best = placedEntries.length ? [...placedEntries].sort((a, b) => a.rank - b.rank || b.of - a.of || new Date(b.endsAt) - new Date(a.endsAt))[0] : null
 
   const skillCounts = new Map()
-  for (const w of wins.filter((e) => !e.official)) skillCounts.set(w.skill, (skillCounts.get(w.skill) || 0) + 1)
+  for (const w of wins.filter((e) => !e.official && e.xp)) skillCounts.set(w.skill, (skillCounts.get(w.skill) || 0) + 1)
   const skillWins = [...skillCounts.entries()].map(([skill, count]) => ({ skill, count })).sort((a, b) => b.count - a.count || a.skill.localeCompare(b.skill))
 
   const record = {
@@ -63,10 +66,10 @@ export function competitionRecord(rows, playerId) {
     podiums: entries.filter((e) => e.podium).length,
     weeklyWins: wins.filter((e) => e.official).length,
     best: best && { rank: best.rank, of: best.of, id: best.id, title: best.title },
-    totalXp: entries.reduce((n, e) => n + e.gain, 0),
+    totalXp: entries.filter((e) => e.xp).reduce((n, e) => n + e.gain, 0),
     streak: { current: streak, longest },
     skillWins,
-    recent: [...entries].reverse().slice(0, RECENT).map(({ id, title, label, clanName, endsAt, rank, of, gain, win }) => ({ id, title, label, clanName, endsAt, rank, of, gain, win })),
+    recent: [...entries].reverse().slice(0, RECENT).map(({ id, title, label, xp, clanName, endsAt, rank, of, gain, win }) => ({ id, title, label, xp, clanName, endsAt, rank, of, gain, win })),
   }
   return { ...record, achievements: competitionAchievements(record) }
 }

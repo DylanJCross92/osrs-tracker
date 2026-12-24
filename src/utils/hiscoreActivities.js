@@ -24,6 +24,9 @@ const LABELS = { 'LMS - Rank': 'Last Man Standing', 'PvP Arena - Rank': 'PvP Are
 const NO_ICON = new Set(['League Points', 'Deadman Points', 'Grid Points'])
 
 export const isClue = (name) => name.startsWith('Clue Scrolls')
+// A competition counts a score that goes up: not a rank, and not the points of a seasonal game mode (the server keeps the same list, utils/competitions.js).
+const NOT_RACEABLE = ['League Points', 'Deadman Points', 'Grid Points', 'LMS - Rank', 'PvP Arena - Rank']
+export const isRaceable = (name) => typeof name === 'string' && name.length > 0 && !NOT_RACEABLE.includes(name)
 export const isBoss = (name) => !isClue(name) && !OTHER.includes(name)
 
 export function activityLabel(name) {

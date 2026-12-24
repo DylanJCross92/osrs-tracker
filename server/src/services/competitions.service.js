@@ -1,8 +1,9 @@
 import { pool } from '../db.js'
 import { SKILL_NAMES, fetchHiscores } from './osrsHiscores.service.js'
 import { recordSnapshot } from './players.service.js'
-import { FINALIZE_DEADLINE_MS, verifiedStart, cleanCompetitionInput, describeCompetition, exploreEntry, freezeResults, metricLabel, metricValue, skillGainsBetween, standings, winnersOf } from '../utils/competitions.js'
+import { FINALIZE_DEADLINE_MS, verifiedStart, cleanCompetitionInput, describeCompetition, exploreEntry, freezeResults, gainUnit, metricLabel, metricValue, skillGainsBetween, standings, winnersOf } from '../utils/competitions.js'
 import { MAX_ACTIVE_COMPETITIONS } from '../utils/clans.js'
+import { listActivityBoards } from './leaderboard.service.js'
 import { competitionRecord } from '../utils/competitionRecord.js'
 import { enqueueClanEvent } from './clanEvents.service.js'
 
@@ -30,8 +31,15 @@ export async function refreshPlayer(player) {
   }
 }
 
-/** The player's newest snapshot as { overallXp, skills, capturedAt }, or null. */
-async function latestSnapshot(playerId) {
+/**
+ * The player's newest snapshot as { overallXp, skills, capturedAt }, or null. For a competition about an activity the snapshot is the newest
+ * activity reading instead: { activities, capturedAt }. (A check where no score moved saves no new row, so the newest row is still what they have.)
+ */
+async function latestSnapshot(playerId, metric = 'overall_xp') {
+  if (metric === 'activity') {
+    const { rows } = await pool.query('SELECT activities, captured_at FROM activity_snapshots WHERE player_id = $1 ORDER BY captured_at DESC LIMIT 1', [playerId])
+    return rows[0] ? { activities: rows[0].activities, capturedAt: rows[0].captured_at } : null
+  }
   const { rows } = await pool.query('SELECT overall_xp, skills, captured_at FROM snapshots WHERE player_id = $1 ORDER BY captured_at DESC LIMIT 1', [playerId])
   return rows[0] ? { overallXp: Number(rows[0].overall_xp), skills: rows[0].skills, capturedAt: rows[0].captured_at } : null
 }
@@ -56,7 +64,9 @@ const shapeCompetition = (r) => ({
  * of this file takes everyone's starting numbers from a fresh hiscores check at that moment.
  */
 export async function createCompetition(clan, user, body) {
-  const parsed = cleanCompetitionInput(body, SKILL_NAMES)
+  // An activity has to be one the site has seen someone score in (the leaderboard's list), so a made-up name is refused.
+  const activityNames = body?.metric === 'activity' ? (await listActivityBoards()).activities.map((a) => a.name) : null
+  const parsed = cleanCompetitionInput(body, SKILL_NAMES, new Date(), activityNames)
   if (!parsed.ok) throw new CompetitionError(parsed.error)
   const { rows: open } = await pool.query(`SELECT count(*)::int AS n FROM competitions WHERE clan_id = $1 AND status IN ('scheduled', 'running')`, [clan.id])
   if (open[0].n >= MAX_ACTIVE_COMPETITIONS) throw new CompetitionError(`A clan can have ${MAX_ACTIVE_COMPETITIONS} competitions going at once. Wait for one to finish or cancel it.`, 409)
@@ -87,10 +97,11 @@ export async function createCompetition(clan, user, body) {
 /** Entrants with their start, end and current XP in the competition's metric. */
 async function loadMembers(c) {
   const { rows } = await pool.query(
-    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.start_at, cm.end_xp, cm.end_at, ls.overall_xp, ls.skills, ss.skills AS start_skills, es.skills AS end_skills
+    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.start_at, cm.end_xp, cm.end_at, ls.overall_xp, ls.skills, la.activities, ss.skills AS start_skills, es.skills AS end_skills
      FROM competition_members cm
      JOIN players p ON p.id = cm.player_id
      LEFT JOIN LATERAL (SELECT overall_xp, skills FROM snapshots WHERE player_id = cm.player_id ORDER BY captured_at DESC LIMIT 1) ls ON true
+     LEFT JOIN LATERAL (SELECT activities FROM activity_snapshots WHERE player_id = cm.player_id ORDER BY captured_at DESC LIMIT 1) la ON true
      -- The skills at the moment each entrant's start (and end) was taken: the newest snapshot up to then (a check that finds nothing new saves none, so it is the same numbers).
      LEFT JOIN LATERAL (SELECT skills FROM snapshots WHERE player_id = cm.player_id AND cm.start_at IS NOT NULL AND captured_at <= cm.start_at + interval '2 minutes' ORDER BY captured_at DESC LIMIT 1) ss ON true
      LEFT JOIN LATERAL (SELECT skills FROM snapshots WHERE player_id = cm.player_id AND cm.end_at IS NOT NULL AND captured_at <= cm.end_at + interval '2 minutes' ORDER BY captured_at DESC LIMIT 1) es ON true
@@ -105,8 +116,9 @@ async function loadMembers(c) {
     startAt: r.start_at,
     startXp: r.start_xp == null ? null : Number(r.start_xp),
     endXp: r.end_xp == null ? null : Number(r.end_xp),
-    currentXp: r.overall_xp == null ? null : metricValue(c.metric, c.skill, { overallXp: Number(r.overall_xp), skills: r.skills }),
-    skillGains: skillGainsBetween(r.start_skills, r.end_at ? r.end_skills : r.skills),
+    currentXp: r.overall_xp == null ? null : metricValue(c.metric, c.skill, { overallXp: Number(r.overall_xp), skills: r.skills, activities: r.activities }),
+    // Where the XP came from is only told for XP races; a boss or clue race has no skills to break down.
+    skillGains: c.metric === 'activity' ? null : skillGainsBetween(r.start_skills, r.end_at ? r.end_skills : r.skills),
   }))
 }
 
@@ -141,6 +153,8 @@ export async function getCompetitionShareData(id) {
     status: c.status,
     metricLabel: metricLabel(c),
     skill: c.metric === 'overall_xp' ? 'Overall' : c.skill,
+    metric: c.metric,
+    unit: gainUnit(c, 2),
     startsAt: c.startsAt,
     endsAt: c.endsAt,
     entrants: found.entrants,
@@ -207,7 +221,7 @@ export async function removeEntrantFromOpenCompetitions(clanId, playerId) {
  */
 async function setBaseline(c, player) {
   if (!(await refreshPlayer(player))) return false
-  const snap = await latestSnapshot(player.id)
+  const snap = await latestSnapshot(player.id, c.metric)
   if (!snap) return false
   // What TickGains already knows of them around the start counts: a late joiner keeps the XP they gained since the competition began, as long as the
   // snapshots show it was after the start (see verifiedStart). Without that, the count starts from the fresh check just taken.
@@ -218,10 +232,13 @@ async function setBaseline(c, player) {
 }
 
 async function verifiedStartFor(c, playerId) {
-  const pick = (r) => (r ? { capturedAt: r.captured_at, value: metricValue(c.metric, c.skill, { overallXp: r.overall_xp, skills: r.skills }) } : null)
+  const pick = (r) => (r ? { capturedAt: r.captured_at, value: metricValue(c.metric, c.skill, { overallXp: r.overall_xp, skills: r.skills, activities: r.activities }) } : null)
+  // XP is read from the skill snapshots, an activity's score from the activity snapshots.
+  const table = c.metric === 'activity' ? 'activity_snapshots' : 'snapshots'
+  const cols = c.metric === 'activity' ? 'activities, captured_at' : 'overall_xp, skills, captured_at'
   const [before, after] = await Promise.all([
-    pool.query('SELECT overall_xp, skills, captured_at FROM snapshots WHERE player_id = $1 AND captured_at <= $2 ORDER BY captured_at DESC LIMIT 1', [playerId, c.starts_at]),
-    pool.query('SELECT overall_xp, skills, captured_at FROM snapshots WHERE player_id = $1 AND captured_at > $2 ORDER BY captured_at ASC LIMIT 1', [playerId, c.starts_at]),
+    pool.query(`SELECT ${cols} FROM ${table} WHERE player_id = $1 AND captured_at <= $2 ORDER BY captured_at DESC LIMIT 1`, [playerId, c.starts_at]),
+    pool.query(`SELECT ${cols} FROM ${table} WHERE player_id = $1 AND captured_at > $2 ORDER BY captured_at ASC LIMIT 1`, [playerId, c.starts_at]),
   ])
   return verifiedStart(pick(before.rows[0]), pick(after.rows[0]))
 }
@@ -230,7 +247,7 @@ async function setEnd(c, player, force) {
   const ok = await refreshPlayer(player)
   // Without a fresh check, the newest numbers on hand count, but only once it is clear the hiscores are not coming back.
   if (!ok && !force) return false
-  const snap = await latestSnapshot(player.id)
+  const snap = await latestSnapshot(player.id, c.metric)
   if (!snap) return false
   const xp = metricValue(c.metric, c.skill, snap)
   await pool.query('UPDATE competition_members SET end_xp = $3, end_at = $4 WHERE competition_id = $1 AND player_id = $2 AND end_xp IS NULL', [c.id, player.id, xp, ok ? new Date() : snap.capturedAt])

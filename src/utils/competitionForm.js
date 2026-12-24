@@ -1,6 +1,8 @@
 // The create-competition form: its choices, how they turn into what the server wants, and the words for how long is left.
 // The same rules as the server's, so a mistake shows before anything is sent.
 
+import { activityLabel, isBoss } from '@/utils/hiscoreActivities'
+
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 export const MIN_HOURS = 1
@@ -48,6 +50,27 @@ export function skillOfTheWeek(skills, d = new Date()) {
 
 export const sotwTitle = (skill) => `Skill of the Week: ${skill}`
 
+// The bosses Boss of the Week draws from: ones most players can kill, named as the hiscores name them.
+export const WEEKLY_BOSSES = [
+  'Zulrah', 'Vorkath', 'Kraken', 'Giant Mole', 'King Black Dragon', 'Kalphite Queen', 'Dagannoth Rex', 'Dagannoth Prime', 'Dagannoth Supreme',
+  'General Graardor', 'Commander Zilyana', "K'ril Tsutsaroth", "Kree'Arra", 'Sarachnis', 'Abyssal Sire', 'Cerberus', 'Thermonuclear Smoke Devil',
+  'Alchemical Hydra', 'Grotesque Guardians', 'Scorpia', 'Callisto', 'Venenatis', "Vet'ion", 'Corporeal Beast', 'Skotizo', 'Chaos Elemental',
+  'Chambers of Xeric', 'Tombs of Amascut', 'Phantom Muspah', 'Scurrius',
+]
+
+/** The featured boss for the week this date falls in: the same pick for everyone, new every Monday. */
+export const bossOfTheWeek = (d = new Date()) => skillOfTheWeek(WEEKLY_BOSSES, d)
+
+export const botwTitle = (boss) => `Boss of the Week: ${boss}`
+
+/** Sets the form up as a Boss of the Week: kills of that boss, a week long, starting now or at the next Monday midnight. */
+export function applyBotw(form, boss, startMode = 'now', now = new Date()) {
+  applySotw(form, form.skill, startMode, now)
+  form.metric = 'activity'
+  form.activity = boss
+  form.title = botwTitle(boss)
+}
+
 /** Sets the form up as a Skill of the Week: that skill, a week long, starting now or at the next Monday midnight. */
 export function applySotw(form, skill, startMode = 'now', now = new Date()) {
   form.metric = 'skill_xp'
@@ -64,7 +87,11 @@ export function applySotw(form, skill, startMode = 'now', now = new Date()) {
 }
 
 /** A sensible title to start from: "Mining XP race" or "Overall XP race". */
-export function defaultTitle(metric, skill) {
+export function defaultTitle(metric, skill, activity = '') {
+  if (metric === 'activity') {
+    if (!activity) return 'Boss race'
+    return isBoss(activity) ? `${activity} kill race` : `${activityLabel(activity)} race`
+  }
   return metric === 'overall_xp' ? 'Overall XP race' : `${skill || 'Skill'} XP race`
 }
 
@@ -88,6 +115,7 @@ export function blankForm(now = new Date()) {
     title: defaultTitle('skill_xp', 'Mining'),
     metric: 'skill_xp',
     skill: 'Mining',
+    activity: '',
     startDate: toDateInput(now),
     startTime: toTimeInput(now),
     endDate: toDateInput(end),
@@ -116,8 +144,9 @@ export function applyLength(form, ms, now = new Date()) {
 export function buildCompetitionBody(form, now = new Date()) {
   const title = String(form.title || '').replace(/\s+/g, ' ').trim()
   if (title.length < 3) return { ok: false, error: 'Give the competition a title of at least 3 characters.' }
-  if (form.metric !== 'skill_xp' && form.metric !== 'overall_xp') return { ok: false, error: 'Choose what is being measured.' }
+  if (!['skill_xp', 'overall_xp', 'activity'].includes(form.metric)) return { ok: false, error: 'Choose what is being measured.' }
   if (form.metric === 'skill_xp' && !form.skill) return { ok: false, error: 'Choose a skill.' }
+  if (form.metric === 'activity' && !form.activity) return { ok: false, error: 'Choose a boss or activity.' }
 
   let startsAt = joinLocal(form.startDate, form.startTime)
   if (!startsAt) return { ok: false, error: 'Choose the start date and time.' }
@@ -135,7 +164,7 @@ export function buildCompetitionBody(form, now = new Date()) {
     ok: true,
     startsAt,
     endsAt,
-    body: { title, metric: form.metric, skill: form.metric === 'skill_xp' ? form.skill : '', startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
+    body: { title, metric: form.metric, skill: form.metric === 'skill_xp' ? form.skill : '', ...(form.metric === 'activity' ? { activity: form.activity } : {}), startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() },
   }
 }
 

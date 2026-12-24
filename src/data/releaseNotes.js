@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-24',
     items: [
+      { kind: 'new', text: 'Clan competitions can be about more than XP. When you start one, choose "Boss kills or clues" and pick any boss, clue tier or other hiscores activity: the most Zulrah kills in a week, or the most master clues. Everyone is counted from their score at the start. There is also a Boss of the Week next to Skill of the Week: one boss for everyone each week, most kills wins.' },
       { kind: 'new', text: 'Bring your clan over from Wise Old Man in one go. Choose "Import from Wise Old Man" when you start a clan, paste your group\'s link, and everyone is added, with your leaders and moderators as moderators. Members are added in the background, so you can use the clan straight away.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'Clans can post to Discord. The clan owner pastes a channel webhook on the clan page and the channel gets competitions starting and finishing, members reaching 99 or 200m XP, and a weekly recap. Each of the three can be switched off.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'The Discord bot has a /clan command: /clan top shows the week\'s biggest gainers, /clan competition the standings (or the results once it is over), and /clan info the members and who runs it. In a server a clan has connected, it picks the clan for you.' },

@@ -967,3 +967,7 @@ CREATE TABLE IF NOT EXISTS discord_usage_people (
   person TEXT NOT NULL,
   PRIMARY KEY (day, guild_id, person)
 );
+
+-- Competitions can also be about a hiscores activity (a boss's kills, a clue tier, a minigame): the metric 'activity', with the activity's name in `skill`.
+ALTER TABLE competitions DROP CONSTRAINT IF EXISTS competitions_metric_check;
+ALTER TABLE competitions ADD CONSTRAINT competitions_metric_check CHECK (metric IN ('skill_xp', 'overall_xp', 'activity'));

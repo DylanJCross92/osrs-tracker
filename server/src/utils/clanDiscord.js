@@ -1,5 +1,5 @@
 import { formatXp } from './format.js'
-import { metricLabel } from './competitions.js'
+import { gainUnit, metricLabel, nobodyText } from './competitions.js'
 
 // What a clan posts into its Discord channel, and the rules around it. Pure: nothing here touches the database or the network
 // (services/clanDiscord.service.js does), so it is all tested directly (tests/server/clanDiscord.spec.js).
@@ -85,6 +85,9 @@ const cut = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` :
 const safe = (name) => String(name ?? '').replace(/[*_`~|>\\@#]/g, '')
 const stamp = (d, style = 'f') => `<t:${Math.floor(new Date(d).getTime() / 1000)}:${style}>`
 const gainText = (n) => `+${formatXp(n)}`
+// A competition's gain: XP bare (as the weekly lines are), an activity with its unit ("+12 kills").
+const raceGain = (c, n) => (c.metric === 'activity' ? `+${formatXp(n)} ${gainUnit(c, n)}` : gainText(n))
+const winsLine = (c) => (c.metric === 'activity' ? `Most **${metricLabel(c)}** wins.` : `Most **${metricLabel(c)}** gained wins.`)
 
 export function testMessage(clan) {
   return embed(clan, { title: 'TickGains is connected', description: `This channel will get updates for **${safe(clan.name)}**: competitions starting and finishing, 99s and 200m XP, and a weekly recap. You can change what is posted, or disconnect, on the clan page.` })
@@ -93,7 +96,7 @@ export function testMessage(clan) {
 export function competitionStartedMessage(clan, c) {
   return embed(clan, {
     title: `${c.title} has started`,
-    description: `Most **${metricLabel(c)}** gained wins. It ends ${stamp(c.endsAt)} (${stamp(c.endsAt, 'R')}).`,
+    description: `${winsLine(c)} It ends ${stamp(c.endsAt)} (${stamp(c.endsAt, 'R')}).`,
     url: `${SITE()}/competitions/${c.id}`,
   })
 }
@@ -101,11 +104,11 @@ export function competitionStartedMessage(clan, c) {
 export function competitionFinishedMessage(clan, c, results) {
   const rows = (results || []).filter((r) => !r.pending).slice(0, 5)
   const medals = ['🥇', '🥈', '🥉']
-  const lines = rows.map((r, i) => `${medals[i] || `**${r.rank}.**`} **${safe(r.displayName)}** ${gainText(r.gain)}`)
+  const lines = rows.map((r, i) => `${medals[i] || `**${r.rank}.**`} **${safe(r.displayName)}** ${raceGain(c, r.gain)}`)
   const winners = rows.filter((r) => r.rank === 1 && r.gain > 0)
   return embed(clan, {
     title: `${c.title} is over`,
-    description: winners.length ? lines.join('\n') : 'Nobody gained any XP this time.',
+    description: winners.length ? lines.join('\n') : `${nobodyText(c)} this time.`,
     fields: [{ name: 'Measured', value: metricLabel(c), inline: true }, { name: 'Entrants', value: String(c.entrants ?? (results || []).length), inline: true }],
     url: `${SITE()}/competitions/${c.id}`,
   })
@@ -186,14 +189,14 @@ export function clanInfoReply(clan, info) {
 /** /clan competition. `c` is { id, title, metric, skill, status, startsAt, endsAt }; `table` the standings (best first). */
 export function clanCompetitionReply(clan, c, table) {
   const link = `${SITE()}/competitions/${c.id}`
-  if (c.status === 'scheduled') return embed(clan, { title: `${c.title} starts soon`, description: `Most **${metricLabel(c)}** gained wins. It starts ${stamp(c.startsAt)} (${stamp(c.startsAt, 'R')}).`, url: link })
+  if (c.status === 'scheduled') return embed(clan, { title: `${c.title} starts soon`, description: `${winsLine(c)} It starts ${stamp(c.startsAt)} (${stamp(c.startsAt, 'R')}).`, url: link })
   const rows = (table || []).filter((r) => !r.pending).slice(0, 10)
   const medals = ['🥇', '🥈', '🥉']
-  const lines = rows.map((r, i) => `${medals[i] || `**${r.rank}.**`} **${safe(r.displayName)}** ${gainText(r.gain)}`)
+  const lines = rows.map((r, i) => `${medals[i] || `**${r.rank}.**`} **${safe(r.displayName)}** ${raceGain(c, r.gain)}`)
   const live = c.status === 'running'
   return embed(clan, {
     title: live ? `${c.title}: standings` : `${c.title}: final results`,
-    description: `${lines.length ? lines.join('\n') : 'Nobody has gained any XP yet.'}\n\n${live ? `Ends ${stamp(c.endsAt, 'R')}` : `Ended ${stamp(c.endsAt, 'R')}`}`,
+    description: `${lines.length ? lines.join('\n') : `${nobodyText(c)} yet.`}\n\n${live ? `Ends ${stamp(c.endsAt, 'R')}` : `Ended ${stamp(c.endsAt, 'R')}`}`,
     url: link,
   })
 }

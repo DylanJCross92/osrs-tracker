@@ -1,8 +1,10 @@
 import { plain } from './clans.js'
 import { formatXp } from './format.js'
+import { isBoss } from './wrappedActivities.js'
 
-// Scoring and validation for clan competitions. A competition is "who gained the most XP between two moments", in one skill
-// or overall. Everything here is pure: the database and the hiscores are handled by the service.
+// Scoring and validation for clan competitions. A competition is "who gained the most between two moments": XP in one skill or overall, or
+// the score in one hiscores activity (a boss's kills, a clue tier, a minigame). Everything here is pure: the database and the hiscores are handled
+// by the service.
 export const MIN_HOURS = 1
 export const MAX_DAYS = 60
 export const MAX_AHEAD_DAYS = 90
@@ -13,13 +15,28 @@ export const LATE_GRACE_MS = 5 * 60_000
 // after the end; past it the best numbers on hand are used.
 export const FINALIZE_DEADLINE_MS = 30 * 60_000
 
-export const METRICS = ['skill_xp', 'overall_xp']
+export const METRICS = ['skill_xp', 'overall_xp', 'activity']
+// Scores that are not a count that goes up (a rank, or points that belong to a seasonal game mode) cannot be raced.
+const NOT_RACEABLE = ['League Points', 'Deadman Points', 'Grid Points', 'LMS - Rank', 'PvP Arena - Rank']
+export const ACTIVITY_NAME_MAX = 80
+/** Whether a hiscores activity can be the measure of a competition. */
+export const isRaceableActivity = (name) => typeof name === 'string' && name.length > 0 && name.length <= ACTIVITY_NAME_MAX && !NOT_RACEABLE.includes(name)
+export const isActivityMetric = (c) => c?.metric === 'activity'
+const isClue = (name) => name.startsWith('Clue Scrolls')
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** XP in the competition's metric from a snapshot-shaped object ({ overallXp, skills: { Mining: { xp } } }). */
+/**
+ * The number a competition counts, from a snapshot-shaped object ({ overallXp, skills: { Mining: { xp } }, activities: { Zulrah: [score, rank] } }): XP,
+ * or an activity's score. The hiscores leave an activity out until the player has a score in it, so a missing one is 0.
+ */
 export function metricValue(metric, skill, snap) {
   if (!snap) return null
+  if (metric === 'activity') {
+    if (!snap.activities || typeof snap.activities !== 'object') return null
+    const score = Number(snap.activities[skill]?.[0])
+    return Number.isFinite(score) && score >= 0 ? Math.floor(score) : 0
+  }
   if (metric === 'overall_xp') return Number.isFinite(Number(snap.overallXp)) ? Number(snap.overallXp) : null
   const xp = Number(snap.skills?.[skill]?.xp)
   // A skill the hiscores leave out (unranked) has gained nothing yet.
@@ -46,7 +63,7 @@ export function skillGainsBetween(startSkills, endSkills) {
  * Checks a new competition's body. Returns { ok: true, value: { title, metric, skill, startsAt, endsAt } } (dates as Date) or
  * { ok: false, error }. A start in the recent past means "now"; the end must be at least an hour later and within 60 days.
  */
-export function cleanCompetitionInput(body, skillNames, now = new Date()) {
+export function cleanCompetitionInput(body, skillNames, now = new Date(), activityNames = null) {
   const title = plain(body?.title, TITLE_MAX)
   if (title.length < 3) return { ok: false, error: 'Give the competition a title of at least 3 characters.' }
   const metric = body?.metric
@@ -55,6 +72,11 @@ export function cleanCompetitionInput(body, skillNames, now = new Date()) {
   if (metric === 'skill_xp') {
     skill = typeof body?.skill === 'string' ? body.skill : ''
     if (!skillNames.includes(skill) || skill === 'Overall') return { ok: false, error: 'Choose a skill.' }
+  }
+  if (metric === 'activity') {
+    // The activity's hiscores name goes in the skill column.
+    skill = typeof body?.activity === 'string' ? body.activity.trim() : ''
+    if (!isRaceableActivity(skill) || (activityNames && !activityNames.includes(skill))) return { ok: false, error: 'Choose a boss or activity from the list.' }
   }
   if (typeof body?.startsAt !== 'string' || typeof body?.endsAt !== 'string') return { ok: false, error: 'Choose a start and an end time.' }
   let startsAt = new Date(body.startsAt)
@@ -136,8 +158,42 @@ export function freezeResults(rows) {
 /** The winner or winners (a tie for first), from standings or frozen results. A competition nobody gained in has none. */
 export const winnersOf = (rows) => rows.filter((r) => r.rank === 1 && r.gain > 0 && !r.pending)
 
-/** What a competition measures, in words: "Mining XP" or "Overall XP". */
-export const metricLabel = (c) => (c.metric === 'overall_xp' ? 'Overall XP' : `${c.skill} XP`)
+/** An activity in words: "Zulrah", "Master clues", "All clues". */
+export function activityName(name) {
+  const tier = /^Clue Scrolls \((\w+)\)$/.exec(name)?.[1]
+  if (tier) return tier === 'all' ? 'All clues' : `${tier[0].toUpperCase()}${tier.slice(1)} clues`
+  return name
+}
+
+/** What a competition measures, in words: "Mining XP", "Overall XP", "Zulrah kills", "Master clues". */
+export function metricLabel(c) {
+  if (c.metric === 'overall_xp') return 'Overall XP'
+  if (c.metric === 'activity') return isBoss(c.skill) ? `${c.skill} kills` : activityName(c.skill)
+  return `${c.skill} XP`
+}
+
+const OTHER_UNITS = { 'Collections Logged': 'log', 'Rifts closed': 'rift', 'Soul Wars Zeal': 'zeal', 'Colosseum Glory': 'glory' }
+/** The word that goes after a gain: "XP", "kills", "clues" ("kill" and "clue" for one). Empty for a score with no natural unit. */
+export function gainUnit(c, n = 2) {
+  if (c.metric !== 'activity') return 'XP'
+  const many = Number(n) !== 1
+  if (isBoss(c.skill)) return many ? 'kills' : 'kill'
+  if (isClue(c.skill)) return many ? 'clues' : 'clue'
+  const unit = OTHER_UNITS[c.skill]
+  if (unit) return many && unit !== 'zeal' && unit !== 'glory' ? `${unit}s` : unit
+  return 'points'
+}
+
+/** "+1.2M XP", "+12 kills": a gain with its unit. */
+export const gainText = (c, n) => `+${formatXp(n)} ${gainUnit(c, n)}`
+
+/** What to say when nobody scored: "Nobody gained any XP", "Nobody got a Zulrah kill". */
+export function nobodyText(c) {
+  if (c.metric !== 'activity') return 'Nobody gained any XP'
+  if (isBoss(c.skill)) return `Nobody got a ${c.skill} kill`
+  if (isClue(c.skill)) return 'Nobody finished a clue'
+  return 'Nobody made any progress'
+}
 
 /** "2 days 11 hours", "5 hours 20 minutes", "12 minutes": a time left, as words (at least a minute). */
 export function timeLeftText(ms) {
@@ -162,7 +218,7 @@ export function describeCompetition(c, rows, now = Date.now()) {
   const lead = winnersOf(rows || [])
   const people = `${c.entrants} ${c.entrants === 1 ? 'player' : 'players'}`
   const what = metricLabel(c)
-  const gain = lead[0] ? `+${formatXp(lead[0].gain)} XP` : ''
+  const gain = lead[0] ? gainText(c, lead[0].gain) : ''
   const over = now >= new Date(c.endsAt).getTime()
   let statusLabel
   let timeLabel
@@ -171,8 +227,8 @@ export function describeCompetition(c, rows, now = Date.now()) {
   if (c.status === 'finished') {
     statusLabel = 'Finished'
     timeLabel = `Ended ${dayOf(c.endsAt)}`
-    headline = lead.length ? `${names(lead)} won with ${gain}` : 'Nobody gained any XP'
-    description = lead.length ? `${names(lead)} won ${c.title} with ${gain} (${what}). ${people} took part.` : `${c.title} finished with no winner: nobody gained any XP.`
+    headline = lead.length ? `${names(lead)} won with ${gain}` : nobodyText(c)
+    description = lead.length ? `${names(lead)} won ${c.title} with ${gain} (${what}). ${people} took part.` : `${c.title} finished with no winner: ${nobodyText(c).toLowerCase()}.`
   } else if (c.status === 'cancelled') {
     statusLabel = 'Cancelled'
     timeLabel = 'Cancelled'
@@ -207,6 +263,7 @@ export function exploreEntry(row, leader = null) {
     metric: row.metric,
     skill: row.metric === 'overall_xp' ? '' : row.skill,
     label: metricLabel(row),
+    unit: gainUnit(row, 2),
     status: row.status,
     startsAt: row.starts_at,
     endsAt: row.ends_at,

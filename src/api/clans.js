@@ -58,7 +58,7 @@ export const clansApi = {
   inviteImageUrl: (token) => `${BASE_URL}/clans/invite/${enc(token)}/image.png`,
   inviteUrl: (token) => `${window.location.origin}/join/${enc(token)}`,
   pageUrl: (slug) => `${window.location.origin}/clans/${enc(slug)}`,
-  // Owner or moderator. `body`: { title, metric: 'skill_xp' | 'overall_xp', skill, startsAt, endsAt } (dates as ISO strings).
+  // Owner or moderator. `body`: { title, metric: 'skill_xp' | 'overall_xp' | 'activity' (with the hiscores name in `activity`), skill, startsAt, endsAt } (dates as ISO strings).
   createCompetition: (slug, body) => api.post(`/clans/${enc(slug)}/competitions`, body),
 }
 

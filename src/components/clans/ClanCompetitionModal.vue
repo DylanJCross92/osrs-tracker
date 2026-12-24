@@ -12,6 +12,10 @@
             <span class="cmt-mode-icon" aria-hidden="true"><img :src="skillIconSrc(weekSkill)" alt="" width="30" height="30" /></span>
             <span class="cmt-mode-text"><b>Skill of the Week</b><small>This week: {{ weekSkill }}</small></span>
           </button>
+          <button type="button" class="cmt-mode" :class="{ on: mode === 'botw' }" role="radio" :aria-checked="mode === 'botw'" @click="setMode('botw')">
+            <span class="cmt-mode-icon" aria-hidden="true"><img :src="activityIcon(weekBoss)" alt="" width="30" height="30" /></span>
+            <span class="cmt-mode-text"><b>Boss of the Week</b><small>This week: {{ weekBoss }}</small></span>
+          </button>
           <button type="button" class="cmt-mode" :class="{ on: mode === 'custom' }" role="radio" :aria-checked="mode === 'custom'" @click="setMode('custom')">
             <span class="cmt-mode-icon is-custom" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
@@ -55,6 +59,33 @@
           </div>
         </template>
 
+        <!-- Boss of the Week: the same, for kills -->
+        <template v-else-if="mode === 'botw'">
+          <div class="cmt-sotw">
+            <button type="button" class="cmt-sotw-icon" :class="{ open: bossPickerOpen }" :aria-expanded="bossPickerOpen" :aria-label="`${form.activity}. Choose a different boss`" @click="bossPickerOpen = !bossPickerOpen">
+              <img :src="activityIcon(form.activity)" alt="" width="44" height="44" />
+              <span class="cmt-sotw-edit" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
+            </button>
+            <div class="cmt-sotw-text">
+              <span class="cmt-sotw-label">{{ form.activity === featuredBoss ? `${weekWord} boss` : 'Your pick' }}</span>
+              <b>{{ form.activity }}</b>
+              <small>{{ form.activity === featuredBoss ? 'The same boss for everyone on TickGains, new every Monday. Most kills wins.' : `Not ${weekWord.toLowerCase()} pick (${featuredBoss}), but it works the same.` }}</small>
+            </div>
+            <div class="cmt-sotw-actions">
+              <button type="button" class="cmt-pill is-small" :class="{ on: bossPickerOpen }" :aria-expanded="bossPickerOpen" @click="bossPickerOpen = !bossPickerOpen">All bosses</button>
+              <button type="button" class="cmt-pill is-small" @click="shuffleBoss">Shuffle</button>
+              <button v-if="form.activity !== featuredBoss" type="button" class="cmt-pill is-small" @click="resetWeekBoss">{{ weekWord }}</button>
+            </div>
+          </div>
+          <ClanActivityPicker v-if="bossPickerOpen" bosses-only :model-value="form.activity" @update:model-value="pickBoss" />
+          <div class="cmt-choice cmt-quick" role="radiogroup" aria-label="When it starts">
+            <span class="cmt-quick-label">Starts</span>
+            <button type="button" class="cmt-pill is-small" :class="{ on: sotwStart === 'now' }" role="radio" :aria-checked="sotwStart === 'now'" @click="setSotwStart('now')">Right now</button>
+            <button type="button" class="cmt-pill is-small" :class="{ on: sotwStart === 'monday' }" role="radio" :aria-checked="sotwStart === 'monday'" @click="setSotwStart('monday')">Next Monday</button>
+            <span class="cmt-quick-label">for one week</span>
+          </div>
+        </template>
+
         <!-- Custom: everything is up to you -->
         <template v-else>
           <fieldset class="cmt-group">
@@ -62,7 +93,9 @@
             <div class="cmt-choice" role="radiogroup" aria-label="What is measured">
               <button type="button" class="cmt-pill" :class="{ on: form.metric === 'skill_xp' }" role="radio" :aria-checked="form.metric === 'skill_xp'" @click="setMetric('skill_xp')">XP in one skill</button>
               <button type="button" class="cmt-pill" :class="{ on: form.metric === 'overall_xp' }" role="radio" :aria-checked="form.metric === 'overall_xp'" @click="setMetric('overall_xp')">Overall XP</button>
+              <button type="button" class="cmt-pill" :class="{ on: form.metric === 'activity' }" role="radio" :aria-checked="form.metric === 'activity'" @click="setMetric('activity')">Boss kills or clues</button>
             </div>
+            <ClanActivityPicker v-if="form.metric === 'activity'" v-model="form.activity" @update:model-value="syncTitle" />
             <label v-if="form.metric === 'skill_xp'" class="cmt-field">
               <span>Skill</span>
               <select v-model="form.skill" @change="syncTitle">
@@ -138,7 +171,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import { track } from '@/utils/analytics'
-import { LENGTHS, applyLength, applySotw, blankForm, buildCompetitionBody, defaultTitle, describeWindow, nextMonday, setStartNow, skillOfTheWeek, toDateInput } from '@/utils/competitionForm'
+import ClanActivityPicker from '@/components/clans/ClanActivityPicker.vue'
+import { LENGTHS, WEEKLY_BOSSES, applyBotw, applyLength, applySotw, blankForm, bossOfTheWeek, buildCompetitionBody, defaultTitle, describeWindow, nextMonday, setStartNow, skillOfTheWeek, toDateInput } from '@/utils/competitionForm'
+import { activityIcon } from '@/utils/hiscoreActivities'
 import { SKILL_GRID_ORDER, SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 
 const props = defineProps({ clan: { type: Object, required: true } })
@@ -151,11 +186,15 @@ const pickerOpen = ref(false)
 const sotwWrap = ref(null)
 const weekSkill = skillOfTheWeek(SKILLS)
 const nextWeekSkill = skillOfTheWeek(SKILLS, nextMonday(new Date()))
+const weekBoss = bossOfTheWeek()
+const nextWeekBoss = bossOfTheWeek(nextMonday(new Date()))
+const bossPickerOpen = ref(false)
 // It opens on the quick choice: this week's skill, a week long, starting now.
 const mode = ref('sotw')
 const sotwStart = ref('now')
 // The featured skill for the week the competition would run in: this week's when it starts now, next week's from Monday.
 const featured = computed(() => (sotwStart.value === 'monday' ? nextWeekSkill : weekSkill))
+const featuredBoss = computed(() => (sotwStart.value === 'monday' ? nextWeekBoss : weekBoss))
 const weekWord = computed(() => (sotwStart.value === 'monday' ? "Next week's" : "This week's"))
 const form = reactive(blankForm())
 applySotw(form, weekSkill, 'now')
@@ -165,7 +204,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'your local tim
 // The suggested title follows the choices until the person types their own.
 const titleEdited = ref(false)
 const syncTitle = () => {
-  if (!titleEdited.value) form.title = defaultTitle(form.metric, form.skill)
+  if (!titleEdited.value) form.title = defaultTitle(form.metric, form.skill, form.activity)
 }
 const setMetric = (m) => {
   form.metric = m
@@ -176,16 +215,27 @@ function setMode(m) {
   if (m === mode.value) return
   mode.value = m
   pickerOpen.value = false
+  bossPickerOpen.value = false
   if (m === 'sotw') {
     titleEdited.value = false
     applySotw(form, SKILLS.includes(form.skill) ? form.skill : featured.value, sotwStart.value)
+  } else if (m === 'botw') {
+    titleEdited.value = false
+    applyBotw(form, WEEKLY_BOSSES.includes(form.activity) ? form.activity : featuredBoss.value, sotwStart.value)
   } else {
     titleEdited.value = false
     syncTitle()
   }
 }
 const setSotwStart = (k) => {
-  // Someone still on the featured skill follows it to the other week; a skill they shuffled to stays.
+  // Someone still on the featured skill or boss follows it to the other week; one they shuffled to stays.
+  if (mode.value === 'botw') {
+    const followingBoss = form.activity === featuredBoss.value
+    sotwStart.value = k
+    titleEdited.value = false
+    applyBotw(form, followingBoss ? featuredBoss.value : form.activity, k)
+    return
+  }
   const following = form.skill === featured.value
   sotwStart.value = k
   titleEdited.value = false
@@ -200,6 +250,20 @@ function pickSkill(name) {
 function shuffle() {
   const others = SKILLS.filter((x) => x !== form.skill)
   applySotw(form, others[Math.floor(Math.random() * others.length)], sotwStart.value)
+  titleEdited.value = false
+}
+function pickBoss(name) {
+  applyBotw(form, name, sotwStart.value)
+  titleEdited.value = false
+  bossPickerOpen.value = false
+}
+function shuffleBoss() {
+  const others = WEEKLY_BOSSES.filter((x) => x !== form.activity)
+  applyBotw(form, others[Math.floor(Math.random() * others.length)], sotwStart.value)
+  titleEdited.value = false
+}
+const resetWeekBoss = () => {
+  applyBotw(form, featuredBoss.value, sotwStart.value)
   titleEdited.value = false
 }
 const resetWeekSkill = () => {
@@ -242,6 +306,7 @@ async function submit() {
 const onKey = (e) => {
   if (e.key !== 'Escape') return
   if (pickerOpen.value) pickerOpen.value = false
+  else if (bossPickerOpen.value) bossPickerOpen.value = false
   else emit('close')
 }
 const onDocClick = (e) => {
