@@ -24,6 +24,8 @@ describe('competition metric words (site)', () => {
     expect(metricIcon({ metric: 'skill_xp', skill: 'Mining' })).toContain('mining')
     expect(metricIcon(boss)).toContain('vorkath')
     expect(iconForName('Mining')).toContain('mining')
+    // The weekly race is about overall XP, which is not one of the 24 skills.
+    expect(iconForName('Overall')).toBe('/icons/skills/overall.gif')
     expect(iconForName('Vorkath')).toContain('vorkath')
   })
 

@@ -38,7 +38,7 @@ export function nobodyText(c) {
 
 /** The picture for a skill or activity by name (a skill's icon, or the hiscores picture of an activity). */
 export function iconForName(name) {
-  return SKILL_NAMES.includes(name) ? skillIconSrc(name) : activityIcon(name) || skillIconSrc('Overall')
+  return name === 'Overall' || SKILL_NAMES.includes(name) ? skillIconSrc(name) : activityIcon(name) || skillIconSrc('Overall')
 }
 
 /** The picture for a competition: the skill's icon, the Overall icon, or the activity's. */
