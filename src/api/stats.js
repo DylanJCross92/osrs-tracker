@@ -29,6 +29,8 @@ export const statsApi = {
   announcementTest: (key) => api.post(`/admin/announcements/${key}/test`),
   announcementSend: (key) => api.post(`/admin/announcements/${key}/send`),
   themes: (days = 30) => api.get(`/admin/stats/themes?days=${days}`),
+  // Site owner only: how the Discord bot is used. { days, uses, dmUses, servers, people, dmPeople, daily: [{ day, uses }], commands: [{ command, uses }], serverList: [{ guildId, uses, people, lastDay, topCommand, clan }] }.
+  discord: (days = 30) => api.get(`/admin/stats/discord?days=${days}`),
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
   features: (days = 90) => api.get(`/admin/stats/features?days=${days}`),

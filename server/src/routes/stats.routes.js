@@ -9,6 +9,7 @@ import { activeAccounts, dailyActive, deleteVisitor, eventDetail, eventsOverview
 import { homeSharers, homeVisitors, statsHome } from '../services/statsHome.service.js'
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
+import { discordUsage } from '../services/discordUsage.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
@@ -191,6 +192,8 @@ const ownerStats = (path, answer) =>
     }
   })
 ownerStats('/admin/stats/home', () => statsHome())
+// How the Discord bot is used: commands, servers (by id) and how many different people.
+ownerStats('/admin/stats/discord', (req) => discordUsage(askedDays(req)))
 // Which kinds of shared content bring people in, and how active those people are (the top of the Sharing report).
 ownerStats('/admin/stats/share-drivers', (req) => shareDrivers(askedDays(req)))
 ownerStats('/admin/stats/home/visitors', (req) => homeVisitors(Number(req.query.days) === 7 ? 7 : 1, typeof req.query.q === 'string' ? req.query.q.slice(0, 80) : ''))

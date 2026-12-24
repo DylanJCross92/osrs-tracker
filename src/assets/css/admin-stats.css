@@ -519,3 +519,4 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 @media (max-width: 380px) {
 .sd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.dc-id { display: block; margin-top: 2px; padding: 0; color: var(--muted); font-size: 0.78rem; font-weight: 500; font-variant-numeric: tabular-nums; }

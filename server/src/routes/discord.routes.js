@@ -1,6 +1,7 @@
 import express, { Router } from 'express'
 import { verifyDiscordRequest } from '../utils/discordBot.js'
 import { privateCommands, runAutocomplete, runCommand } from '../services/discordBot.service.js'
+import { recordDiscordUse } from '../services/discordUsage.service.js'
 
 // The Discord bot. Discord calls this address for every slash command (set it as the application's "Interactions Endpoint URL" in the developer
 // portal), so the bot needs no process of its own: it is part of this server. Every request is signed by Discord and is checked before anything
@@ -85,6 +86,7 @@ discordRouter.post('/interactions', express.raw({ type: '*/*', limit: '100kb' })
     res.json({ type: DEFERRED_MESSAGE, data: priv ? { flags: EPHEMERAL } : {} })
     // The server it was used in (none in a DM), so a clan connected from that server is found without naming it.
     const guildId = /^\d{5,25}$/.test(String(interaction.guild_id || '')) ? String(interaction.guild_id) : null
+    recordDiscordUse(interaction.data, userId, guildId)
     runCommand(interaction.data, userId, guildId).then((body) => finish(interaction, body))
     return
   }

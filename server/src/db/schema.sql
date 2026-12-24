@@ -951,3 +951,19 @@ CREATE TABLE IF NOT EXISTS discord_links (
   player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- How the Discord bot is used, for the owner's statistics: a tally of uses a day per command and server (guild_id is '' in a DM), and which people
+-- used it, kept only as a short one-way code (never the Discord user id) so the page can say how many different people there were.
+CREATE TABLE IF NOT EXISTS discord_usage (
+  day DATE NOT NULL,
+  command TEXT NOT NULL,
+  guild_id TEXT NOT NULL DEFAULT '',
+  uses INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, command, guild_id)
+);
+CREATE TABLE IF NOT EXISTS discord_usage_people (
+  day DATE NOT NULL,
+  guild_id TEXT NOT NULL DEFAULT '',
+  person TEXT NOT NULL,
+  PRIMARY KEY (day, guild_id, person)
+);

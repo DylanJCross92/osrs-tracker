@@ -30,6 +30,7 @@
       <StatsAudience v-else-if="tab === 'visitors'" :days="days" :select="pick" />
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
       <StatsThemes v-else-if="tab === 'themes'" :days="days" />
+      <StatsDiscord v-else-if="tab === 'discord'" :days="days" />
       <StatsSharing v-else :days="days" />
     </template>
   </div>
@@ -54,6 +55,7 @@ import StatsTime from '@/components/admin/stats/StatsTime.vue'
 import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import StatsThemes from '@/components/admin/stats/StatsThemes.vue'
+import StatsDiscord from '@/components/admin/stats/StatsDiscord.vue'
 import StatsAudience from '@/components/admin/stats/StatsAudience.vue'
 import { setPageMeta } from '@/utils/pageMeta'
 import { rangeText } from '@/components/admin/stats/statsFormat'
@@ -69,6 +71,7 @@ const GROUPS = [
   { label: 'Features', tabs: [{ key: 'usage', label: 'Parts of the site' }, { key: 'features', label: 'Actions' }, { key: 'themes', label: 'Themes' }] },
   { label: 'Funnels', tabs: [{ key: 'conversion' }] },
   { label: 'Sharing', tabs: [{ key: 'sharing' }] },
+  { label: 'Discord bot', tabs: [{ key: 'discord' }] },
   { label: 'Growth', tabs: [{ key: 'overview', label: 'Site growth' }, { key: 'followers', label: 'Most followed' }] },
 ]
 const route = useRoute()
