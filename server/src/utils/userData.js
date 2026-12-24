@@ -1,3 +1,5 @@
+import { SKILL_NAMES } from '../services/osrsHiscores.service.js'
+
 // What an account may keep from the browser, and how big it may be. The server keeps only these keys, in this shape,
 // so the data column cannot be used to store arbitrary files. Each key is { value, updatedAt } where updatedAt is an
 // ISO time the browser sets when that key last changed (used to decide which side is newer).
@@ -8,6 +10,7 @@ export const MAX_RECENTS = 10
 export const MAX_SET = 200
 export const MAX_WATCH = 100
 export const MAX_GE_ALERTS = 50
+export const MAX_CUSTOM_METHODS = 40
 const NAME_RE = /^[A-Za-z0-9 _-]{1,12}$/
 const ID_RE = /^[\w-]{1,40}$/
 
@@ -143,6 +146,38 @@ export function cleanItemGoals(list) {
   return out
 }
 
+// The player's own training methods (src/utils/customMethods.js): { id, skill, name, xpPerHour, gpPerHour, addedAt }. A skill name, a short safe name, xp an hour
+// from 1 to 10 million and a gp an hour (negative for a cost) or null. One per name in a skill, at most MAX_CUSTOM_METHODS.
+const CUSTOM_ID = /^[A-Za-z0-9_-]{1,24}$/
+export function cleanCustomMethods(list) {
+  if (!Array.isArray(list)) return null
+  const out = []
+  for (const m of list) {
+    if (!isObj(m) || typeof m.id !== 'string' || !CUSTOM_ID.test(m.id) || !SKILL_NAMES.includes(m.skill)) continue
+    const name = String(m.name ?? '').replace(/[^A-Za-z0-9 '&()+-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30)
+    const xp = Math.floor(Number(m.xpPerHour))
+    if (!name || !(xp >= 1) || xp > 10_000_000) continue
+    const gpRaw = m.gpPerHour === null || m.gpPerHour === undefined || m.gpPerHour === '' ? NaN : Math.round(Number(m.gpPerHour))
+    if (out.some((x) => x.skill === m.skill && x.name.toLowerCase() === name.toLowerCase() || x.id === m.id)) continue
+    const intensity = ['AFK', 'Low', 'Medium', 'High'].find((e) => e.toLowerCase() === String(m.intensity ?? '').trim().toLowerCase())
+    const level = Math.floor(Number(m.minLevel))
+    const note = String(m.note ?? '').replace(/[^A-Za-z0-9 '&()+-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    out.push({
+      id: m.id,
+      skill: m.skill,
+      name,
+      xpPerHour: xp,
+      gpPerHour: Number.isFinite(gpRaw) && Math.abs(gpRaw) <= 1_000_000_000 ? gpRaw : null,
+      ...(intensity ? { intensity } : {}),
+      ...(level >= 2 && level <= 99 ? { minLevel: level } : {}),
+      ...(note ? { note } : {}),
+      addedAt: isoOrNull(m.addedAt),
+    })
+    if (out.length >= MAX_CUSTOM_METHODS) break
+  }
+  return out
+}
+
 // Price alerts: { id, slug, dir: 'above' | 'below', price } for an item address, at most MAX_GE_ALERTS (see src/utils/priceAlerts.js).
 function cleanGeAlerts(list) {
   if (!Array.isArray(list)) return null
@@ -269,6 +304,7 @@ export function sanitizeUserData(input) {
   take('requirements', cleanRequirements)
   take('watch', cleanWatch)
   take('itemGoals', cleanItemGoals)
+  take('customMethods', cleanCustomMethods)
   take('geAlerts', cleanGeAlerts)
   take('plannerProfile', cleanPlannerProfile)
   take('plannerPrefs', cleanPlannerPrefs)

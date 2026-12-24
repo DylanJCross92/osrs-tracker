@@ -113,6 +113,7 @@
         <div class="msheet-tabs pm-tabs" role="tablist" aria-label="Which methods to show">
           <button type="button" role="tab" :aria-selected="tab === 'best'" :class="{ active: tab === 'best' }" @click="tab = 'best'">Recommended<small>the best options for these levels</small></button>
           <button type="button" role="tab" :aria-selected="tab === 'all'" :class="{ active: tab === 'all' }" @click="tab = 'all'">All training methods<small>{{ catalogue.length }} you can use in this route</small></button>
+          <button type="button" role="tab" :aria-selected="tab === 'own'" :class="{ active: tab === 'own' }" @click="showOwn">Your own<small>{{ haveSaved ? `${savedCount} saved` : 'enter your own rates' }}</small></button>
         </div>
         <!-- Only this part scrolls: the title and tabs above and the levels bar below stay in view -->
         <div class="msheet-body">
@@ -122,7 +123,10 @@
         </p>
         <p v-if="tab === 'best' && !best.length" class="msheet-note">No method in the catalog covers these levels. Open All training methods to see what exists for {{ skill }}.</p>
         <p v-if="tab === 'all'" class="msheet-note">Pick a method, then choose which levels to use it for. Anywhere it does not reach, the planner fills in the rest.</p>
+        <!-- Something the list does not have: the player's own methods, saved ones to reuse and a form for a new one -->
+        <CustomMethodFields v-if="tab === 'own'" v-model="own" :skill="skill" />
         <MethodPicker
+          v-else
           :key="tab"
           :from-level="current.startLevel"
           :to-level="current.endLevel"
@@ -139,14 +143,14 @@
         />
         </div>
         <!-- A method is picked first; then the levels it is used for are chosen here and confirmed with one button -->
-        <div v-if="picked" class="msheet-apply" role="group" aria-label="Levels to use it for">
+        <div v-if="picked || ownChoice" class="msheet-apply" role="group" aria-label="Levels to use it for">
           <div class="msheet-apply-line">
-            <span>Use <b>{{ picked.name }}</b> for levels from</span>
+            <span>Use <b>{{ picked ? picked.name : ownChoice.name || CUSTOM_NAME }}</b> for levels from</span>
             <select v-model.number="rangeFrom" aria-label="From level" @change="fixRange('from')"><option v-for="l in fromOptions" :key="l" :value="l">{{ l }}</option></select>
             <span>to</span>
             <select v-model.number="rangeTo" aria-label="To level" @change="fixRange('to')"><option v-for="l in toOptions" :key="l" :value="l">{{ l }}</option></select>
           </div>
-          <button type="button" class="btn btn-primary" @click="apply()">{{ unchanged ? 'Keep it' : 'Use it' }}</button>
+          <button type="button" class="btn btn-primary" @click="ownChoice ? applyOwn() : apply()">{{ unchanged ? 'Keep it' : 'Use it' }}</button>
         </div>
       </div>
     </div>
@@ -158,6 +162,8 @@ import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import GpTip from '@/components/planner/GpTip.vue'
 import MethodPicker from '@/components/planner/MethodPicker.vue'
 import PlannerQuestSheet from '@/components/planner/PlannerQuestSheet.vue'
+import CustomMethodFields from '@/components/planner/CustomMethodFields.vue'
+import { useCustomMethods } from '@/composables/useCustomMethods'
 import { routeFlag } from '@/utils/requirements'
 import { averageBetween, hasTypicalRange, segmentMethod, stepRangeText, typicalRangeText } from '@/utils/methodRates'
 import RouteReqTip from '@/components/planner/RouteReqTip.vue'
@@ -165,7 +171,7 @@ import RateLadderTip from '@/components/planner/RateLadderTip.vue'
 import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
 import { methodsForSkill } from '@/data/trainingMethods'
 import { methodIconSrc } from '@/data/methodIcons'
-import { formatNum, formatHours, formatGp, formatGpRange } from '@/utils/planner'
+import { formatNum, formatHours, formatGp, formatGpRange, CUSTOM_ID, CUSTOM_NAME, cleanCustomMethod } from '@/utils/planner'
 import { daysLabel } from '@/utils/farmingRuns'
 import { isLive } from '@/utils/methodPricing'
 import { placesLine } from '@/data/methodLocations'
@@ -214,16 +220,34 @@ const pickedId = ref(null)
 const picked = computed(() => (pickedId.value ? methodsForSkill(props.skill).find((m) => m.id === pickedId.value) || null : null))
 const rangeFrom = ref(1)
 // Nothing to change: the step's own method with the step's own levels.
-const unchanged = computed(() => !!picked.value && current.value?.kind !== 'custom' && picked.value.id === current.value?.method?.id && rangeFrom.value === current.value.startLevel && rangeTo.value === current.value.endLevel)
+const unchanged = computed(() => {
+  const seg = current.value
+  if (!seg || seg.kind === 'custom' || rangeFrom.value !== seg.startLevel || rangeTo.value !== seg.endLevel) return false
+  if (ownChoice.value) return !!seg.method?.custom && seg.method.name === (ownChoice.value.name || CUSTOM_NAME) && seg.method.xpPerHour === ownChoice.value.xpPerHour && (seg.method.gpPerHour ?? null) === ownChoice.value.gpPerHour
+  return !!picked.value && picked.value.id === seg.method?.id
+})
+// The player's own method: whether its form is open, what is typed in it, and the cleaned figures once there are enough to use.
+const ownOpen = computed(() => tab.value === 'own')
+const customs = useCustomMethods()
+const savedCount = computed(() => (props.skill ? customs.methodsFor(props.skill).length : 0))
+const haveSaved = computed(() => savedCount.value > 0)
+const own = ref({ name: '', xpPerHour: null, gpPerHour: null, intensity: '', minLevel: null, note: '' })
+const ownChoice = computed(() => (ownOpen.value ? cleanCustomMethod(own.value) : null))
+function showOwn() {
+  tab.value = 'own'
+  pickedId.value = null
+}
 const rangeTo = ref(99)
 const current = computed(() => (editing.value >= 0 ? props.segments[editing.value] : custom.value ? { kind: 'custom', startLevel: custom.value.start, endLevel: custom.value.end, method: null } : null))
 // The first level is the lowest the method can be started at (or where the route starts, if that is later); the last is up to the route's end.
+// The last level a range can reach: the route's end, or (for a method of your own, which may need a high level) up to 99, which raises the goal to match.
+const reach = computed(() => (ownOpen.value ? Math.max(99, bounds.value.end) : bounds.value.end))
 const fromOptions = computed(() => {
-  const lo = Math.max(bounds.value.start, picked.value?.minLevel ?? 1)
-  const hi = Math.max(bounds.value.end - 1, lo)
+  const lo = Math.max(bounds.value.start, picked.value?.minLevel ?? ownChoice.value?.minLevel ?? 1)
+  const hi = Math.max(reach.value - 1, lo)
   return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
 })
-const toOptions = computed(() => Array.from({ length: Math.max(bounds.value.end - rangeFrom.value, 1) }, (_, i) => rangeFrom.value + 1 + i))
+const toOptions = computed(() => Array.from({ length: Math.max(reach.value - rangeFrom.value, 1) }, (_, i) => rangeFrom.value + 1 + i))
 function setRange(from, to) {
   rangeFrom.value = from
   rangeTo.value = to
@@ -231,7 +255,7 @@ function setRange(from, to) {
 // Keeps the two levels inside the options and in order (at least one level apart).
 function fixRange(edited) {
   const lo = fromOptions.value[0]
-  const end = bounds.value.end
+  const end = reach.value
   let from = Math.min(Math.max(Math.round(Number(rangeFrom.value)) || lo, lo), Math.max(end - 1, lo))
   let to = Math.min(Math.max(Math.round(Number(rangeTo.value)) || end, from + 1), end)
   if (edited === 'to' && to <= from) from = Math.max(to - 1, lo)
@@ -263,7 +287,7 @@ const close = () => {
 }
 
 // Two views of the choices for a step: the few best options, or every method that works for all of those levels.
-const tab = ref('best')
+const tab = ref('best') // 'best', 'all' or 'own'
 // Every method that can be used somewhere in these levels. The ones that cover all of them are the best fit for the whole stretch;
 // the others (they start later, or stop earlier) are still choices, and are used for the levels they cover.
 const all = computed(() => (current.value ? overlapping(current.value.startLevel, current.value.endLevel) : []))
@@ -310,12 +334,15 @@ watch(
   (open) => {
     if (open) {
       // A step that already has a method opens with it selected, and the levels it covers filled in, so they can be changed straight away.
-      const own = current.value.method?.id
-      pickedId.value = own && methodsForSkill(props.skill).some((m) => m.id === own) ? own : null
+      const ownId = current.value.method?.id
+      pickedId.value = ownId && methodsForSkill(props.skill).some((m) => m.id === ownId) ? ownId : null
+      // A step that is the player's own method opens with its figures in the form.
+      const mine = current.value.method?.custom ? current.value.method : null
+      own.value = mine ? { name: mine.name === CUSTOM_NAME ? '' : mine.name, xpPerHour: mine.xpPerHour, gpPerHour: mine.gpPerHour ?? null, intensity: mine.intensity || '', minLevel: mine.minLevel || null, note: mine.description || '' } : { name: '', xpPerHour: null, gpPerHour: null, intensity: '', minLevel: null, note: '' }
       setRange(current.value.startLevel, current.value.endLevel)
       // Start on the best options, unless the pick already made is not one of them.
       const picked = current.value?.kind === 'manual' ? current.value.method?.id : null
-      tab.value = (picked && !best.value.some((m) => m.id === picked)) || !best.value.length ? 'all' : 'best'
+      tab.value = mine ? 'own' : (picked && !best.value.some((m) => m.id === picked)) || !best.value.length ? 'all' : 'best'
       document.addEventListener('keydown', onKey, true)
       nextTick(() => closeBtn.value?.focus())
     } else document.removeEventListener('keydown', onKey, true)
@@ -345,6 +372,24 @@ function apply(methodId = pickedId.value) {
     if (seg.kind !== 'custom' && same && methodId === seg.method?.id) return close()
     emit('set', { fromLevel: rangeFrom.value, toLevel: rangeTo.value, methodId })
   } else emit('set', { fromLevel: seg.startLevel, toLevel: seg.endLevel, methodId: null })
+  close()
+}
+
+// A method of your own that needs a level starts there, like the list's methods do: the levels move up to it when it is set.
+watch(
+  () => (ownOpen.value ? ownChoice.value?.minLevel ?? 0 : 0),
+  (min) => {
+    const seg = current.value
+    if (!seg) return
+    const lo = Math.max(bounds.value.start, min)
+    const from = Math.min(Math.max(seg.startLevel, min), Math.max(reach.value - 1, lo))
+    setRange(from, seg.endLevel > from ? seg.endLevel : reach.value)
+  },
+)
+
+function applyOwn() {
+  if (!ownChoice.value) return
+  emit('set', { fromLevel: rangeFrom.value, toLevel: rangeTo.value, methodId: CUSTOM_ID, custom: ownChoice.value })
   close()
 }
 

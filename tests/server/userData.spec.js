@@ -164,3 +164,30 @@ describe('item goals', () => {
     expect(sanitizeUserData({ itemGoals: { value: 'twisted-bow', updatedAt: T } }).itemGoals).toBeUndefined()
   })
 })
+
+describe('custom methods', () => {
+  it('keeps a clean list and cleans the rest', async () => {
+    const { sanitizeUserData } = await import('../../server/src/utils/userData.js')
+    const value = [
+      { id: 'm_abc', skill: 'Mining', name: ' My   iron!! spot ', xpPerHour: 45_000.6, gpPerHour: -20_000, addedAt: '2026-12-23T10:00:00Z' },
+      { id: 'm_abc', skill: 'Mining', name: 'Same id', xpPerHour: 5 },
+      { id: 'm_def', skill: 'Mining', name: 'MY IRON SPOT', xpPerHour: 5 },
+      { id: 'm_ghi', skill: 'Nonsense', name: 'Bad skill', xpPerHour: 5 },
+      { id: 'm_jkl', skill: 'Fishing', name: 'No rate', xpPerHour: 0 },
+      { id: 'm_mno', skill: 'Fishing', name: 'Too fast', xpPerHour: 10_000_001 },
+      { id: 'bad id', skill: 'Fishing', name: 'Bad id', xpPerHour: 5 },
+      { id: 'm_pqr', skill: 'Fishing', name: 'Unpriced', xpPerHour: 9000, gpPerHour: 'x' },
+    ]
+    const out = sanitizeUserData({ customMethods: { value, updatedAt: '2026-12-23T10:00:00Z' } })
+    expect(out.customMethods.value).toEqual([
+      { id: 'm_abc', skill: 'Mining', name: 'My iron spot', xpPerHour: 45_000, gpPerHour: -20_000, addedAt: '2026-12-23T10:00:00.000Z' },
+      { id: 'm_pqr', skill: 'Fishing', name: 'Unpriced', xpPerHour: 9000, gpPerHour: null, addedAt: null },
+    ])
+  })
+  it('keeps at most 40, and ignores anything that is not a list', async () => {
+    const { sanitizeUserData, MAX_CUSTOM_METHODS } = await import('../../server/src/utils/userData.js')
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, skill: 'Mining', name: `Spot ${i}`, xpPerHour: 1000 }))
+    expect(sanitizeUserData({ customMethods: { value: many } }).customMethods.value).toHaveLength(MAX_CUSTOM_METHODS)
+    expect(sanitizeUserData({ customMethods: { value: 'x' } }).customMethods).toBeUndefined()
+  })
+})

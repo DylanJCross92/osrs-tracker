@@ -65,7 +65,7 @@
             </span>
             <!-- How long the whole goal takes on this method (the route may use other methods before or after it) -->
             <span v-if="hoursFor" class="mpick-cell mpick-time" :class="{ 'is-best': m.id === quickestId }"><small>Time</small>{{ timeText(m) }}</span>
-            <span class="mpick-cell mpick-int"><small>Effort</small>{{ m.intensity }}</span>
+            <span class="mpick-cell mpick-int"><small>Effort</small>{{ m.intensity || '-' }}</span>
             <!-- Farming runs: what opens up as the levels come, instead of the long note on herb patches -->
             <span v-if="m.runBased && opensUp(m).length" class="mpick-foot" :class="{ 'has-ico': anyIcon }">
               <small class="mpick-req">
@@ -88,6 +88,8 @@
             </button>
             <FarmingRunsSetting v-if="farmOpen" :model-value="farmRuns" :level="Math.min(Math.max((hasLevels ? toLevel : 99) - 1, 9), 99)" @update:model-value="(v) => emit('update:farmRuns', v)" />
           </div>
+          <!-- The player's own methods can be taken out of their list from the row -->
+          <button v-if="removable && m.custom" type="button" class="mpick-map mpick-del" :aria-label="`Remove ${m.name} from your custom methods`" title="Remove it from your list. Plans that use it keep their own copy." @click="emit('remove', m)">✕</button>
           <!-- A map pin on the right of the row (outside the row's button, since a button cannot hold another): it opens where to train this method -->
           <template v-if="placesLine(m)">
             <button type="button" class="mpick-map" :class="{ on: whereOpen === m.id }" :aria-expanded="whereOpen === m.id" :aria-label="`Where to train ${m.name}`" :title="`Where to train: ${placesLine(m)}`" @click="toggleWhere(m.id, $event)">
@@ -150,8 +152,10 @@ const props = defineProps({
   toLevel: { type: Number, default: null },
   // How long the goal takes on a method: (method) => hours, or null when there is no figure. Adds a Time column when given.
   hoursFor: { type: Function, default: null },
+  // Rows that are the player's own methods (custom: true) get a button to remove them ('remove', with the method).
+  removable: { type: Boolean, default: false },
 })
-const emit = defineEmits(['update:modelValue', 'update:farmRuns'])
+const emit = defineEmits(['update:modelValue', 'update:farmRuns', 'remove'])
 const farmOpen = ref(false)
 
 const reqCtx = inject(plannerRequirementContext, null)

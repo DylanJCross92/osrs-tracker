@@ -212,23 +212,95 @@ export function withRouteOverrides(list, picks) {
   return picks.reduce((acc, o) => setOverrideRange(acc, o.fromLevel, o.toLevel, o.methodId), list || [])
 }
 
+// --- A method of the player's own ----------------------------------------------------------------------------------------------------
+// Something the catalog does not list, with the rates the player gets from it: a name, xp an hour and (optionally) gp an hour. It is the method
+// 'custom' for a whole skill (goal.customXpPerHour, customGpPerHour, customName) or, for a set of levels, an override with methodId 'custom' that
+// carries its own name, xpPerHour and gpPerHour.
+export const CUSTOM_ID = 'custom'
+export const CUSTOM_NAME = 'Custom rate'
+const CUSTOM_NAME_MAX = 30
+const CUSTOM_MAX_XP = 10_000_000
+const CUSTOM_MAX_GP = 1_000_000_000
+
+const CUSTOM_NOTE_MAX = 60
+/** Words kept to letters, numbers, spaces and a few marks, so they travel in a plan link without trouble. */
+const cleanCustomText = (text, max) => String(text ?? '').replace(/[^A-Za-z0-9 '&()+-]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
+export const cleanCustomName = (name) => cleanCustomText(name, CUSTOM_NAME_MAX)
+export const cleanCustomNote = (note) => cleanCustomText(note, CUSTOM_NOTE_MAX)
+/** How much attention a method wants, in the catalog's own words ('AFK', 'Low', 'Medium', 'High'); '' for not said. */
+export const CUSTOM_INTENSITIES = ['AFK', 'Low', 'Medium', 'High']
+export const cleanCustomIntensity = (v) => CUSTOM_INTENSITIES.find((i) => i.toLowerCase() === String(v ?? '').trim().toLowerCase()) || ''
+/** The level a method needs (2 to 99), or null for not said (or 1, which is no requirement). */
+export const cleanCustomLevel = (v) => {
+  const n = Math.floor(Number(v))
+  return v !== null && v !== undefined && v !== '' && n >= 2 && n <= 99 ? n : null
+}
+
+/**
+ * { name, xpPerHour, gpPerHour } with each part made sensible, or null when there is no usable xp an hour. gpPerHour may be negative (a cost) or null (not known).
+ * `intensity` (AFK, Low, Medium or High), `minLevel` (the level it needs) and `note` (a few words about it) are there only when they were given.
+ */
+export function cleanCustomMethod(c) {
+  const xp = Math.floor(Number(c?.xpPerHour))
+  if (!(xp >= 1) || xp > CUSTOM_MAX_XP) return null
+  const raw = c?.gpPerHour
+  const gp = raw === null || raw === undefined || raw === '' ? NaN : Math.round(Number(raw))
+  const intensity = cleanCustomIntensity(c?.intensity)
+  const minLevel = cleanCustomLevel(c?.minLevel)
+  const note = cleanCustomNote(c?.note)
+  return { name: cleanCustomName(c?.name), xpPerHour: xp, gpPerHour: Number.isFinite(gp) && Math.abs(gp) <= CUSTOM_MAX_GP ? gp : null, ...(intensity ? { intensity } : {}), ...(minLevel ? { minLevel } : {}), ...(note ? { note } : {}) }
+}
+
+/** The method object the planner works with for a custom method (the same shape the catalog's methods have, so effort and notes show where the catalog's do). */
+export const customMethod = (c) => {
+  const intensity = cleanCustomIntensity(c?.intensity)
+  const minLevel = cleanCustomLevel(c?.minLevel)
+  const note = cleanCustomNote(c?.note)
+  return { name: cleanCustomName(c?.name) || CUSTOM_NAME, xpPerHour: Math.floor(Number(c?.xpPerHour)), gpPerHour: Number.isFinite(c?.gpPerHour) ? c.gpPerHour : null, custom: true, ...(intensity ? { intensity } : {}), ...(minLevel ? { minLevel } : {}), ...(note ? { description: note } : {}) }
+}
+
+/** The custom fields of a whole-skill goal (customXpPerHour, customName, customGpPerHour, customIntensity, customMinLevel, customNote) as a custom method, or null. */
+export const goalCustom = (g) => cleanCustomMethod({ name: g?.customName, xpPerHour: g?.customXpPerHour, gpPerHour: g?.customGpPerHour, intensity: g?.customIntensity, minLevel: g?.customMinLevel, note: g?.customNote })
+/** The goal fields for a custom method, only the ones with something in them: what a saved or shared goal keeps next to customXpPerHour. */
+export function goalCustomFields(g) {
+  const c = g?.methodId === CUSTOM_ID ? goalCustom(g) : null
+  if (!c) return {}
+  return { ...(c.gpPerHour !== null ? { customGpPerHour: c.gpPerHour } : {}), ...(c.name ? { customName: c.name } : {}), ...(c.intensity ? { customIntensity: c.intensity } : {}), ...(c.minLevel ? { customMinLevel: c.minLevel } : {}), ...(c.note ? { customNote: c.note } : {}) }
+}
+
+const sameCustom = (a, b) => a.methodId !== CUSTOM_ID || (a.name === b.name && a.xpPerHour === b.xpPerHour && a.gpPerHour === b.gpPerHour && (a.intensity || '') === (b.intensity || '') && (a.minLevel || 0) === (b.minLevel || 0) && (a.note || '') === (b.note || ''))
+
+const spaced = (text) => String(text || '').replace(/ /g, '_')
+const unspaced = (text) => String(text || '').replace(/_/g, ' ')
+/** One level range as it goes in a plan link: from:to:method, or from:to:custom:xp:gp:name:effort:level:note (_ for spaces; an older link stops after the name). Nothing in it needs escaping. */
+export const overrideToken = (o) => `${o.fromLevel}:${o.toLevel}:${o.methodId === CUSTOM_ID ? `${CUSTOM_ID}:${o.xpPerHour}:${o.gpPerHour ?? ''}:${spaced(o.name)}:${o.intensity || ''}:${o.minLevel || ''}:${spaced(o.note)}`.replace(/:+$/, '') : o.methodId}`
+/** The other way: a range as it was written in a link, as an override (not yet cleaned). */
+export function parseOverrideToken(token) {
+  const [from, to, id, xp, gp, name, intensity, minLevel, note] = String(token).split(':')
+  const base = { fromLevel: from, toLevel: to, methodId: id }
+  return id === CUSTOM_ID ? { ...base, xpPerHour: xp, gpPerHour: gp === undefined || gp === '' ? null : gp, name: unspaced(name), intensity, minLevel, note: unspaced(note) } : base
+}
+
 /**
  * Manual choices for sets of levels: [{ fromLevel, toLevel, methodId }], each meaning "train from fromLevel up to toLevel with
- * this method". They sit on top of whatever route the goal's strategy gives and never overlap each other.
+ * this method". They sit on top of whatever route the goal's strategy gives and never overlap each other. A choice of methodId 'custom'
+ * also has the player's own name, xpPerHour and gpPerHour (see cleanCustomMethod); one without a usable xp an hour is dropped.
  */
 export function cleanOverrides(list) {
   if (!Array.isArray(list)) return []
   return list
-    .map((o) => ({ fromLevel: Math.floor(Number(o?.fromLevel)), toLevel: Math.floor(Number(o?.toLevel)), methodId: o?.methodId }))
-    .filter((o) => Number.isFinite(o.fromLevel) && Number.isFinite(o.toLevel) && o.fromLevel >= 1 && o.toLevel > o.fromLevel && o.toLevel <= MAX_VIRTUAL_LEVEL && typeof o.methodId === 'string' && o.methodId)
+    .map((o) => ({ fromLevel: Math.floor(Number(o?.fromLevel)), toLevel: Math.floor(Number(o?.toLevel)), methodId: o?.methodId, own: o?.methodId === CUSTOM_ID ? cleanCustomMethod(o) : null }))
+    .filter((o) => Number.isFinite(o.fromLevel) && Number.isFinite(o.toLevel) && o.fromLevel >= 1 && o.toLevel > o.fromLevel && o.toLevel <= MAX_VIRTUAL_LEVEL && typeof o.methodId === 'string' && o.methodId && (o.methodId !== CUSTOM_ID || o.own))
     .sort((a, b) => a.fromLevel - b.fromLevel)
+    .map(({ own, ...o }) => (own ? { ...o, ...own } : o))
 }
 
 /**
  * Sets (or, with a null methodId, clears) the manual method for the levels from..to. Whatever was chosen before for any of those
  * levels is replaced, and a choice that only partly overlaps is trimmed to the levels left over. Neighbours with the same method join up.
+ * For methodId 'custom', `custom` is the player's own { name, xpPerHour, gpPerHour }.
  */
-export function setOverrideRange(list, fromLevel, toLevel, methodId) {
+export function setOverrideRange(list, fromLevel, toLevel, methodId, custom = null) {
   const kept = []
   for (const o of cleanOverrides(list)) {
     if (o.toLevel <= fromLevel || o.fromLevel >= toLevel) kept.push(o)
@@ -237,12 +309,15 @@ export function setOverrideRange(list, fromLevel, toLevel, methodId) {
       if (o.toLevel > toLevel) kept.push({ ...o, fromLevel: toLevel })
     }
   }
-  if (methodId) kept.push({ fromLevel, toLevel, methodId })
+  if (methodId === CUSTOM_ID) {
+    const own = cleanCustomMethod(custom)
+    if (own) kept.push({ fromLevel, toLevel, methodId, ...own })
+  } else if (methodId) kept.push({ fromLevel, toLevel, methodId })
   kept.sort((a, b) => a.fromLevel - b.fromLevel)
   const merged = []
   for (const o of kept) {
     const last = merged[merged.length - 1]
-    if (last && last.methodId === o.methodId && last.toLevel === o.fromLevel) last.toLevel = o.toLevel
+    if (last && last.methodId === o.methodId && last.toLevel === o.fromLevel && sameCustom(last, o)) last.toLevel = o.toLevel
     else merged.push({ ...o })
   }
   return merged
@@ -251,7 +326,12 @@ export function setOverrideRange(list, fromLevel, toLevel, methodId) {
 // Lays the manual choices over a route: wherever one covers part of a piece, that part uses the chosen method.
 function applyOverrides(segments, overrides, startXp, targetXp) {
   const ranges = cleanOverrides(overrides)
-    .map((o) => ({ method: catalogMethod(o.methodId), from: Math.max(xpAtLevel(o.fromLevel), startXp), to: Math.min(xpAtLevel(o.toLevel), targetXp) }))
+    .map((o) => {
+      const method = o.methodId === CUSTOM_ID ? customMethod(o) : catalogMethod(o.methodId)
+      // A method of your own that needs a level is only used from that level on.
+      const first = Math.max(xpAtLevel(o.fromLevel), method?.custom && method.minLevel ? xpAtLevel(method.minLevel) : 0)
+      return { method, from: Math.max(first, startXp), to: Math.min(xpAtLevel(o.toLevel), targetXp) }
+    })
     .filter((r) => r.method && r.to > r.from)
   if (!ranges.length) return segments
   const out = []
@@ -348,7 +428,11 @@ function planGoalWith(goal) {
   } else if (!chosen) {
     const rate = Math.floor(goal.customXpPerHour || 0)
     if (!rate) return { ...result, complete: false, warning: 'Pick a training method or enter an XP/hour rate.' }
-    segments = [{ method: { name: 'Custom rate', xpPerHour: rate, gpPerHour: Number.isFinite(goal.customGpPerHour) ? goal.customGpPerHour : null }, fromXp: startXp, toXp: targetXp, kind: 'main' }]
+    const own = customMethod({ name: goal.customName, xpPerHour: rate, gpPerHour: goal.customGpPerHour, intensity: goal.customIntensity, minLevel: goal.customMinLevel, note: goal.customNote })
+    // A method of your own that needs a level starts there, like a catalog method does: the planner fills in the levels before it.
+    const prepEnd = Math.min(targetXp, own.minLevel ? xpAtLevel(own.minLevel) : 0)
+    if (prepEnd > startXp) segments.push(...fillRoute(goal.skill, startXp, prepEnd, 'fast', goal.gpValuePerHour ?? DEFAULT_GP_VALUE, allowedSet, blockedSet).map((x) => ({ ...x, kind: 'prep' })))
+    if (targetXp > Math.max(startXp, prepEnd)) segments.push({ method: own, fromXp: Math.max(startXp, prepEnd), toXp: targetXp, kind: 'main' })
   } else {
     const mainStart = xpAtLevel(chosen.minLevel)
     const mainEnd = chosen.maxLevel == null ? Infinity : xpAtLevel(chosen.maxLevel + 1)
@@ -529,7 +613,7 @@ export function encodePlan({ username, hoursPerDay, goals, strategy, gpValue, bu
   params.set(
     'g',
     goals
-      .map((g) => goalChunk([g.skill, g.currentXp, g.targetXp, g.methodId, g.methodId === 'custom' ? g.customXpPerHour || 0 : '', (g.quests || []).join('.'), cleanOverrides(g.overrides).map((o) => `${o.fromLevel}:${o.toLevel}:${o.methodId}`).join('.')]))
+      .map((g) => goalChunk([g.skill, g.currentXp, g.targetXp, g.methodId, g.methodId === 'custom' ? g.customXpPerHour || 0 : '', (g.quests || []).join('.'), cleanOverrides(g.overrides).map(overrideToken).join('.'), g.methodId === 'custom' && Number.isFinite(g.customGpPerHour) ? Math.round(g.customGpPerHour) : '', g.methodId === 'custom' ? spaced(cleanCustomName(g.customName)) : '', g.methodId === 'custom' ? cleanCustomIntensity(g.customIntensity) : '', g.methodId === 'custom' ? cleanCustomLevel(g.customMinLevel) || '' : '', g.methodId === 'custom' ? spaced(cleanCustomNote(g.customNote)) : '']))
       .join(','),
   )
   if (strategy && strategy !== AUTO_FAST) params.set('s', strategy)
@@ -563,15 +647,16 @@ export function decodePlan(query, validSkills) {
     .split(',')
     .map((chunk) => chunk.split('~'))
     .filter((p) => validSkills.includes(p[0]))
-    .map(([skill, cur, tgt, methodId, custom, quests, ranges]) => ({
+    .map(([skill, cur, tgt, methodId, custom, quests, ranges, customGp, customName, customIntensity, customLevel, customNote]) => ({
       skill,
       currentXp: Math.min(Math.max(parseInt(cur, 10) || 0, 0), MAX_XP),
       targetXp: Math.min(Math.max(parseInt(tgt, 10) || 0, 0), MAX_XP),
       // Links made before global strategies pinned every goal to a method; the old default (fastest) now means "follow the global strategy".
       methodId: methodId === GLOBAL_STRATEGY || methodId === AUTO_FAST ? GLOBAL_STRATEGY : methodId === 'custom' || isAuto(methodId) || getMethod(methodId) ? methodId : GLOBAL_STRATEGY,
       customXpPerHour: parseInt(custom, 10) || 0,
+      ...(methodId === 'custom' ? goalCustomFields({ methodId, customGpPerHour: Number.isFinite(parseInt(customGp, 10)) ? parseInt(customGp, 10) : null, customName: unspaced(customName), customIntensity, customMinLevel: customLevel, customNote: unspaced(customNote), customXpPerHour: 1 }) : {}),
       quests: String(quests || '').split('.').filter((id) => getQuest(id)),
-      overrides: cleanOverrides(String(ranges || '').split('.').filter(Boolean).map((r) => { const [f, t, id] = r.split(':'); return { fromLevel: f, toLevel: t, methodId: id } })).filter((o) => getMethod(o.methodId)?.skill === skill),
+      overrides: cleanOverrides(String(ranges || '').split('.').filter(Boolean).map(parseOverrideToken)).filter((o) => o.methodId === 'custom' || getMethod(o.methodId)?.skill === skill),
     }))
     .slice(0, 24)
   const hours = Math.min(Math.max(parseFloat(query.h) || 2, 0.25), 24)

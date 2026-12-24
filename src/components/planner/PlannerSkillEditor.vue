@@ -127,15 +127,12 @@
 
       <FarmingRunsSetting v-if="goal.skill === 'Farming' && usesRuns" :model-value="goal.farmRuns || null" :level="Math.min(Math.max(endLevel, 9), 99)" @update:model-value="(v) => $emit('patch', { farmRuns: v })" />
 
-      <button class="se-more-link" type="button" :aria-expanded="customOpen" @click="customOpen = !customOpen">{{ customOpen ? 'Close' : usesRuns ? 'Train with something other than runs' : 'Customize training methods' }} <span aria-hidden="true">{{ customOpen ? '↑' : '→' }}</span></button>
+      <button class="se-more-link" type="button" :aria-expanded="customOpen" @click="customOpen = !customOpen">{{ customOpen ? 'Close' : usesRuns ? 'Train with something other than runs' : 'Choose methods, or enter your own' }} <span aria-hidden="true">{{ customOpen ? '↑' : '→' }}</span></button>
       <div v-if="customOpen" class="se-custom">
         <h5 class="se-sub">One method for every level</h5>
         <div class="se-pick">
           <MethodPicker :model-value="isSpecific ? goal.methodId : ''" :methods="methods" :routes="[]" :farm-runs="goal.farmRuns || null" edit-runs @update:farm-runs="(v) => $emit('patch', { farmRuns: v })" @update:model-value="$emit('patch', { methodId: $event })" />
-          <label v-if="goal.methodId === 'custom'" class="se-inline">
-            <span>XP per hour</span>
-            <NumberInput :model-value="goal.customXpPerHour" :min="1" :max="10000000" commit="blur" @update:model-value="$emit('patch', { customXpPerHour: $event })" />
-          </label>
+          <CustomMethodFields v-if="goal.methodId === 'custom'" :skill="goal.skill" :model-value="{ name: goal.customName || '', xpPerHour: goal.customXpPerHour || null, gpPerHour: goal.customGpPerHour ?? null, intensity: goal.customIntensity || '', minLevel: goal.customMinLevel || null, note: goal.customNote || '' }" @update:model-value="setOwnWhole" />
         </div>
         <p v-if="method" class="se-hint">
           {{ method.description }} · {{ method.intensity }} intensity<span class="gp-figure"> ·
@@ -154,6 +151,13 @@
               <MethodPicker v-if="rangeMethods.length && rangeTo > rangeFrom" inline :from-level="rangeFrom" :to-level="rangeTo" model-value="" :methods="rangeMethods" :allow-custom="false" @update:model-value="applyRange" />
               <small v-else class="planner-hint">{{ rangeTo > rangeFrom ? 'No single method covers all of those levels. Try a shorter range.' : 'Pick a target level above the start level.' }}</small>
             </div>
+          </div>
+          <div class="route-range-own">
+            <button type="button" class="btn-text" :aria-expanded="ownRangeOpen" @click="ownRangeOpen = !ownRangeOpen">{{ ownRangeOpen ? 'Close your own method' : 'Or use your own method for these levels' }} <span aria-hidden="true">{{ ownRangeOpen ? '↑' : '→' }}</span></button>
+            <template v-if="ownRangeOpen && rangeTo > rangeFrom">
+              <CustomMethodFields v-model="ownRange" :skill="goal.skill" />
+              <button type="button" class="btn btn-primary" :disabled="!cleanCustomMethod(ownRange) || ownFrom >= rangeTo" @click="applyOwnRange">Use it for levels {{ ownFrom }} to {{ rangeTo }}</button>
+            </template>
           </div>
         </div>
       </div>
@@ -237,6 +241,7 @@ import PlannerQuests from '@/components/planner/PlannerQuests.vue'
 import PlannerCompare from '@/components/planner/PlannerCompare.vue'
 import PlannerMaterials from '@/components/planner/PlannerMaterials.vue'
 import MethodPicker from '@/components/planner/MethodPicker.vue'
+import CustomMethodFields from '@/components/planner/CustomMethodFields.vue'
 import GpTip from '@/components/planner/GpTip.vue'
 import RequirementList from '@/components/planner/RequirementList.vue'
 import { methodsForSkill, getMethod } from '@/data/trainingMethods'
@@ -257,6 +262,7 @@ import {
   MAX_VIRTUAL_LEVEL,
   MAX_XP,
   setOverrideRange,
+  cleanCustomMethod,
   relevantMethods,
   profitableMethods,
   formatGp,
@@ -366,8 +372,8 @@ const methodRoutes = computed(() => [
 
 // --- Methods chosen by hand for some levels: from the route rows, or from a range typed below them
 const overrideCount = computed(() => (props.goal.overrides || []).length)
-function setRange({ fromLevel, toLevel, methodId }) {
-  emit('patch', { overrides: setOverrideRange(props.goal.overrides, fromLevel, toLevel, methodId) })
+function setRange({ fromLevel, toLevel, methodId, custom }) {
+  emit('patch', { overrides: setOverrideRange(props.goal.overrides, fromLevel, toLevel, methodId, custom) })
 }
 const rangeOpen = ref(false)
 const rangeFrom = ref(1)
@@ -380,6 +386,21 @@ function toggleRange() {
   }
 }
 const rangeMethods = computed(() => methodsForSkill(props.goal.skill).filter((m) => m.minLevel <= rangeFrom.value && (m.maxLevel == null || m.maxLevel >= rangeTo.value - 1)))
+// The player's own method for the levels typed above, and for the whole skill.
+const ownRangeOpen = ref(false)
+const ownRange = ref({ name: '', xpPerHour: null, gpPerHour: null, intensity: '', minLevel: null, note: '' })
+// A method of your own that needs a level starts there, whatever the range's first level is.
+const ownFrom = computed(() => Math.max(rangeFrom.value, cleanCustomMethod(ownRange.value)?.minLevel || 0))
+function applyOwnRange() {
+  const custom = cleanCustomMethod(ownRange.value)
+  if (!custom || ownFrom.value >= rangeTo.value) return
+  setRange({ fromLevel: ownFrom.value, toLevel: rangeTo.value, methodId: 'custom', custom })
+  rangeOpen.value = false
+  ownRangeOpen.value = false
+}
+function setOwnWhole(v) {
+  emit('patch', { customXpPerHour: v.xpPerHour || 0, customGpPerHour: v.gpPerHour ?? null, customName: v.name || '', customIntensity: v.intensity || '', customMinLevel: v.minLevel || null, customNote: v.note || '' })
+}
 function applyRange(id) {
   setRange({ fromLevel: rangeFrom.value, toLevel: rangeTo.value, methodId: id })
   rangeOpen.value = false

@@ -3,10 +3,32 @@
     <header class="path-head-main">
       <div class="path-head-row">
         <h2 id="path-h" class="sec-title">Training path</h2>
+        <div class="path-tools">
         <button v-if="canSuggest" class="btn-text path-smart" type="button" @click="openSuggestion">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 17l.7 1.8L21.5 19.5l-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z" /></svg>
           {{ fits ? 'Why this order?' : 'Smart order' }}
         </button>
+        <button v-if="surprises.length > 1" class="btn-text path-surprise" type="button" :disabled="spinning" @click="surprise">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9" r="1" fill="currentColor" /><circle cx="15" cy="15" r="1" fill="currentColor" /><circle cx="15" cy="9" r="1" fill="currentColor" /><circle cx="9" cy="15" r="1" fill="currentColor" /></svg>
+          Surprise me
+        </button>
+        </div>
+      </div>
+      <!-- One skill picked at random from the ones with something left, and the step it is on: for when the order is not deciding for you -->
+      <div v-if="spun" class="path-pick" role="status" aria-live="polite">
+        <img :src="skillIconSrc(spun.skill)" alt="" width="28" height="28" />
+        <span class="path-pick-text">
+          <template v-if="spinning"><b>{{ spun.skill }}</b></template>
+          <template v-else>
+            <b>Try {{ spun.skill }} now</b>
+            <small>Levels {{ spun.fromLevel }} to {{ spun.toLevel }}: {{ spun.method.name }}<template v-if="spun.hours"> · about {{ formatHours(spun.hours) }}</template></small>
+          </template>
+        </span>
+        <span v-if="!spinning" class="path-pick-actions">
+          <button class="btn-text" type="button" @click="showPicked">See its steps</button>
+          <button class="btn-text" type="button" @click="surprise">Spin again</button>
+          <button class="btn-text" type="button" aria-label="Close" @click="spun = null">✕</button>
+        </span>
       </div>
       <p v-if="dragging" class="path-reorder-hint" role="status">Drop <b>{{ dragging }}</b> where it should be trained.</p>
       <p v-else>Your skills in the order the plan trains them, with every step.<template v-if="goals.length > 1">{{ fits ? ' Ordered to suit your levels.' : '' }}{{ ' ' }}Drag a skill, or use the arrow beside its Edit button (Train earlier / Train later), to change the order.</template></p>
@@ -104,7 +126,7 @@
         <!-- Being edited: the editor takes the place of the route (the route is inside it, and changes as you edit) -->
         <slot v-if="editSkill === g.skill" name="editor" :goal="g" :index="i" />
         <template v-else-if="!isDone(i)">
-          <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" :farm-runs="g.farmRuns || null" edit-runs @farm-runs="(v) => emit('patch', g.skill, { farmRuns: v })" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => emit('patch', g.skill, { overrides: setOverrideRange(g.overrides, r.fromLevel, r.toLevel, r.methodId) })" />
+          <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" :farm-runs="g.farmRuns || null" edit-runs @farm-runs="(v) => emit('patch', g.skill, { farmRuns: v })" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => setStep(g, plans[i], r)" />
           <PlannerPathDetails :plan="plans[i]" :goal="g" @patch="(patch) => emit('patch', g.skill, patch)" />
         </template>
       </li>
@@ -136,11 +158,14 @@ import ShareIcon from '@/components/ShareIcon.vue'
 import ShareRouteModal from '@/components/planner/ShareRouteModal.vue'
 import SmartOrderModal from '@/components/planner/SmartOrderModal.vue'
 import { smartOrder } from '@/utils/smartOrder'
+import { pickSurprise, surpriseCandidates } from '@/utils/surprisePick'
+import { plannerRequirementContext } from '@/composables/plannerRequirementContext'
+import { routeFlag } from '@/utils/requirements'
 import { MELEE, meleeOrder } from '@/utils/meleeOrder'
 import { plannerAccountContext } from '@/composables/plannerAccountContext'
 import { track } from '@/utils/analytics'
 import { skillIconSrc } from '@/utils/osrsSkills'
-import { formatHours, isAuto, levelAtXp, setOverrideRange } from '@/utils/planner'
+import { formatHours, isAuto, levelAtXp, setOverrideRange, xpAtLevel } from '@/utils/planner'
 import { STRATEGY_LABELS } from '@/utils/plannerTools'
 
 // A read-only view of the plan: each skill in training order as a card with its route, nothing to type into.
@@ -161,6 +186,12 @@ const props = defineProps({
   playerLabel: { type: String, default: '' },
 })
 const emit = defineEmits(['edit', 'cancel', 'add', 'reorder', 'remove', 'patch', 'reorder-all'])
+// A step's method for a set of levels. A range that goes past the goal (a method of your own that needs a high level) raises the goal to its last level.
+function setStep(g, plan, r) {
+  const patch = { overrides: setOverrideRange(g.overrides, r.fromLevel, r.toLevel, r.methodId, r.custom) }
+  if (r.toLevel > levelAtXp(plan.targetXp)) patch.targetXp = xpAtLevel(r.toLevel)
+  emit('patch', g.skill, patch)
+}
 
 // --- Attack, Strength and Defence together (utils/meleeOrder.js) ---------------------------------------------------------------------
 // Left out for what the account never trains (Defence for a 1 Defence pure, every combat skill for a skiller) and for goals already done.
@@ -184,10 +215,47 @@ function openSuggestion() {
   suggestionOpen.value = true
   track('planner_smart_order_opened', { skills: props.goals.length, changed: !fits.value })
 }
+// Opened from outside too (the plan settings have a link to it).
+defineExpose({ openSuggestion })
 function applySuggestion(order) {
   suggestionOpen.value = false
   track('planner_smart_order_used', { skills: order.length })
   emit('reorder-all', order)
+}
+
+// --- Surprise me: one skill picked at random from the ones with something left, and the step it is on ---------------------------------
+const reqCtx = inject(plannerRequirementContext, null)
+// Skills the player could start today: a step with a requirement they are missing is left out.
+const surprises = computed(() => surpriseCandidates(props.goals, props.plans, { isDone, blocked: (m) => routeFlag(m, reqCtx?.value)?.state === 'blocked' }))
+const spun = ref(null)
+const spinning = ref(false)
+let spinTimer = null
+// A short spin through the skills before it settles, unless the person has asked for less motion.
+function surprise() {
+  const list = surprises.value
+  const choice = pickSurprise(list, spun.value?.skill || '')
+  if (!choice || spinning.value) return
+  track('planner_surprise_me', { skills: list.length })
+  clearInterval(spinTimer)
+  if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    spun.value = choice
+    return
+  }
+  spinning.value = true
+  let n = 0
+  spinTimer = setInterval(() => {
+    n += 1
+    if (n >= 10) {
+      clearInterval(spinTimer)
+      spun.value = choice
+      spinning.value = false
+    } else spun.value = list[n % list.length]
+  }, 90)
+}
+// Opens the picked skill's card, in view.
+function showPicked() {
+  const skill = spun.value?.skill
+  if (skill) document.getElementById(`path-${skill.toLowerCase()}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 // Done when nothing is left to train. A goal whose XP all comes from quests still has those quests to do, so it is not done yet.
@@ -233,6 +301,7 @@ onMounted(() => {
   document.addEventListener('keydown', onMenuKey)
 })
 onBeforeUnmount(() => {
+  clearInterval(spinTimer)
   document.removeEventListener('click', closeMenu)
   document.removeEventListener('keydown', onMenuKey)
 })

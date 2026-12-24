@@ -212,8 +212,8 @@ function syncTarget() {
 }
 onSkillChange()
 
-function setRange({ fromLevel, toLevel, methodId }) {
-  form.overrides = setOverrideRange(form.overrides, fromLevel, toLevel, methodId)
+function setRange({ fromLevel, toLevel, methodId, custom }) {
+  form.overrides = setOverrideRange(form.overrides, fromLevel, toLevel, methodId, custom)
 }
 
 // The goal as the planner would run it, plus the short XP quests that pay off for it (or that a method on its route needs).

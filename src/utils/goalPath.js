@@ -64,7 +64,7 @@ export function goalMilestones(path, { latest = null, history = [] } = {}) {
 export function copyGoalLink(path, { own = false, by = '' } = {}) {
   const saved = own ? path.saved : null
   const method = saved?.methodId && saved.methodId !== 'custom' ? saved.methodId : 'global'
-  const ranges = (saved?.overrides || []).map((o) => `${o.fromLevel}:${o.toLevel}:${o.methodId}`).join('.')
+  const ranges = (saved?.overrides || []).filter((o) => o.methodId !== 'custom').map((o) => `${o.fromLevel}:${o.toLevel}:${o.methodId}`).join('.')
   // One goal of a plan link: skill~from~to~method~rate~quests~level ranges (see encodePlan).
   const copy = [path.skill, 0, path.targetXp, method, '', '', ranges].join('~')
   return { name: 'plannerNew', query: { copy, by, ...(saved && path.plan.globalStrategy && { s: path.plan.globalStrategy }) } }

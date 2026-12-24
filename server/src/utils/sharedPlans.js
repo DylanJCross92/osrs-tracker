@@ -31,6 +31,22 @@ const int = (v, lo, hi, fallback = null) => {
   const n = Number(v)
   return Number.isFinite(n) ? Math.min(Math.max(Math.round(n), lo), hi) : fallback
 }
+// A method of the owner's own (a name, xp an hour and gp an hour), whole-skill or for a set of levels. Kept to the same ranges the site itself allows.
+const customName = (v) => String(v ?? '').replace(/[^A-Za-z0-9 '&()+-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30)
+const CUSTOM_EFFORT = ['AFK', 'Low', 'Medium', 'High']
+const customEffort = (v) => CUSTOM_EFFORT.find((e) => e.toLowerCase() === String(v ?? '').trim().toLowerCase()) || ''
+const customLevel = (v) => {
+  const n = v === null || v === undefined || v === '' ? NaN : Math.floor(Number(v))
+  return n >= 2 && n <= 99 ? n : null
+}
+const customNote = (v) => String(v ?? '').replace(/[^A-Za-z0-9 '&()+-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60)
+// What a custom method says about itself besides its rates: how much attention it needs, the level it needs, and a few words. Only what is there.
+const customExtras = (src, key = (k) => k) => ({
+  ...(customEffort(src[key('intensity')]) ? { [key('intensity')]: customEffort(src[key('intensity')]) } : {}),
+  ...(customLevel(src[key('minLevel')]) ? { [key('minLevel')]: customLevel(src[key('minLevel')]) } : {}),
+  ...(customNote(src[key('note')]) ? { [key('note')]: customNote(src[key('note')]) } : {}),
+})
+const customGp = (v) => (v === null || v === undefined || v === '' ? null : int(v, -1_000_000_000, 1_000_000_000, null))
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
 
 /** Validates and cleans what the browser sends when sharing a plan. Returns the row to store, or throws SharePlanError. */
@@ -53,13 +69,22 @@ export function cleanSharedPlan(body) {
       targetXp: int(g.targetXp, 0, MAX_XP, 0),
       methodId,
       customXpPerHour: methodId === 'custom' ? int(g.customXpPerHour, 0, 10_000_000, 0) : 0,
+      ...(methodId === 'custom' && customGp(g.customGpPerHour) !== null ? { customGpPerHour: customGp(g.customGpPerHour) } : {}),
+      ...(methodId === 'custom' && customName(g.customName) ? { customName: customName(g.customName) } : {}),
+      ...(methodId === 'custom' ? customExtras(g, (k) => `custom${k[0].toUpperCase()}${k.slice(1)}`) : {}),
       quests: (Array.isArray(g.quests) ? g.quests : []).filter((q) => typeof q === 'string' && METHOD_RE.test(q)).slice(0, 20),
       // The methods the goal may use (a free-to-play plan, or AFK-only training), so a shared plan is worked out the way it was made.
       ...(Array.isArray(g.allowedMethodIds) && g.allowedMethodIds.length ? { allowedMethodIds: g.allowedMethodIds.filter((id) => typeof id === 'string' && METHOD_RE.test(id)).slice(0, 60) } : {}),
       // Manual method choices for sets of levels: [{ fromLevel, toLevel, methodId }]
       overrides: (Array.isArray(g.overrides) ? g.overrides : [])
-        .map((o) => ({ fromLevel: int(o?.fromLevel, 1, 126, 0), toLevel: int(o?.toLevel, 1, 126, 0), methodId: o?.methodId }))
-        .filter((o) => o.fromLevel >= 1 && o.toLevel > o.fromLevel && typeof o.methodId === 'string' && METHOD_RE.test(o.methodId))
+        .map((o) => ({
+          fromLevel: int(o?.fromLevel, 1, 126, 0),
+          toLevel: int(o?.toLevel, 1, 126, 0),
+          methodId: o?.methodId,
+          // 'custom' is the owner's own method for those levels: its name and rates go with it.
+          ...(o?.methodId === 'custom' ? { name: customName(o.name), xpPerHour: int(o.xpPerHour, 0, 10_000_000, 0), gpPerHour: customGp(o.gpPerHour), ...customExtras(o) } : {}),
+        }))
+        .filter((o) => o.fromLevel >= 1 && o.toLevel > o.fromLevel && typeof o.methodId === 'string' && METHOD_RE.test(o.methodId) && (o.methodId !== 'custom' || o.xpPerHour >= 1))
         .slice(0, 30),
       // How many runs a day of each kind of farming patch, for a Farming goal that sets them.
       ...(g.skill === 'Farming' && g.farmRuns && typeof g.farmRuns === 'object'

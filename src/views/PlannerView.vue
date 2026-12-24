@@ -187,7 +187,7 @@
 
       <PlannerNext :items="nextItems" :levels="levelDates" :hours-per-day="hoursPerDay" />
 
-      <div id="plan-path"><PlannerPath :goals="goals" :plans="plans" :entries="timeline.entries" :progress="progress" :strategy-label="strategyName" :plan-id="currentPlanId" :highlight="pathOpen" :edit-skill="editSkill" @remove="removeSkillFromMenu" @edit="(skill) => openSkillEditor(skill)" @cancel="cancelSkillEditor" @patch="patchGoalBySkill" @add="openAdd()" @reorder="reorderTo" @reorder-all="applyOrder" :has-player="!!player?.latest" :player-label="player?.displayName || ''">
+      <div id="plan-path"><PlannerPath ref="pathRef" :goals="goals" :plans="plans" :entries="timeline.entries" :progress="progress" :strategy-label="strategyName" :plan-id="currentPlanId" :highlight="pathOpen" :edit-skill="editSkill" @remove="removeSkillFromMenu" @edit="(skill) => openSkillEditor(skill)" @cancel="cancelSkillEditor" @patch="patchGoalBySkill" @add="openAdd()" @reorder="reorderTo" @reorder-all="applyOrder" :has-player="!!player?.latest" :player-label="player?.displayName || ''">
           <template #editor="{ goal: g, index: i }">
             <PlannerSkillEditor
               :goal="g"
@@ -233,7 +233,7 @@
     <!-- Leaving the planner with a plan that is not saved: the site's own window, not the browser's -->
     <ConfirmDelete :open="!!leaveTo" title="Leave without saving?" :name="currentPlanName || 'This plan'" :text="leaveText" cancel-label="Keep editing" confirm-label="Leave without saving" @cancel="leaveTo = null" @confirm="confirmLeave" />
     <ConfirmDelete :open="!!skillToDelete" title="Delete this skill?" :name="skillToDelete" :text="currentPlanId ? 'will be removed from this plan, with its route and quest choices. The plan saves right away, so this cannot be undone.' : 'will be removed from this plan, with its route and quest choices.'" cancel-label="Keep skill" confirm-label="Delete skill" @cancel="skillToDelete = ''" @confirm="confirmRemoveSkill" />
-    <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" @save="saveSettings" @close="closeSettings">
+    <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" @save="saveSettings" @close="closeSettings" @smart-order="openSmartOrder">
       <template #player>
         <PlannerPlayerBox
           :popover="false"
@@ -351,6 +351,7 @@ import {
   routeOverrides,
   withRouteOverrides,
   cleanOverrides,
+  goalCustomFields,
 } from '@/utils/planner'
 import { goalsCode } from '@/utils/goalsCode'
 import { freeMethodIds } from '@/utils/membership'
@@ -837,7 +838,7 @@ function memo(cache, key, fn) {
   cache.set(key, value)
   return value
 }
-const goalKey = (g, withMethod) => JSON.stringify([g.skill, g.currentXp, g.targetXp, withMethod ? g.methodId : '', withMethod ? g.customXpPerHour : '', g.quests, g.gpValuePerHour, g.overrides || null, g.allowedMethodIds || null, g.blockedMethodIds || null, g.doneQuestIds || null, priceVersion.value, g.boosts || activeBoosts.value, g.farmRuns || null])
+const goalKey = (g, withMethod) => JSON.stringify([g.skill, g.currentXp, g.targetXp, withMethod ? g.methodId : '', withMethod ? g.customXpPerHour : '', withMethod ? g.customGpPerHour : '', withMethod ? g.customName : '', withMethod ? [g.customIntensity, g.customMinLevel, g.customNote] : '', g.quests, g.gpValuePerHour, g.overrides || null, g.allowedMethodIds || null, g.blockedMethodIds || null, g.doneQuestIds || null, priceVersion.value, g.boosts || activeBoosts.value, g.farmRuns || null])
 const plans = computed(() => resolved.value.map((g) => memo(planCache, goalKey(g, true), () => planGoal(g))))
 // A recommended plan stays in the suggested order until the player arranges it themselves: prices and the player's stats keep arriving
 // just after it is made, and the best order follows them.
@@ -924,7 +925,7 @@ const routeChoices = computed(() =>
       return { key, title, overrides, hours: plan.hours, netGp: plan.netGp, names: names(plan), same, savesHours: now.hours != null && plan.hours != null ? now.hours - plan.hours : null }
     }
     let carryOn = null
-    if (lastSeg && liveXp < g.targetXp) {
+    if (lastSeg && !lastSeg.method.custom && liveXp < g.targetXp) {
       const fam = methodFamily(lastSeg.method)
       carryOn = option('same', fam ? `Keep training ${fam.label.toLowerCase()}` : `Keep using ${lastSeg.method.name}`, routeOverrides(resolved.value[i], liveXp, g.targetXp, fam ? { family: fam.id } : { methodId: lastSeg.method.id }))
     }
@@ -1202,6 +1203,15 @@ function openSettings(toPlayer = false) {
   }
 }
 // Closing without Save leaves the plan as it was (the player, picked inside the window, applies as soon as it is chosen).
+// Plan settings has a link to the suggested order: close it, go to the Training path and open the suggestion there.
+const pathRef = ref(null)
+function openSmartOrder() {
+  closeSettings()
+  nextTick(() => {
+    document.getElementById('plan-path')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    pathRef.value?.openSuggestion?.()
+  })
+}
 function closeSettings() {
   showSettings.value = false
   editingPlayer.value = false
@@ -1756,6 +1766,7 @@ function applyCopiedPlan(share, templateInfo, credit) {
     targetXp: g.targetXp,
     methodId: g.methodId,
     customXpPerHour: g.customXpPerHour || 0,
+    ...goalCustomFields(g),
     quests: [...(g.quests || [])],
     overrides: (g.overrides || []).map((o) => ({ ...o })),
   }))

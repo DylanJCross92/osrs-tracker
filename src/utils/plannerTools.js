@@ -30,6 +30,8 @@ import {
   planTotals,
   compareMethods,
   cleanOverrides,
+  goalCustomFields,
+  overrideToken,
   xpAtLevel,
   levelAtXp,
   FIGHTING_SKILLS,
@@ -641,6 +643,7 @@ export function snapshotPlan(state, name, existing = {}) {
       targetXp: g.targetXp,
       methodId: g.methodId,
       customXpPerHour: g.customXpPerHour || 0,
+      ...goalCustomFields(g),
       quests: [...(g.quests || [])],
       ...(g.allowedMethodIds?.length ? { allowedMethodIds: [...g.allowedMethodIds] } : {}),
       ...(cleanOverrides(g.overrides).length ? { overrides: cleanOverrides(g.overrides) } : {}),
@@ -660,7 +663,7 @@ export function planFingerprint(p) {
     cleanBuild(p.build),
     p.iron === true ? cleanIronKind(p.ironKind) : 'standard',
     p.iron !== true && cleanWorld(p.world) === 'hardcore' ? 'hardcore' : 'normal',
-    (p.goals || []).map((g) => [g.skill, g.currentXp, g.targetXp, g.methodId, g.customXpPerHour || 0, [...(g.quests || [])], g.allowedMethodIds?.length ? [...g.allowedMethodIds] : null, cleanOverrides(g.overrides).map((o) => [o.fromLevel, o.toLevel, o.methodId]), g.farmRuns ? cleanRuns(g.farmRuns) : null]),
+    (p.goals || []).map((g) => [g.skill, g.currentXp, g.targetXp, g.methodId, g.customXpPerHour || 0, g.methodId === 'custom' ? goalCustomFields(g) : null, [...(g.quests || [])], g.allowedMethodIds?.length ? [...g.allowedMethodIds] : null, cleanOverrides(g.overrides).map(overrideToken), g.farmRuns ? cleanRuns(g.farmRuns) : null]),
   ])
 }
 
@@ -759,9 +762,10 @@ export function validatePlan(raw) {
       targetXp: Math.floor(num(g.targetXp, 0, MAX_XP, MAX_XP)),
       methodId,
       customXpPerHour: Math.floor(num(g.customXpPerHour, 0, 10_000_000, 0)),
+      ...goalCustomFields({ ...g, methodId }),
       quests: Array.isArray(g.quests) ? g.quests.filter((id) => getQuest(id)) : [],
       ...(Array.isArray(g.allowedMethodIds) ? { allowedMethodIds: g.allowedMethodIds.filter((id) => getMethod(id)?.skill === g.skill) } : {}),
-      ...(Array.isArray(g.overrides) ? { overrides: cleanOverrides(g.overrides).filter((o) => getMethod(o.methodId)?.skill === g.skill) } : {}),
+      ...(Array.isArray(g.overrides) ? { overrides: cleanOverrides(g.overrides).filter((o) => o.methodId === 'custom' || getMethod(o.methodId)?.skill === g.skill) } : {}),
       ...(g.skill === 'Farming' && g.farmRuns && typeof g.farmRuns === 'object' ? { farmRuns: cleanRuns(g.farmRuns) } : {}),
     })
   }

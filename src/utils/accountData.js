@@ -1,6 +1,7 @@
 import { authApi } from '@/api/auth'
 import { cleanTools, mergeTools } from '@/utils/quickTools'
 import { noteServerTime } from '@/utils/serverClock'
+import { mergeSavedMethods } from '@/utils/customMethods'
 
 // Keeps a few things the browser saves (planner plans and goals, recent searches, congratulation clicks) in step
 // with the signed-in account, so they follow the person to other devices. Signed out, nothing here runs and the
@@ -23,6 +24,7 @@ export const KEYS = {
   plannerPrefs: 'tickgains-planner-prefs-v1',
   tools: 'tickgains-quick-tools-v1',
   itemGoals: 'tickgains-item-goals-v1',
+  customMethods: 'tickgains-custom-methods-v1',
 }
 const NAMES = Object.keys(KEYS)
 const BY_STORAGE_KEY = Object.fromEntries(NAMES.map((n) => [KEYS[n], n]))
@@ -270,6 +272,10 @@ export async function linkAccountData() {
         if (g?.id && (!have || (!have.gotAt && g.gotAt))) byId.set(g.id, g)
       }
       merged = [...byId.values()].slice(0, 60)
+      pushIt = JSON.stringify(merged) !== JSON.stringify(remoteValue || [])
+    } else if (name === 'customMethods' && !linked) {
+      // First time this browser meets the account: the methods made here and there are both kept.
+      merged = mergeSavedMethods(local, remoteValue)
       pushIt = JSON.stringify(merged) !== JSON.stringify(remoteValue || [])
     } else if (name === 'plans' && !linked) {
       // First time this browser meets the account: keep plans from both sides.

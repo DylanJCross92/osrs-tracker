@@ -42,6 +42,14 @@
           <OptionChips v-model="draftStrategy" :options="strategyChoices" label="Training strategy" />
         </div>
 
+        <!-- The training order is set on the plan itself; this is where people look for it first -->
+        <div v-if="goalSkills.length >= 2" class="pset-field">
+          <span>Order of skills</span>
+          <p class="pset-order">Drag the skills in the Training path to train them in your own order, or have an order suggested from your levels, costs and what each skill unlocks.
+            <button type="button" class="btn-text" @click="$emit('smart-order')">Suggest an order</button>
+          </p>
+        </div>
+
         <div class="pset-field">
           <span>Hours played per day</span>
           <div class="pset-hours">
@@ -92,7 +100,7 @@ const props = defineProps({
   // Only for a plan for a profile you own: { on, other, willSave, byDefault }. Shows the option to make this plan the goal on that profile.
   profile: { type: Object, default: null },
 })
-const emit = defineEmits(['save', 'close'])
+const emit = defineEmits(['save', 'close', 'smart-order'])
 const draftName = ref(props.name)
 const draftStrategy = ref(props.strategy)
 const draftHours = ref(props.hoursPerDay)

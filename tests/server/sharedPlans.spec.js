@@ -98,3 +98,23 @@ describe('summarizeStats', () => {
     expect(summarizeStats([], '2026-11-11')).toMatchObject({ views: 0, uses: 0, viewsWeek: 0, usesWeek: 0 })
   })
 })
+
+describe('cleanSharedPlan with the owner’s own methods', () => {
+  const plan = (goals) => cleanSharedPlan(body({ plan: { hoursPerDay: 2, globalStrategy: 'auto-fast', gpValue: 2_000_000, goals } })).plan.goals
+  it('keeps an own method for a whole skill with its name and gp', () => {
+    const [g] = plan([goal('Mining', { methodId: 'custom', customXpPerHour: 30_000, customGpPerHour: -5000.4, customName: 'My <b>spot</b>' })])
+    expect(g).toMatchObject({ methodId: 'custom', customXpPerHour: 30_000, customGpPerHour: -5000, customName: 'My bspotb' })
+  })
+  it('drops that name and gp when the goal is not custom', () => {
+    const [g] = plan([goal('Mining', { customGpPerHour: 5, customName: 'x' })])
+    expect(g.customGpPerHour).toBeUndefined()
+    expect(g.customName).toBeUndefined()
+  })
+  it('keeps an own method for a set of levels, and drops one without xp an hour', () => {
+    const [g] = plan([goal('Mining', { overrides: [{ fromLevel: 20, toLevel: 40, methodId: 'custom', name: 'Spot', xpPerHour: 40_000, gpPerHour: 100 }, { fromLevel: 40, toLevel: 50, methodId: 'custom', name: 'No rate' }, { fromLevel: 50, toLevel: 60, methodId: 'mining-iron' }] })])
+    expect(g.overrides).toEqual([
+      { fromLevel: 20, toLevel: 40, methodId: 'custom', name: 'Spot', xpPerHour: 40_000, gpPerHour: 100 },
+      { fromLevel: 50, toLevel: 60, methodId: 'mining-iron' },
+    ])
+  })
+})

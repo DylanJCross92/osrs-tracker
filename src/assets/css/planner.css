@@ -1066,3 +1066,37 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .pl-page { position: relative; animation: pl-in 0.28s ease-out backwards; }
 @keyframes pl-in { from { top: 10px; opacity: 0; } to { top: 0; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pl-page { animation: none; } }
+
+.route-range-own { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; }
+.route-range-own .cmf { width: 100%; }
+.pset-order { margin: 0; color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+.path-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; }
+.path-surprise { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; text-decoration: none; }
+.path-surprise:hover, .path-surprise:focus-visible { text-decoration: none; }
+.path-pick { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.path-pick img { flex: none; }
+.path-pick-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.path-pick-text small { color: var(--muted); font-size: 0.84rem; }
+.path-pick-actions { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
+.path-pick-actions .btn-text:hover, .msheet-own-btn:hover, .route-range-own .btn-text:hover, .pset-order .btn-text:hover { text-decoration: none; color: var(--gold-bright); }
+
+/* CustomMethodFields.vue: a method the player makes up, and the ones they saved (the method sheet's Your own tab, the skill editor) */
+.cmf { display: flex; flex-direction: column; gap: 18px; }
+.cmf-h { margin: 0 0 6px; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.cmf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; align-items: end; margin-bottom: 12px; }
+.cmf-row-name { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.cmf-note { margin-bottom: 4px; }
+.cmf-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.cmf-field .ssel { display: block; }
+.cmf-field .ssel-btn { width: 100%; max-width: none; min-height: 42px; justify-content: space-between; border-radius: 12px; font-size: 1rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cmf-field .ssel-label { flex: 1 1 auto; text-align: left; }
+.cmf-field .ssel-menu { width: 100%; max-width: none; }
+.cmf-field input { width: 100%; min-width: 0; box-sizing: border-box; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cmf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; margin-top: 12px; }
+.cmf-foot small { margin-right: auto; color: var(--muted); font-size: 0.8rem; }
+.cmf-save-btn { padding: 8px 16px; font-size: 0.88rem; }
+.cmf-save-btn:disabled { color: var(--muted); cursor: default; }
+@media (max-width: 560px) {
+  .cmf-row, .cmf-row-name { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cmf-row-name .cmf-field:first-child { grid-column: 1 / -1; }
+}
