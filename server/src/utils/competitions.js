@@ -75,6 +75,22 @@ export function competitionPhase(c, now = Date.now()) {
 }
 
 /**
+ * Where a player's count starts in a competition that is already running (a late joiner, or anyone whose start could not be taken on time), from
+ * snapshots TickGains already holds. `before` is their newest snapshot at or before the start, `after` their first one past it, each
+ * { capturedAt, value } (value in the competition's metric); either can be missing.
+ * - Nothing from before the start: null, so the start is taken from a fresh check, as it always was.
+ * - Nothing since (their newest snapshot is from before the start), or the same number on both sides: they gained nothing across the start, so the
+ *   number at the start is known exactly, and everything they gained since counts.
+ * - A higher number after: some of that gain came before the start and some after, and the snapshots cannot say how much. Only what is shown to be
+ *   after the start counts, so the count starts from the first snapshot past it. Nothing is ever counted that cannot be shown to be after the start.
+ */
+export function verifiedStart(before, after) {
+  if (!before || before.value == null) return null
+  if (!after || after.value == null || Number(after.value) === Number(before.value)) return { value: Number(before.value), at: before.capturedAt }
+  return { value: Number(after.value), at: after.capturedAt }
+}
+
+/**
  * The standing: everyone's gain, biggest first, with the rank (ties share a rank, "1, 2, 2, 4"), the gap to the player above
  * and whether they joined late. `members`: [{ playerId, username, displayName, startXp, endXp, currentXp, joinedAt }]. The
  * value counted is the end XP when the competition is over, otherwise the current XP. Entrants whose start has not been taken
@@ -95,7 +111,8 @@ export function standings(members, { startsAt }) {
       // XP gained in each skill over the same time (see skillGainsBetween); null when it could not be worked out.
       skillGains: m.skillGains || null,
       pending,
-      joinedLate: new Date(m.joinedAt).getTime() > new Date(startsAt).getTime() + LATE_GRACE_MS,
+      // Joined after the start, and not counted from the start: someone who joined late but whose XP since the start is on record is not "late".
+      joinedLate: new Date(m.joinedAt).getTime() > new Date(startsAt).getTime() + LATE_GRACE_MS && !(m.startAt && new Date(m.startAt).getTime() <= new Date(startsAt).getTime() + LATE_GRACE_MS),
       // When they joined, so a late joiner's badge can say when (kept as an ISO time, null when unknown).
       joinedAt: m.joinedAt && !Number.isNaN(new Date(m.joinedAt).getTime()) ? new Date(m.joinedAt).toISOString() : null,
     }

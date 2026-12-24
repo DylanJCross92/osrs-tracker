@@ -110,7 +110,7 @@ export const FUNNELS = [
       { key: 'visited', label: 'Visited', times: (p) => [p.first] },
       { key: 'opened', label: 'Opened Clans', times: anyOf(onPage(CLAN_PAGES), matching((e) => e.name.startsWith('clan_'))) },
       { key: 'viewed', label: 'Viewed a clan', times: anyOf(onPage(CLAN_VIEW), named('clan_invite_open')) },
-      { key: 'joined', label: 'Joined or ran a clan', times: named('clan_join_request', 'clan_create', 'clan_member_add', 'competition_create') },
+      { key: 'joined', label: 'Joined or ran a clan', times: named('clan_join_request', 'clan_create', 'clan_import', 'clan_member_add', 'competition_create') },
     ],
   },
   {

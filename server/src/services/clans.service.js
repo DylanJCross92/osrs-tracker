@@ -15,6 +15,9 @@ export class ClanError extends Error {
   }
 }
 
+// What the owner sees of the clan's Discord connection. The webhook itself is never part of it.
+const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: r.discord_settings || { competitions: true, milestones: true, weekly: true }, error: r.discord_error || null })
+
 const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, visibility: r.visibility, createdAt: r.created_at, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
 
 export async function clanBySlug(slug) {
@@ -44,7 +47,7 @@ export async function roleOf(clan, userId) {
 }
 export const canManage = (role) => role === 'owner' || role === 'mod'
 
-async function memberCount(clanId) {
+export async function memberCount(clanId) {
   const { rows } = await pool.query('SELECT count(*)::int AS n FROM clan_members WHERE clan_id = $1', [clanId])
   return rows[0].n
 }
@@ -74,7 +77,7 @@ export async function createClan(user, body) {
 }
 
 
-async function loadMembers(clan) {
+export async function loadMembers(clan) {
   const clanId = clan.id
   const ownerPlayers = new Set(await ownedPlayerIds(clan.owner_user_id))
   const { rows } = await pool.query(
@@ -113,6 +116,7 @@ export async function getClanView(slug, user) {
     competitions,
     requests: canManage(role) ? await listJoinRequests(clan.id) : [],
     viewer: { role, canManage: canManage(role), canInvite: Boolean(role), inviteToken: role ? clan.invite_token : null },
+    discord: role === 'owner' ? shapeDiscord(clan) : null,
   }
 }
 
@@ -175,7 +179,7 @@ async function addMyStandings(clans, ownedIds) {
 // --- joining and leaving ---------------------------------------------------------------------------------------------
 
 /** The tracked player with this name; one not tracked yet is added from the OSRS hiscores first. */
-async function resolvePlayer(name) {
+export async function resolvePlayer(name) {
   let player = await getPlayerByUsername(name)
   if (!player) {
     try {
@@ -294,8 +298,8 @@ async function notifyAdded(clan, player, byUserId, approved = false) {
 }
 
 /** Puts a player in the clan (and in its competitions that have not finished). */
-async function addMember(clan, player, verifiedBy) {
-  const { rowCount } = await pool.query('INSERT INTO clan_members (clan_id, player_id, user_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [clan.id, player.id, verifiedBy])
+export async function addMember(clan, player, verifiedBy, role = 'member') {
+  const { rowCount } = await pool.query('INSERT INTO clan_members (clan_id, player_id, user_id, role) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [clan.id, player.id, verifiedBy, role === 'mod' ? 'mod' : 'member'])
   if (rowCount) await addEntrantToOpenCompetitions(clan.id, player).catch((err) => console.error('[clans] could not add the new member to competitions:', err.message))
   return rowCount > 0
 }
@@ -421,7 +425,7 @@ export async function getInviteCardData(token) {
   const { rows } = await pool.query('SELECT * FROM clans WHERE invite_token = $1', [String(token || '')])
   const clan = rows[0]
   if (!clan) return null
-  const members = await loadMembers(clan.id)
+  const members = await loadMembers(clan)
   const shown = members.slice(0, CARD_MEMBERS)
   const { rows: pics } = shown.length
     ? await pool.query(

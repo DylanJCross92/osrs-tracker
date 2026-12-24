@@ -9,6 +9,9 @@ import { getWrapped, seasonYear, wantedYear } from './wrapped.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
 import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
+import { loadMembers } from './clans.service.js'
+import { getCompetition, listClanCompetitions } from './competitions.service.js'
+import { clanCompetitionReply, clanInfoReply, clanTopReply } from '../utils/clanDiscord.js'
 import { questPages } from '../utils/questBook.js'
 import { skillPace } from '../utils/xpPace.js'
 import { xpAtLevel } from '../utils/xp.js'
@@ -26,6 +29,20 @@ function mayAddAnother(now = Date.now()) {
 
 /** Said to the person, as the reply, when what they asked for cannot be done. Anything else is a real fault and is logged. */
 class Sorry extends Error {}
+
+async function clanFor(typed, guildId) {
+  const text = String(typed ?? '').trim().slice(0, 60)
+  if (text) {
+    const { rows } = await pool.query(`SELECT id, slug, name, description FROM clans WHERE visibility = 'public' AND (lower(name) = lower($1) OR slug = lower($1)) ORDER BY id LIMIT 1`, [text])
+    if (!rows[0]) throw new Sorry(`I could not find a clan called "${text}". Pick one from the list as you type.`)
+    return rows[0]
+  }
+  if (guildId) {
+    const { rows } = await pool.query('SELECT id, slug, name, description FROM clans WHERE discord_guild_id = $1 ORDER BY id LIMIT 1', [guildId])
+    if (rows[0]) return rows[0]
+  }
+  throw new Sorry("Say which clan with the clan option. A clan's owner can connect this server on the clan page (Discord), and then it is picked for you.")
+}
 
 /** The tracked player for what someone typed, tracking them first when they are new. Throws Sorry with the reason. */
 async function playerNamed(raw) {
@@ -141,6 +158,32 @@ const handlers = {
     return compareReply(await side(a), await side(b))
   },
 
+  // The clan is the one named, or the one whose Discord channel was connected from the server the command was used in. Only a clan's name, its
+  // description and public numbers are ever shown: nothing about how it is connected to Discord.
+  async clan({ sub, options }, _userId, guildId) {
+    const clan = await clanFor(options.clan, guildId)
+    if (sub === 'competition') {
+      const list = await listClanCompetitions(clan.id, 10)
+      const c = list.find((x) => x.status === 'running') || list.filter((x) => x.status === 'scheduled').sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0] || list.find((x) => x.status === 'finished')
+      if (!c) return notice(`**${escapeMd(clan.name)}** has not run a competition yet.`)
+      const found = c.status === 'scheduled' ? null : await getCompetition(c.id)
+      return clanCompetitionReply(clan, c, found?.standings)
+    }
+    const members = await loadMembers(clan)
+    if (sub === 'top') return clanTopReply(clan, members)
+    const gains = members.filter((m) => m.weekGain > 0)
+    const list = await listClanCompetitions(clan.id, 10)
+    const comp = list.find((x) => x.status === 'running') || list.filter((x) => x.status === 'scheduled').sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0] || null
+    return clanInfoReply(clan, {
+      members: members.length,
+      owner: members.find((m) => m.isOwner)?.displayName || null,
+      mods: members.filter((m) => m.role === 'mod' && !m.isOwner).map((m) => m.displayName),
+      weekTotal: gains.reduce((sum, m) => sum + m.weekGain, 0),
+      active: gains.length,
+      competition: comp ? { title: comp.title, status: comp.status } : null,
+    })
+  },
+
   async me({ sub, options }, userId) {
     if (sub === 'set') {
       const player = await playerNamed(options.player)
@@ -164,12 +207,12 @@ const handlers = {
 export const privateCommands = new Set(['me'])
 
 /** The reply to a slash command. Never throws: a failure is a short message. `userId` is the Discord user who used it. */
-export async function runCommand(data, userId) {
+export async function runCommand(data, userId, guildId = null) {
   const parsed = readInteraction(data)
   const handler = handlers[parsed.command]
   if (!handler) return notice('I do not know that command.')
   try {
-    return await handler(parsed, userId)
+    return await handler(parsed, userId, guildId)
   } catch (err) {
     if (err instanceof Sorry) return notice(err.message)
     console.error(`[discord] /${parsed.command} failed:`, err)
@@ -180,6 +223,11 @@ export async function runCommand(data, userId) {
 /** The suggestions shown while someone types in an option that has them (the price command's item and the quest command's quest). */
 export async function runAutocomplete(data) {
   const { command, focused } = readInteraction(data)
+  if (command === 'clan' && focused?.name === 'clan') {
+    const q = focused.value.trim().replace(/[\\%_]/g, '\\$&').slice(0, 60)
+    const { rows } = await pool.query(`SELECT name FROM clans WHERE visibility = 'public' AND name ILIKE $1 ORDER BY name LIMIT 25`, [`%${q}%`]).catch(() => ({ rows: [] }))
+    return rows.map((r) => ({ name: r.name.slice(0, 100), value: r.name.slice(0, 100) }))
+  }
   if (command === 'quest' && focused?.name === 'quest') {
     return matchQuests(questPages(), focused.value, 25).map((p) => ({ name: p.name.slice(0, 100), value: p.name.slice(0, 100) }))
   }

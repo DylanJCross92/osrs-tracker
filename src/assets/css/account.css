@@ -45,7 +45,7 @@
 .hub-stack > .card, .hub-main > .card { margin: 0; }
 .hub-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hn-list { list-style: none; margin: 8px 0 0; padding: 0; }
-.hn-item { display: flex; align-items: center; gap: 10px; padding: 11px 6px; border-top: 1px solid var(--border); color: var(--muted); text-decoration: none; cursor: pointer; }
+.hn-item { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-top: 1px solid var(--border); color: var(--muted); text-decoration: none; cursor: pointer;; border-radius: 8px; }
 .hn-item:hover { background: rgba(var(--gold-rgb), 0.05); }
 .hn-item .bell-dot { flex: none; margin-top: 0; }
 .hn-item.unread { color: var(--text); }

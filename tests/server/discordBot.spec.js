@@ -73,7 +73,7 @@ describe('the command list follows Discord rules', () => {
     const gains = COMMANDS.find((c) => c.name === 'gains')
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['compare', 'gains', 'me', 'plan', 'price', 'quest', 'stats', 'wrapped', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['clan', 'compare', 'gains', 'me', 'plan', 'price', 'quest', 'stats', 'wrapped', 'xp'])
   })
 })
 

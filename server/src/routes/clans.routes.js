@@ -5,6 +5,8 @@ import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/c
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
 import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
+import { importProgress, previewWomGroup, startWomImport } from '../services/clanImport.service.js'
+import { connectWebhook, disconnectWebhook, sendTest, updateSettings } from '../services/clanDiscord.service.js'
 import { pool } from '../db.js'
 
 export const clansRouter = Router()
@@ -73,6 +75,43 @@ clansRouter.get('/clans/invite/:token/image.png', imageLimiter, async (req, res,
     next(err)
   }
 })
+
+// Importing a Wise Old Man group as a clan: a preview of what would come over, then the import itself (the members are added in the background).
+const importLimiter = rateLimit({ windowMs: 3_600_000, max: 20, message: 'Too many imports, please try again later.' })
+clansRouter.post('/clans/import/wom/preview', attachUser, requireUser, importLimiter, handle(async (req, res) => {
+  res.json(await previewWomGroup(req.body?.group))
+}))
+clansRouter.post('/clans/import/wom', attachUser, requireUser, importLimiter, handle(async (req, res) => {
+  res.status(201).json(await startWomImport(req.user, req.body?.group))
+}))
+clansRouter.get('/clans/:slug/import', attachUser, requireUser, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json({ import: await importProgress(clan.id) })
+}))
+
+// A clan's Discord channel. Owner only; the webhook is accepted here and never sent back (the clan page only learns that it is connected).
+const discordLimiter = rateLimit({ windowMs: 3_600_000, max: 30, message: 'Too many changes, please try again later.' })
+clansRouter.post('/clans/:slug/discord', attachUser, requireUser, discordLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json(await connectWebhook(clan, req.body?.url))
+}))
+clansRouter.post('/clans/:slug/discord/settings', attachUser, requireUser, discordLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json({ settings: await updateSettings(clan, req.body) })
+}))
+clansRouter.post('/clans/:slug/discord/test', attachUser, requireUser, discordLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json(await sendTest(clan))
+}))
+clansRouter.post('/clans/:slug/discord/disconnect', attachUser, requireUser, discordLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json(await disconnectWebhook(clan))
+}))
 
 clansRouter.post('/clans/join', attachUser, joinLimiter, handle(async (req, res) => res.json(await joinClan({ token: req.body?.token, rsn: req.body?.rsn, user: req.user }))))
 

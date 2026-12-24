@@ -44,7 +44,7 @@
 .sx-chips { display: flex; flex-wrap: wrap; gap: 2px; }
 .sx-list { margin: 8px 0 0; padding: 0; list-style: none; }
 .sx-visitor { border-top: 1px solid var(--border); }
-.sx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; padding: 11px 6px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.sx-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; padding: 11px 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; overflow-wrap: anywhere;; border-radius: 8px; }
 .sx-row:hover, .sx-row:focus-visible, .sx-row.is-open { background: rgba(var(--gold-rgb), 0.07); outline: none; }
 .sx-row > span { min-width: 0; }
 .sx-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

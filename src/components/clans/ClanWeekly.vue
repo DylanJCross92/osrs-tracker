@@ -36,9 +36,9 @@
       <div class="cn-join">
         <h3>{{ youIn ? 'You are in the race' : 'Join the race' }}</h3>
         <p v-if="youIn">
-          <template v-if="yourPlace">You are <b>number {{ yourPlace }}</b> right now. </template>Your XP counts from the moment you joined. Change the name to enter another player.
+          <template v-if="yourPlace">You are <b>number {{ yourPlace }}</b> right now. </template>XP you gained since the race started counts if TickGains was already tracking you, otherwise it counts from when you joined. Change the name to enter another player.
         </p>
-        <p v-else>Add your RuneScape name and you are in. Your XP counts from the moment you join.</p>
+        <p v-else>Add your RuneScape name and you are in. XP you gained since the race started counts if TickGains was already tracking you, otherwise it counts from when you join.</p>
         <ClanAskToJoin :slug="weekly.clan.slug" instant from="weekly" :members="weekly.members || []" @joined="$emit('joined')" />
       </div>
     </div>

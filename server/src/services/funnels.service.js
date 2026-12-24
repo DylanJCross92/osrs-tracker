@@ -11,7 +11,7 @@ const NAMES = [
     'profile_check_history', 'profile_customize', 'profile_refresh', 'profile_skill_planner',
     'planner_goal_added', 'planner_template_used', 'planner_recommended_used', 'planner_route_picked', 'quick_planner_goal', 'planner_plan_saved',
     'plan_share', 'plan_shared', 'plan_share_updated', 'planner_share_link_opened', 'shared_plan_viewed',
-    'clan_invite_open', 'clan_join_request', 'clan_create', 'clan_member_add', 'competition_create',
+    'clan_invite_open', 'clan_join_request', 'clan_create', 'clan_import', 'clan_discord_connect', 'clan_member_add', 'competition_create',
     'guide_view', 'guide_calc_used', 'guide_account_loaded', 'guide_planner_open',
   ]),
 ]

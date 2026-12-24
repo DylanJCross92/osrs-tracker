@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { describeInvite, summarizeClans, cleanClanInput, cleanRsn, newInviteToken, newSlug, slugify } from '../../server/src/utils/clans.js'
-import { FINALIZE_DEADLINE_MS, LATE_GRACE_MS, cleanCompetitionInput, competitionPhase, freezeResults, metricValue, standings, winnersOf } from '../../server/src/utils/competitions.js'
+import { FINALIZE_DEADLINE_MS, LATE_GRACE_MS, cleanCompetitionInput, competitionPhase, freezeResults, metricValue, standings, verifiedStart, winnersOf } from '../../server/src/utils/competitions.js'
 
 const SKILLS = ['Overall', 'Attack', 'Mining', 'Fishing']
 
@@ -125,6 +125,12 @@ describe('standings', () => {
     expect(rows.find((r) => r.username === 'b').joinedLate).toBe(false)
     expect(rows.find((r) => r.username === 'a').joinedAt).toBe(late)
   })
+  it('does not call a late joiner late when their XP is counted from the start', () => {
+    const late = new Date(Date.parse(startsAt) + LATE_GRACE_MS + 60_000).toISOString()
+    const counted = standings([m('a', 0, 10, { joinedAt: late, startAt: startsAt }), m('b', 0, 5, { joinedAt: late, startAt: late })], { startsAt })
+    expect(counted.find((r) => r.username === 'a').joinedLate).toBe(false)
+    expect(counted.find((r) => r.username === 'b').joinedLate).toBe(true)
+  })
   it('breaks equal gains by name so the order is stable', () => {
     const rows = standings([m('zed', 0, 5), m('Amy', 0, 5)], { startsAt })
     expect(rows.map((r) => r.username)).toEqual(['Amy', 'zed'])
@@ -236,5 +242,22 @@ describe('sharing a competition', () => {
     const { describeCompetition } = await import('../../server/src/utils/competitions.js')
     expect(describeCompetition({ ...base, status: 'scheduled', startsAt: '2026-12-05T05:00:00Z' }, [], NOW).statusLabel).toBe('Starting soon')
     expect(describeCompetition({ ...base, status: 'cancelled' }, [], NOW).headline).toBe('This competition was cancelled')
+  })
+})
+
+describe('where a late joiner starts counting', () => {
+  const snap = (value, at) => ({ value, capturedAt: at })
+  it('has no answer without anything from before the start', () => {
+    expect(verifiedStart(null, snap(500, '2026-12-22T10:00:00Z'))).toBeNull()
+    expect(verifiedStart(null, null)).toBeNull()
+  })
+  it('counts everything since the start when they gained nothing across it', () => {
+    // Newest snapshot is from before the start: nothing since, so the start number is exact.
+    expect(verifiedStart(snap(500, '2026-12-21T05:00:00Z'), null)).toEqual({ value: 500, at: '2026-12-21T05:00:00Z' })
+    // The same number on both sides of the start.
+    expect(verifiedStart(snap(500, '2026-12-20T05:00:00Z'), snap(500, '2026-12-22T05:00:00Z'))).toEqual({ value: 500, at: '2026-12-20T05:00:00Z' })
+  })
+  it('counts only from the first snapshot after the start when XP was gained in between', () => {
+    expect(verifiedStart(snap(500, '2026-12-20T05:00:00Z'), snap(800, '2026-12-22T05:00:00Z'))).toEqual({ value: 800, at: '2026-12-22T05:00:00Z' })
   })
 })

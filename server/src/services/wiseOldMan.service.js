@@ -1,4 +1,5 @@
 import { SKILL_NAMES } from './osrsHiscores.service.js'
+import { WOM_LIMITS, createWomBudget } from '../utils/womBudget.js'
 
 // Thin client for Wise Old Man's public API, used only to backfill history
 // for a brand-new player, our own hourly sync is the source of truth
@@ -20,6 +21,47 @@ const RATE_LIMIT_BACKOFF_MS = 65_000 // a minute-window reset, plus a little sla
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// Every call to Wise Old Man, from the history imports and from clan imports alike, shares one allowance (see utils/womBudget.js). With WOM_API_KEY
+// set (a key is free from their Discord) the limits are the much higher keyed ones. They ask for a User-Agent so they can reach out; without one they
+// may block the address.
+const apiKey = () => (process.env.WOM_API_KEY || '').trim()
+const budget = createWomBudget(apiKey() ? WOM_LIMITS.keyed : WOM_LIMITS.keyless)
+const womHeaders = () => ({ 'User-Agent': 'TickGains (https://tickgains.com)', Accept: 'application/json', ...(apiKey() ? { 'x-api-key': apiKey() } : {}) })
+
+/**
+ * One GET to Wise Old Man within the shared allowance. Waits for room (a background import may wait a long time; a call someone is waiting
+ * for passes `priority` and `maxWaitMs`, and gives up with null instead of making them wait). Returns the Response, or null when it
+ * could not be made at all.
+ */
+async function womGet(path, { priority = false, maxWaitMs = Infinity } = {}) {
+  const wait = budget.waitMs(Date.now(), { priority })
+  if (wait > maxWaitMs) return null
+  if (wait > 0) await sleep(wait)
+  budget.record()
+  try {
+    return await fetch(`${WOM_BASE_URL}${path}`, { headers: womHeaders() })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A Wise Old Man group with its members, for importing a clan: { group } with the JSON, or { error } (not-found, busy or unavailable).
+ * Public; a person is waiting, so it never queues behind the background imports for more than a few seconds.
+ */
+export async function fetchWomGroup(id) {
+  const res = await womGet(`/groups/${encodeURIComponent(id)}`, { priority: true, maxWaitMs: 8_000 })
+  if (!res) return { error: 'busy' }
+  if (res.status === 404) return { error: 'not-found' }
+  if (res.status === 429) return { error: 'busy' }
+  if (!res.ok) return { error: 'unavailable' }
+  try {
+    return { group: await res.json() }
+  } catch {
+    return { error: 'unavailable' }
+  }
 }
 
 function normalizeWomEntry(entry) {
@@ -44,14 +86,10 @@ function mapSnapshot(snap) {
  * can just stop paginating and use whatever it already has.
  */
 async function fetchPage(username, offset) {
-  const url = `${WOM_BASE_URL}/players/${encodeURIComponent(username)}/snapshots?limit=${PAGE_SIZE}&offset=${offset}`
+  const path = `/players/${encodeURIComponent(username)}/snapshots?limit=${PAGE_SIZE}&offset=${offset}`
   for (let attempt = 0; attempt < 2; attempt++) {
-    let res
-    try {
-      res = await fetch(url)
-    } catch {
-      return null
-    }
+    const res = await womGet(path)
+    if (!res) return null
     if (res.status === 429) {
       if (attempt === 0) {
         await sleep(RATE_LIMIT_BACKOFF_MS)

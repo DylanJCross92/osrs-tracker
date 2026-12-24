@@ -42,6 +42,7 @@ const STRING = 3
 const INTEGER = 4
 const SUB_COMMAND = 1
 const choice = (name) => ({ name, value: name })
+const clanOption = () => ({ type: STRING, name: 'clan', description: 'The clan name. Leave it out in a server the clan has connected.', required: false, autocomplete: true, max_length: 60 })
 const playerOption = (description = 'The player. Leave it out to use yours (set with /me set).') => ({ type: STRING, name: 'player', description, required: false, max_length: 12 })
 
 // What is sent to Discord to register the commands (scripts/registerDiscordCommands.js). A command that asks for a player and gets none uses the one
@@ -85,6 +86,15 @@ const DEFINITIONS = [
     name: 'compare',
     description: 'Two players side by side.',
     options: [{ type: STRING, name: 'versus', description: 'The player to compare with.', required: true, max_length: 12 }, playerOption('The first player. Leave it out to use yours.')],
+  },
+  {
+    name: 'clan',
+    description: "A clan's top gainers, competition standings and details.",
+    options: [
+      { type: SUB_COMMAND, name: 'top', description: "The clan's biggest XP gainers this week.", options: [clanOption()] },
+      { type: SUB_COMMAND, name: 'competition', description: "The clan's competition: standings while it runs, results after.", options: [clanOption()] },
+      { type: SUB_COMMAND, name: 'info', description: 'Members, XP this week, who runs it and what is on.', options: [clanOption()] },
+    ],
   },
   {
     name: 'me',

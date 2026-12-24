@@ -1,29 +1,53 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay" @click.self="close">
-      <form class="modal-card save-plan clan-create" role="dialog" aria-modal="true" aria-labelledby="cc-h" novalidate @submit.prevent="create">
+      <form class="modal-card save-plan clan-create" role="dialog" aria-modal="true" aria-labelledby="cc-h" novalidate @submit.prevent="submit">
         <div class="share-modal-header">
-          <h2 id="cc-h">Start a clan</h2>
+          <h2 id="cc-h">{{ importing ? 'Import a clan' : 'Start a clan' }}</h2>
           <button class="btn-text" type="button" aria-label="Close" @click="close">✕</button>
         </div>
-        <p class="clan-desc cc-lead">A clan is your crew: a real clan, or a few friends. Invite people with a link, then run XP competitions between them.</p>
-
-        <div class="clan-form cc-form">
-          <label class="clan-field">
-            <span>Clan name <small>{{ name.length }}/40</small></span>
-            <input ref="nameInput" v-model="name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Iron Clan" data-1p-ignore :disabled="busy" />
-          </label>
-          <label class="clan-field">
-            <span>Description <small>optional, {{ description.length }}/200</small></span>
-            <textarea v-model="description" maxlength="200" rows="3" placeholder="A line about who this clan is for" :disabled="busy"></textarea>
-          </label>
-          <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+        <div class="cimp-modes" role="tablist" aria-label="How to start">
+          <button type="button" role="tab" :aria-selected="!importing" :class="{ active: !importing }" :disabled="busy" @click="setMode(false)">Start fresh</button>
+          <button type="button" role="tab" :aria-selected="importing" :class="{ active: importing }" :disabled="busy" @click="setMode(true)">Import from Wise Old Man</button>
         </div>
-        <p class="clan-note cc-note">Names and descriptions are plain text, and links are not allowed. You can own up to 3 clans.</p>
+
+        <template v-if="!importing">
+          <p class="clan-desc cc-lead">A clan is your crew: a real clan, or a few friends. Invite people with a link, then run XP competitions between them.</p>
+          <div class="clan-form cc-form">
+            <label class="clan-field">
+              <span>Clan name <small>{{ name.length }}/40</small></span>
+              <input ref="nameInput" v-model="name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Iron Clan" data-1p-ignore :disabled="busy" />
+            </label>
+            <label class="clan-field">
+              <span>Description <small>optional, {{ description.length }}/200</small></span>
+              <textarea v-model="description" maxlength="200" rows="3" placeholder="A line about who this clan is for" :disabled="busy"></textarea>
+            </label>
+            <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+          </div>
+          <p class="clan-note cc-note">Names and descriptions are plain text, and links are not allowed. You can own up to 3 clans.</p>
+        </template>
+
+        <template v-else>
+          <p class="clan-desc cc-lead">Bring your whole clan over in one go. Paste the link to your group on Wise Old Man and we add everyone, with your leaders and moderators as moderators. You become the owner.</p>
+          <div class="clan-form cc-form">
+            <label class="clan-field">
+              <span>Wise Old Man group link or number</span>
+              <input ref="groupInput" v-model="group" type="text" autocomplete="off" placeholder="wiseoldman.net/groups/1234" data-1p-ignore :disabled="busy" @input="preview = null" />
+            </label>
+            <div v-if="preview" class="cimp-preview" role="status">
+              <b>{{ preview.name }}</b>
+              <span>{{ preview.memberCount }} {{ preview.memberCount === 1 ? 'member' : 'members' }}<template v-if="preview.moderators">, {{ preview.moderators }} will be {{ preview.moderators === 1 ? 'a moderator' : 'moderators' }}</template></span>
+              <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
+            </div>
+            <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+          </div>
+          <p class="clan-note cc-note">Members are added in the background, a few a minute, so a big clan takes a while; you can use the clan straight away. Wise Old Man's own ranks beyond moderator, and its past competitions, do not come over.</p>
+        </template>
 
         <div class="save-plan-actions">
           <button class="btn btn-ghost" type="button" :disabled="busy" @click="close">Cancel</button>
-          <button class="btn btn-primary" type="submit" :disabled="busy || name.trim().length < 3">{{ busy ? 'Creating…' : 'Create clan' }}</button>
+          <button v-if="!importing" class="btn btn-primary" type="submit" :disabled="busy || name.trim().length < 3">{{ busy ? 'Creating…' : 'Create clan' }}</button>
+          <button v-else class="btn btn-primary" type="submit" :disabled="busy || !group.trim()">{{ busy ? (preview ? 'Importing…' : 'Checking…') : preview ? `Import ${preview.memberCount} members` : 'Check the group' }}</button>
         </div>
       </form>
     </div>
@@ -31,7 +55,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
@@ -45,8 +69,42 @@ const description = ref('')
 const error = ref('')
 const busy = ref(false)
 const nameInput = ref(null)
+const groupInput = ref(null)
+// Importing a Wise Old Man group instead of starting fresh: the pasted link, and what it would bring once checked.
+const importing = ref(false)
+const group = ref('')
+const preview = ref(null)
+
+function setMode(on) {
+  if (busy.value || importing.value === on) return
+  importing.value = on
+  error.value = ''
+  nextTick(() => (on ? groupInput : nameInput).value?.focus())
+}
 
 const close = () => !busy.value && emit('close')
+const submit = () => (importing.value ? importGroup() : create())
+// First press checks the group and shows what would come over; the second does the import.
+async function importGroup() {
+  if (busy.value || !group.value.trim()) return
+  busy.value = true
+  error.value = ''
+  try {
+    if (!preview.value) {
+      preview.value = await clansApi.importPreview(group.value.trim())
+      return
+    }
+    const clan = await clansApi.importStart(group.value.trim())
+    track('clan_import', { members: clan.memberCount })
+    emit('close')
+    router.push({ name: 'clan', params: { slug: clan.slug } })
+  } catch (err) {
+    preview.value = null
+    error.value = err instanceof ApiError ? err.message : 'Something went wrong, please try again.'
+  } finally {
+    busy.value = false
+  }
+}
 async function create() {
   if (busy.value || name.value.trim().length < 3) return
   busy.value = true

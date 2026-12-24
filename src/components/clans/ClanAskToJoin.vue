@@ -5,7 +5,7 @@
       <div>
         <b>{{ done.status === 'member' ? (done.alreadyMember ? `${done.player.displayName} is already in ${done.name}.` : `${done.player.displayName} is in ${done.name}.`) : (done.alreadyRequested ? 'Your request is already waiting.' : 'Request sent.') }}</b>
         <p v-if="done.status === 'pending'">{{ done.player.displayName }} joins {{ done.name }} once its owner or a moderator approves it. Nothing else to do.</p>
-        <p v-else-if="instant">You are in this week's race. Your XP counts from the moment you joined.</p>
+        <p v-else-if="instant">You are in this week's race. XP you gained since the race started counts, if TickGains was already tracking you. Otherwise it counts from when you joined.</p>
       </div>
     </div>
 

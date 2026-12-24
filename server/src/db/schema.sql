@@ -544,6 +544,51 @@ CREATE TABLE IF NOT EXISTS competition_members (
 );
 CREATE INDEX IF NOT EXISTS competition_members_player_idx ON competition_members (player_id);
 
+-- A clan's Discord channel. The leader pastes a channel webhook; only its id and token are kept ("id/token", never the whole address, and never sent
+-- back to the browser). guild/channel ids come from Discord when it is connected: the guild id is how the /clan commands know which clan a server
+-- belongs to. discord_settings says what is posted; discord_error is shown to the owner when Discord stopped accepting the webhook.
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_webhook TEXT;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_webhook_name TEXT;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_guild_id TEXT;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_channel_id TEXT;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_settings JSONB NOT NULL DEFAULT '{"competitions":true,"milestones":true,"weekly":true}';
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_failures INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS discord_error TEXT;
+CREATE INDEX IF NOT EXISTS clans_discord_guild_idx ON clans (discord_guild_id) WHERE discord_guild_id IS NOT NULL;
+
+-- Things that happened in a clan, waiting to be posted to its Discord channel (a competition started or finished, a 99, the weekly recap). A job
+-- posts them in a batch and sets posted_at. dedupe_key keeps one event from being written twice.
+CREATE TABLE IF NOT EXISTS clan_events (
+  id SERIAL PRIMARY KEY,
+  clan_id INTEGER NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  payload JSONB NOT NULL DEFAULT '{}',
+  dedupe_key TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  posted_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS clan_events_dedupe_idx ON clan_events (clan_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS clan_events_waiting_idx ON clan_events (clan_id, id) WHERE posted_at IS NULL;
+
+-- A clan being filled from a Wise Old Man group. The members still to add wait in `pending` ([{ rsn, role }]); a job adds them a few at a
+-- time (each new name needs a hiscores check) and moves the ones it could not add, with the reason, to `skipped` ([{ name, reason }]).
+CREATE TABLE IF NOT EXISTS clan_imports (
+  id SERIAL PRIMARY KEY,
+  clan_id INTEGER NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  wom_group_id INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'done', 'failed')),
+  total INTEGER NOT NULL DEFAULT 0,
+  added INTEGER NOT NULL DEFAULT 0,
+  pending JSONB NOT NULL DEFAULT '[]',
+  skipped JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS clan_imports_status_idx ON clan_imports (status, created_at);
+CREATE INDEX IF NOT EXISTS clan_imports_clan_idx ON clan_imports (clan_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS clan_imports_user_idx ON clan_imports (user_id, created_at);
+
 -- Who was the top XP gainer of each game day (the "Top gainer today" spotlight on Discover). One row per day; the row for
 -- a day still in progress is rewritten as the lead changes, so it settles on the day's real winner (see topGainers.service.js).
 CREATE TABLE IF NOT EXISTS daily_top_gainers (

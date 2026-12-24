@@ -1029,7 +1029,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 /* Everyone after first */
 .lb-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
 .lb-rows li + li { border-top: 1px solid rgba(64, 54, 31, 0.7); }
-.lb-row { display: grid; grid-template-columns: 34px 38px minmax(0, 1.5fr) minmax(40px, 1fr) 132px; align-items: center; gap: 0 14px; padding: 11px 6px; color: var(--text); transition: background 0.15s; }
+.lb-row { display: grid; grid-template-columns: 34px 38px minmax(0, 1.5fr) minmax(40px, 1fr) 132px; align-items: center; gap: 0 14px; padding: 11px 14px; color: var(--text); transition: background 0.15s;; border-radius: 8px; }
 a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none; }
 .lb-rank { color: var(--muted); font-size: 0.95rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .lb-rows li.p2 .lb-rank { color: #e8e2d2; font-size: 1.25rem; font-weight: 800; }
@@ -1046,7 +1046,7 @@ a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none;
 .lb-more, .lb-copy { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border-strong); background: transparent; color: var(--text); cursor: pointer; font: inherit; }
 .lb-more:hover, .lb-copy:hover { border-color: var(--gold); color: var(--gold-bright); }
 @media (max-width: 640px) {
-.lb-row { grid-template-columns: 24px 36px minmax(0, 1fr) auto; grid-template-areas: "rank av who figure" "rank av bar bar"; gap: 4px 10px; padding: 10px 2px; }
+.lb-row { grid-template-columns: 24px 36px minmax(0, 1fr) auto; grid-template-areas: "rank av who figure" "rank av bar bar"; gap: 4px 10px; padding: 10px 10px;; border-radius: 8px; }
 .lb-rank { grid-area: rank; }
 .lb-av { grid-area: av; width: 36px; height: 36px; }
 .lb-who { grid-area: who; }

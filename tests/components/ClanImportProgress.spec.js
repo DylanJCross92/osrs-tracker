@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
+import { clansApi } from '@/api/clans'
+
+vi.mock('@/api/clans', () => ({ clansApi: { importProgress: vi.fn() } }))
+
+const progress = (extra = {}) => ({ import: { status: 'running', total: 10, added: 2, remaining: 8, skipped: [], skippedCount: 0, historyFilling: 0, ...extra } })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  clansApi.importProgress.mockReset()
+})
+afterEach(() => vi.useRealTimers())
+
+describe('the import progress strip', () => {
+  it('shows nothing when the clan was not imported', async () => {
+    clansApi.importProgress.mockResolvedValue({ import: null })
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(w.text()).toBe('')
+  })
+
+  it('shows how far along it is, and asks again every few seconds, not in a tight loop', async () => {
+    clansApi.importProgress.mockResolvedValue(progress())
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(w.text()).toContain('2 of 10 done')
+    expect(clansApi.importProgress).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(7_000)
+    expect(clansApi.importProgress).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(clansApi.importProgress).toHaveBeenCalledTimes(2)
+  })
+
+  it('updates, tells the page to refresh its members when more were added, and stops when finished', async () => {
+    clansApi.importProgress.mockResolvedValueOnce(progress())
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    clansApi.importProgress.mockResolvedValueOnce(progress({ added: 6, remaining: 4 }))
+    await vi.advanceTimersByTimeAsync(8_500)
+    expect(w.text()).toContain('6 of 10 done')
+    expect(w.emitted('progress')).toHaveLength(1)
+    clansApi.importProgress.mockResolvedValue(progress({ status: 'done', added: 9, remaining: 0, skipped: [{ name: 'Old Name', reason: 'Not found on the OSRS hiscores' }], skippedCount: 1 }))
+    await vi.advanceTimersByTimeAsync(8_500)
+    expect(w.text()).toContain('Your clan is imported')
+    expect(w.emitted('progress')).toHaveLength(2)
+    const calls = clansApi.importProgress.mock.calls.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(clansApi.importProgress.mock.calls.length).toBe(calls)
+  })
+
+  it('lists the names that could not be added, with the reason', async () => {
+    clansApi.importProgress.mockResolvedValue(progress({ status: 'done', remaining: 0, skipped: [{ name: 'Old Name', reason: 'Not found on the OSRS hiscores' }], skippedCount: 1 }))
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(w.text()).toContain('1 name was not added')
+    expect(w.text()).not.toContain('Old Name')
+    await w.find('.cimp-toggle').trigger('click')
+    expect(w.text()).toContain('Old Name')
+    expect(w.text()).toContain('Not found on the OSRS hiscores')
+  })
+})

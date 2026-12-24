@@ -5,6 +5,20 @@ const enc = encodeURIComponent
 export const clansApi = {
   // Signed in. { slug, name, description, createdAt, memberCount }. Every clan is listed on the Clans page.
   create: (name, description) => api.post('/clans', { name, description }),
+  // Signed in. What importing a Wise Old Man group would bring (nothing is made yet), from a group link or number:
+  // { groupId, name, description, memberCount, moderators, skipped }.
+  importPreview: (group) => api.post('/clans/import/wom/preview', { group }),
+  // Signed in. Makes the clan from the group (the caller is its owner) and starts adding the members in the background: { slug, name, memberCount }.
+  importStart: (group) => api.post('/clans/import/wom', { group }),
+  // Owner or moderator. How the import into this clan is going, or { import: null }:
+  // { import: { status: 'running' | 'done' | 'failed', total, added, remaining, skipped: [{ name, reason }], skippedCount, historyFilling, startedAt, finishedAt } }.
+  importProgress: (slug) => api.get(`/clans/${enc(slug)}/import`),
+  // Owner only. Connects a Discord channel webhook (the address is sent once and never comes back): { connected, webhookName }.
+  discordConnect: (slug, url) => api.post(`/clans/${enc(slug)}/discord`, { url }),
+  // Owner only. What is posted: { competitions, milestones, weekly } (booleans) -> { settings }.
+  discordSettings: (slug, settings) => api.post(`/clans/${enc(slug)}/discord/settings`, settings),
+  discordTest: (slug) => api.post(`/clans/${enc(slug)}/discord/test`, {}),
+  discordDisconnect: (slug) => api.post(`/clans/${enc(slug)}/discord/disconnect`, {}),
   // Public. The Clans page: { clans: [{ slug, name, description, createdAt, memberCount, weekGain, topMembers, competitions }],
   // running: [{ ...competition, clan: { slug, name } }], totals: { clans, members, runningCompetitions, weekGain } }
   // `fresh` skips the short cache, for the moment right after someone joins.

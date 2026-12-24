@@ -4,7 +4,7 @@ import crypto from 'node:crypto'
 // Pure, so they can be tested without a database.
 // Requests waiting for an answer, per clan, so a flood of them cannot bury the real ones.
 export const MAX_PENDING_REQUESTS = 50
-export const MAX_MEMBERS = 100
+export const MAX_MEMBERS = 500
 export const MAX_CLANS_PER_USER = 3
 export const MAX_ACTIVE_COMPETITIONS = 3
 export const NAME_MIN = 3

@@ -449,7 +449,7 @@
 .mf-sum b { color: var(--text); font-variant-numeric: tabular-nums; }
 .mf-list { margin: 0; padding: 0; list-style: none; }
 .mf-list li { border-top: 1px solid var(--border); }
-.mf-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px; color: var(--text); text-decoration: none; }
+.mf-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; color: var(--text); text-decoration: none; }
 a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-decoration: none; }
 .mf-rank { flex: none; width: 2ch; color: var(--muted); font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .mf-nums { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }

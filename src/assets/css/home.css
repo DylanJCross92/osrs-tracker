@@ -97,7 +97,7 @@
 .hm-more { margin-left: 12px; font-size: 0.88rem; }
 /* the other tools: a hairline grid of links */
 .hm-tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
-.hm-tools a { display: flex; align-items: center; gap: 14px; padding: 14px 4px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; transition: background 0.15s; }
+.hm-tools a { display: flex; align-items: center; gap: 14px; padding: 14px 14px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; transition: background 0.15s;; border-radius: 8px; }
 .hm-tools a:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none; }
 .hm-tool-ico { flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.1); }
 .hm-tool-ico svg { width: 20px; height: 20px; }
@@ -109,7 +109,7 @@
 .hm-community { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 .hm-community h3 { margin: 0 0 6px; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
 .hm-list { list-style: none; margin: 0; padding: 0; }
-.hm-list a { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
+.hm-list a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); color: inherit; text-decoration: none;; border-radius: 8px; }
 .hm-list a:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none; }
 .hm-list-name { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; color: var(--gold-bright); }
 .hm-list-name b { color: var(--gold-bright); }
@@ -148,7 +148,7 @@
 @media (max-width: 560px) {
 .hm-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 .hm-tools small { display: none; }
-.hm-tools a { gap: 10px; padding: 11px 2px; }
+.hm-tools a { gap: 10px; padding: 11px 10px;; border-radius: 8px; }
 .hm-tool-ico { width: 30px; height: 30px; }
 .hm-tool-ico svg { width: 17px; height: 17px; }
 .hm-tools b { font-size: 0.88rem; line-height: 1.25; }
@@ -176,7 +176,7 @@
 .hf-profile { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .hf-who { display: flex; align-items: center; gap: 12px; }
 .hf-ge-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
-.hf-ge-items a { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; transition: background 0.15s; }
+.hf-ge-items a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; transition: background 0.15s;; border-radius: 8px; }
 .hf-ge-items a:hover { background: rgba(var(--gold-rgb), 0.08); text-decoration: none; }
 .hf-ge-items img { flex: none; object-fit: contain; }
 .hf-ge-items span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
@@ -200,7 +200,7 @@
 }
 @media (max-width: 560px) {
 .hf-ge-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
-.hf-ge-items a { gap: 8px; padding: 8px 2px; }
+.hf-ge-items a { gap: 8px; padding: 8px 10px;; border-radius: 8px; }
 .hf-ge-items img { width: 24px; height: 24px; }
 }
 /* the XP preview, with a little glow: a lit avatar, big numbers, bars for the biggest gains, a chart that shines */

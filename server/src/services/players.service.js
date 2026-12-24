@@ -4,6 +4,7 @@ import { fetchPlayerHiscores } from './playerHiscores.service.js'
 import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
 import { streamWomHistory } from './wiseOldMan.service.js'
+import { queueMilestonesSafe } from './clanEvents.service.js'
 import { newRows, serialQueue, withAdvisoryLock } from '../utils/womImport.js'
 import { listCache } from '../utils/listCache.js'
 import { syncMilestonesSafe } from './milestones.service.js'
@@ -404,6 +405,8 @@ export async function recordSnapshot(playerId, stats) {
   }
   syncMilestonesSafe(playerId)
   checkRecordsSafe(playerId)
+  // A 99 or 200m since the last check goes to the Discord channels of the player's clans (a new player, or a new life, has nothing to compare with).
+  if (prev.rowCount > 0 && !reset) queueMilestonesSafe(playerId, prev.rows[0], stats)
   return { saved: true }
 }
 

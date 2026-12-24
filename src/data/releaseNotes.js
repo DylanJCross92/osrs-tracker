@@ -16,6 +16,17 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-24',
+    items: [
+      { kind: 'new', text: 'Bring your clan over from Wise Old Man in one go. Choose "Import from Wise Old Man" when you start a clan, paste your group\'s link, and everyone is added, with your leaders and moderators as moderators. Members are added in the background, so you can use the clan straight away.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'Clans can post to Discord. The clan owner pastes a channel webhook on the clan page and the channel gets competitions starting and finishing, members reaching 99 or 200m XP, and a weekly recap. Each of the three can be switched off.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'The Discord bot has a /clan command: /clan top shows the week\'s biggest gainers, /clan competition the standings (or the results once it is over), and /clan info the members and who runs it. In a server a clan has connected, it picks the clan for you.' },
+      { kind: 'improved', text: 'Clans can now have up to 500 members, and a clan with more than a dozen has a box to find a member by name.' },
+      { kind: 'improved', text: 'Joining a clan competition late no longer costs you XP. Everything TickGains saw you gain since the competition started now counts, as long as we can show it came after the start.' },
+      { kind: 'improved', text: 'The Clans page is redesigned: this week\'s top clans and the competitions running now sit at the top, with every clan in a searchable list below. A clan\'s own page now has a banner with its numbers and tabs for Overview, Members and Competitions, and the owner\'s invite link, Discord and settings have moved to their own Settings tab.' },
+    ],
+  },
+  {
     date: '2026-12-23',
     items: [
       { kind: 'new', text: 'Add a method of your own in the planner. Open any step and choose the new "Your own" tab next to the method lists, then give it a name, the xp an hour you get and, if you want, the gp an hour (a minus for a cost), how much effort it takes, the level it needs and a short note. A method that needs a level starts there, and the planner fills in the levels before it. Use it for any set of levels, or for a whole skill. Save it to your list and it is there to pick again in any plan, shown like the other training methods, on your other devices too when you are signed in. It goes into plan links, copies and shared plans, but a link copied for someone else leaves your own figures out.', link: go('Planner', '/planner') },

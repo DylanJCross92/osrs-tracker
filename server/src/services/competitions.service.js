@@ -1,9 +1,10 @@
 import { pool } from '../db.js'
 import { SKILL_NAMES, fetchHiscores } from './osrsHiscores.service.js'
 import { recordSnapshot } from './players.service.js'
-import { FINALIZE_DEADLINE_MS, cleanCompetitionInput, describeCompetition, exploreEntry, freezeResults, metricLabel, metricValue, skillGainsBetween, standings, winnersOf } from '../utils/competitions.js'
+import { FINALIZE_DEADLINE_MS, verifiedStart, cleanCompetitionInput, describeCompetition, exploreEntry, freezeResults, metricLabel, metricValue, skillGainsBetween, standings, winnersOf } from '../utils/competitions.js'
 import { MAX_ACTIVE_COMPETITIONS } from '../utils/clans.js'
 import { competitionRecord } from '../utils/competitionRecord.js'
+import { enqueueClanEvent } from './clanEvents.service.js'
 
 /** An error that is safe to show as-is. */
 export class CompetitionError extends Error {
@@ -86,7 +87,7 @@ export async function createCompetition(clan, user, body) {
 /** Entrants with their start, end and current XP in the competition's metric. */
 async function loadMembers(c) {
   const { rows } = await pool.query(
-    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.end_xp, cm.end_at, ls.overall_xp, ls.skills, ss.skills AS start_skills, es.skills AS end_skills
+    `SELECT cm.player_id, p.username, p.display_name, cm.joined_at, cm.start_xp, cm.start_at, cm.end_xp, cm.end_at, ls.overall_xp, ls.skills, ss.skills AS start_skills, es.skills AS end_skills
      FROM competition_members cm
      JOIN players p ON p.id = cm.player_id
      LEFT JOIN LATERAL (SELECT overall_xp, skills FROM snapshots WHERE player_id = cm.player_id ORDER BY captured_at DESC LIMIT 1) ls ON true
@@ -101,6 +102,7 @@ async function loadMembers(c) {
     username: r.username,
     displayName: r.display_name,
     joinedAt: r.joined_at,
+    startAt: r.start_at,
     startXp: r.start_xp == null ? null : Number(r.start_xp),
     endXp: r.end_xp == null ? null : Number(r.end_xp),
     currentXp: r.overall_xp == null ? null : metricValue(c.metric, c.skill, { overallXp: Number(r.overall_xp), skills: r.skills }),
@@ -207,9 +209,21 @@ async function setBaseline(c, player) {
   if (!(await refreshPlayer(player))) return false
   const snap = await latestSnapshot(player.id)
   if (!snap) return false
-  const xp = metricValue(c.metric, c.skill, snap)
-  await pool.query('UPDATE competition_members SET start_xp = $3, start_at = now() WHERE competition_id = $1 AND player_id = $2 AND start_xp IS NULL', [c.id, player.id, xp])
+  // What TickGains already knows of them around the start counts: a late joiner keeps the XP they gained since the competition began, as long as the
+  // snapshots show it was after the start (see verifiedStart). Without that, the count starts from the fresh check just taken.
+  const start = await verifiedStartFor(c, player.id)
+  const xp = start ? start.value : metricValue(c.metric, c.skill, snap)
+  await pool.query('UPDATE competition_members SET start_xp = $3, start_at = $4 WHERE competition_id = $1 AND player_id = $2 AND start_xp IS NULL', [c.id, player.id, xp, start ? start.at : new Date()])
   return true
+}
+
+async function verifiedStartFor(c, playerId) {
+  const pick = (r) => (r ? { capturedAt: r.captured_at, value: metricValue(c.metric, c.skill, { overallXp: r.overall_xp, skills: r.skills }) } : null)
+  const [before, after] = await Promise.all([
+    pool.query('SELECT overall_xp, skills, captured_at FROM snapshots WHERE player_id = $1 AND captured_at <= $2 ORDER BY captured_at DESC LIMIT 1', [playerId, c.starts_at]),
+    pool.query('SELECT overall_xp, skills, captured_at FROM snapshots WHERE player_id = $1 AND captured_at > $2 ORDER BY captured_at ASC LIMIT 1', [playerId, c.starts_at]),
+  ])
+  return verifiedStart(pick(before.rows[0]), pick(after.rows[0]))
 }
 
 async function setEnd(c, player, force) {
@@ -243,6 +257,8 @@ async function startDue() {
       await delay(BETWEEN_PLAYERS_MS)
     }
     console.log(`[competitions] started "${claimed[0].title}" with ${players.length} entrants`)
+    const c = claimed[0]
+    await enqueueClanEvent(c.clan_id, 'competition_started', { id: c.id, title: c.title, metric: c.metric, skill: c.skill, endsAt: c.ends_at }, `cstart:${c.id}`).catch((err) => console.error('[competitions] could not queue the start post:', err.message))
   }
 }
 
@@ -277,7 +293,11 @@ async function finalizeDue() {
     const members = await loadMembers(c)
     const final = freezeResults(standings(members, { startsAt: c.starts_at }))
     const { rowCount } = await pool.query(`UPDATE competitions SET status = 'finished', finished_at = now(), results = $2 WHERE id = $1 AND status = 'running'`, [c.id, JSON.stringify(final)])
-    if (rowCount) console.log(`[competitions] finished "${c.title}": ${final.length} entrants`)
+    if (rowCount) {
+      console.log(`[competitions] finished "${c.title}": ${final.length} entrants`)
+      const results = final.slice(0, 10).map((r) => ({ rank: r.rank, displayName: r.displayName, gain: r.gain, pending: Boolean(r.pending) }))
+      await enqueueClanEvent(c.clan_id, 'competition_finished', { id: c.id, title: c.title, metric: c.metric, skill: c.skill, endsAt: c.ends_at, entrants: final.length, results }, `cend:${c.id}`).catch((err) => console.error('[competitions] could not queue the finish post:', err.message))
+    }
   }
 }
 

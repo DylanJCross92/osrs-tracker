@@ -119,7 +119,7 @@
           <h2 id="cmt-join-h" class="sec-title">{{ openJoin ? (isOpen ? 'Join the race' : 'Join the next race') : 'Take part' }}</h2>
         </header>
         <template v-if="isOpen && openJoin">
-          <p class="cmt-join-text">Add your RuneScape name and you are in. Your XP counts from the moment you join. Everyone is welcome.</p>
+          <p class="cmt-join-text">Add your RuneScape name and you are in. XP you gained since it started counts if TickGains was already tracking you, otherwise it counts from when you join. Everyone is welcome.</p>
           <ClanAskToJoin :slug="c.clan.slug" instant from="competition" :members="memberNames" @joined="load" />
         </template>
         <p v-else-if="openJoin" class="cmt-join-text">A new race starts every Monday, open to every player.</p>
@@ -284,7 +284,7 @@ const countdown = computed(() => {
 })
 const lengthLabel = computed(() => lengthText(new Date(c.value.endsAt) - new Date(c.value.startsAt)))
 // What the "Joined late" badge says on hover: when they joined (standings that were saved before this was kept have no time).
-const joinedTitle = (r) => (r.joinedAt ? `Joined ${fullDateTime(r.joinedAt)}, after the start; counted from when they joined` : 'Joined after the start; counted from when they joined')
+const joinedTitle = (r) => (r.joinedAt ? `Joined ${fullDateTime(r.joinedAt)}, after the start; counted from when TickGains first saw their XP after the start` : 'Joined after the start; counted from when TickGains first saw their XP after the start')
 const profileRoute = (m) => ({ name: 'playerDetail', params: { username: m.username } })
 
 // Each row with the gap to the player above it (finished results are stored without it).

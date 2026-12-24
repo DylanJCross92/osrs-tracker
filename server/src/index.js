@@ -37,6 +37,8 @@ import { pool } from './db.js'
 import { buildAssetFallback, publishBuildAssets } from './utils/buildAssets.js'
 import { currentSweep, startScheduler } from './jobs/sync.js'
 import { startCompetitionJob } from './jobs/competitions.js'
+import { startClanImportJob } from './jobs/clanImport.js'
+import { startClanDiscordJob } from './jobs/clanDiscord.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
 import { startWrappedStandingsJob } from './jobs/wrappedStandings.js'
@@ -2008,6 +2010,8 @@ app.listen(port, () => {
 loadWatch.start()
 startScheduler()
 startCompetitionJob()
+startClanImportJob()
+startClanDiscordJob()
 startEventsPurgeJob()
 startWrappedStandingsJob()
 startTwinCurvesJob()

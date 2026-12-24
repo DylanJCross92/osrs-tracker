@@ -9,7 +9,7 @@
     </section>
 
     <template v-else-if="view">
-      <header class="cd-head">
+      <header class="cd-head cbn">
         <div class="cd-top">
           <RouterLink class="hero-back" :to="{ name: 'clans' }">← All clans</RouterLink>
           <span v-if="roleLabel" class="clan-role">{{ roleLabel }}</span>
@@ -17,20 +17,30 @@
         </div>
         <div class="cd-title">
           <h1>{{ view.clan.name }}</h1>
-          <CopyButton class="btn btn-ghost cd-copy" :action="() => copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</CopyButton>
+          <div class="cbn-actions">
+            <button v-if="view.viewer.inviteToken" class="btn btn-primary cd-copy cbn-invite" type="button" @click="inviteOpen = true"><ShareIcon name="share" />Invite people</button>
+            <CopyButton v-else class="btn btn-ghost cd-copy" :action="() => copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</CopyButton>
+          </div>
         </div>
         <p v-if="view.clan.description" class="cd-desc">{{ view.clan.description }}</p>
         <p class="cd-meta">
-          <span><b>{{ view.members.length }}</b> {{ view.members.length === 1 ? 'member' : 'members' }}</span>
           <span>Created {{ createdText }}</span>
           <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
           <span v-if="mods.length" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
             <template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template>
           </span>
         </p>
+        <dl class="cbn-stats">
+          <div><dt>Members</dt><dd>{{ view.members.length }}</dd></div>
+          <div><dt>XP this week</dt><dd :class="{ 'is-gain': weekTotal > 0 }">{{ weekTotal > 0 ? `+${formatXp(weekTotal)}` : '-' }}</dd></div>
+          <div><dt>Active this week</dt><dd>{{ activeCount }}</dd></div>
+          <div><dt>Live competitions</dt><dd>{{ liveCount }}</dd></div>
+        </dl>
       </header>
 
-      <div class="clan-grid">
+      <ClanImportProgress v-if="view.viewer.canManage" :slug="view.clan.slug" @progress="load" />
+
+      <div class="clan-grid" :class="{ 'cbn-solo': view.viewer.role }">
         <div class="clan-main">
           <!-- People waiting to be let in -->
           <section v-if="view.requests.length" class="cl-sec clan-requests" aria-labelledby="clan-req-h">
@@ -53,78 +63,67 @@
             </ul>
           </section>
 
+          <!-- Where to look -->
+          <div class="cbn-tabs" role="tablist" aria-label="Clan sections">
+            <button v-for="t in TABS" :id="`cbn-tab-${t.key}`" :key="t.key" type="button" role="tab" class="cbn-tab" :class="{ on: tab === t.key }" :aria-selected="tab === t.key" @click="setTab(t.key)">
+              {{ t.label }}<span v-if="tabCount(t.key)" class="cbn-n">{{ tabCount(t.key) }}</span>
+            </button>
+          </div>
+
+          <!-- The clan at a glance: what is on, who is ahead and what happened lately -->
+          <template v-if="tab === 'overview'">
+            <section class="cl-sec" aria-labelledby="clan-comp-h">
+              <header class="cl-sec-head">
+                <h2 id="clan-comp-h" class="sec-title">{{ featured.length ? (featured[0].status === 'running' ? 'On now' : 'Next up') : 'Competitions' }}</h2>
+                <button v-if="view.viewer.canManage" class="btn btn-primary clan-start" type="button" @click="startOpen = true">Start a competition</button>
+              </header>
+              <ClanCompetitionList v-if="featured.length" :items="featured" />
+              <p v-else class="dash-empty">{{ view.viewer.canManage ? 'No competition is on. Start one and everyone in the clan takes part.' : 'No competition is on right now.' }}</p>
+            </section>
+
+            <section v-if="topGainers.length" class="cl-sec" aria-labelledby="clan-top-h">
+              <header class="cl-sec-head">
+                <h2 id="clan-top-h" class="sec-title">Top gainers this week</h2>
+                <button class="btn-text" type="button" @click="setTab('members')">All members →</button>
+              </header>
+              <ol class="cbn-top">
+                <li v-for="(m, i) in topGainers" :key="m.username">
+                  <span class="cn-rank" :class="{ gold: i === 0 }" aria-hidden="true">{{ i + 1 }}</span>
+                  <RouterLink class="tav-link" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="m.username" /></RouterLink>
+                  <span class="cn-who">
+                    <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
+                    <span class="cn-bar" aria-hidden="true"><i :style="{ width: `${Math.max((m.weekGain / topGainers[0].weekGain) * 100, 4)}%` }" /></span>
+                  </span>
+                  <b class="cn-gain">+{{ formatXp(m.weekGain) }}</b>
+                </li>
+              </ol>
+            </section>
+            <p v-else-if="view.members.length" class="dash-empty">Nobody in the clan has gained XP in the last 7 days.</p>
+
+            <section v-if="recent.length" class="cl-sec" aria-labelledby="clan-recent-h">
+              <header class="cl-sec-head">
+                <h2 id="clan-recent-h" class="sec-title">Recent results</h2>
+                <button class="btn-text" type="button" @click="setTab('competitions')">All competitions →</button>
+              </header>
+              <ClanCompetitionList :items="recent" />
+            </section>
+          </template>
+
           <!-- Competitions -->
-          <section class="cl-sec" aria-labelledby="clan-comp-h">
+          <section v-else-if="tab === 'competitions'" class="cl-sec" aria-labelledby="clan-comp-all-h">
             <header class="cl-sec-head">
-              <h2 id="clan-comp-h" class="sec-title">Competitions</h2>
+              <h2 id="clan-comp-all-h" class="sec-title">Competitions</h2>
               <button v-if="view.viewer.canManage" class="btn btn-primary clan-start" type="button" @click="startOpen = true">Start a competition</button>
             </header>
             <p v-if="!view.competitions.length" class="dash-empty">{{ view.viewer.canManage ? 'No competitions yet. Start one and everyone in the clan takes part.' : 'No competitions yet.' }}</p>
-            <ul v-else class="clan-comps">
-              <li v-for="c in competitions" :key="c.id" class="clan-comp" :class="`is-${c.status}`">
-                <RouterLink class="clan-comp-link" :to="{ name: 'competition', params: { id: c.id } }" :aria-label="`Open ${c.title}`">
-                  <span class="clan-comp-icon" aria-hidden="true"><img :src="skillIconSrc(c.metric === 'overall_xp' ? 'Overall' : c.skill)" alt="" width="30" height="30" /></span>
-                  <span class="clan-comp-body">
-                    <span class="clan-comp-top">
-                      <b>{{ c.title }}</b>
-                      <span class="cmt-pill-status" :class="`is-${c.status}`"><i aria-hidden="true" />{{ statusLabel(c) }}</span>
-                    </span>
-                    <span class="clan-comp-tags">
-                      <span class="cmt-tag">{{ metricLabel(c) }}</span>
-                      <span class="cmt-tag">{{ c.entrants }} {{ c.entrants === 1 ? 'member' : 'members' }}</span>
-                    </span>
-                    <span class="clan-comp-when">
-                      <span>{{ dayText(c.startsAt) }}</span>
-                      <span class="clan-comp-arrow" aria-hidden="true">to</span>
-                      <span>{{ dayText(c.endsAt) }}</span>
-                    </span>
-                    <span v-if="c.status === 'running'" class="clan-comp-track" aria-hidden="true"><i :style="{ width: `${progressOf(c)}%` }" /></span>
-                    <span v-if="c.winners.length" class="clan-winner">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in RECORD_ICONS.trophy" :key="d" :d="d" /></svg>
-                      {{ c.winners.map((w) => w.displayName).join(' and ') }} won with +{{ formatXp(c.winners[0].gain) }}
-                    </span>
-                  </span>
-                  <span class="clan-comp-clock" :class="{ 'is-live': c.status === 'running' }">{{ clockText(c, now) }}</span>
-                </RouterLink>
-              </li>
-            </ul>
+            <ClanCompetitionList v-else :items="competitions" />
           </section>
 
           <!-- Members -->
-          <section class="cl-sec" aria-labelledby="clan-members-h">
-            <header class="cl-sec-head">
-              <h2 id="clan-members-h" class="sec-title">Members</h2>
-              <span class="dash-hint">XP gained in the last 7 days</span>
-            </header>
-            <ClanAddMember v-if="view.viewer.canManage" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" />
-            <p v-if="!view.members.length" class="dash-empty">Nobody has joined yet. Share the invite link and the members show up here.</p>
-            <ul v-else class="clan-members cl-panel">
-              <li v-for="(m, i) in view.members" :key="m.username" class="clan-member">
-                <span class="clan-pos" aria-hidden="true">{{ i + 1 }}</span>
-                <RouterLink class="tav-link" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="m.username" /></RouterLink>
-                <div class="clan-who">
-                  <span class="clan-name">
-                    <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
-                    <svg v-if="m.verified" class="clan-tick" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verified owner"><title>Verified: this profile's owner joined</title><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.5" /></svg>
-                    <span v-if="m.isOwner" class="clan-chip">Owner</span>
-                    <span v-else-if="m.role === 'mod'" class="clan-chip">Mod</span>
-                  </span>
-                  <small><OverallLevel :level="m.overallLevel" empty="Not synced yet" /></small>
-                </div>
-                <span class="clan-gain" :class="{ 'is-up': m.weekGain > 0 }">{{ m.weekGain > 0 ? `+${formatXp(m.weekGain)}` : '-' }}</span>
-                <span class="clan-actions">
-                  <button v-if="view.viewer.role === 'owner' && (m.verified || m.role === 'mod')" class="btn-text" type="button" :title="m.role === 'mod' ? '' : 'Moderators can add and remove members and run competitions'" @click="toggleMod(m)">{{ m.role === 'mod' ? 'Remove mod' : 'Make mod' }}</button>
-                  <button v-if="canRemove(m)" class="btn-text clan-remove" type="button" :disabled="busy" @click="remove(m)" @blur="confirming = ''">
-                    {{ confirming === m.username ? (isMine(m) ? 'Leave?' : 'Remove?') : isMine(m) ? 'Leave' : 'Remove' }}
-                  </button>
-                </span>
-              </li>
-            </ul>
-          </section>
-        </div>
-
-        <aside class="clan-side">
-          <section v-if="view.viewer.canInvite && view.viewer.inviteToken" class="cl-sec" aria-labelledby="clan-invite-h">
+          <!-- Invite link, Discord and the owner's controls, kept off the main pages -->
+          <div v-else-if="tab === 'settings' && view.viewer.role" class="cbn-settings">
+            <div class="cbn-set-col">
+          <section v-if="view.viewer.inviteToken" class="cl-sec" aria-labelledby="clan-invite-h">
             <header class="cl-sec-head"><h2 id="clan-invite-h" class="sec-title">Invite people</h2></header>
             <div class="cl-panel cl-panel-pad">
             <p class="clan-note">Send the link, or share the card below. Anyone can ask to join with their RuneScape name, no account needed, and you approve each request here.</p>
@@ -140,13 +139,9 @@
             </div>
           </section>
 
-          <section v-else-if="!view.viewer.role" id="join" class="cl-sec">
-            <header class="cl-sec-head"><h2 class="sec-title">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
-            <div class="cl-panel cl-panel-pad">
-              <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
-              <p v-else class="clan-note">This clan is not taking new join requests right now.</p>
             </div>
-          </section>
+            <div class="cbn-set-col">
+          <ClanDiscordSettings v-if="view.viewer.role === 'owner' && view.discord" :slug="view.clan.slug" :discord="view.discord" />
 
           <section v-if="view.viewer.role === 'owner'" class="cl-sec clan-danger">
             <header class="cl-sec-head"><h2 class="sec-title">Owner</h2></header>
@@ -173,6 +168,52 @@
             </form>
             </div>
           </section>
+            </div>
+          </div>
+
+          <section v-else class="cl-sec" aria-labelledby="clan-members-h">
+            <header class="cl-sec-head">
+              <h2 id="clan-members-h" class="sec-title">Members</h2>
+              <span class="dash-hint">XP gained in the last 7 days</span>
+            </header>
+            <ClanAddMember v-if="view.viewer.canManage" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" />
+            <p v-if="!view.members.length" class="dash-empty">Nobody has joined yet. Share the invite link and the members show up here.</p>
+            <input v-if="view.members.length > 12" v-model="memberQuery" class="cimp-search" type="search" autocomplete="off" placeholder="Find a member" aria-label="Find a member" data-1p-ignore />
+            <p v-if="view.members.length && !shownMembers.length" class="dash-empty">Nobody here by that name.</p>
+            <ul v-else-if="view.members.length" class="clan-members cl-panel">
+              <li v-for="m in shownMembers" :key="m.username" class="clan-member">
+                <span class="clan-pos" aria-hidden="true">{{ m.rank }}</span>
+                <RouterLink class="tav-link" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="m.username" /></RouterLink>
+                <div class="clan-who">
+                  <span class="clan-name">
+                    <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
+                    <svg v-if="m.verified" class="clan-tick" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verified owner"><title>Verified: this profile's owner joined</title><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.5" /></svg>
+                    <span v-if="m.isOwner" class="clan-chip">Owner</span>
+                    <span v-else-if="m.role === 'mod'" class="clan-chip">Mod</span>
+                  </span>
+                  <small><OverallLevel :level="m.overallLevel" empty="Not synced yet" /></small>
+                </div>
+                <span class="clan-gain" :class="{ 'is-up': m.weekGain > 0 }">{{ m.weekGain > 0 ? `+${formatXp(m.weekGain)}` : '-' }}</span>
+                <span class="clan-actions">
+                  <button v-if="view.viewer.role === 'owner' && (m.verified || m.role === 'mod')" class="btn-text" type="button" :title="m.role === 'mod' ? '' : 'Moderators can add and remove members and run competitions'" @click="toggleMod(m)">{{ m.role === 'mod' ? 'Remove mod' : 'Make mod' }}</button>
+                  <button v-if="canRemove(m)" class="btn-text clan-remove" type="button" :disabled="busy" @click="remove(m)" @blur="confirming = ''">
+                    {{ confirming === m.username ? (isMine(m) ? 'Leave?' : 'Remove?') : isMine(m) ? 'Leave' : 'Remove' }}
+                  </button>
+                </span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <aside v-if="!view.viewer.role" class="clan-side">
+          <section id="join" class="cl-sec">
+            <header class="cl-sec-head"><h2 class="sec-title">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
+            <div class="cl-panel cl-panel-pad">
+              <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
+              <p v-else class="clan-note">This clan is not taking new join requests right now.</p>
+            </div>
+          </section>
+
         </aside>
       </div>
     </template>
@@ -190,8 +231,12 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ClanAddMember from '@/components/clans/ClanAddMember.vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
+import ClanCompetitionList from '@/components/clans/ClanCompetitionList.vue'
 import ClanCompetitionModal from '@/components/clans/ClanCompetitionModal.vue'
+import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
+import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
+import ShareIcon from '@/components/ShareIcon.vue'
 import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import OverallLevel from '@/components/OverallLevel.vue'
 import { ApiError } from '@/api/client'
@@ -199,10 +244,8 @@ import { clansApi } from '@/api/clans'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
-import { clockText } from '@/utils/competitionForm'
-import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { formatXp } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
-import { RECORD_ICONS } from '@/utils/recordText'
 
 const route = useRoute()
 const router = useRouter()
@@ -210,6 +253,13 @@ const { showToast } = useToast()
 const { profiles } = useAuth()
 
 const view = ref(null)
+// The member list can be long (a clan may have 500), so it can be searched. Each member keeps their place in the weekly ranking.
+const memberQuery = ref('')
+const shownMembers = computed(() => {
+  const q = memberQuery.value.trim().toLowerCase()
+  const all = (view.value?.members || []).map((m, i) => ({ ...m, rank: i + 1 }))
+  return q ? all.filter((m) => m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q)) : all
+})
 const loading = ref(true)
 const notFound = ref(false)
 const busy = ref(false)
@@ -385,23 +435,35 @@ async function deleteClan() {
 }
 
 // --- competitions ---------------------------------------------------------------------------------------------------
-const metricLabel = (c) => (c.metric === 'overall_xp' ? 'Overall XP' : `${c.skill} XP`)
-const dateText = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 // Running first, then the next to start, then the ones that are over (newest first).
 const ORDER = { running: 0, scheduled: 1, finished: 2, cancelled: 3 }
 const competitions = computed(() =>
   [...(view.value?.competitions || [])].sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.status === 'scheduled' ? new Date(a.startsAt) - new Date(b.startsAt) : new Date(b.startsAt) - new Date(a.startsAt))),
 )
-const dayText = (d) => new Date(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...(new Date(d).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
-// A ticking clock for the countdowns, and how far through a running competition is.
-const now = ref(Date.now())
-let ticker = null
-onMounted(() => (ticker = setInterval(() => (now.value = Date.now()), 30_000)))
-onBeforeUnmount(() => clearInterval(ticker))
-const progressOf = (c) => {
-  const start = new Date(c.startsAt).getTime()
-  const end = new Date(c.endsAt).getTime()
-  return Math.min(Math.max(((now.value - start) / (end - start)) * 100, 0), 100)
+
+// --- the page's sections ---------------------------------------------------------------------------------------------
+// Members get an Invite tab; the owner's tab is Settings (invite link, Discord and the owner's controls).
+const TABS = computed(() => {
+  const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }]
+  const role = view.value?.viewer.role
+  if (role) list.push({ key: 'settings', label: role === 'owner' ? 'Settings' : 'Invite' })
+  return list
+})
+const tab = ref(['overview', 'members', 'competitions', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
+function setTab(key) {
+  tab.value = key
+  router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
 }
-const statusLabel = (c) => ({ scheduled: 'Upcoming', running: 'Running', finished: 'Finished', cancelled: 'Cancelled' })[c.status] || c.status
+const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'competitions' ? view.value.competitions.length : 0)
+
+const weekTotal = computed(() => (view.value?.members || []).reduce((sum, m) => sum + m.weekGain, 0))
+const activeCount = computed(() => (view.value?.members || []).filter((m) => m.weekGain > 0).length)
+const liveCount = computed(() => (view.value?.competitions || []).filter((c) => c.status === 'running').length)
+// What is on now (or, failing that, the next one to start), the week's top five, and the last few results.
+const featured = computed(() => {
+  const open = competitions.value.filter((c) => c.status === 'running')
+  return open.length ? open : competitions.value.filter((c) => c.status === 'scheduled').slice(0, 1)
+})
+const topGainers = computed(() => (view.value?.members || []).filter((m) => m.weekGain > 0).slice(0, 5))
+const recent = computed(() => competitions.value.filter((c) => c.status === 'finished').slice(0, 3))
 </script>

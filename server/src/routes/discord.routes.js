@@ -83,7 +83,9 @@ discordRouter.post('/interactions', express.raw({ type: '*/*', limit: '100kb' })
     // Answer within Discord's 3 seconds with "thinking...", then fill the message in when the answer is ready.
     const priv = privateCommands.has(interaction.data?.name)
     res.json({ type: DEFERRED_MESSAGE, data: priv ? { flags: EPHEMERAL } : {} })
-    runCommand(interaction.data, userId).then((body) => finish(interaction, body))
+    // The server it was used in (none in a DM), so a clan connected from that server is found without naming it.
+    const guildId = /^\d{5,25}$/.test(String(interaction.guild_id || '')) ? String(interaction.guild_id) : null
+    runCommand(interaction.data, userId, guildId).then((body) => finish(interaction, body))
     return
   }
 

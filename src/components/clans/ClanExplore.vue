@@ -96,9 +96,8 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { competitionsApi } from '@/api/clans'
 import { lengthText } from '@/utils/competitionForm'
 import { EXPLORE_TABS, firstTab, mineEntries, progressOf, skillOf, skillsIn, whenText, withSkill } from '@/utils/exploreCompetitions'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
@@ -111,6 +110,9 @@ const props = defineProps({
   weekly: { type: Object, default: null },
   racer: { type: String, default: '' },
   loggedIn: { type: Boolean, default: false },
+  // The Explore list, loaded once by the Clans page: { live, upcoming, completed }, and whether it is still on its way.
+  lists: { type: Object, default: () => ({ live: [], upcoming: [], completed: [] }) },
+  loading: { type: Boolean, default: true },
 })
 defineEmits(['start'])
 
@@ -121,8 +123,6 @@ const EMPTY = {
 }
 
 const router = useRouter()
-const loading = ref(true)
-const lists = ref({ live: [], upcoming: [], completed: [] })
 const tab = ref('live')
 const skill = ref('')
 const now = ref(Date.now())
@@ -130,7 +130,7 @@ const timer = setInterval(() => (now.value = Date.now()), 60_000)
 onBeforeUnmount(() => clearInterval(timer))
 
 const mineList = computed(() => mineEntries(props.mine, props.weekly, props.racer))
-const all = computed(() => ({ ...lists.value, mine: mineList.value }))
+const all = computed(() => ({ live: props.lists.live || [], upcoming: props.lists.upcoming || [], completed: props.lists.completed || [], mine: mineList.value }))
 const counts = computed(() => Object.fromEntries(EXPLORE_TABS.map((t) => [t.key, all.value[t.key].length])))
 const skills = computed(() => skillsIn(all.value[tab.value]))
 const shown = computed(() => withSkill(all.value[tab.value], skill.value))
@@ -142,20 +142,10 @@ function pickStart() {
   chosen = true
   tab.value = firstTab(counts.value)
 }
-onMounted(async () => {
-  try {
-    const found = await competitionsApi.explore()
-    lists.value = { live: found.live || [], upcoming: found.upcoming || [], completed: found.completed || [] }
-  } catch {
-    // The rest of the page does not depend on this list: it stays empty and says so.
-  }
-  loading.value = false
-  pickStart()
-})
-// The visitor's own competitions arrive with the page, which can be after this list does.
-watch(mineList, () => {
-  if (!loading.value && !chosen) pickStart()
-})
+// Opens on the first tab with something in it once the list is here; the visitor's own competitions can arrive after it.
+watch([() => props.loading, mineList], () => {
+  if (!props.loading && !chosen) pickStart()
+}, { immediate: true })
 
 function setTab(key) {
   tab.value = key

@@ -155,3 +155,68 @@
 .clan-role.is-official { background: rgba(var(--gold-rgb), 0.16); }
 .cd-staff a { color: var(--text); font-weight: 600; text-decoration: none; }
 .cd-staff a:hover { color: var(--gold-bright); text-decoration: none; }
+
+/* The clan page: importing from Wise Old Man, the Discord connection (owner) */
+.cimp-strip { display: flex; flex-direction: column; gap: 6px; margin: 0 0 18px; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cimp-strip > span { color: var(--muted); font-size: 0.92rem; }
+.cimp-bar { display: block; height: 4px; border-radius: 2px; background: rgba(var(--gold-rgb), 0.14); overflow: hidden; }
+.cimp-bar i { display: block; height: 100%; background: var(--gold); transition: width 0.4s; }
+.cimp-toggle { align-self: flex-start; padding: 0; }
+.cimp-toggle:hover { text-decoration: none; color: var(--gold-bright); }
+.cimp-skipped ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.cimp-skipped li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.cimp-skipped li span { color: var(--muted); }
+.cimp-hint { margin: 8px 0 0; color: var(--muted); font-size: 0.85rem; }
+.cimp-search { width: 100%; box-sizing: border-box; margin: 0 0 10px; }
+.cdsc-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.cdsc-form .btn { align-self: flex-start; }
+.cdsc-on { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.cdsc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green, #5cb85c); }
+.cdsc-warn { margin: 8px 0 0; color: var(--gold-bright); font-size: 0.88rem; }
+.cdsc-opts { list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.cdsc-opt { display: flex; flex-direction: column; min-width: 0; }
+.cdsc-opt small { color: var(--muted); font-size: 0.82rem; }
+
+/* The clan page's banner, sections and overview */
+.cbn-stats { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); }
+.cbn-stats div { display: grid; gap: 2px; }
+.cbn-stats dt { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.cbn-stats dd { margin: 0; color: var(--gold-bright); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cbn-stats dd.is-gain { color: var(--xp-green); }
+.cbn-tabs { display: flex; gap: 22px; margin: 0 0 22px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.cbn-tab { display: inline-flex; align-items: center; gap: 7px; padding: 10px 2px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cbn-tab:hover { color: var(--text); }
+.cbn-tab.on { color: var(--gold-bright); border-bottom-color: var(--gold); }
+.cbn-n { padding: 0 7px; border-radius: 999px; background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; }
+.cbn-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cbn-top li { display: grid; grid-template-columns: 28px 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.cbn-top .cn-rank { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--muted); font-size: 0.8rem; font-weight: 800; }
+.cbn-top .cn-rank.gold { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); border-color: var(--gold); color: var(--gold-ink); }
+.cbn-top .cn-who { min-width: 0; display: grid; gap: 6px; }
+.cbn-top .cn-who a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text); text-decoration: none; }
+.cbn-top .cn-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.cbn-top .cn-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.cbn-top .cn-gain { color: var(--xp-green); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+
+/* Members and staff have no side column: invite, Discord and owner controls live on their own tab, two columns wide */
+.clan-detail .clan-grid.cbn-solo { grid-template-columns: minmax(0, 1fr); }
+.cbn-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; align-items: start; }
+.cbn-set-col { display: grid; gap: 26px; min-width: 0; }
+@media (max-width: 860px) {
+  .cbn-settings { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* A tidier banner: one line of facts, the invite link always to hand beside the title */
+.clan-detail .cd-head.cbn { margin-bottom: 18px; }
+.clan-detail .cbn .cd-top { margin-bottom: 4px; }
+.clan-detail .cbn .cd-title h1 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
+.cbn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clan-detail .cbn .cd-desc { margin: 4px 0 0; color: var(--muted); }
+.clan-detail .cbn .cd-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
+.clan-detail .cbn .cd-meta > span + span::before { content: '\00b7'; margin: 0 9px; color: var(--border-strong); }
+@media (max-width: 560px) {
+  .cbn-actions { width: 100%; }
+  .cbn-actions .btn { flex: 1 1 auto; }
+}
+.cbn-invite { display: inline-flex; align-items: center; gap: 7px; }
