@@ -16,6 +16,12 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-25',
+    items: [
+      { kind: 'improved', text: 'Bingos now show up on the Clans page with the other competitions: in Live, Upcoming, Completed and Mine, in Top competitions, and in the live count.', link: go('Clans', '/clans') },
+    ],
+  },
+  {
     date: '2026-12-24',
     items: [
       { kind: 'new', text: 'Clan bingo. Owners and moderators set up a board (3x3 to 7x7) with tiles like "25 Zulrah kills", "500K Mining XP" or "Reach 90 Slayer", split the clan into teams or give everyone their own card, and TickGains ticks the tiles from the hiscores. Things the hiscores cannot see, like a pet drop, a leader ticks by hand. The first to fill the board wins, otherwise whoever has the most tiles when it ends. Start one from the Competitions tab on your clan\'s page.', link: go('Clans', '/clans') },

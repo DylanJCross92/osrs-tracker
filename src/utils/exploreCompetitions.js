@@ -11,6 +11,7 @@ export const EXPLORE_TABS = [
 
 /** The skill a competition is about ("Overall" for overall XP), from its skill or its label ("Mining XP"). */
 export function skillOf(c) {
+  if (c.isBingo) return 'Bingo'
   if (c.skill) return c.skill
   return String(c.label || 'Overall XP').replace(/ XP$/, '') || 'Overall'
 }
@@ -25,7 +26,8 @@ export function progressOf(c, now = Date.now()) {
 
 /** The distinct skills in a list, in the order they first appear. */
 export function skillsIn(list) {
-  return [...new Set(list.map(skillOf))]
+  // A bingo is not about a skill, so it never adds a skill to filter by.
+  return [...new Set(list.filter((c) => !c.isBingo).map(skillOf))]
 }
 
 /** The list narrowed to one skill ('' keeps everything). */
@@ -47,6 +49,12 @@ export function mineEntries(clans, weekly, racer = '') {
   for (const clan of clans || []) {
     for (const c of clan.competitions || []) {
       out.push({ id: c.id, title: c.title, label: c.label, skill: '', status: c.status, startsAt: c.startsAt, endsAt: c.endsAt, entrants: c.entrants, clan: { slug: clan.slug, name: clan.name }, my: c.my || null })
+    }
+  }
+  // A clan's bingos that are on or about to start.
+  for (const clan of clans || []) {
+    for (const b of clan.bingos || []) {
+      out.push({ id: b.id, isBingo: true, title: b.title, label: 'Bingo', skill: '', status: b.status, startsAt: b.startsAt, endsAt: b.endsAt, entrants: b.teams, size: b.size, leader: b.leader || null, clan: { slug: clan.slug, name: clan.name }, my: null })
     }
   }
   const cur = weekly?.current

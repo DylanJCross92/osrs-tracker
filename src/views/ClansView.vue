@@ -120,7 +120,10 @@ const totals = computed(() => data.value?.totals || null)
 // The four numbers at the top count up when they arrive.
 const clansN = useCountUp(() => totals.value?.clans)
 const playersN = useCountUp(() => totals.value?.members)
-const liveN = useCountUp(() => totals.value?.runningCompetitions)
+// Running bingos count as live competitions too.
+const liveBingos = computed(() => explore.value.live.filter((c) => c.isBingo).length)
+const liveTotal = computed(() => (totals.value ? (totals.value.runningCompetitions || 0) + liveBingos.value : undefined))
+const liveN = useCountUp(() => liveTotal.value)
 const xpN = useCountUp(() => totals.value?.weekGain, { duration: 1200 })
 const ICONS = {
   clans: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z',
@@ -131,7 +134,7 @@ const ICONS = {
 const stats = computed(() => [
   { key: 'clans', label: 'Clans', text: clansN.value.toLocaleString(), icon: ICONS.clans },
   { key: 'players', label: 'Players', text: playersN.value.toLocaleString(), icon: ICONS.players },
-  { key: 'live', label: 'Live competitions', text: liveN.value.toLocaleString(), icon: ICONS.live, live: (totals.value?.runningCompetitions || 0) > 0 },
+  { key: 'live', label: 'Live competitions', text: liveN.value.toLocaleString(), icon: ICONS.live, live: (liveTotal.value || 0) > 0 },
   { key: 'xp', label: 'XP this week', text: formatXp(xpN.value), icon: ICONS.xp },
 ])
 

@@ -1,8 +1,12 @@
 // Tells Discord which slash commands the bot has (run it again whenever utils/discordBot.js COMMANDS changes).
 //   DISCORD_APP_ID=... DISCORD_BOT_TOKEN=... node server/scripts/registerDiscordCommands.js
 // Add DISCORD_GUILD_ID=<a server id> to register for that one server only: it shows up at once, where global commands can take up to an hour.
-import 'dotenv/config'
+import dotenv from 'dotenv'
+import { fileURLToPath } from 'node:url'
 import { COMMANDS } from '../src/utils/discordBot.js'
+
+// Reads server/.env wherever the command is run from (the project folder or server/).
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) })
 
 const { DISCORD_APP_ID: appId, DISCORD_BOT_TOKEN: token, DISCORD_GUILD_ID: guildId } = process.env
 if (!appId || !token) {

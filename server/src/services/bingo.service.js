@@ -138,6 +138,43 @@ export async function listClanBingo(clanId, limit = 20) {
   })
 }
 
+/**
+ * Bingos for the Clans page's Explore list, in the same lists as competitions (live: ending soonest; upcoming: starting soonest; completed: newest),
+ * each shaped like an Explore entry with `isBingo` set. Public clans only. `limit` per list.
+ */
+export async function exploreBingos(limit = 12) {
+  const head = `SELECT e.*, g.slug AS clan_slug, g.name AS clan_name FROM bingo_events e JOIN clans g ON g.id = e.clan_id WHERE g.visibility = 'public' AND e.status = $1`
+  const [live, soon, done] = await Promise.all([
+    pool.query(`${head} ORDER BY e.ends_at LIMIT $2`, ['running', limit]),
+    pool.query(`${head} ORDER BY e.starts_at LIMIT $2`, ['scheduled', limit]),
+    pool.query(`${head} ORDER BY e.finished_at DESC NULLS LAST LIMIT $2`, ['finished', limit]),
+  ])
+  const all = [...live.rows, ...soon.rows, ...done.rows]
+  const states = await teamStates(all.map((r) => r.id))
+  const entry = (r) => {
+    const ranked = ranking(r.size, states.get(r.id) || [])
+    const lead = r.status === 'scheduled' ? null : winnerOf(ranked)
+    return {
+      id: r.id,
+      isBingo: true,
+      title: r.title,
+      label: 'Bingo',
+      skill: '',
+      metric: 'bingo',
+      status: r.status,
+      startsAt: r.starts_at,
+      endsAt: r.ends_at,
+      size: r.size,
+      mode: r.mode,
+      entrants: ranked.length,
+      clan: { slug: r.clan_slug, name: r.clan_name },
+      official: false,
+      leader: lead ? { name: lead.name, tiles: lead.tiles, blackout: lead.blackout } : null,
+    }
+  }
+  return { live: live.rows.map(entry), upcoming: soon.rows.map(entry), completed: done.rows.map(entry) }
+}
+
 /** One bingo with its board, teams, members, progress on every tile and the standing. Null when there is none. */
 export async function getBingo(id) {
   const { rows } = await pool.query(

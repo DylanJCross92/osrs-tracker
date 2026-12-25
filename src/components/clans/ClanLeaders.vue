@@ -25,14 +25,19 @@
         <li v-for="n in 3" :key="n" class="cld-sk"><span class="sk sk-w200">Competition name</span><span class="sk sk-w140">Leader</span></li>
       </ul>
       <ul v-else-if="liveShown.length" class="cld-list">
-        <li v-for="c in liveShown" :key="c.id">
-          <RouterLink class="cld-row" :to="{ name: 'competition', params: { id: c.id } }">
-            <span class="cld-ico" aria-hidden="true"><img :src="iconForName(skillOf(c))" alt="" width="24" height="24" /></span>
+        <li v-for="c in liveShown" :key="`${c.isBingo ? 'b' : 'c'}${c.id}`">
+          <RouterLink class="cld-row" :to="c.isBingo ? { name: 'clanBingo', params: { slug: c.clan.slug, id: c.id } } : { name: 'competition', params: { id: c.id } }">
+            <span class="cld-ico" aria-hidden="true">
+              <svg v-if="c.isBingo" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+              <img v-else :src="iconForName(skillOf(c))" alt="" width="24" height="24" />
+            </span>
             <span class="cld-main">
               <b>{{ c.title }}</b>
-              <small>{{ c.clan.name }} · {{ c.entrants }} {{ c.entrants === 1 ? 'player' : 'players' }}<template v-if="c.top"> · {{ c.top.displayName }} leads</template></small>
+              <small v-if="c.isBingo">Bingo · {{ c.clan.name }} · {{ c.entrants }} {{ c.entrants === 1 ? 'team' : 'teams' }}<template v-if="c.leader"> · {{ c.leader.name }} leads</template></small>
+              <small v-else>{{ c.clan.name }} · {{ c.entrants }} {{ c.entrants === 1 ? 'player' : 'players' }}<template v-if="c.top"> · {{ c.top.displayName }} leads</template></small>
             </span>
-            <span class="cld-gain" :class="{ 'is-time': !c.top }">{{ c.top ? (c.metric === 'activity' ? gainText(c, c.top.gain) : `+${formatXp(c.top.gain)}`) : whenText(c, now) }}</span>
+            <span v-if="c.isBingo" class="cld-gain" :class="{ 'is-time': !c.leader }">{{ c.leader ? `${c.leader.tiles}/${c.size * c.size}` : whenText(c, now) }}</span>
+            <span v-else class="cld-gain" :class="{ 'is-time': !c.top }">{{ c.top ? (c.metric === 'activity' ? gainText(c, c.top.gain) : `+${formatXp(c.top.gain)}`) : whenText(c, now) }}</span>
           </RouterLink>
         </li>
       </ul>

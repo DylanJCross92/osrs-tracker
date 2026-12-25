@@ -74,3 +74,18 @@ describe('firstTab', () => {
     expect(firstTab({ live: 2, upcoming: 4, completed: 3, mine: 1 })).toBe('live')
   })
 })
+
+describe('bingos in the list', () => {
+  const bingo = { id: 5, isBingo: true, title: 'Winter Bingo', label: 'Bingo', status: 'running', startsAt: '2026-12-20T00:00:00Z', endsAt: '2026-12-30T00:00:00Z' }
+  it('are not a skill to filter by, and drop out when a skill is picked', () => {
+    const list = [{ id: 1, skill: 'Mining', label: 'Mining XP' }, bingo]
+    expect(skillsIn(list)).toEqual(['Mining'])
+    expect(withSkill(list, 'Mining').map((c) => c.id)).toEqual([1])
+    expect(withSkill(list, '')).toHaveLength(2)
+  })
+  it('are in the visitor\'s own when their clan has one on', () => {
+    const out = mineEntries([{ slug: 'iron', name: 'Iron', competitions: [], bingos: [{ id: 5, title: 'Winter Bingo', status: 'running', startsAt: bingo.startsAt, endsAt: bingo.endsAt, teams: 3, size: 5, leader: { name: 'Gold', tiles: 4 } }] }], null)
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ id: 5, isBingo: true, entrants: 3, clan: { slug: 'iron', name: 'Iron' }, leader: { name: 'Gold' } })
+  })
+})

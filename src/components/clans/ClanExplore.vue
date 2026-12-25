@@ -28,17 +28,21 @@
       </ul>
 
       <ul v-else-if="shown.length" class="cx-list">
-        <li v-for="c in shown" :key="c.id">
-          <RouterLink class="cx-row" :to="{ name: 'competition', params: { id: c.id } }">
-            <span class="cx-ico" aria-hidden="true"><img :src="iconForName(skillOf(c))" alt="" width="26" height="26" /></span>
+        <li v-for="c in shown" :key="`${c.isBingo ? 'b' : 'c'}${c.id}`">
+          <RouterLink class="cx-row" :to="c.isBingo ? { name: 'clanBingo', params: { slug: c.clan.slug, id: c.id } } : { name: 'competition', params: { id: c.id } }">
+            <span class="cx-ico" aria-hidden="true">
+              <svg v-if="c.isBingo" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+              <img v-else :src="iconForName(skillOf(c))" alt="" width="26" height="26" />
+            </span>
 
             <span class="cx-main">
               <span class="cx-name">
                 <b>{{ c.title }}</b>
+                <i v-if="c.isBingo" class="cx-tag">Bingo</i>
                 <i v-if="c.official" class="cx-tag is-mine">Official</i>
                 <i v-if="c.status === 'running'" class="cx-tag is-live">Live</i>
               </span>
-              <span class="cx-meta">{{ c.label }} · {{ c.clan.name }}</span>
+              <span class="cx-meta"><template v-if="c.isBingo">{{ c.size }}×{{ c.size }} board · {{ c.entrants }} {{ c.entrants === 1 ? 'team' : 'teams' }}</template><template v-else>{{ c.label }}</template> · {{ c.clan.name }}</span>
             </span>
 
             <!-- The timeline: how far through it is, or where it sits in the calendar -->
@@ -48,7 +52,16 @@
             </span>
 
             <span class="cx-stat">
-              <template v-if="c.my">
+              <template v-if="c.isBingo">
+                <template v-if="c.leader && c.status !== 'scheduled'">
+                  <b>{{ c.leader.name }}</b>
+                  <small class="is-gain">{{ c.status === 'finished' ? 'won with' : 'leads with' }} {{ c.leader.blackout ? 'a full board' : `${c.leader.tiles} of ${c.size * c.size}` }}</small>
+                </template>
+                <b v-else-if="c.status === 'finished'" class="is-muted">No winner</b>
+                <b v-else-if="c.status === 'running'" class="is-muted">{{ c.entrants }} {{ c.entrants === 1 ? 'team' : 'teams' }}</b>
+                <b v-else>{{ c.entrants }} {{ c.entrants === 1 ? 'team' : 'teams' }}</b>
+              </template>
+              <template v-else-if="c.my">
                 <b>You: #{{ c.my.rank }}<template v-if="c.my.of"> of {{ c.my.of }}</template></b>
                 <small v-if="c.my.gain > 0" class="is-gain">{{ gainText(c, c.my.gain) }}</small>
               </template>

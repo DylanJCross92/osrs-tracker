@@ -147,10 +147,17 @@ export async function myClans(user) {
   const bySlug = new Map(clans.map((c) => [c.slug, c]))
   const waiting = new Map((await pendingRequestCounts(user.id)).map((r) => [r.slug, r.n]))
   await addMyStandings(clans, owned)
+  // Each clan's bingos that are on or about to start, for the Mine tab beside its competitions.
+  const bingos = new Map()
+  const { listClanBingo } = await import('./bingo.service.js')
+  for (const r of rows) {
+    const list = await listClanBingo(r.id, 10).catch(() => [])
+    bingos.set(r.slug, list.filter((b) => b.status === 'running' || b.status === 'scheduled'))
+  }
   return rows.map((r) => {
     const c = bySlug.get(r.slug)
     const owner = r.owner_user_id === user.id
-    return { ...c, owner, role: owner ? 'owner' : modOf.has(r.id) ? 'mod' : 'member', openCompetitions: c.competitions.length, pendingRequests: waiting.get(r.slug) || 0 }
+    return { ...c, bingos: bingos.get(r.slug) || [], owner, role: owner ? 'owner' : modOf.has(r.id) ? 'mod' : 'member', openCompetitions: c.competitions.length, pendingRequests: waiting.get(r.slug) || 0 }
   })
 }
 

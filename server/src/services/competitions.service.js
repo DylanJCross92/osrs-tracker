@@ -375,7 +375,19 @@ export async function exploreCompetitions(now = Date.now()) {
       return exploreEntry(row, leader)
     }),
   )
-  const value = { live: running, upcoming: soon.rows.map((r) => exploreEntry(r)), completed: done.rows.map((r) => exploreEntry(r)) }
+  // Bingos sit in the same lists, merged by the same orders (a failure there must not take the competitions down).
+  const bingos = await import('./bingo.service.js').then((m) => m.exploreBingos(EXPLORE_LIMIT)).catch((err) => {
+    console.error('[explore] could not list bingos:', err.message)
+    return { live: [], upcoming: [], completed: [] }
+  })
+  const byEnd = (a, b) => new Date(a.endsAt) - new Date(b.endsAt)
+  const byStart = (a, b) => new Date(a.startsAt) - new Date(b.startsAt)
+  const value = {
+    live: [...running, ...bingos.live].sort(byEnd).slice(0, EXPLORE_LIMIT),
+    upcoming: [...soon.rows.map((r) => exploreEntry(r)), ...bingos.upcoming].sort(byStart).slice(0, EXPLORE_LIMIT),
+    // Finished ones stay newest first: competitions and bingos are interleaved by when they ended.
+    completed: [...done.rows.map((r) => exploreEntry(r)), ...bingos.completed].sort((a, b) => new Date(b.endsAt) - new Date(a.endsAt)).slice(0, EXPLORE_LIMIT),
+  }
   exploreCache = { at: now, value }
   return value
 }
