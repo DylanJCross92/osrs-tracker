@@ -16,7 +16,7 @@ const clanFor = (viewer, extra = {}) => ({
 
 async function open(data, query = '') {
   clansApi.get.mockResolvedValue(data)
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/clans/:slug', name: 'clan', component: ClanView }, { path: '/clans', name: 'clans', component: { template: '<i />' } }, { path: '/player/:username', name: 'playerDetail', component: { template: '<i />' } }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/clans/:slug', name: 'clan', component: ClanView }, { path: '/clans/:slug/start', name: 'clanStart', component: { template: '<i />' } }, { path: '/clans', name: 'clans', component: { template: '<i />' } }, { path: '/player/:username', name: 'playerDetail', component: { template: '<i />' } }] })
   router.push(`/clans/c${query}`)
   await router.isReady()
   const w = mount(ClanView, { global: { plugins: [createPinia(), router], stubs: { ThemedAvatar: true, OverallLevel: true, CopyButton: true, ClanInviteModal: true, ClanAskToJoin: true, ClanImportProgress: true, ClanDiscordSettings: true } } })

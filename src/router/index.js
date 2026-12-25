@@ -103,6 +103,9 @@ const routes = [
   // Starting a clan is a window on the Clans page now; the old address opens it.
   { path: '/clans/new', name: 'clanNew', redirect: { name: 'clans', query: { new: '1' } } },
   { path: '/clans/:slug', name: 'clan', component: () => import('@/views/ClanView.vue') },
+  { path: '/clans/:slug/bingo/:id', name: 'clanBingo', component: () => import('@/views/ClanBingoView.vue') },
+  // Starting a competition or a bingo, on a page of its own.
+  { path: '/clans/:slug/start', name: 'clanStart', component: () => import('@/views/ClanStartView.vue'), meta: { requiresAuth: true } },
   { path: '/competitions/:id', name: 'competition', component: () => import('@/views/CompetitionView.vue') },
   { path: '/join/:token', name: 'clanJoin', component: () => import('@/views/ClanJoinView.vue') },
   { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: { requiresAuth: true } },
@@ -134,6 +137,8 @@ const routes = [
   { path: '/twin/:username?', name: 'twin', component: () => import('@/views/TwinView.vue') },
   { path: '/wrapped/vs/:a/:b?', name: 'wrappedVersus', component: () => import('@/views/WrappedVersusView.vue') },
   { path: '/osrs-wrapped-alternatives', name: 'wrappedAlternatives', component: () => import('@/views/WrappedAlternativesView.vue') },
+  // The OSRS bingo maker: what clan bingo is and how to run one, for people searching for it.
+  { path: '/osrs-bingo', name: 'osrsBingo', component: () => import('@/views/OsrsBingoView.vue') },
   { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },
   // A shared "days as top gainer" link: the server gives it a link preview, then it lands on the profile.
   { path: '/player/:username/top-gainer', redirect: (to) => ({ name: 'playerDetail', params: { username: to.params.username } }) },

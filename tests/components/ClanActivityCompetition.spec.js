@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import ClanCompetitionModal from '@/components/clans/ClanCompetitionModal.vue'
+import ClanCompetitionForm from '@/components/clans/ClanCompetitionForm.vue'
 import { clansApi } from '@/api/clans'
 import { playersApi } from '@/api/players'
 import { WEEKLY_BOSSES } from '@/utils/competitionForm'
@@ -21,13 +21,12 @@ const BOARDS = {
   ],
 }
 
-async function open() {
+// The page picks the kind (Skill of the Week, Boss of the Week or custom) and hands it to the form.
+async function open(kind = 'custom') {
   playersApi.activityBoards.mockResolvedValue(BOARDS)
   clansApi.createCompetition.mockResolvedValue({ id: 5 })
-  const w = mount(ClanCompetitionModal, { props: { clan: { slug: 'c', name: 'C' } }, attachTo: document.body })
+  const w = mount(ClanCompetitionForm, { props: { clan: { slug: 'c', name: 'C' }, kind }, attachTo: document.body })
   await flushPromises()
-  // Custom: everything is up to you
-  await w.findAll('.cmt-mode').at(-1).trigger('click')
   return w
 }
 
@@ -94,14 +93,11 @@ describe('starting a boss or clue competition', () => {
   })
 })
 
-describe('Boss of the Week in the start window', () => {
+describe('Boss of the Week on the start page', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('sits next to Skill of the Week and starts a week of kills of the featured boss', async () => {
-    const w = await open()
-    const modes = w.findAll('.cmt-mode').map((m) => m.find('b').text())
-    expect(modes).toEqual(['Skill of the Week', 'Boss of the Week', 'Custom'])
-    await w.findAll('.cmt-mode')[1].trigger('click')
+  it('starts a week of kills of the featured boss', async () => {
+    const w = await open('botw')
     const boss = w.find('.cmt-sotw-text b').text()
     expect(WEEKLY_BOSSES).toContain(boss)
     expect(w.find('.cmt-field input[maxlength="60"]').element.value).toBe(`Boss of the Week: ${boss}`)
@@ -112,8 +108,7 @@ describe('Boss of the Week in the start window', () => {
   })
 
   it('lets you pick any boss, and only bosses are listed', async () => {
-    const w = await open()
-    await w.findAll('.cmt-mode')[1].trigger('click')
+    const w = await open('botw')
     await w.findAll('.cmt-pill').find((b) => b.text() === 'All bosses').trigger('click')
     await flushPromises()
     await w.find('.cap-trigger').trigger('click')
@@ -121,6 +116,17 @@ describe('Boss of the Week in the start window', () => {
     await w.findAll('.cap-item').find((i) => i.text().includes('Vorkath')).trigger('click')
     expect(w.find('.cmt-sotw-text b').text()).toBe('Vorkath')
     expect(w.find('.cmt-sotw-label').text()).toBe('Your pick')
+    w.unmount()
+  })
+
+  it('follows the kind the page picks while it is open', async () => {
+    const w = await open('sotw')
+    expect(w.find('.cmt-sotw-label').text()).toMatch(/skill|pick/i)
+    await w.setProps({ kind: 'botw' })
+    expect(WEEKLY_BOSSES).toContain(w.find('.cmt-sotw-text b').text())
+    await w.setProps({ kind: 'custom' })
+    expect(w.find('.cmt-sotw').exists()).toBe(false)
+    expect(w.findAll('.cmt-pill').map((b) => b.text())).toContain('Boss kills or clues')
     w.unmount()
   })
 })

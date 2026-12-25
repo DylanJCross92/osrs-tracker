@@ -147,6 +147,24 @@
     </section>
   </template>
 
+  <!-- A bingo: its header and the board -->
+  <template v-else-if="kind === 'bingo'">
+    <header class="cbg-head dash-sk" aria-busy="true" aria-label="Loading the bingo">
+      <span class="cmt-clan sk sk-w140" aria-hidden="true">Clan name</span>
+      <div class="cbg-title" aria-hidden="true"><h1 class="sk sk-w300">Bingo title goes here</h1></div>
+      <p class="cbg-sub" aria-hidden="true"><span class="cmt-tag sk sk-w80">2 teams</span> <span class="cmt-tag sk sk-w80">5×5 board</span></p>
+    </header>
+    <div class="cbg-main dash-sk" aria-hidden="true">
+      <div class="cbg-left">
+        <ol class="cbg-board" style="--n: 5"><li v-for="n in 25" :key="n"><span class="cbg-tile sk" /></li></ol>
+      </div>
+      <aside class="cbg-side">
+        <h2 class="sec-title sk sk-w100">Standings</h2>
+        <ol class="cbg-stand"><li v-for="n in 4" :key="n"><span class="cn-rank sk">{{ n }}</span><span class="cbg-stand-main"><span class="cbg-stand-name sk sk-w140">Team name</span></span><b class="cn-gain sk sk-w40">0</b></li></ol>
+      </aside>
+    </div>
+  </template>
+
   <!-- A profile's tabs and overview -->
   <template v-else-if="kind === 'profile'">
     <nav class="profile-tabs dash-sk" aria-busy="true" aria-label="Loading the profile"><span v-for="l in ['Overview', 'Stats', 'Achievements', 'Records', 'Goals', 'History']" :key="l" class="sk sk-pill">{{ l }}</span></nav>

@@ -1,7 +1,26 @@
 <template>
   <ul class="clan-comps">
-    <li v-for="c in items" :key="c.id" class="clan-comp" :class="`is-${c.status}`">
-      <RouterLink class="clan-comp-link" :to="{ name: 'competition', params: { id: c.id } }" :aria-label="`Open ${c.title}`">
+    <li v-for="c in items" :key="`${c.isBingo ? 'b' : 'c'}${c.id}`" class="clan-comp" :class="`is-${c.status}`">
+      <!-- A bingo: same row, a board for its picture -->
+      <RouterLink v-if="c.isBingo" class="clan-comp-link" :to="{ name: 'clanBingo', params: { slug: c.slug, id: c.id } }" :aria-label="`Open ${c.title}`">
+        <span class="clan-comp-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" /></svg>
+        </span>
+        <span class="clan-comp-body">
+          <span class="clan-comp-top">
+            <b>{{ c.title }}</b>
+            <span class="cmt-pill-status" :class="`is-${c.status}`"><i aria-hidden="true" />{{ statusLabel(c) }}</span>
+          </span>
+          <span class="clan-comp-tags">
+            <span class="cmt-tag">Bingo</span>
+            <span class="cmt-tag">{{ c.mode === 'solo' ? `${c.teams} players` : `${c.teams} teams` }}</span>
+            <span class="cmt-tag">{{ c.size }}×{{ c.size }}</span>
+          </span>
+          <span v-if="c.leader" class="clan-winner">{{ c.status === 'finished' ? `${c.leader.name} won with ${c.leader.blackout ? 'a full board' : `${c.leader.tiles} of ${c.tilesTotal} tiles`}` : `${c.leader.name} leads with ${c.leader.tiles} of ${c.tilesTotal} tiles` }}</span>
+        </span>
+        <span class="clan-comp-clock" :class="{ 'is-live': c.status === 'running' }">{{ clockText(c, now) }}</span>
+      </RouterLink>
+      <RouterLink v-else class="clan-comp-link" :to="{ name: 'competition', params: { id: c.id } }" :aria-label="`Open ${c.title}`">
         <span class="clan-comp-icon" aria-hidden="true"><img :src="metricIcon(c)" alt="" width="30" height="30" /></span>
         <span class="clan-comp-body">
           <span class="clan-comp-top">
@@ -36,7 +55,7 @@ import { formatXp } from '@/utils/osrsSkills'
 import { gainText, metricIcon, metricLabel as metricText } from '@/utils/competitionMetric'
 import { RECORD_ICONS } from '@/utils/recordText'
 
-// A clan's competitions as rows: what it measures, when it runs, how far along it is and who won. Used on the clan page's Overview and Competitions tabs.
+// A clan's competitions (and bingos, marked isBingo with the clan's slug) as rows: what it measures, when it runs, how far along it is and who won. Used on the clan page's Overview and Competitions tabs.
 defineProps({ items: { type: Array, required: true } })
 
 const metricLabel = metricText

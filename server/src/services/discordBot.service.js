@@ -10,8 +10,9 @@ import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
 import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
 import { loadMembers } from './clans.service.js'
+import { getBingo, listClanBingo } from './bingo.service.js'
 import { getCompetition, listClanCompetitions } from './competitions.service.js'
-import { clanCompetitionReply, clanInfoReply, clanTopReply } from '../utils/clanDiscord.js'
+import { clanBingoReply, clanCompetitionReply, clanInfoReply, clanTopReply } from '../utils/clanDiscord.js'
 import { questPages } from '../utils/questBook.js'
 import { skillPace } from '../utils/xpPace.js'
 import { xpAtLevel } from '../utils/xp.js'
@@ -168,6 +169,15 @@ const handlers = {
       if (!c) return notice(`**${escapeMd(clan.name)}** has not run a competition yet.`)
       const found = c.status === 'scheduled' ? null : await getCompetition(c.id)
       return clanCompetitionReply(clan, c, found?.standings)
+    }
+    if (sub === 'bingo') {
+      const list = await listClanBingo(clan.id, 10)
+      const e = list.find((x) => x.status === 'running') || list.filter((x) => x.status === 'scheduled').sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))[0] || list.find((x) => x.status === 'finished')
+      if (!e) return notice(`**${escapeMd(clan.name)}** has not run a bingo yet.`)
+      const b = await getBingo(e.id)
+      if (!b) return notice(`**${escapeMd(clan.name)}** has not run a bingo yet.`)
+      const sum = (t, k) => t.members.reduce((n, m) => n + (m.stats?.[k] || 0), 0)
+      return clanBingoReply(clan, { ...b.event, teams: b.teams.map((t) => ({ name: t.name, rank: t.rank, tiles: t.tiles, lines: t.lines, blackout: t.blackout, xp: sum(t, 'xp'), kills: sum(t, 'kills') })) })
     }
     const members = await loadMembers(clan)
     if (sub === 'top') return clanTopReply(clan, members)

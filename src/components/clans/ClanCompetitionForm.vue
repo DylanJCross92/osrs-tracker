@@ -1,29 +1,6 @@
 <template>
-  <div class="modal-overlay" @click.self="$emit('close')">
-    <div class="modal-card share-modal-card cmt-modal" role="dialog" aria-modal="true" aria-label="Start a competition">
-      <div class="share-modal-header">
-        <h2>Start a competition</h2>
-        <button class="btn-text" type="button" aria-label="Close" @click="$emit('close')">✕</button>
-      </div>
-
+  <div class="cmt-page">
       <form class="cmt-form" novalidate @submit.prevent="submit">
-        <div class="cmt-modes" role="radiogroup" aria-label="Kind of competition">
-          <button type="button" class="cmt-mode" :class="{ on: mode === 'sotw' }" role="radio" :aria-checked="mode === 'sotw'" @click="setMode('sotw')">
-            <span class="cmt-mode-icon" aria-hidden="true"><img :src="skillIconSrc(weekSkill)" alt="" width="30" height="30" /></span>
-            <span class="cmt-mode-text"><b>Skill of the Week</b><small>This week: {{ weekSkill }}</small></span>
-          </button>
-          <button type="button" class="cmt-mode" :class="{ on: mode === 'botw' }" role="radio" :aria-checked="mode === 'botw'" @click="setMode('botw')">
-            <span class="cmt-mode-icon" aria-hidden="true"><img :src="activityIcon(weekBoss)" alt="" width="30" height="30" /></span>
-            <span class="cmt-mode-text"><b>Boss of the Week</b><small>This week: {{ weekBoss }}</small></span>
-          </button>
-          <button type="button" class="cmt-mode" :class="{ on: mode === 'custom' }" role="radio" :aria-checked="mode === 'custom'" @click="setMode('custom')">
-            <span class="cmt-mode-icon is-custom" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
-            </span>
-            <span class="cmt-mode-text"><b>Custom</b><small>Your own skill and dates</small></span>
-          </button>
-        </div>
-
         <!-- Skill of the Week: pick it and go -->
         <template v-if="mode === 'sotw'">
           <div ref="sotwWrap" class="cmt-sotw-wrap">
@@ -157,17 +134,16 @@
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
 
         <div class="cmt-actions">
-          <button class="btn btn-ghost" type="button" @click="$emit('close')">Cancel</button>
+          <button class="btn btn-ghost" type="button" @click="$emit('cancel')">Cancel</button>
           <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? 'Starting…' : windowInfo && !windowInfo.rightAway ? 'Schedule it' : 'Start now' }}</button>
         </div>
         <p class="clan-note">Everyone in the clan takes part, and anyone who joins while it runs is added. Each person's gain is measured from a fresh hiscores check at the start.</p>
       </form>
-    </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import { track } from '@/utils/analytics'
@@ -176,8 +152,9 @@ import { LENGTHS, WEEKLY_BOSSES, applyBotw, applyLength, applySotw, blankForm, b
 import { activityIcon } from '@/utils/hiscoreActivities'
 import { SKILL_GRID_ORDER, SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 
-const props = defineProps({ clan: { type: Object, required: true } })
-const emit = defineEmits(['close', 'created'])
+// kind: 'sotw' (Skill of the Week), 'botw' (Boss of the Week) or 'custom'. The page picks it; it can change while the form is open.
+const props = defineProps({ clan: { type: Object, required: true }, kind: { type: String, default: 'sotw' } })
+const emit = defineEmits(['cancel', 'created'])
 
 const SKILLS = SKILL_NAMES.filter((s) => s !== 'Overall')
 // The picker lists them the way the in-game skills panel does.
@@ -191,6 +168,7 @@ const nextWeekBoss = bossOfTheWeek(nextMonday(new Date()))
 const bossPickerOpen = ref(false)
 // It opens on the quick choice: this week's skill, a week long, starting now.
 const mode = ref('sotw')
+
 const sotwStart = ref('now')
 // The featured skill for the week the competition would run in: this week's when it starts now, next week's from Monday.
 const featured = computed(() => (sotwStart.value === 'monday' ? nextWeekSkill : weekSkill))
@@ -271,6 +249,8 @@ const resetWeekSkill = () => {
   titleEdited.value = false
 }
 const runFor = (ms) => applyLength(form, ms)
+if (props.kind !== 'sotw') setMode(props.kind)
+watch(() => props.kind, (k) => setMode(k))
 
 // The summary shows whenever both ends are valid moments, even when another rule (a title, a limit) is not met yet.
 const windowInfo = computed(() => {
@@ -302,12 +282,11 @@ async function submit() {
   }
 }
 
-// Escape closes the skill panel first, then the window; a click anywhere outside the panel closes it too.
+// Escape closes an open skill or boss panel; a click anywhere outside the skill panel closes it too.
 const onKey = (e) => {
   if (e.key !== 'Escape') return
   if (pickerOpen.value) pickerOpen.value = false
   else if (bossPickerOpen.value) bossPickerOpen.value = false
-  else emit('close')
 }
 const onDocClick = (e) => {
   if (pickerOpen.value && sotwWrap.value && !sotwWrap.value.contains(e.target)) pickerOpen.value = false

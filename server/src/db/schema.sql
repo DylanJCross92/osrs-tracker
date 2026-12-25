@@ -974,3 +974,69 @@ CREATE TABLE IF NOT EXISTS discord_usage_people (
 -- Competitions can also be about a hiscores activity (a boss's kills, a clue tier, a minigame): the metric 'activity', with the activity's name in `skill`.
 ALTER TABLE competitions DROP CONSTRAINT IF EXISTS competitions_metric_check;
 ALTER TABLE competitions ADD CONSTRAINT competitions_metric_check CHECK (metric IN ('skill_xp', 'overall_xp', 'activity'));
+
+-- Clan bingo: a square board of tiles, played by teams (solo is teams of one). Auto tiles count boss kills / clue scores, skill XP or a level reached
+-- from the hiscores between the start and the end; manual tiles (drops, pets) are ticked by a leader. status moves scheduled, running, finished
+-- (or cancelled); results is the frozen final ranking, written once. See services/bingo.service.js.
+CREATE TABLE IF NOT EXISTS bingo_events (
+  id SERIAL PRIMARY KEY,
+  clan_id INTEGER NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('team', 'solo')),
+  size INTEGER NOT NULL CHECK (size BETWEEN 3 AND 7),
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ NOT NULL,
+  status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'running', 'finished', 'cancelled')),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  started_at TIMESTAMPTZ,
+  finished_at TIMESTAMPTZ,
+  results JSONB
+);
+CREATE INDEX IF NOT EXISTS bingo_events_clan_idx ON bingo_events (clan_id, starts_at DESC);
+CREATE INDEX IF NOT EXISTS bingo_events_status_idx ON bingo_events (status, starts_at);
+
+-- kind: activity (name = hiscores activity, target = score gained), skill_xp (name = skill, target = XP gained), skill_level (name = skill, target =
+-- level), manual (note = what to do), free (the free centre square, always done).
+CREATE TABLE IF NOT EXISTS bingo_tiles (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES bingo_events(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('activity', 'skill_xp', 'skill_level', 'manual', 'free')),
+  name TEXT NOT NULL DEFAULT '',
+  target BIGINT NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  UNIQUE (event_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS bingo_teams (
+  id SERIAL PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES bingo_events(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  colour TEXT NOT NULL DEFAULT '#d4a935'
+);
+CREATE INDEX IF NOT EXISTS bingo_teams_event_idx ON bingo_teams (event_id);
+
+-- baseline: the numbers the board needs at the member's start ({ skills: { Mining: xp }, levels: { Mining: 80 }, activities: { Zulrah: 12 } }), taken
+-- from a fresh hiscores check when the event begins (or when they are added). null until it has been taken.
+CREATE TABLE IF NOT EXISTS bingo_team_members (
+  event_id INTEGER NOT NULL REFERENCES bingo_events(id) ON DELETE CASCADE,
+  team_id INTEGER NOT NULL REFERENCES bingo_teams(id) ON DELETE CASCADE,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  baseline JSONB,
+  start_at TIMESTAMPTZ,
+  PRIMARY KEY (event_id, player_id)
+);
+CREATE INDEX IF NOT EXISTS bingo_team_members_team_idx ON bingo_team_members (team_id);
+
+-- One row per team and tile once there is progress. done_at is set once; auto counting never clears it. source is 'manual' for a leader's tick.
+CREATE TABLE IF NOT EXISTS bingo_progress (
+  tile_id INTEGER NOT NULL REFERENCES bingo_tiles(id) ON DELETE CASCADE,
+  team_id INTEGER NOT NULL REFERENCES bingo_teams(id) ON DELETE CASCADE,
+  progress BIGINT NOT NULL DEFAULT 0,
+  done_at TIMESTAMPTZ,
+  done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  source TEXT NOT NULL DEFAULT 'auto' CHECK (source IN ('auto', 'manual')),
+  proof TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (tile_id, team_id)
+);

@@ -89,10 +89,11 @@ const DEFINITIONS = [
   },
   {
     name: 'clan',
-    description: "A clan's top gainers, competition standings and details.",
+    description: "A clan's top gainers, competition and bingo standings, and details.",
     options: [
       { type: SUB_COMMAND, name: 'top', description: "The clan's biggest XP gainers this week.", options: [clanOption()] },
       { type: SUB_COMMAND, name: 'competition', description: "The clan's competition: standings while it runs, results after.", options: [clanOption()] },
+      { type: SUB_COMMAND, name: 'bingo', description: "The clan's bingo: how each team stands while it runs, the result after.", options: [clanOption()] },
       { type: SUB_COMMAND, name: 'info', description: 'Members, XP this week, who runs it and what is on.', options: [clanOption()] },
     ],
   },

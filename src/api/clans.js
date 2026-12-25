@@ -32,6 +32,20 @@ export const clansApi = {
   // `requests` (owner and moderators only): the people waiting to be let in, [{ username, displayName, requestedAt, overallLevel, signedIn }].
   // { clan, members, requests, competitions, viewer: { role, canManage, canInvite, inviteToken } }
   get: (slug) => api.get(`/clans/${enc(slug)}`),
+  // Anyone. What happened in the clan lately and its records: { feed: [{ kind: 'milestone' | 'competition_started' | 'competition_finished', at, ... }],
+  // records: [{ key, title, unit, value, holder: { username, displayName } | undefined, competition, start, end }] }.
+  activity: (slug) => api.get(`/clans/${enc(slug)}/activity`),
+  // Bingo. Public: { events: [{ id, title, mode, size, status, startsAt, endsAt, teams, tilesTotal, leader: { name, tiles, blackout } | null }] }.
+  bingoList: (slug) => api.get(`/clans/${enc(slug)}/bingo`),
+  // Public: { event, tiles: [{ id, position, kind, name, target, note }], teams: [{ id, name, colour, members, progress: { [tileId]: { progress, goal, done, doneAt, source, proof } },
+  // tiles, lines, blackout, rank }], winner, viewer: { role, canManage } }.
+  bingo: (slug, id) => api.get(`/clans/${enc(slug)}/bingo/${id}`),
+  // Owner and moderators: set one up, tick or untick a manual tile for a team, move a player between teams (teamId null takes them off), cancel.
+  createBingo: (slug, body) => api.post(`/clans/${enc(slug)}/bingo`, body),
+  bingoTick: (slug, id, tileId, teamId, proof = '') => api.post(`/clans/${enc(slug)}/bingo/${id}/tiles/${tileId}/tick`, { teamId, proof }),
+  bingoUntick: (slug, id, tileId, teamId) => api.post(`/clans/${enc(slug)}/bingo/${id}/tiles/${tileId}/untick`, { teamId }),
+  bingoPlayer: (slug, id, username, teamId) => api.post(`/clans/${enc(slug)}/bingo/${id}/players`, { username, teamId }),
+  bingoCancel: (slug, id) => api.post(`/clans/${enc(slug)}/bingo/${id}/cancel`, {}),
   // What an invite link shows before joining: { slug, name, description, memberCount, acceptingRequests }.
   preview: (token) => api.get(`/clans/invite/${enc(token)}`),
   // Ask to join with an RSN. The owner or a moderator answers, so for most people the result is

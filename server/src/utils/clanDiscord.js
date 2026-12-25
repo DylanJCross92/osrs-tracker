@@ -44,7 +44,7 @@ export function cleanSettings(body, current = DEFAULT_SETTINGS) {
 }
 
 /** Which setting an event kind belongs to. */
-export const settingOf = (kind) => (kind.startsWith('competition') ? 'competitions' : kind === 'milestone' ? 'milestones' : kind === 'weekly' ? 'weekly' : null)
+export const settingOf = (kind) => (kind.startsWith('competition') || kind.startsWith('bingo') ? 'competitions' : kind === 'milestone' ? 'milestones' : kind === 'weekly' ? 'weekly' : null)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Milestones
@@ -114,6 +114,31 @@ export function competitionFinishedMessage(clan, c, results) {
   })
 }
 
+// Bingo. These follow the "competitions" switch: someone who wants competition updates wants these too.
+const bingoUrl = (clan, b) => `${clanUrl(clan)}/bingo/${b.id}`
+
+export function bingoStartedMessage(clan, b) {
+  return embed(clan, {
+    title: `${b.title} has started`,
+    description: `A ${b.size}×${b.size} board, ${b.mode === 'solo' ? 'everyone for themselves' : 'played in teams'}. Fill the whole board first, or have the most tiles when it ends ${stamp(b.endsAt)} (${stamp(b.endsAt, 'R')}).`,
+    url: bingoUrl(clan, b),
+  })
+}
+
+/** Tiles teams completed in one bingo (each { team, tile }), oldest first, as one message. */
+export function bingoTilesMessage(clan, b, items) {
+  const lines = items.slice(0, MAX_LINES).map((e) => `**${safe(e.team)}** completed ${safe(e.tile)}`)
+  const more = items.length - lines.length
+  return embed(clan, { title: b.title, description: cut(lines.join('\n') + (more > 0 ? `\nand ${more} more` : ''), 3800), url: bingoUrl(clan, b) })
+}
+
+export function bingoFinishedMessage(clan, b) {
+  const medals = ['🥇', '🥈', '🥉']
+  const rows = (b.results || []).slice(0, 5)
+  const lines = rows.map((r, i) => `${medals[i] || `**${r.rank}.**`} **${safe(r.name)}** ${r.blackout ? 'filled the board' : `${r.tiles} ${r.tiles === 1 ? 'tile' : 'tiles'}`}`)
+  return embed(clan, { title: `${b.title} is over`, description: b.winner ? lines.join('\n') : 'Nobody completed a tile this time.', url: bingoUrl(clan, b) })
+}
+
 const MILESTONE_LINE = {
   '99': (e) => `**${safe(e.name)}** reached 99 ${e.skill}`,
   '200m': (e) => `**${safe(e.name)}** reached 200m ${e.skill} XP`,
@@ -147,14 +172,22 @@ export function weeklyRecapMessage(clan, { top, total, active, members }) {
 export function messagesFor(clan, events) {
   const out = []
   const milestones = []
+  const bingoTiles = []
   for (const ev of events) {
     const p = ev.payload || {}
     if (ev.kind === 'competition_started') out.push({ ids: [ev.id], body: competitionStartedMessage(clan, p) })
     else if (ev.kind === 'competition_finished') out.push({ ids: [ev.id], body: competitionFinishedMessage(clan, p, p.results) })
     else if (ev.kind === 'weekly') out.push({ ids: [ev.id], body: weeklyRecapMessage(clan, p) })
+    else if (ev.kind === 'bingo_started') out.push({ ids: [ev.id], body: bingoStartedMessage(clan, p) })
+    else if (ev.kind === 'bingo_finished') out.push({ ids: [ev.id], body: bingoFinishedMessage(clan, p) })
+    else if (ev.kind === 'bingo_tile') bingoTiles.push(ev)
     else if (ev.kind === 'milestone') milestones.push(ev)
     else out.push({ ids: [ev.id], body: null }) // an unknown kind is dropped
   }
+  // One message per bingo for the tiles that landed since the last post.
+  const byBingo = new Map()
+  for (const ev of bingoTiles) byBingo.set(ev.payload.id, [...(byBingo.get(ev.payload.id) || []), ev])
+  for (const list of byBingo.values()) out.push({ ids: list.map((e) => e.id), body: bingoTilesMessage(clan, list[0].payload, list.map((e) => e.payload)) })
   if (milestones.length) out.push({ ids: milestones.map((e) => e.id), body: milestonesMessage(clan, milestones.map((e) => e.payload)) })
   return out
 }
@@ -186,6 +219,31 @@ export function clanInfoReply(clan, info) {
   if (info.mods?.length) fields.push({ name: info.mods.length === 1 ? 'Moderator' : 'Moderators', value: cut(info.mods.map(safe).join(', '), 300), inline: true })
   if (info.competition) fields.push({ name: info.competition.status === 'running' ? 'Competition on now' : 'Next competition', value: safe(info.competition.title), inline: false })
   return embed(clan, { title: clan.name, description: clan.description ? cut(safe(clan.description), 300) : undefined, fields })
+}
+
+/**
+ * /clan bingo: how the teams stand. `b` is { id, title, status, startsAt, endsAt, size, mode, winner, teams: [{ name, rank, tiles, lines, blackout, xp, kills }] },
+ * the teams best first.
+ */
+export function clanBingoReply(clan, b) {
+  const link = `${SITE()}/clans/${clan.slug}/bingo/${b.id}`
+  const total = b.size * b.size
+  if (b.status === 'scheduled') return embed(clan, { title: `${b.title} starts soon`, description: `A ${b.size}×${b.size} bingo. It starts ${stamp(b.startsAt)} (${stamp(b.startsAt, 'R')}).`, url: link })
+  const medals = ['🥇', '🥈', '🥉']
+  const rows = b.teams.slice(0, 10).map((t) => {
+    const bits = [`${t.tiles}/${total} tiles`]
+    if (t.lines) bits.push(`${t.lines} ${t.lines === 1 ? 'line' : 'lines'}`)
+    if (t.xp) bits.push(`${formatXp(t.xp)} XP`)
+    if (t.kills) bits.push(`${t.kills.toLocaleString('en-US')} kills`)
+    return `${medals[t.rank - 1] && t.tiles > 0 ? medals[t.rank - 1] : `**${t.rank}.**`} **${safe(t.name)}**${t.blackout ? ' (full board)' : ''}\n${bits.join(' · ')}`
+  })
+  const live = b.status === 'running'
+  const more = b.teams.length > 10 ? `\nand ${b.teams.length - 10} more` : ''
+  return embed(clan, {
+    title: live ? `${b.title}: standings` : `${b.title}: final results`,
+    description: cut(`${rows.length ? rows.join('\n') : 'No teams yet.'}${more}\n\n${live ? `Ends ${stamp(b.endsAt, 'R')}` : `Ended ${stamp(b.endsAt, 'R')}`}`, 3800),
+    url: link,
+  })
 }
 
 /** /clan competition. `c` is { id, title, metric, skill, status, startsAt, endsAt }; `table` the standings (best first). */

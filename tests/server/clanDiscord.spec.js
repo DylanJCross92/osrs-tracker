@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SETTINGS, cleanSettings, clanCompetitionReply, clanInfoReply, clanTopReply, competitionFinishedMessage, detectMilestones, messagesFor, milestonesMessage, packWebhook, parseWebhookUrl, settingOf, testMessage, unpackWebhook, weeklyRecapMessage } from '../../server/src/utils/clanDiscord.js'
+import { DEFAULT_SETTINGS, bingoFinishedMessage, bingoStartedMessage, cleanSettings, clanBingoReply, clanCompetitionReply, clanInfoReply, clanTopReply, competitionFinishedMessage, detectMilestones, messagesFor, milestonesMessage, packWebhook, parseWebhookUrl, settingOf, testMessage, unpackWebhook, weeklyRecapMessage } from '../../server/src/utils/clanDiscord.js'
 
 const TOKEN = 'abcDEF_123-abcDEF_123-abcDEF_123-abcDEF_123'
 const clan = { slug: 'iron-clan', name: 'Iron Clan' }
@@ -182,5 +182,81 @@ describe('connecting a webhook', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error(`connect ECONNREFUSED ${TOKEN}`) }))
     await expect(svc.connectWebhook({ id: 7 }, url)).rejects.toThrow(/Could not reach Discord/)
     await expect(svc.connectWebhook({ id: 7 }, url)).rejects.not.toThrow(new RegExp(TOKEN))
+  })
+})
+
+describe('bingo messages', () => {
+  const b = { id: 9, title: 'Winter bingo', size: 5, mode: 'team', endsAt: '2026-12-31T00:00:00Z' }
+  it('follow the competitions setting', () => {
+    expect(settingOf('bingo_started')).toBe('competitions')
+    expect(settingOf('bingo_tile')).toBe('competitions')
+    expect(settingOf('bingo_finished')).toBe('competitions')
+  })
+  it('announce the start with the board size and a link to it', () => {
+    const e = bingoStartedMessage(clan, b).embeds[0]
+    expect(e.title).toBe('Winter bingo has started')
+    expect(e.description).toContain('5×5')
+    expect(e.url).toMatch(/\/clans\/.+\/bingo\/9$/)
+  })
+  it('group a bingo\'s tiles into one message and cannot be made to mention anyone', () => {
+    const msgs = messagesFor(clan, [
+      { id: 1, kind: 'bingo_tile', payload: { ...b, team: '@everyone', tile: '25 Zulrah kills' } },
+      { id: 2, kind: 'bingo_tile', payload: { ...b, team: 'Blue', tile: 'Get a pet' } },
+      { id: 3, kind: 'bingo_tile', payload: { ...b, id: 10, team: 'Red', tile: '500K Mining XP' } },
+    ])
+    expect(msgs.map((m) => m.ids)).toEqual([[1, 2], [3]])
+    const text = msgs[0].body.embeds[0].description
+    expect(text).toContain('**everyone** completed 25 Zulrah kills')
+    expect(text).not.toContain('@')
+    expect(text).toContain('**Blue** completed Get a pet')
+  })
+  it('announce who won, or that nobody did', () => {
+    const won = bingoFinishedMessage(clan, { ...b, winner: { name: 'Red' }, results: [{ rank: 1, name: 'Red', tiles: 25, blackout: true }, { rank: 2, name: 'Blue', tiles: 9, blackout: false }] }).embeds[0]
+    expect(won.title).toBe('Winter bingo is over')
+    expect(won.description).toContain('🥇 **Red** filled the board')
+    expect(won.description).toContain('🥈 **Blue** 9 tiles')
+    expect(bingoFinishedMessage(clan, { ...b, winner: null, results: [] }).embeds[0].description).toContain('Nobody completed a tile')
+  })
+  it('are sent through messagesFor for a start and a finish', () => {
+    const msgs = messagesFor(clan, [{ id: 1, kind: 'bingo_started', payload: b }, { id: 2, kind: 'bingo_finished', payload: { ...b, winner: null, results: [] } }])
+    expect(msgs).toHaveLength(2)
+    expect(msgs.every((m) => m.body)).toBe(true)
+  })
+})
+
+describe('/clan bingo', () => {
+  const clan = { slug: 'iron-clan', name: 'Iron Clan' }
+  const b = {
+    id: 7, title: 'Winter Bingo', status: 'running', size: 5, startsAt: '2026-12-21T00:00:00Z', endsAt: '2026-12-30T00:00:00Z',
+    teams: [
+      { name: 'Gold', rank: 1, tiles: 10, lines: 2, blackout: false, xp: 1_650_000, kills: 118 },
+      { name: 'Blue', rank: 2, tiles: 8, lines: 1, blackout: false, xp: 0, kills: 20 },
+      { name: 'Red', rank: 3, tiles: 0, lines: 0, blackout: false, xp: 0, kills: 0 },
+    ],
+  }
+  it('lists each team with its tiles, lines, xp and kills, and links the board', () => {
+    const e = clanBingoReply(clan, b).embeds[0]
+    expect(e.title).toBe('Winter Bingo: standings')
+    expect(e.url).toContain('/clans/iron-clan/bingo/7')
+    expect(e.description).toContain('🥇 **Gold**')
+    expect(e.description).toContain('10/25 tiles · 2 lines · 1.65M XP · 118 kills')
+    expect(e.description).toContain('8/25 tiles · 1 line · 20 kills')
+    expect(e.description).toContain('Ends <t:')
+    // A team with nothing yet gets a plain number, not a medal.
+    expect(e.description).toContain('**3.** **Red**')
+  })
+  it('shows final results when over, and a start time when scheduled', () => {
+    expect(clanBingoReply(clan, { ...b, status: 'finished' }).embeds[0].title).toBe('Winter Bingo: final results')
+    expect(clanBingoReply(clan, { ...b, status: 'finished' }).embeds[0].description).toContain('Ended <t:')
+    const soon = clanBingoReply(clan, { ...b, status: 'scheduled' }).embeds[0]
+    expect(soon.title).toBe('Winter Bingo starts soon')
+    expect(soon.description).toContain('5×5')
+  })
+  it('marks a full board, keeps team names free of formatting, and caps a long list', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ name: `T${i}`, rank: i + 1, tiles: 1, lines: 0, blackout: false, xp: 0, kills: 0 }))
+    const e = clanBingoReply(clan, { ...b, teams: [{ name: '*Bold* @everyone', rank: 1, tiles: 25, lines: 12, blackout: true, xp: 0, kills: 0 }, ...many] }).embeds[0]
+    expect(e.description).toContain('(full board)')
+    expect(e.description).not.toContain('@')
+    expect(e.description).toContain('and 5 more')
   })
 })

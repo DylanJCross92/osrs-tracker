@@ -5,6 +5,8 @@ import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/c
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, updateClanDetails, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
 import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
+import { getClanActivity } from '../services/clanActivity.service.js'
+import { assignPlayer, cancelBingo, createBingo, getBingo, listClanBingo, tickTile, untickTile } from '../services/bingo.service.js'
 import { importProgress, previewWomGroup, startWomImport } from '../services/clanImport.service.js'
 import { connectWebhook, disconnectWebhook, sendTest, updateSettings } from '../services/clanDiscord.service.js'
 import { pool } from '../db.js'
@@ -131,6 +133,14 @@ clansRouter.get('/clans/:slug', attachUser, handle(async (req, res) => {
   res.json(view)
 }))
 
+// Public, like the clan page: what happened lately and the clan's records.
+clansRouter.get('/clans/:slug/activity', handle(async (req, res) => {
+  const clan = await clanBySlug(req.params.slug)
+  if (!clan) return res.status(404).json({ error: 'That clan does not exist.' })
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json(await getClanActivity(clan))
+}))
+
 clansRouter.post('/clans/:slug/invite/reset', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
@@ -198,6 +208,55 @@ clansRouter.post('/clans/:slug/competitions', attachUser, requireUser, manageLim
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
   res.status(201).json(await createCompetition(clan, req.user, req.body))
+}))
+
+// Bingo. Reading is public, like competitions; setting one up and ticking its manual tiles is for the owner and moderators.
+clansRouter.get('/clans/:slug/bingo', handle(async (req, res) => {
+  const clan = await clanBySlug(req.params.slug)
+  if (!clan) return res.status(404).json({ error: 'That clan does not exist.' })
+  res.set('Cache-Control', 'no-store')
+  res.json({ events: await listClanBingo(clan.id) })
+}))
+
+clansRouter.get('/clans/:slug/bingo/:id', attachUser, handle(async (req, res) => {
+  const clan = await clanBySlug(req.params.slug)
+  const id = Number(req.params.id)
+  const found = clan && Number.isInteger(id) ? await getBingo(id) : null
+  if (!found || found.event.clanId !== clan.id) return res.status(404).json({ error: 'That bingo does not exist.' })
+  const role = await roleOf(clan, req.user?.id)
+  res.set('Cache-Control', 'no-store')
+  res.json({ ...found, viewer: { role, canManage: canManage(role) } })
+}))
+
+clansRouter.post('/clans/:slug/bingo', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.status(201).json(await createBingo(clan, req.user, req.body))
+}))
+
+clansRouter.post('/clans/:slug/bingo/:id/tiles/:tileId/tick', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await tickTile(clan, req.user, Number(req.params.id), Number(req.params.tileId), Number(req.body?.teamId), req.body?.proof))
+}))
+
+clansRouter.post('/clans/:slug/bingo/:id/tiles/:tileId/untick', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await untickTile(clan, Number(req.params.id), Number(req.params.tileId), Number(req.body?.teamId)))
+}))
+
+clansRouter.post('/clans/:slug/bingo/:id/players', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  const teamId = req.body?.teamId == null ? null : Number(req.body.teamId)
+  res.json(await assignPlayer(clan, Number(req.params.id), String(req.body?.username || ''), teamId))
+}))
+
+clansRouter.post('/clans/:slug/bingo/:id/cancel', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await cancelBingo(clan, Number(req.params.id)))
 }))
 
 // The Explore list on the Clans page: competitions running, starting soon and recently finished, across the public clans. Public.

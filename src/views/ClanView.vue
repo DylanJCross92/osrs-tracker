@@ -77,7 +77,7 @@
             <section class="cl-sec" aria-labelledby="clan-comp-h">
               <header class="cl-sec-head">
                 <h2 id="clan-comp-h" class="sec-title">{{ featured.length ? (featured[0].status === 'running' ? 'On now' : 'Next up') : 'Competitions' }}</h2>
-                <button v-if="view.viewer.canManage" class="btn btn-primary clan-start" type="button" @click="startOpen = true">Start a competition</button>
+                <RouterLink v-if="view.viewer.canManage" class="btn btn-primary clan-start" :to="{ name: 'clanStart', params: { slug: view.clan.slug } }">Start a competition</RouterLink>
               </header>
               <ClanCompetitionList v-if="featured.length" :items="featured" />
               <p v-else class="dash-empty">{{ view.viewer.canManage ? 'No competition is on. Start one and everyone in the clan takes part.' : 'No competition is on right now.' }}</p>
@@ -111,17 +111,27 @@
             </section>
           </template>
 
-          <!-- Competitions -->
+          <!-- Competitions and bingos, in one list -->
           <section v-else-if="tab === 'competitions'" class="cl-sec" aria-labelledby="clan-comp-all-h">
             <header class="cl-sec-head">
               <h2 id="clan-comp-all-h" class="sec-title">Competitions</h2>
-              <button v-if="view.viewer.canManage" class="btn btn-primary clan-start" type="button" @click="startOpen = true">Start a competition</button>
+              <RouterLink v-if="view.viewer.canManage" class="btn btn-primary clan-start" :to="{ name: 'clanStart', params: { slug: view.clan.slug } }">Start a competition</RouterLink>
             </header>
-            <p v-if="!view.competitions.length" class="dash-empty">{{ view.viewer.canManage ? 'No competitions yet. Start one and everyone in the clan takes part.' : 'No competitions yet.' }}</p>
-            <ClanCompetitionList v-else :items="competitions" />
+            <div v-if="bingos === null" class="dash-sk" aria-busy="true" aria-label="Loading competitions"><ul class="clan-comps"><li v-for="n in 2" :key="n" class="clan-comp"><span class="clan-comp-link"><span class="clan-comp-body"><span class="clan-comp-top"><b class="sk sk-w200">Competition title</b></span><span class="clan-comp-tags"><span class="cmt-tag sk sk-w80">Skill XP</span></span></span></span></li></ul></div>
+            <p v-else-if="!entries.length" class="dash-empty">{{ view.viewer.canManage ? 'Nothing yet. Start a competition or a bingo and everyone in the clan takes part.' : 'No competitions yet.' }}</p>
+            <template v-else>
+              <div v-if="entries.length > 4" class="cbg-tabs" role="tablist" aria-label="Show">
+                <button v-for="f in FILTERS" :key="f.key" type="button" class="cbg-tab" :class="{ on: filter === f.key }" role="tab" :aria-selected="filter === f.key" :disabled="f.key !== 'all' && !filterCount(f.key)" @click="setFilter(f.key)">{{ f.label }}<span v-if="f.key !== 'all'" class="cbn-n">{{ filterCount(f.key) }}</span></button>
+              </div>
+              <ClanCompetitionList :items="shownEntries" />
+              <button v-if="hiddenPast > 0" class="btn-text cbg-more" type="button" @click="showAllPast = true">Show {{ hiddenPast }} older</button>
+            </template>
           </section>
 
           <!-- Members -->
+          <!-- Records and what happened lately -->
+          <ClanActivity v-else-if="tab === 'activity'" :slug="view.clan.slug" />
+
           <!-- Invite link, Discord and the owner's controls, kept off the main pages -->
           <div v-else-if="tab === 'settings' && view.viewer.role" class="cbn-settings">
             <div class="cbn-set-col">
@@ -221,7 +231,6 @@
       </div>
     </template>
 
-    <ClanCompetitionModal v-if="startOpen && view" :clan="view.clan" @close="startOpen = false" @created="onCreated" />
     <ClanInviteModal v-if="inviteOpen && view?.viewer.inviteToken" :clan="view.clan" :token="view.viewer.inviteToken" @close="inviteOpen = false" />
   </div>
 </template>
@@ -235,7 +244,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ClanAddMember from '@/components/clans/ClanAddMember.vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import ClanCompetitionList from '@/components/clans/ClanCompetitionList.vue'
-import ClanCompetitionModal from '@/components/clans/ClanCompetitionModal.vue'
+import ClanActivity from '@/components/clans/ClanActivity.vue'
 import ClanDetailsSettings from '@/components/clans/ClanDetailsSettings.vue'
 import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
 import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
@@ -270,13 +279,22 @@ const busy = ref(false)
 // A button that needs a second press to act holds its key here until pressed again or left.
 const confirming = ref('')
 const inviteOpen = ref(false)
-const startOpen = ref(false)
+// The clan's bingos load with the clan (null until then) and are listed with its competitions.
+const bingos = ref(null)
+async function loadBingos() {
+  try {
+    bingos.value = (await clansApi.bingoList(route.params.slug)).events.filter((b) => b.status !== 'cancelled')
+  } catch {
+    bingos.value = []
+  }
+}
 
 async function load() {
   try {
     view.value = await clansApi.get(route.params.slug)
     notFound.value = false
     setPageMeta({ title: view.value.clan.name, description: `${view.value.clan.name}, a clan on TickGains.`, path: `/clans/${view.value.clan.slug}` })
+    loadBingos()
   } catch (err) {
     view.value = null
     notFound.value = err instanceof ApiError && err.status === 404
@@ -287,6 +305,9 @@ async function load() {
 }
 onMounted(load)
 watch(() => route.params.slug, () => {
+  bingos.value = null
+  filter.value = 'all'
+  showAllPast.value = false
   loading.value = true
   load()
 })
@@ -320,12 +341,6 @@ async function copy(text, done) {
   }
 }
 
-// A new competition opens on its own page.
-function onCreated(competition) {
-  startOpen.value = false
-  showToast(`"${competition.title}" is set up.`)
-  router.push({ name: 'competition', params: { id: competition.id } })
-}
 
 async function copyInvite() {
   track('clan_share', { method: 'copy_link', item: view.value.clan.name })
@@ -448,33 +463,51 @@ async function deleteClan() {
 // --- competitions ---------------------------------------------------------------------------------------------------
 // Running first, then the next to start, then the ones that are over (newest first).
 const ORDER = { running: 0, scheduled: 1, finished: 2, cancelled: 3 }
-const competitions = computed(() =>
-  [...(view.value?.competitions || [])].sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.status === 'scheduled' ? new Date(a.startsAt) - new Date(b.startsAt) : new Date(b.startsAt) - new Date(a.startsAt))),
-)
+const byOrder = (list) =>
+  [...list].sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.status === 'scheduled' ? new Date(a.startsAt) - new Date(b.startsAt) : new Date(b.startsAt) - new Date(a.startsAt)))
+// Competitions and bingos together, in one list.
+const entries = computed(() => byOrder([...(view.value?.competitions || []), ...(bingos.value || []).map((b) => ({ ...b, isBingo: true, slug: view.value.clan.slug }))]))
+const FILTERS = [{ key: 'all', label: 'All' }, { key: 'running', label: 'Running' }, { key: 'scheduled', label: 'Upcoming' }, { key: 'finished', label: 'Finished' }]
+const filter = ref('all')
+const showAllPast = ref(false)
+const PAST_SHOWN = 5
+const filterCount = (key) => entries.value.filter((e) => e.status === key).length
+const setFilter = (key) => {
+  filter.value = key
+  showAllPast.value = false
+}
+// What the list shows: the chosen status, with the finished ones cut to the latest few until asked for.
+const matching = computed(() => (filter.value === 'all' ? entries.value : entries.value.filter((e) => e.status === filter.value)))
+const shownEntries = computed(() => {
+  if (showAllPast.value) return matching.value
+  let past = 0
+  return matching.value.filter((e) => e.status !== 'finished' || past++ < PAST_SHOWN)
+})
+const hiddenPast = computed(() => matching.value.length - shownEntries.value.length)
 
 // --- the page's sections ---------------------------------------------------------------------------------------------
 // Members get an Invite tab; the owner's tab is Settings (invite link, Discord and the owner's controls).
 const TABS = computed(() => {
-  const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }]
+  const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }, { key: 'activity', label: 'Activity' }]
   const role = view.value?.viewer.role
   if (role) list.push({ key: 'settings', label: role === 'owner' ? 'Settings' : 'Invite' })
   return list
 })
-const tab = ref(['overview', 'members', 'competitions', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
+const tab = ref(['overview', 'members', 'competitions', 'activity', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
 function setTab(key) {
   tab.value = key
   router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
 }
-const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'competitions' ? view.value.competitions.length : 0)
+const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'competitions' ? entries.value.length : 0)
 
 const weekTotal = computed(() => (view.value?.members || []).reduce((sum, m) => sum + m.weekGain, 0))
 const activeCount = computed(() => (view.value?.members || []).filter((m) => m.weekGain > 0).length)
-const liveCount = computed(() => (view.value?.competitions || []).filter((c) => c.status === 'running').length)
+const liveCount = computed(() => entries.value.filter((c) => c.status === 'running').length)
 // What is on now (or, failing that, the next one to start), the week's top five, and the last few results.
 const featured = computed(() => {
-  const open = competitions.value.filter((c) => c.status === 'running')
-  return open.length ? open : competitions.value.filter((c) => c.status === 'scheduled').slice(0, 1)
+  const open = entries.value.filter((c) => c.status === 'running')
+  return open.length ? open : entries.value.filter((c) => c.status === 'scheduled').slice(0, 1)
 })
 const topGainers = computed(() => (view.value?.members || []).filter((m) => m.weekGain > 0).slice(0, 5))
-const recent = computed(() => competitions.value.filter((c) => c.status === 'finished').slice(0, 3))
+const recent = computed(() => entries.value.filter((c) => c.status === 'finished').slice(0, 3))
 </script>
