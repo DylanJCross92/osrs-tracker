@@ -20,7 +20,7 @@
 
     <!-- What is being raced for right now, and who is ahead -->
     <div class="cld-col">
-      <header class="cld-head"><h2 class="sec-title">Live now</h2><span class="dash-hint">{{ live.length ? `${live.length} running` : 'competitions' }}</span></header>
+      <header class="cld-head"><h2 class="sec-title">Top competitions</h2><span class="dash-hint">{{ live.length ? `${live.length} live, most players first` : 'most players first' }}</span></header>
       <ul v-if="loading" class="cld-list" aria-busy="true" aria-label="Loading competitions">
         <li v-for="n in 3" :key="n" class="cld-sk"><span class="sk sk-w200">Competition name</span><span class="sk sk-w140">Leader</span></li>
       </ul>
@@ -30,7 +30,7 @@
             <span class="cld-ico" aria-hidden="true"><img :src="iconForName(skillOf(c))" alt="" width="24" height="24" /></span>
             <span class="cld-main">
               <b>{{ c.title }}</b>
-              <small>{{ c.clan.name }} · {{ c.top ? `${c.top.displayName} leads` : `${c.entrants} ${c.entrants === 1 ? 'player' : 'players'}` }}</small>
+              <small>{{ c.clan.name }} · {{ c.entrants }} {{ c.entrants === 1 ? 'player' : 'players' }}<template v-if="c.top"> · {{ c.top.displayName }} leads</template></small>
             </span>
             <span class="cld-gain" :class="{ 'is-time': !c.top }">{{ c.top ? (c.metric === 'activity' ? gainText(c, c.top.gain) : `+${formatXp(c.top.gain)}`) : whenText(c, now) }}</span>
           </RouterLink>
@@ -48,11 +48,12 @@ import { skillOf, whenText } from '@/utils/exploreCompetitions'
 import { formatXp } from '@/utils/osrsSkills'
 import { gainText, iconForName } from '@/utils/competitionMetric'
 
-// The top of the Clans page: the clans ahead this week and the competitions running, side by side.
+// The top of the Clans page: the clans ahead this week and the biggest competitions running, side by side.
 const props = defineProps({ clans: { type: Array, default: () => [] }, live: { type: Array, default: () => [] }, loading: { type: Boolean, default: false } })
 defineEmits(['start'])
 
 const now = Date.now()
 const top = computed(() => props.clans.filter((c) => c.weekGain > 0).slice(0, 5))
-const liveShown = computed(() => props.live.slice(0, 5))
+// The most popular first; a tie goes to the one that ends soonest.
+const liveShown = computed(() => [...props.live].sort((a, b) => (b.entrants || 0) - (a.entrants || 0) || new Date(a.endsAt) - new Date(b.endsAt)).slice(0, 5))
 </script>

@@ -66,6 +66,33 @@
     </section>
   </template>
 
+  <!-- The Clans page: top clans and live now, every clan, the weekly race, then the competitions list -->
+  <template v-else-if="kind === 'clans-hub'">
+    <section class="cld dash-sk" aria-hidden="true">
+      <div v-for="col in ['Top clans this week', 'Top competitions']" :key="col" class="cld-col">
+        <header class="cld-head"><h2 class="sec-title">{{ col }}</h2></header>
+        <ul class="cld-list"><li v-for="n in 3" :key="n" class="cld-sk"><span class="sk sk-w200">Competition name</span><span class="sk sk-w100">+0.0M</span></li></ul>
+      </div>
+    </section>
+    <section class="cn-stage dash-sk" aria-busy="true" aria-label="Loading the clans">
+      <header class="cn-stage-top"><div class="cn-stage-title"><p class="cn-eyebrow sk sk-w140">TickGains weekly race</p><h2 class="sk sk-w300">The most overall XP wins</h2></div></header>
+      <div class="cn-stage-body">
+        <div class="cn-board">
+          <ol class="cn-top"><li v-for="n in 3" :key="n"><span class="cn-rank sk">{{ n }}</span><span class="cn-face sk" /><span class="cn-who"><span class="sk sk-w140">Player name</span></span><b class="cn-gain sk sk-w60">+0.0M</b></li></ol>
+        </div>
+        <div class="cn-join"><h3 class="sk sk-w140">Join the race</h3><p class="sk sk-w80p">Add your RuneScape name and you are in.</p></div>
+      </div>
+    </section>
+    <section class="cn-dir dash-sk" aria-hidden="true">
+      <header class="cn-dir-head"><div><h2 class="sec-title">All clans</h2><p class="cn-dir-sub sk sk-w200">0 clans, each with its own competitions</p></div></header>
+      <ul class="ccd-grid"><li v-for="n in 6" :key="n"><ClanDirSkeleton /></li></ul>
+    </section>
+    <section class="cx dash-sk" aria-hidden="true">
+      <header class="cx-head"><div><h2 class="sec-title">Competitions</h2></div></header>
+      <ul class="cx-list"><li v-for="n in 3" :key="n" class="cx-sk"><span class="sk sk-w200">Competition name</span><span class="sk sk-w140">Time left</span></li></ul>
+    </section>
+  </template>
+
   <!-- My clans -->
   <section v-else-if="kind === 'my-clans'" class="clan-mine-group dash-sk" aria-busy="true" aria-label="Loading your clans">
     <h2 class="clan-mine-group-h sec-title">Clans you are in</h2>
@@ -181,12 +208,21 @@ import { h } from 'vue'
 import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 
 defineProps({
-  // list | records-grid | home-example | home-community | discover-feed | leaderboard | items | clans | my-clans | clan | competition | profile | rows | compare | plan
+  // list | records-grid | home-example | home-community | discover-feed | leaderboard | items | clans | clans-hub | my-clans | clan | competition | profile | rows | compare | plan
   kind: { type: String, required: true },
   // For kind "rows": the heading and how many placeholder rows.
   label: { type: String, default: 'Loading' },
   rowCount: { type: Number, default: 4 },
 })
+
+// One clan in the Clans page's directory (the same shape as ClanCard).
+const ClanDirSkeleton = () =>
+  h('div', { class: 'ccd' }, [
+    h('span', { class: 'ccd-top' }, [h('span', { class: 'ccd-faces' }, [h('span', { class: 'ccd-face sk' }), h('span', { class: 'ccd-face sk' })])]),
+    h('b', { class: 'ccd-name sk sk-w140' }, 'Clan name'),
+    h('span', { class: 'ccd-desc sk sk-w80p' }, 'A line about the clan goes here.'),
+    h('span', { class: 'ccd-foot' }, [h('span', { class: 'ccd-stats' }, [h('span', { class: 'sk sk-w80' }, '0 members'), h('span', { class: 'sk sk-w100' }, '+0.0M this week')])]),
+  ])
 
 // One clan card (the same shape as ClanListCard), used by the directory and My clans.
 const ClanCardSkeleton = () =>

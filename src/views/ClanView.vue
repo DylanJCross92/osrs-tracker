@@ -25,6 +25,8 @@
         <p v-if="view.clan.description" class="cd-desc">{{ view.clan.description }}</p>
         <p class="cd-meta">
           <span>Created {{ createdText }}</span>
+          <span v-if="view.clan.clanChat" class="cd-staff">Clan chat <b>{{ view.clan.clanChat }}</b></span>
+          <span v-if="view.clan.homeworld" class="cd-staff">Homeworld <b>{{ view.clan.homeworld }}</b></span>
           <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
           <span v-if="mods.length" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
             <template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template>
@@ -141,6 +143,7 @@
 
             </div>
             <div class="cbn-set-col">
+          <ClanDetailsSettings v-if="view.viewer.role === 'owner'" :clan="view.clan" @saved="onDetailsSaved" />
           <ClanDiscordSettings v-if="view.viewer.role === 'owner' && view.discord" :slug="view.clan.slug" :discord="view.discord" />
 
           <section v-if="view.viewer.role === 'owner'" class="cl-sec clan-danger">
@@ -233,6 +236,7 @@ import ClanAddMember from '@/components/clans/ClanAddMember.vue'
 import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import ClanCompetitionList from '@/components/clans/ClanCompetitionList.vue'
 import ClanCompetitionModal from '@/components/clans/ClanCompetitionModal.vue'
+import ClanDetailsSettings from '@/components/clans/ClanDetailsSettings.vue'
 import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
 import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
@@ -351,6 +355,13 @@ async function remove(m) {
   const ok = await act(m.username, () => clansApi.remove(view.value.clan.slug, m.username), isMine(m) ? 'You left the clan.' : `${m.displayName} was removed.`)
   if (ok) await load()
 }
+// The owner saved new details: show them at once and keep the tab title in step.
+function onDetailsSaved(clan) {
+  Object.assign(view.value.clan, { name: clan.name, description: clan.description, clanChat: clan.clanChat, homeworld: clan.homeworld })
+  setPageMeta({ title: clan.name, description: `${clan.name}, a clan on TickGains.`, path: `/clans/${clan.slug}` })
+  showToast('Clan details saved.')
+}
+
 async function toggleRequests() {
   busy.value = true
   const turnOn = !view.value.clan.acceptingRequests

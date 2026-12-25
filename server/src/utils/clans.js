@@ -10,19 +10,42 @@ export const MAX_ACTIVE_COMPETITIONS = 3
 export const NAME_MIN = 3
 export const NAME_MAX = 40
 export const DESCRIPTION_MAX = 200
+export const CHAT_MAX = 12
+export const WORLD_MIN = 301
+export const WORLD_MAX = 999
 const RSN_RE = /^[A-Za-z0-9 _-]{1,12}$/
 
 // Control characters and line breaks collapse to a space, so a name is always one tidy line.
 export const plain = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '')
 const hasLink = (v) => /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|gg|io|tv|co|me|ly)\b)/i.test(v)
 
-/** { ok: true, value: { name, description } } or { ok: false, error } from a request body. */
+/** The clan chat channel as the game allows it (letters, numbers, spaces, underscores and hyphens, up to 12), or null. Empty is fine and gives ''. */
+export function cleanClanChat(value) {
+  const chat = plain(value, 100)
+  if (!chat) return ''
+  return chat.length <= CHAT_MAX && RSN_RE.test(chat) ? chat : null
+}
+
+/** A world number (301 to 999) from a number or a string of digits, or null. Empty gives 0, meaning none. */
+export function cleanWorld(value) {
+  const text = typeof value === 'number' ? String(value) : plain(value, 10)
+  if (!text) return 0
+  if (!/^\d{3}$/.test(text)) return null
+  const n = Number(text)
+  return n >= WORLD_MIN && n <= WORLD_MAX ? n : null
+}
+
+/** { ok: true, value: { name, description, clanChat, homeworld } } or { ok: false, error } from a request body. homeworld is 0 when none. */
 export function cleanClanInput(body) {
   const name = plain(body?.name, NAME_MAX)
   const description = plain(body?.description, DESCRIPTION_MAX)
   if (name.length < NAME_MIN) return { ok: false, error: `Give the clan a name of at least ${NAME_MIN} characters.` }
   if (hasLink(name) || hasLink(description)) return { ok: false, error: 'Links are not allowed in a clan name or description.' }
-  return { ok: true, value: { name, description } }
+  const clanChat = cleanClanChat(body?.clanChat)
+  if (clanChat === null) return { ok: false, error: `Clan chat is up to ${CHAT_MAX} letters, numbers, spaces, underscores or hyphens.` }
+  const homeworld = cleanWorld(body?.homeworld)
+  if (homeworld === null) return { ok: false, error: 'Homeworld is a world number, like 508.' }
+  return { ok: true, value: { name, description, clanChat, homeworld } }
 }
 
 /** An RSN the way the hiscores accept it, or null. */

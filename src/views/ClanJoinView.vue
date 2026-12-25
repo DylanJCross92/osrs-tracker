@@ -1,6 +1,11 @@
 <template>
   <div class="clan clan-narrow">
-    <p v-if="loading" class="dash-loading">Opening the invite…</p>
+    <section v-if="loading" class="card clan-join dash-sk" aria-busy="true" aria-label="Opening the invite">
+      <p class="clan-kicker sk sk-w140">You are invited to join</p>
+      <h1 class="sk sk-w300">Clan name</h1>
+      <p class="clan-desc sk sk-w80p">A line about the clan goes here.</p>
+      <p class="clan-meta sk sk-w80">0 members</p>
+    </section>
 
     <section v-else-if="!preview" class="card clan-empty">
       <h1>This invite does not work</h1>

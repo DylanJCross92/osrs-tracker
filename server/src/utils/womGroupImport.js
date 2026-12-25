@@ -1,4 +1,4 @@
-import { MAX_MEMBERS, NAME_MAX, NAME_MIN, cleanClanInput, cleanRsn, plain } from './clans.js'
+import { MAX_MEMBERS, NAME_MAX, NAME_MIN, cleanClanChat, cleanClanInput, cleanRsn, cleanWorld, plain } from './clans.js'
 
 // Reading a Wise Old Man group so it can become a clan here. Everything is pure: the group arrives as the JSON Wise Old Man sends
 // (https://docs.wiseoldman.net/api/groups/group-endpoints) and what comes out is safe to store: a clan name and description that pass the same
@@ -18,7 +18,7 @@ const MOD_ROLES = new Set(['leader', 'administrator', 'moderator', 'owner', 'dep
 export const mapRole = (role) => (MOD_ROLES.has(String(role || '').toLowerCase()) ? 'mod' : 'member')
 
 /**
- * { name, description, members: [{ rsn, role }], skipped: [{ name, reason }], total } from a group as Wise Old Man returns it.
+ * { name, description, clanChat, homeworld, members: [{ rsn, role }], skipped: [{ name, reason }], total } from a group as Wise Old Man returns it.
  * Moderators come first, so they are the ones kept if the group is bigger than a clan may be. A name that is not a valid RSN, or is
  * listed twice, is skipped with a reason.
  */
@@ -58,5 +58,6 @@ export function cleanGroup(group) {
   if (members.length > MAX_MEMBERS) {
     for (const m of members.splice(MAX_MEMBERS)) skipped.push({ name: m.rsn, reason: `Over the ${MAX_MEMBERS} member limit` })
   }
-  return { name, description, members, skipped, total: memberships.length }
+  // Wise Old Man's clan chat and homeworld come along when they are valid here; a bad one is simply left out.
+  return { name, description, clanChat: cleanClanChat(group?.clanChat) || '', homeworld: cleanWorld(group?.homeworld) || 0, members, skipped, total: memberships.length }
 }

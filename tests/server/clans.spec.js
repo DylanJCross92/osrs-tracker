@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { describeInvite, summarizeClans, cleanClanInput, cleanRsn, newInviteToken, newSlug, slugify } from '../../server/src/utils/clans.js'
+import { describeInvite, summarizeClans, cleanClanChat, cleanClanInput, cleanWorld, cleanRsn, newInviteToken, newSlug, slugify } from '../../server/src/utils/clans.js'
 import { FINALIZE_DEADLINE_MS, LATE_GRACE_MS, cleanCompetitionInput, competitionPhase, freezeResults, metricValue, standings, verifiedStart, winnersOf } from '../../server/src/utils/competitions.js'
 
 const SKILLS = ['Overall', 'Attack', 'Mining', 'Fishing']
 
 describe('clan input', () => {
   it('accepts a normal name and tidies whitespace', () => {
-    expect(cleanClanInput({ name: '  The   Iron\nClan  ', description: 'Weekly   XP races' })).toEqual({ ok: true, value: { name: 'The Iron Clan', description: 'Weekly XP races' } })
+    expect(cleanClanInput({ name: '  The   Iron\nClan  ', description: 'Weekly   XP races' })).toEqual({ ok: true, value: { name: 'The Iron Clan', description: 'Weekly XP races', clanChat: '', homeworld: 0 } })
   })
   it('rejects names that are too short, missing, or contain links', () => {
     expect(cleanClanInput({ name: 'ab' }).ok).toBe(false)
@@ -259,5 +259,28 @@ describe('where a late joiner starts counting', () => {
   })
   it('counts only from the first snapshot after the start when XP was gained in between', () => {
     expect(verifiedStart(snap(500, '2026-12-20T05:00:00Z'), snap(800, '2026-12-22T05:00:00Z'))).toEqual({ value: 800, at: '2026-12-22T05:00:00Z' })
+  })
+})
+
+describe('clan chat and homeworld', () => {
+  it('keeps a valid clan chat and world', () => {
+    expect(cleanClanInput({ name: 'Varrock Warriors', clanChat: ' VWarriors ', homeworld: '508' })).toEqual({ ok: true, value: { name: 'Varrock Warriors', description: '', clanChat: 'VWarriors', homeworld: 508 } })
+    expect(cleanClanInput({ name: 'Varrock Warriors', homeworld: 508 }).value.homeworld).toBe(508)
+  })
+  it('treats both as optional', () => {
+    const r = cleanClanInput({ name: 'Varrock Warriors', clanChat: '', homeworld: '' })
+    expect(r.value).toMatchObject({ clanChat: '', homeworld: 0 })
+  })
+  it('refuses a clan chat over 12 characters or with odd characters', () => {
+    expect(cleanClanChat('ThirteenChars')).toBeNull()
+    expect(cleanClanChat('bad!name')).toBeNull()
+    expect(cleanClanInput({ name: 'Varrock Warriors', clanChat: 'a'.repeat(13) }).ok).toBe(false)
+  })
+  it('refuses a world that is not a three digit number in range', () => {
+    expect(cleanWorld('50')).toBeNull()
+    expect(cleanWorld('5080')).toBeNull()
+    expect(cleanWorld('abc')).toBeNull()
+    expect(cleanWorld('100')).toBeNull()
+    expect(cleanClanInput({ name: 'Varrock Warriors', homeworld: '12' }).ok).toBe(false)
   })
 })

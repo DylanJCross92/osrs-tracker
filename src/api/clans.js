@@ -4,9 +4,12 @@ const enc = encodeURIComponent
 
 export const clansApi = {
   // Signed in. { slug, name, description, createdAt, memberCount }. Every clan is listed on the Clans page.
-  create: (name, description) => api.post('/clans', { name, description }),
+  // clanChat (up to 12 characters) and homeworld (a world number) are optional.
+  create: (name, description, clanChat = '', homeworld = '') => api.post('/clans', { name, description, clanChat, homeworld }),
+  // Owner only: change the name, description, clan chat and homeworld. { clan }.
+  updateDetails: (slug, details) => api.post(`/clans/${enc(slug)}/details`, details),
   // Signed in. What importing a Wise Old Man group would bring (nothing is made yet), from a group link or number:
-  // { groupId, name, description, memberCount, moderators, skipped }.
+  // { groupId, name, description, clanChat, homeworld, memberCount, moderators, skipped }.
   importPreview: (group) => api.post('/clans/import/wom/preview', { group }),
   // Signed in. Makes the clan from the group (the caller is its owner) and starts adding the members in the background: { slug, name, memberCount }.
   importStart: (group) => api.post('/clans/import/wom', { group }),

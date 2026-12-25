@@ -485,6 +485,9 @@ ALTER TABLE clans ADD COLUMN IF NOT EXISTS accepting_requests BOOLEAN NOT NULL D
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS open_join BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS official BOOLEAN NOT NULL DEFAULT false;
 UPDATE clans SET visibility = 'public' WHERE visibility <> 'public';
+-- The in-game clan chat channel (up to 12 characters) and the world the clan meets on, both optional.
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS clan_chat TEXT NOT NULL DEFAULT '';
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS homeworld INTEGER;
 
 -- Members are players (RSNs). user_id is set when the account that owns that RSN (a verified claim) joined, which is what the
 -- verified tick on the clan page means.

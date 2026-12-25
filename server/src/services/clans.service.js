@@ -18,7 +18,7 @@ export class ClanError extends Error {
 // What the owner sees of the clan's Discord connection. The webhook itself is never part of it.
 const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: r.discord_settings || { competitions: true, milestones: true, weekly: true }, error: r.discord_error || null })
 
-const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, visibility: r.visibility, createdAt: r.created_at, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
+const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
 
 export async function clanBySlug(slug) {
   const { rows } = await pool.query('SELECT * FROM clans WHERE slug = $1', [String(slug || '').toLowerCase()])
@@ -62,8 +62,8 @@ export async function createClan(user, body) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const { rows } = await pool.query(
-        `INSERT INTO clans (slug, name, description, owner_user_id, invite_token, visibility) VALUES ($1, $2, $3, $4, $5, 'public') RETURNING *`,
-        [newSlug(parsed.value.name), parsed.value.name, parsed.value.description, user.id, newInviteToken()],
+        `INSERT INTO clans (slug, name, description, clan_chat, homeworld, owner_user_id, invite_token, visibility) VALUES ($1, $2, $3, $4, $5, $6, $7, 'public') RETURNING *`,
+        [newSlug(parsed.value.name), parsed.value.name, parsed.value.description, parsed.value.clanChat, parsed.value.homeworld || null, user.id, newInviteToken()],
       )
       // The owner's own profile joins straight away, when they have one.
       const mine = await ownedPlayerIds(user.id)
@@ -305,6 +305,15 @@ export async function addMember(clan, player, verifiedBy, role = 'member') {
 }
 
 // --- join requests ----------------------------------------------------------------------------------------------------------
+
+/** Changes a clan's name, description, clan chat and homeworld. The page address stays the same. Owner only (checked by the route). */
+export async function updateClanDetails(clan, body) {
+  const parsed = cleanClanInput(body)
+  if (!parsed.ok) throw new ClanError(parsed.error)
+  const v = parsed.value
+  const { rows } = await pool.query('UPDATE clans SET name = $2, description = $3, clan_chat = $4, homeworld = $5 WHERE id = $1 RETURNING *', [clan.id, v.name, v.description, v.clanChat, v.homeworld || null])
+  return shapeClan(rows[0], await memberCount(clan.id))
+}
 
 /** Turns new join requests on or off for a clan. Requests already waiting can still be answered. Owner only (checked by the route). */
 export async function setAcceptingRequests(clan, accepting) {

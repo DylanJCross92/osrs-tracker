@@ -99,3 +99,15 @@ describe('the Wise Old Man call budget', () => {
     expect(b.used).toBe(1)
   })
 })
+
+describe('clan chat and homeworld from Wise Old Man', () => {
+  it('carries a valid clan chat and world over', () => {
+    const g = cleanGroup({ name: 'The Iron Clan', clanChat: 'IronClan', homeworld: 508, memberships: [member('Zezima')] })
+    expect(g).toMatchObject({ clanChat: 'IronClan', homeworld: 508 })
+  })
+  it('leaves out ones that do not fit instead of stopping', () => {
+    const g = cleanGroup({ name: 'The Iron Clan', clanChat: 'much too long a name', homeworld: 12, memberships: [member('Zezima')] })
+    expect(g).toMatchObject({ clanChat: '', homeworld: 0 })
+  })
+})
+

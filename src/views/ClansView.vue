@@ -1,33 +1,36 @@
 <template>
   <div class="clan clans-hub cn">
-    <!-- A title, one line, the numbers for the whole site, and the two things you can do -->
+    <!-- A title, the numbers for the whole site, and the two things you can do -->
     <section class="gxh-hero cn-hero">
       <div class="cn-hero-text">
         <p class="gxh-eyebrow">OSRS clans and competitions</p>
         <h1>Clans</h1>
         <p class="gxh-tag">Find a clan, see who leads this week and what is live.</p>
       </div>
-      <div class="cn-hero-side">
-      <dl v-if="totals" class="cld-totals">
-        <div><dt>Clans</dt><dd>{{ totals.clans }}</dd></div>
-        <div><dt>Players</dt><dd>{{ totals.members }}</dd></div>
-        <div><dt>Live competitions</dt><dd>{{ totals.runningCompetitions }}</dd></div>
-        <div><dt>XP this week</dt><dd>{{ formatXp(totals.weekGain) }}</dd></div>
+      <dl v-if="totals" class="cn-stats">
+        <div v-for="t in stats" :key="t.key" class="cn-stat">
+          <span class="cn-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path :d="t.icon" /></svg></span>
+          <dt>{{ t.label }}<i v-if="t.live" class="cn-live on" aria-hidden="true" /></dt>
+          <dd>{{ t.text }}</dd>
+        </div>
+      </dl>
+      <dl v-else-if="loading" class="cn-stats dash-sk" aria-hidden="true">
+        <div v-for="l in ['Clans', 'Players', 'Live competitions', 'XP this week']" :key="l" class="cn-stat"><span class="cn-stat-ico sk" /><dt>{{ l }}</dt><dd class="sk">0,000</dd></div>
       </dl>
       <div class="cn-cta">
         <button class="btn btn-primary" type="button" @click="startClan">Start a clan</button>
         <button class="btn btn-ghost" type="button" @click="toRace">{{ inRace ? 'See this week\'s race' : 'Join this week\'s race' }}</button>
       </div>
-      </div>
     </section>
 
-    <div v-if="loading" class="cn-loading" aria-busy="true" aria-label="Loading the clans">
-      <ul class="ccd-grid"><li v-for="n in 6" :key="n" class="ccd ccd-sk"><span class="sk sk-w200">Clan name</span><span class="sk sk-w140">Stats</span></li></ul>
-    </div>
+    <PageSkeleton v-if="loading" kind="clans-hub" />
 
     <template v-else>
       <!-- Who is ahead: the clans gaining the most this week, and the competitions running -->
       <ClanLeaders :clans="directory" :live="explore.live" :loading="exploreLoading" @start="startClan" />
+
+      <!-- The official TickGains race comes first: it is the one thing everybody can join -->
+      <ClanWeekly v-if="weekly" :weekly="weekly" @joined="reload(true)" />
 
       <!-- Every clan -->
       <section class="cn-dir" aria-labelledby="cn-dir-h">
@@ -59,8 +62,7 @@
         </ul>
       </section>
 
-      <!-- Competitions: the site's weekly race, then everything else that is running, coming up or finished -->
-      <ClanWeekly v-if="weekly" :weekly="weekly" @joined="reload(true)" />
+      <!-- Competitions: everything that is running, coming up or finished -->
       <ClanExplore :mine="mine" :weekly="weekly" :racer="racer ? racer.username.toLowerCase() : ''" :logged-in="loggedIn" :lists="explore" :loading="exploreLoading" @start="startClan" />
 
       <!-- What a clan is: three plain steps -->
@@ -83,6 +85,7 @@ import '@/assets/css/clans.css'
 import '@/assets/css/clans+items.css'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import PageSkeleton from '@/components/PageSkeleton.vue'
 import ClanCard from '@/components/clans/ClanCard.vue'
 import ClanLeaders from '@/components/clans/ClanLeaders.vue'
 import ClanExplore from '@/components/clans/ClanExplore.vue'
@@ -90,6 +93,7 @@ import ClanWeekly from '@/components/clans/ClanWeekly.vue'
 import ClanCreateModal from '@/components/clans/ClanCreateModal.vue'
 import { clansApi, competitionsApi } from '@/api/clans'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
+import { useCountUp } from '@/composables/useCountUp'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import { formatXp } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
@@ -113,6 +117,23 @@ const loading = ref(true)
 const explore = ref({ live: [], upcoming: [], completed: [] })
 const exploreLoading = ref(true)
 const totals = computed(() => data.value?.totals || null)
+// The four numbers at the top count up when they arrive.
+const clansN = useCountUp(() => totals.value?.clans)
+const playersN = useCountUp(() => totals.value?.members)
+const liveN = useCountUp(() => totals.value?.runningCompetitions)
+const xpN = useCountUp(() => totals.value?.weekGain, { duration: 1200 })
+const ICONS = {
+  clans: 'M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z',
+  players: 'M16 19v-1a4 4 0 00-4-4H8a4 4 0 00-4 4v1M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M20 19v-1a3.5 3.5 0 00-2.5-3.3M15.5 4.2a3.5 3.5 0 010 6.6',
+  live: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
+  xp: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+}
+const stats = computed(() => [
+  { key: 'clans', label: 'Clans', text: clansN.value.toLocaleString(), icon: ICONS.clans },
+  { key: 'players', label: 'Players', text: playersN.value.toLocaleString(), icon: ICONS.players },
+  { key: 'live', label: 'Live competitions', text: liveN.value.toLocaleString(), icon: ICONS.live, live: (totals.value?.runningCompetitions || 0) > 0 },
+  { key: 'xp', label: 'XP this week', text: formatXp(xpN.value), icon: ICONS.xp },
+])
 
 // The player loaded on this page (the visitor's own, once they have said who they are) is already racing: the button then says to look, not to join.
 const { player: racer } = useTrackerPlayer()

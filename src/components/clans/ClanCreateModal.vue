@@ -18,6 +18,16 @@
               <span>Clan name <small>{{ name.length }}/40</small></span>
               <input ref="nameInput" v-model="name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. The Iron Clan" data-1p-ignore :disabled="busy" />
             </label>
+            <div class="cc-pair">
+              <label class="clan-field">
+                <span>Clan chat <small>optional, {{ clanChat.length }}/12</small></span>
+                <input v-model="clanChat" type="text" maxlength="12" autocomplete="off" placeholder="e.g. VWarriors" data-1p-ignore :disabled="busy" />
+              </label>
+              <label class="clan-field">
+                <span>Homeworld <small>optional</small></span>
+                <input v-model="homeworld" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="e.g. 508" data-1p-ignore :disabled="busy" @input="homeworld = homeworld.replace(/\D/g, '')" />
+              </label>
+            </div>
             <label class="clan-field">
               <span>Description <small>optional, {{ description.length }}/200</small></span>
               <textarea v-model="description" maxlength="200" rows="3" placeholder="A line about who this clan is for" :disabled="busy"></textarea>
@@ -36,6 +46,7 @@
             </label>
             <div v-if="preview" class="cimp-preview" role="status">
               <b>{{ preview.name }}</b>
+              <span v-if="preview.clanChat || preview.homeworld">{{ [preview.clanChat && `Clan chat ${preview.clanChat}`, preview.homeworld && `World ${preview.homeworld}`].filter(Boolean).join(' · ') }}</span>
               <span>{{ preview.memberCount }} {{ preview.memberCount === 1 ? 'member' : 'members' }}<template v-if="preview.moderators">, {{ preview.moderators }} will be {{ preview.moderators === 1 ? 'a moderator' : 'moderators' }}</template></span>
               <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
             </div>
@@ -66,6 +77,8 @@ const emit = defineEmits(['close'])
 const router = useRouter()
 const name = ref('')
 const description = ref('')
+const clanChat = ref('')
+const homeworld = ref('')
 const error = ref('')
 const busy = ref(false)
 const nameInput = ref(null)
@@ -110,7 +123,7 @@ async function create() {
   busy.value = true
   error.value = ''
   try {
-    const clan = await clansApi.create(name.value.trim(), description.value.trim())
+    const clan = await clansApi.create(name.value.trim(), description.value.trim(), clanChat.value.trim(), homeworld.value)
     track('clan_create')
     emit('close')
     router.push({ name: 'clan', params: { slug: clan.slug } })

@@ -2,8 +2,8 @@
   <section class="cx" aria-labelledby="cx-h">
     <header class="cx-head">
       <div>
-        <h2 id="cx-h" class="sec-title">Explore competitions</h2>
-        <p class="cx-sub">Every race on TickGains, the weekly one and the ones clans run. Open one to see the whole board.</p>
+        <h2 id="cx-h" class="sec-title">Competitions</h2>
+        <p class="cx-sub">Every race on TickGains. Open one to see the whole board.</p>
       </div>
       <button class="btn-text cx-start" type="button" @click="$emit('start')">Run your own →</button>
     </header>
@@ -23,7 +23,7 @@
     </div>
 
     <div id="cx-panel" role="tabpanel" :aria-labelledby="`cx-tab-${tab}`">
-      <ul v-if="loading" class="cx-list" aria-busy="true" aria-label="Loading competitions">
+      <ul v-if="loading" class="cx-list dash-sk" aria-busy="true" aria-label="Loading competitions">
         <li v-for="n in 3" :key="n" class="cx-sk"><span class="sk sk-w200">Competition name</span><span class="sk sk-w140">Time left</span></li>
       </ul>
 

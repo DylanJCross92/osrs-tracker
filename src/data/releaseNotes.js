@@ -25,6 +25,9 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Clans can now have up to 500 members, and a clan with more than a dozen has a box to find a member by name.' },
       { kind: 'improved', text: 'Joining a clan competition late no longer costs you XP. Everything TickGains saw you gain since the competition started now counts, as long as we can show it came after the start.' },
       { kind: 'improved', text: 'The Clans page is redesigned: this week\'s top clans and the competitions running now sit at the top, with every clan in a searchable list below. A clan\'s own page now has a banner with its numbers and tabs for Overview, Members and Competitions, and the owner\'s invite link, Discord and settings have moved to their own Settings tab.' },
+      { kind: 'new', text: 'Clans can now show their in-game clan chat and homeworld. Add them when you start a clan, or any time from Settings on your clan\'s page, where you can also change the name and description. Clans imported from Wise Old Man bring theirs along.' },
+      { kind: 'improved', text: 'The Clans page is tidier: the numbers at the top count up with an icon each, Top clans and Top competitions (the biggest ones running, by players) sit side by side, and TickGains\' own weekly race is a more compact card that shrinks to a single line once you are in it.', link: go('Clans', '/clans') },
+      { kind: 'improved', text: 'The Clans page and clan invite links now show a placeholder in the shape of the page while they load, instead of empty sections.' },
     ],
   },
   {

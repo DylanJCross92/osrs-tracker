@@ -180,6 +180,8 @@ export function clanInfoReply(clan, info) {
     { name: 'XP this week', value: info.weekTotal > 0 ? gainText(info.weekTotal) : '-', inline: true },
     { name: 'Active', value: `${info.active} of ${info.members}`, inline: true },
   ]
+  if (info.clanChat) fields.push({ name: 'Clan chat', value: safe(info.clanChat), inline: true })
+  if (info.homeworld) fields.push({ name: 'Homeworld', value: `World ${info.homeworld}`, inline: true })
   if (info.owner) fields.push({ name: 'Owner', value: safe(info.owner), inline: true })
   if (info.mods?.length) fields.push({ name: info.mods.length === 1 ? 'Moderator' : 'Moderators', value: cut(info.mods.map(safe).join(', '), 300), inline: true })
   if (info.competition) fields.push({ name: info.competition.status === 'running' ? 'Competition on now' : 'Next competition', value: safe(info.competition.title), inline: false })

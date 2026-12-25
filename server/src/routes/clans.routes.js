@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
 import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/cardImage.service.js'
-import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
+import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, updateClanDetails, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
 import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
 import { importProgress, previewWomGroup, startWomImport } from '../services/clanImport.service.js'
@@ -135,6 +135,12 @@ clansRouter.post('/clans/:slug/invite/reset', attachUser, requireUser, manageLim
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
   res.json({ inviteToken: await resetInvite(clan) })
+}))
+
+clansRouter.post('/clans/:slug/details', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json({ clan: await updateClanDetails(clan, req.body) })
 }))
 
 clansRouter.post('/clans/:slug/requests/accepting', attachUser, requireUser, manageLimiter, handle(async (req, res) => {

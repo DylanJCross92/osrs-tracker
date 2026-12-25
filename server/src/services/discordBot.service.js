@@ -33,12 +33,12 @@ class Sorry extends Error {}
 async function clanFor(typed, guildId) {
   const text = String(typed ?? '').trim().slice(0, 60)
   if (text) {
-    const { rows } = await pool.query(`SELECT id, slug, name, description FROM clans WHERE visibility = 'public' AND (lower(name) = lower($1) OR slug = lower($1)) ORDER BY id LIMIT 1`, [text])
+    const { rows } = await pool.query(`SELECT id, slug, name, description, clan_chat, homeworld FROM clans WHERE visibility = 'public' AND (lower(name) = lower($1) OR slug = lower($1)) ORDER BY id LIMIT 1`, [text])
     if (!rows[0]) throw new Sorry(`I could not find a clan called "${text}". Pick one from the list as you type.`)
     return rows[0]
   }
   if (guildId) {
-    const { rows } = await pool.query('SELECT id, slug, name, description FROM clans WHERE discord_guild_id = $1 ORDER BY id LIMIT 1', [guildId])
+    const { rows } = await pool.query('SELECT id, slug, name, description, clan_chat, homeworld FROM clans WHERE discord_guild_id = $1 ORDER BY id LIMIT 1', [guildId])
     if (rows[0]) return rows[0]
   }
   throw new Sorry("Say which clan with the clan option. A clan's owner can connect this server on the clan page (Discord), and then it is picked for you.")
@@ -177,6 +177,8 @@ const handlers = {
     return clanInfoReply(clan, {
       members: members.length,
       owner: members.find((m) => m.isOwner)?.displayName || null,
+      clanChat: clan.clan_chat || '',
+      homeworld: clan.homeworld || null,
       mods: members.filter((m) => m.role === 'mod' && !m.isOwner).map((m) => m.displayName),
       weekTotal: gains.reduce((sum, m) => sum + m.weekGain, 0),
       active: gains.length,

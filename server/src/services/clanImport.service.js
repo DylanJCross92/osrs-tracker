@@ -33,6 +33,8 @@ export async function previewWomGroup(input) {
     groupId: id,
     name: group.name,
     description: group.description,
+    clanChat: group.clanChat,
+    homeworld: group.homeworld,
     memberCount: group.members.length,
     moderators: group.members.filter((m) => m.role === 'mod').length,
     skipped: group.skipped.length,
@@ -45,7 +47,7 @@ export async function startWomImport(user, input) {
   if (recent[0].n >= IMPORTS_PER_HOUR) throw new ClanError('You imported a group a moment ago. Try again in an hour.', 429)
   const { id, group } = await loadGroup(input)
   if (!group.members.length) throw new ClanError('That group has no members to import.')
-  const clan = await createClan(user, { name: group.name, description: group.description })
+  const clan = await createClan(user, { name: group.name, description: group.description, clanChat: group.clanChat, homeworld: group.homeworld })
   const row = await clanBySlug(clan.slug)
   await pool.query(
     `INSERT INTO clan_imports (clan_id, user_id, wom_group_id, total, pending, skipped) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
