@@ -432,16 +432,25 @@ export function headline(result) {
 export function cardModel(result, { name = '' } = {}) {
   const { year, hoursPerWeek, items, together } = result
   const who = String(name || '').trim()
+  // The dates are the year's schedule (one goal after another, and crops growing), the same ones the timeline shows, not each goal on its own from 1 January.
+  const schedule = scheduleResolutions(result)
+  const segmentOf = new Map(schedule.segments.map((s) => [s.id, s]))
+  const order = [...schedule.segments.map((s) => s.item), ...schedule.rolling, ...schedule.done]
+  const inOrder = [...order, ...items.filter((i) => !order.includes(i))]
   return {
     title: who ? `${who}'s ${year} OSRS resolutions` : `My ${year} OSRS resolutions`,
     year,
     owner: who ? `${who}'s` : 'My',
     headline: headline(result),
     pace: `${hoursPerWeek} h a week`,
-    rows: items.map((i) => {
+    rows: inOrder.map((i) => {
       const v = verdict(i, year, hoursPerWeek)
       if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null }
-      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when: v.tone === 'done' ? 'Already done' : v.tone === 'fits' ? `By ${monthYear(i.finish)}` : i.deadline ? `By ${monthYear(i.finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(i.finish)} (past ${year})`, tone: v.tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar(i, result.span) }
+      const seg = segmentOf.get(i.id)
+      const finish = seg?.finish || i.finish
+      const tone = i.done ? 'done' : seg ? seg.tone : v.tone
+      const when = i.done ? 'Already done' : tone !== 'short' ? `By ${monthYear(finish)}` : seg?.late ? `By ${monthYear(finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(finish)} (past ${year})`
+      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when, tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar({ ...i, finish }, result.span) }
     }),
     together: items.filter((i) => !i.done && i.kind !== 'item').length > 1 ? { hours: formatHours(together.hours), when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
   }

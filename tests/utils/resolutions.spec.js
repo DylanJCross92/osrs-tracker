@@ -447,3 +447,22 @@ describe('one goal for each skill', () => {
     expect(parseResolutionQuery({ r: 's-mining,g-mining-6517253,s-cooking' }).ids).toEqual(['skill:Mining', 'skill:Cooking'])
   })
 })
+
+describe('the picture says what the timeline says', () => {
+  const month = (d) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  it('gives each goal the date the timeline reaches it, one after another, in the timeline order', () => {
+    const r = planResolutions(['skill:Cooking', 'skill:Farming', 'skill:Slayer', 'skill:Mining'], { skills: at(70), hoursPerWeek: 40, now: DEC })
+    const sched = scheduleResolutions(r)
+    const card = cardModel(r)
+    expect(card.rows.map((x) => x.id)).toEqual(sched.segments.map((x) => x.id))
+    sched.segments.forEach((seg, i) => expect(card.rows[i].when).toContain(`By ${month(seg.finish)}`))
+    // not every goal on its own from 1 January: the later ones land later
+    const months = new Set(card.rows.map((x) => x.when))
+    expect(months.size).toBeGreaterThan(1)
+  })
+  it('puts the item goals after the training and the finished ones last', () => {
+    const r = planResolutions(['skill:Cooking', 'item:twisted-bow:10', 'goal:Mining:1000'], { skills: at(70), hoursPerWeek: 40, now: DEC })
+    expect(cardModel(r).rows.map((x) => x.id)).toEqual(['skill:Cooking', 'item:twisted-bow:10', 'goal:Mining:1000'])
+  })
+})
+
