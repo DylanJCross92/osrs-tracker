@@ -18,6 +18,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-26',
     items: [
+      { kind: 'new', text: 'New year, new goals: pick your 2027 OSRS resolutions (max cape, quest cape, a 99 or two) and see how many hours each takes from your own stats, whether it fits in the year, and the hours a week you would need. Tap any skill to add a goal of your own, to a level or an amount of XP, with a date to hit it by if you like, and type any hours a week you play. Set them all as goals in the planner, and save a picture to post.', link: go('Resolutions', '/resolutions') },
+      { kind: 'improved', text: 'Skill calculators and training methods now link to the quests that give XP in that skill, so you can see what is free before you start grinding.', link: go('Agility calculator', '/calculators/agility') },
       { kind: 'improved', text: 'A fresh home page: it now shows what clans can do (races, bingo, team breakdowns, Discord posts), the Discord bot and its commands, and a longer list of everything else on TickGains.', link: go('Home', '/') },
       { kind: 'improved', text: 'The Following card on your home page is livelier: it now shows how much XP each player gained in a day (100K or more) and the clue scrolls they completed, alongside their levels, goals and boss kills.', link: go('Home', '/') },
       { kind: 'improved', text: 'XP gained in the Following card is now green with a plus in front of it, so gains stand out from everything else.', link: go('Home', '/') },

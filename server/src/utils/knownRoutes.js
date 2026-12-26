@@ -64,6 +64,7 @@ export const KNOWN_ROUTES = [
   '/planner/:id/:skill',
   '/plan/:slug',
   '/wrapped',
+  '/resolutions',
   '/twin/:username?',
   '/osrs-wrapped-alternatives',
   '/osrs-bingo',

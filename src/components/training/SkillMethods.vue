@@ -76,6 +76,7 @@
       <button class="btn btn-primary tr-cta" type="button" @click="planSkill">Build a complete {{ level }}–99 {{ hub.skill }} plan →</button>
       <p>
         <template v-if="hub.hasCalc"><RouterLink :to="`/calculators/${hub.slug}`">{{ hub.skill }} calculator</RouterLink> · </template>
+        <template v-if="questXpLink"><RouterLink :to="questXpLink">Quests that give {{ hub.skill }} XP</RouterLink> · </template>
         <RouterLink to="/methods">All training methods</RouterLink> · <RouterLink to="/planner">Account Planner</RouterLink>
       </p>
     </section>
@@ -91,6 +92,7 @@ import CalcPlayerLookup from '@/components/calculators/CalcPlayerLookup.vue'
 import { methodsForSkill } from '@/data/trainingMethods'
 import { hasMethodPage, methodPath } from '@/data/methodPages'
 import { afkGuideFor } from '@/data/trainingLists'
+import { questXpPath } from '@/data/questPaths'
 import { useRequirements } from '@/composables/useRequirements'
 import { useAccountType } from '@/composables/useAccountType'
 import { useLivePrices } from '@/composables/useLivePrices'
@@ -112,6 +114,7 @@ const iron = computed({ get: () => ironRef.value, set: (v) => setIronPref(v) })
 
 const guide = { template: 'skill', skill: props.hub.skill }
 const afkGuide = afkGuideFor(props.hub.skill)
+const questXpLink = computed(() => questXpPath(props.hub.skill, props.hub.slug))
 const all = computed(() => methodsForSkill(props.hub.skill).filter(hasMethodPage))
 const firstLevel = props.hub.skill === 'Hitpoints' ? 10 : 1
 

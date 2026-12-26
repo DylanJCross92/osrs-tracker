@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, findQuest, gainsReply, levelGrid, matchItems, matchQuests, percent, planReply, plus, priceReply, questReply, readInteraction, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
+  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, findQuest, gainsReply, levelGrid, matchItems, matchQuests, percent, planReply, plus, priceReply, questReply, readInteraction, resolutionsReply, resolutionsYear, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
 } from '../../server/src/utils/discordBot.js'
 
 // Express lives with the server's own packages.
@@ -74,7 +74,7 @@ describe('the command list follows Discord rules', () => {
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
     expect(COMMANDS.find((c) => c.name === 'clan').options.map((o) => o.name)).toEqual(['top', 'competition', 'bingo', 'info'])
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['clan', 'compare', 'gains', 'me', 'plan', 'price', 'quest', 'stats', 'wrapped', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['clan', 'compare', 'gains', 'me', 'plan', 'price', 'quest', 'resolutions', 'stats', 'wrapped', 'xp'])
   })
 })
 
@@ -362,5 +362,29 @@ describe('the address Discord calls', () => {
     for (let i = 0; i < 10; i++) results.push((await (await post(spam)).json()).type)
     expect(results.filter((t) => t === 5)).toHaveLength(8)
     expect(results.filter((t) => t === 4)).toHaveLength(2)
+  })
+})
+
+describe('/resolutions', () => {
+  const dec = new Date(2026, 11, 26)
+  it('is for next year from November on, this year before that', () => {
+    expect(resolutionsYear(new Date(2026, 10, 1))).toBe(2027)
+    expect(resolutionsYear(dec)).toBe(2027)
+    expect(resolutionsYear(new Date(2027, 2, 1))).toBe(2027)
+    expect(resolutionsYear(new Date(2026, 9, 31))).toBe(2026)
+  })
+  it('links the page, opened on the player when there is one', () => {
+    const e = resolutionsReply({ displayName: 'Zezima' }, { now: dec }).embeds[0]
+    expect(e.title).toBe("Zezima's 2027 OSRS resolutions")
+    expect(e.url).toBe('https://tickgains.com/resolutions?u=Zezima')
+    expect(e.description).toContain('https://tickgains.com/resolutions?u=Zezima')
+  })
+  it('still answers with no player', () => {
+    const e = resolutionsReply(null, { now: dec }).embeds[0]
+    expect(e.title).toBe('Your 2027 OSRS resolutions')
+    expect(e.url).toBe('https://tickgains.com/resolutions')
+  })
+  it('never puts an odd name in the link', () => {
+    expect(resolutionsReply({ displayName: 'a&b=c#' }, { now: dec }).embeds[0].url).toBe('https://tickgains.com/resolutions')
   })
 })

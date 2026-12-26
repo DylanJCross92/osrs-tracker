@@ -135,6 +135,8 @@ const routes = [
   // A player's year in review (Wrapped): the server gives the link its summary card, then the story opens.
   // The Wrapped landing page: a link to hand people who want to see their year, with a name box.
   { path: '/wrapped', name: 'wrappedLanding', component: () => import('@/views/WrappedLandingView.vue') },
+  // New year's resolutions: pick goals, say how much you play, see if they fit in the year, and post the picture.
+  { path: '/resolutions', name: 'resolutions', component: () => import('@/views/ResolutionsView.vue') },
   { path: '/twin/:username?', name: 'twin', component: () => import('@/views/TwinView.vue') },
   { path: '/wrapped/vs/:a/:b?', name: 'wrappedVersus', component: () => import('@/views/WrappedVersusView.vue') },
   { path: '/osrs-wrapped-alternatives', name: 'wrappedAlternatives', component: () => import('@/views/WrappedAlternativesView.vue') },
@@ -191,6 +193,8 @@ export function createAppRouter() {
       if (to.params.id && to.params.id === from.params.id) return false
       // The quest and diary tracker keeps its place when its Quests / Diaries tab changes (the tab is in the address).
       if (to.name === 'quests' && from.name === 'quests') return false
+      // The resolutions page keeps its choices in the address as they change: the page stays where it is.
+      if (to.name === 'resolutions' && from.name === 'resolutions') return false
       // Choosing another leaderboard (the choice is in the address) leaves the page where it is.
       if (to.name === 'leaderboard' && from.name === 'leaderboard') return false
       // Moving the level, run or spot of a skill guide changes only the query: the page stays where it is.

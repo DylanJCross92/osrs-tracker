@@ -22,6 +22,21 @@ export function planGuideCard(page) {
   }
 }
 
+/** The preview picture of /resolutions. It makes no promises about numbers: it says what the page does. */
+export function resolutionsCard(year) {
+  return {
+    kicker: 'New year, new goals',
+    title: `Your ${year} OSRS resolutions`,
+    subtitle: 'Max cape, quest cape, a 99 or two. Will it fit in the year?',
+    tiles: [
+      { label: 'Pick', value: 'Your goals' },
+      { label: 'Set', value: 'Hours a week', tone: 'gold' },
+      { label: 'See', value: 'When you finish' },
+    ],
+    footer: 'tickgains.com',
+  }
+}
+
 export function methodCard(page) {
   return {
     kicker: `${page.skill} training method`,

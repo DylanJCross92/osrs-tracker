@@ -64,6 +64,7 @@ const DEFINITIONS = [
     description: "A player's year in review: XP, levels, best day, streak and their playstyle.",
     options: [playerOption(), { type: INTEGER, name: 'year', description: 'The year (default: this year, or last year during January).', required: false, min_value: 2020, max_value: 2100 }],
   },
+  { name: 'resolutions', description: "New year's resolutions: the hours max cape and more take, and if they fit in the year.", options: [playerOption()] },
   { name: 'price', description: 'The Grand Exchange price of an item, with how it has moved.', options: [{ type: STRING, name: 'item', description: 'The item name.', required: true, autocomplete: true, max_length: 100 }] },
   {
     name: 'xp',
@@ -177,6 +178,28 @@ const footer = { text: 'tickgains.com' }
 
 export function notice(text) {
   return { embeds: [{ description: text, color: GOLD }] }
+}
+
+/** The year new year's resolutions are for: next year from November on, else this one (the same rule as the page). */
+export const resolutionsYear = (now = new Date()) => now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)
+
+/** /resolutions: a link to the page, opened on the player when there is one. The hours are worked out on the page, from the planner. */
+export function resolutionsReply(player = null, { now = new Date() } = {}) {
+  const year = resolutionsYear(now)
+  const name = player?.displayName ? cleanPlayerName(player.displayName) : null
+  const url = `${SITE()}/resolutions${name ? `?u=${encodeURIComponent(name)}` : ''}`
+  const e = {
+    color: GOLD,
+    url,
+    footer,
+    title: name ? `${escapeMd(name)}'s ${year} OSRS resolutions` : `Your ${year} OSRS resolutions`,
+    description: `Pick your goals, say how many hours a week you play, and see if they fit in ${year}. Free, no sign-up.\n\n[Work out my resolutions](${url})`,
+    fields: [
+      { name: 'Pick from', value: 'Max cape · Quest cape · Combat maxed · Every skill to 90 or 80 · 2,000 or 2,200 total · 99 in any one skill', inline: false },
+      { name: 'You get', value: 'The hours each one takes from your real stats, the month you would finish, and the hours a week you would need to finish by 31 December.', inline: false },
+    ],
+  }
+  return { embeds: [e] }
 }
 
 /** /gains. `data` is cards.service getWeeklyCardData(). */

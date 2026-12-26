@@ -132,6 +132,7 @@ const footerCols = computed(() => [
     title: 'Plan',
     links: [
       { label: 'Account Planner', to: { name: 'planner' } },
+      { label: 'New year resolutions', to: { name: 'resolutions' } },
       { label: 'Skill calculators', to: { name: 'calculators' } },
       { label: 'Item goals', to: { name: 'plannerNew', query: { type: 'items' } } },
       { label: 'Quest & diary tracker', to: { name: 'quests' } },

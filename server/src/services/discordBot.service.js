@@ -8,7 +8,7 @@ import { profileGoals } from './goals.service.js'
 import { getWrapped, seasonYear, wantedYear } from './wrapped.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, resolutionsReply, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
 import { loadMembers } from './clans.service.js'
 import { getBingo, listClanBingo } from './bingo.service.js'
 import { getCompetition, listClanCompetitions } from './competitions.service.js'
@@ -113,6 +113,12 @@ const handlers = {
       throw new Sorry(`I am still bringing in ${escapeMd(player.displayName)}'s history, which takes up to a minute. Try again shortly.`)
     }
     throw new Sorry(`Not enough of ${year} to look back on yet for ${escapeMd(player.displayName)}. A few tracked days are needed.`)
+  },
+
+  async resolutions({ options }, userId) {
+    // Without a name or a link it still answers: the page, to type a name in there.
+    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    return resolutionsReply(player)
   },
 
   async price({ options }) {

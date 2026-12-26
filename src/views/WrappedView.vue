@@ -73,6 +73,7 @@
                 <RouterLink v-if="!isMe" class="btn wr-own" :class="versus ? 'btn-ghost' : 'btn-primary'" :to="{ name: 'wrappedLanding' }" @click="track('wrapped_cta')">See your own Wrapped</RouterLink>
                 <button class="btn" :class="isMe ? 'btn-primary' : 'btn-ghost'" type="button" @click="openShare('summary')"><ShareIcon name="share" :size="16" />Share {{ isMe ? 'your' : 'this' }} year card</button>
                 <RouterLink v-if="isMe && versus" class="btn btn-ghost wr-beat" :to="versus" @click="track('wrapped_versus_open', { own: 1 })">Challenge a friend</RouterLink>
+                <RouterLink v-if="isMe" class="btn btn-ghost" :to="resolutionsLink" @click="track('wrapped_next', { to: 'resolutions' })">Plan your {{ nextYear }}</RouterLink>
                 <button class="btn btn-ghost" type="button" @click="pick(0)">Watch again</button>
               </div>
               <p v-if="isMe" class="wr-cta wr-next-up">
@@ -123,6 +124,7 @@ import { track } from '@/utils/analytics'
 import { profileLocation } from '@/utils/characters'
 import { setPageMeta } from '@/utils/pageMeta'
 import { dayLabel, wrappedYear } from '@/utils/wrapped'
+import { resolutionYear } from '@/utils/resolutionYear'
 import { formatXp } from '@/utils/osrsSkills'
 import { stageStyle } from '@/utils/wrappedLooks'
 
@@ -139,6 +141,9 @@ const isMe = computed(() => !!myPlayer.value && myPlayer.value.username?.toLower
 
 // Putting this year next to someone else's. Normal characters only: a challenge link names players, not characters.
 const versus = computed(() => (mode.value === 'main' ? { name: 'wrappedVersus', params: { a: name.value }, query: { year: year.value } } : null))
+// Where their year leads: next year's resolutions, opened on this player.
+const nextYear = resolutionYear()
+const resolutionsLink = computed(() => ({ name: 'resolutions', query: { u: name.value } }))
 const myProfile = computed(() => profileLocation({ username: name.value, mode: mode.value, hasBoth: true }))
 
 const loading = ref(true)

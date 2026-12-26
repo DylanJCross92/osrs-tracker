@@ -13,5 +13,8 @@ export const pageQuests = () => ALL_QUESTS.filter((q) => !q.incomplete && !RESER
 const BY_URL = new Map(pageQuests().map((q) => [questUrlSlug(q), q]))
 export const hasQuestPage = (q) => !!q && BY_URL.get(questUrlSlug(q)) === q
 export const questPagePath = (q) => `${QUESTS_PATH}/${questUrlSlug(q)}`
+const XP_SKILLS = new Set(pageQuests().flatMap((q) => Object.keys(q.rewards || {})))
+/** The page of the quests that give XP in a skill (/quests/xp/mining) when there is one; `slug` is the skill's address segment (the same as its calculator's). */
+export const questXpPath = (skill, slug) => (XP_SKILLS.has(skill) && slug ? `${QUESTS_PATH}/xp/${slug}` : null)
 /** The quest at /quests/<segment>, or null. */
 export const questForSegment = (segment) => BY_URL.get(String(segment || '').toLowerCase()) || null

@@ -41,6 +41,7 @@
           <li>No sign-up</li>
           <li>History from Wise Old Man</li>
         </ul>
+        <p class="wl-next-year"><RouterLink :to="{ name: 'resolutions' }" @click="track('wrapped_landing_resolutions')">Looking ahead? Plan your {{ nextYear }} OSRS resolutions →</RouterLink></p>
       </div>
 
       <!-- A taste of the slides: three of the real ones with made-up numbers, tilted like cards on a table -->
@@ -152,11 +153,13 @@ import { useWornThemes } from '@/composables/useWornThemes'
 import { track } from '@/utils/analytics'
 import { setPageMeta } from '@/utils/pageMeta'
 import { wrappedSeason } from '@/utils/wrapped'
+import { resolutionYear } from '@/utils/resolutionYear'
 
 // A page to hand to people who want to see their year in review: what it is, how the history is found (our own snapshots, or Wise Old Man for
 // someone we have not tracked yet), and the same name box as everywhere else. Typing a name (or picking one) adds the player in one step and opens the story.
 const router = useRouter()
 const year = wrappedSeason().year
+const nextYear = resolutionYear()
 const faq = fillYear(WRAPPED_FAQ, year)
 // The three slides fanned out beside the pitch.
 const example = exampleWrapped(year)

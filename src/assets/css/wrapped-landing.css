@@ -10,3 +10,6 @@
 /* The heading of the examples, with a button to see your own. The button adds no height to the line. */
 .wl-inhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .wl-see { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: -4px 0; padding: 0 16px; }
+
+.wl-next-year { margin: 12px 0 0; font-size: 0.92rem; }
+.wl-next-year a { color: var(--gold-bright); }

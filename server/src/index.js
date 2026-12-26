@@ -75,7 +75,7 @@ import { rateLimit } from './utils/rateLimit.js'
 import { imagesRouter } from './routes/images.routes.js'
 import { runeliteRouter } from './routes/runelite.routes.js'
 import { discordRouter } from './routes/discord.routes.js'
-import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } from './utils/pageCards.js'
+import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard } from './utils/pageCards.js'
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 import { wornThemeOf } from './services/wornThemes.service.js'
@@ -283,6 +283,8 @@ const guidePageBySlug = new Map(guidePages.map((g) => [g.slug, g]))
 const questContent = readBuilt('quest-pages.json', null)
 const questPageBySlug = new Map((questContent?.pages || []).map((p) => [p.slug, p]))
 const questHubBySlug = new Map((questContent?.hubs || []).map((h) => [h.slug, h]))
+// A link to the quests that give XP in a skill (calculator and training method pages), when there is such a page.
+const questXpLink = (slug, skill, lead = '', tail = '') => (questHubBySlug.has(slug) ? `${lead}<a href="/quests/xp/${slug}">Quests that give ${escapeHtml(skill)} XP</a>${tail}` : '')
 // What is known about each Grand Exchange item beyond its price (uses, sources, related items), written at build time: lower case name -> page facts.
 const itemPages = readBuilt('item-pages.json', {})
 
@@ -350,6 +352,7 @@ app.get('/sitemap.xml', async (req, res) => {
     // The Grand Exchange pages (about 4,500 items, well under the 50,000 a sitemap file may list).
     ...items.slugs.map((slug) => ({ path: `/items/${slug}`, changefreq: 'daily', priority: '0.4', lastmod: items.updatedAt ? items.updatedAt.slice(0, 10) : undefined })),
     { path: '/wrapped', changefreq: 'weekly', priority: '0.8', lastmod: builtOn },
+    { path: '/resolutions', changefreq: 'weekly', priority: '0.8', lastmod: builtOn },
     { path: '/twin', changefreq: 'monthly', priority: '0.6', lastmod: builtOn },
     ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     ...(osrsBingo ? [{ path: osrsBingo.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
@@ -402,6 +405,9 @@ app.get('/api/og/calculators/:slug.png', pageCardLimiter, pageCardImage(({ slug 
   const calc = calculators.find((c) => c.slug === lower(slug))
   return calc ? calculatorCard(calc, goalPageByPath.get(`/calculators/${calc.slug}/1-to-99`)) : null
 }))
+// New year's resolutions are for next year from November on, this year before that (the same rule as the page).
+const resolutionsYear = () => { const d = new Date(); return d.getFullYear() + (d.getMonth() >= 10 ? 1 : 0) }
+app.get('/api/og/resolutions.png', pageCardLimiter, pageCardImage(() => resolutionsCard(resolutionsYear())))
 const pageCardUrl = (kind) => `${SITE_URL}/api/og/${kind}.png?v=${builtOn || '0'}`
 
 // In production this one service also serves the built frontend (`npm run
@@ -805,6 +811,7 @@ if (distExists) {
     ['/plans', 'Plan guides'],
     ['/vs', 'Method comparisons'],
     ['/wrapped', 'OSRS Wrapped'],
+    ['/resolutions', 'New year resolutions'],
     ['/osrs-wrapped-alternatives', 'OSRS Wrapped alternatives'],
     ['/osrs-bingo', 'OSRS bingo maker'],
   ]
@@ -867,6 +874,29 @@ if (distExists) {
       paragraphs: [
         `TickGains Wrapped is a free OSRS Year in Review ${year}. It turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
         'No history with TickGains yet? We pull your history from Wise Old Man when it was tracked regularly, and start tracking you from today. Free, no sign-up.',
+      ],
+      faq,
+    })
+  })
+  app.get('/resolutions', (req, res) => {
+    const year = resolutionsYear()
+    const faq = [
+      { q: `What are good OSRS new year's resolutions for ${year}?`, a: 'The popular ones are the max cape (99 in every skill), the quest cape, getting every skill to 90 or 80, a total level target like 2,000 or 2,200, and 99 in the one skill you have been putting off. Pick a few and the tool shows what each one costs in hours.' },
+      { q: 'How are the hours worked out?', a: 'From the TickGains Account Planner: it takes your real XP from the hiscores and finds the fastest training method at every level, then adds up the hours. The quest cape adds the time the quests take, minus any you have ticked off in the quest tracker.' },
+      { q: 'Will my goals fit in the year?', a: `Tell it how many hours a week you play. It shows the month you would finish at that pace, and if that is past ${year}, how many hours a week you would need to finish by 31 December.` },
+      { q: 'Is it free?', a: 'Yes. No sign-up, just your OSRS name. The picture you can post is drawn in your browser and nothing is uploaded.' },
+    ]
+    plainPage(res, {
+      title: `OSRS New Year's Resolutions ${year}: Will Your Goals Fit? | TickGains`,
+      description: `Pick your ${year} OSRS goals, like max cape or quest cape, and see how many hours each takes from your real stats, whether it fits in the year and when you would finish. Free.`,
+      jsonLd: [faqLd(faq)],
+      path: '/resolutions',
+      image: `/api/og/resolutions.png?v=${builtOn || '0'}`,
+      h1: `Your ${year} OSRS resolutions`,
+      paragraphs: [
+        `Pick what you want to finish in ${year}: the max cape, the quest cape, every skill to 90, a total level, or 99 in a single skill. Enter your OSRS name and TickGains works out the hours for each goal from your real stats, using the Account Planner's fastest routes.`,
+        `Then say how many hours a week you play. You get the month you would finish at that pace, and whether it fits in ${year}. If it does not, you see the hours a week it would take, so you can set a goal you will really keep.`,
+        'Free, no sign-up. You can save a picture of your resolutions to post on Reddit, Discord or in your clan chat.',
       ],
       faq,
     })
@@ -1208,7 +1238,7 @@ if (distExists) {
             ],
           },
         ],
-        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${summaryHtml(skillSummaries[calc.slug], calc.name)}${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p>${methodHubBySlug.has(calc.slug) ? `<a href="/methods/${calc.slug}">${escapeHtml(calc.name)} training methods</a> · ` : ''}<a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
+        bodyHtml: `<main><h1>OSRS ${escapeHtml(calc.name)} Calculator</h1><p>${escapeHtml(calc.lead)}</p>${summaryHtml(skillSummaries[calc.slug], calc.name)}${calc.guide.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${goalLinksHtml(calc.slug, '')}<nav>${calcLinks(calc.slug)}</nav><p>${methodHubBySlug.has(calc.slug) ? `<a href="/methods/${calc.slug}">${escapeHtml(calc.name)} training methods</a> · ` : ''}${questXpLink(calc.slug, calc.name, '', ' · ')}<a href="/calculators">All calculators</a> · <a href="/planner">Account Planner</a></p></main>`,
       }),
     )
   })
@@ -1520,7 +1550,7 @@ if (distExists) {
           }<h2>All training methods</h2>${table(
             ['Method', 'Levels', 'XP per hour', 'GP per hour', 'Effort'],
             hub.methods.map((m) => [`<a href="${m.path}">${escapeHtml(m.name)}</a>`, escapeHtml(m.levels), escapeHtml(m.rateText), escapeHtml(m.gpText), escapeHtml(m.intensity)]),
-          )}<p>${afkLink(hub.slug)}${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
+          )}<p>${afkLink(hub.slug)}${hub.hasCalc ? `<a href="/calculators/${hub.slug}">${escapeHtml(hub.skill)} calculator</a> · ` : ''}${questXpLink(hub.slug, hub.skill, '', ' · ')}<a href="/methods">All training methods</a> · <a href="/planner">Account Planner</a></p></main>`,
         }),
       )
     })

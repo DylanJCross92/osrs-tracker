@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest'
+import { PRESETS, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
+import { SKILL_NAMES } from '@/utils/osrsSkills'
+import { xpAtLevel } from '@/utils/planner'
+
+const at = (level) => Object.fromEntries(SKILL_NAMES.map((s) => [s, { xp: xpAtLevel(s === 'Hitpoints' ? Math.max(level, 10) : level) }]))
+const DEC = new Date(2026, 11, 26)
+const MAXED = Object.fromEntries(SKILL_NAMES.map((s) => [s, { xp: xpAtLevel(99) }]))
+
+describe('the year', () => {
+  it('is next year from November, this year before that', () => {
+    expect(resolutionYear(new Date(2026, 10, 1))).toBe(2027)
+    expect(resolutionYear(new Date(2026, 11, 26))).toBe(2027)
+    expect(resolutionYear(new Date(2027, 0, 3))).toBe(2027)
+    expect(resolutionYear(new Date(2027, 5, 1))).toBe(2027)
+    expect(resolutionYear(new Date(2026, 9, 31))).toBe(2026)
+  })
+  it('counts from 1 January while it is still December, and from today once the year has begun', () => {
+    const early = yearSpan(2027, DEC)
+    expect(early.start).toEqual(new Date(2027, 0, 1))
+    expect(Math.round(early.weeks)).toBe(52)
+    const half = yearSpan(2027, new Date(2027, 6, 2))
+    expect(half.start).toEqual(new Date(2027, 6, 2))
+    expect(half.weeks).toBeGreaterThan(25)
+    expect(half.weeks).toBeLessThan(27)
+  })
+})
+
+describe('planResolutions', () => {
+  it('says how long each resolution is and when it would be done at the chosen pace', () => {
+    const r = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 10, now: DEC })
+    const [item] = r.items
+    expect(item.title).toBe('Every skill to 80')
+    expect(item.hours).toBeGreaterThan(100)
+    const weeks = item.hours / 10
+    expect(item.finish.getTime()).toBeCloseTo(new Date(2027, 0, 1).getTime() + weeks * 7 * 86_400_000, -3)
+  })
+  it('names the hours a week needed when it does not fit, and rounds that up', () => {
+    const r = planResolutions(['max-cape'], { skills: at(40), hoursPerWeek: 5, now: DEC })
+    const [item] = r.items
+    expect(item.fits).toBe(false)
+    expect(item.perWeek).toBeGreaterThan(5)
+    const v = verdict(item, 2027, 5)
+    expect(v.tone).toBe('short')
+    expect(v.detail).toMatch(/you would need \d+ h a week/)
+  })
+  it('fits when the pace is high enough', () => {
+    const r = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    expect(r.items[0].fits).toBe(true)
+    expect(verdict(r.items[0], 2027, 60).tone).toBe('fits')
+  })
+  it('calls a finished resolution done and leaves it out of the total', () => {
+    const r = planResolutions(['max-cape', 'skill:Slayer'], { skills: MAXED, now: DEC })
+    expect(r.items.every((i) => i.done)).toBe(true)
+    expect(r.together.hours).toBe(0)
+    expect(r.together.fits).toBe(true)
+    expect(headline(r)).toMatch(/all done already/)
+  })
+  it('does not count a skill twice when two resolutions share it', () => {
+    const both = planResolutions(['max-cape', 'combat-99'], { skills: at(60), now: DEC })
+    const max = planResolutions(['max-cape'], { skills: at(60), now: DEC })
+    expect(both.together.hours).toBeCloseTo(max.together.hours, 5)
+    expect(both.together.hours).toBeLessThan(both.items[0].hours + both.items[1].hours)
+  })
+  it('adds the quest cape to the skills, since questing is separate time', () => {
+    const skills = planResolutions(['all-80'], { skills: at(70), now: DEC })
+    const quests = planResolutions(['quest-cape'], { skills: at(70), now: DEC })
+    const both = planResolutions(['all-80', 'quest-cape'], { skills: at(70), now: DEC })
+    expect(quests.items[0].hours).toBeGreaterThan(20)
+    expect(both.together.hours).toBeCloseTo(skills.together.hours + quests.together.hours, 5)
+  })
+  it('takes finished quests off the quest cape', () => {
+    const all = planResolutions(['quest-cape'], { doneQuests: [], now: DEC }).items[0].hours
+    const some = planResolutions(['quest-cape'], { doneQuests: ['cooks-assistant', 'sheep-shearer'], now: DEC }).items[0].hours
+    expect(some).toBeLessThan(all)
+  })
+  it('a skill resolution is 99 in that skill, and nothing when it is there already', () => {
+    const r = planResolutions(['skill:Slayer'], { skills: at(80), now: DEC })
+    expect(r.items[0].title).toBe('99 Slayer')
+    expect(r.items[0].goals).toHaveLength(1)
+    expect(r.items[0].goals[0].targetXp).toBe(xpAtLevel(99))
+    expect(planResolutions(['skill:Slayer'], { skills: MAXED, now: DEC }).items[0].done).toBe(true)
+  })
+  it('ignores ids it does not know and repeats', () => {
+    const r = planResolutions(['nonsense', 'all-80', 'all-80', 'skill:Bogus'], { skills: at(70), now: DEC })
+    expect(r.items.map((i) => i.id)).toEqual(['all-80'])
+  })
+  it('keeps the pace inside what the page allows', () => {
+    expect(planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 5000, now: DEC }).hoursPerWeek).toBe(168)
+    expect(planResolutions(['all-80'], { skills: at(70), hoursPerWeek: -3, now: DEC }).hoursPerWeek).toBeGreaterThanOrEqual(1)
+  })
+  it('a player nobody knows starts from level 1', () => {
+    const r = planResolutions(['all-80'], { skills: null, now: DEC })
+    expect(r.items[0].hours).toBeGreaterThan(planResolutions(['all-80'], { skills: at(70), now: DEC }).items[0].hours)
+  })
+})
+
+describe('what is said', () => {
+  const mid = planResolutions(['all-80', 'skill:Slayer'], { skills: at(70), hoursPerWeek: 20, now: DEC })
+  it('headline names the count and the date when it fits, the pace needed when it does not', () => {
+    expect(headline(planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 60, now: DEC }))).toMatch(/^Every skill to 80 by \w+ 2027$/)
+    expect(headline(planResolutions(['max-cape'], { skills: at(30), hoursPerWeek: 3, now: DEC }))).toMatch(/needs \d+ h a week to finish in 2027/)
+    expect(headline({ items: [], year: 2027, together: {} })).toBe('My 2027 OSRS resolutions')
+    expect(headline(planResolutions(['max-cape', 'quest-cape'], { skills: at(30), hoursPerWeek: 3, now: DEC }))).toMatch(/^2 resolutions need \d+ h a week to finish in 2027$/)
+  })
+  it('the card carries the name, the pace and a row for each resolution', () => {
+    const c = cardModel(mid, { name: 'Zezima' })
+    expect(c.title).toBe("Zezima's 2027 OSRS resolutions")
+    expect(c.pace).toBe('20 h a week')
+    expect(c.rows.map((r) => r.title)).toEqual(['Every skill to 80', '99 Slayer'])
+    expect(c.together).toBeTruthy()
+    expect(cardModel(mid).title).toBe('My 2027 OSRS resolutions')
+    expect(cardModel(mid, { name: 'Zezima' })).toMatchObject({ year: 2027, owner: "Zezima's" })
+    expect(cardModel(mid).owner).toBe('My')
+    expect(c.rows.every((r) => r.bar === null || (r.bar.width > 0 && r.bar.left + r.bar.width <= 1.0001))).toBe(true)
+  })
+  it('one resolution has no together line', () => {
+    expect(cardModel(planResolutions(['all-80'], { skills: at(70), now: DEC })).together).toBeNull()
+  })
+  it('words the hours a week a half hour at a time, rounded up', () => {
+    expect(perWeekText(4.1)).toBe('4.5 h a week')
+    expect(perWeekText(21.2)).toBe('22 h a week')
+    expect(perWeekText(null)).toBe('')
+  })
+})
+
+describe('the link', () => {
+  it('round-trips a name, resolutions and pace', () => {
+    const q = resolutionQuery({ name: 'Zezima', ids: ['max-cape', 'skill:Slayer'], hoursPerWeek: 15 })
+    expect(q).toEqual({ u: 'Zezima', r: 'max-cape,s-slayer', h: '15' })
+    expect(parseResolutionQuery(q)).toEqual({ name: 'Zezima', ids: ['max-cape', 'skill:Slayer'], hoursPerWeek: 15 })
+  })
+  it('leaves out the pace when it is the usual one, and everything when empty', () => {
+    expect(resolutionQuery({ ids: ['quest-cape'], hoursPerWeek: 10 })).toEqual({ r: 'quest-cape' })
+    expect(resolutionQuery({})).toEqual({})
+  })
+  it('ignores anything that is not ours', () => {
+    const p = parseResolutionQuery({ u: '<script>alert(1)</script>', r: 'max-cape,evil,s-bogus,s-mining,max-cape', h: '9999' })
+    expect(p).toEqual({ name: '', ids: ['max-cape', 'skill:Mining'], hoursPerWeek: 10 })
+    expect(parseResolutionQuery({})).toEqual({ name: '', ids: [], hoursPerWeek: 10 })
+  })
+  it('every preset has a description', () => {
+    for (const p of PRESETS) expect(describeResolution(p.id)?.title).toBe(p.title)
+    expect(describeResolution('nope')).toBeNull()
+  })
+  it('mergeGoals keeps one goal per skill at the highest target', () => {
+    const g = (skill, targetXp) => ({ skill, currentXp: 0, targetXp })
+    expect(mergeGoals([[g('Mining', 100), g('Smithing', 50)], [g('Mining', 300)]]).map((x) => [x.skill, x.targetXp])).toEqual([['Mining', 300], ['Smithing', 50]])
+  })
+})
+
+describe('your own goal', () => {
+  it('a level becomes the XP to reach it, and 99 is the same resolution as "99 Slayer"', () => {
+    expect(goalFromInput('Mining', 'level', '90')).toEqual({ id: `goal:Mining:${xpAtLevel(90)}` })
+    expect(goalFromInput('Slayer', 'level', '99')).toEqual({ id: 'skill:Slayer' })
+    expect(goalFromInput('Slayer', 'xp', '13,034,431')).toEqual({ id: 'skill:Slayer' })
+  })
+  it('an XP amount can be typed with commas or as 13m / 500k', () => {
+    expect(goalFromInput('Mining', 'xp', '13m')).toEqual({ id: 'goal:Mining:13000000' })
+    expect(goalFromInput('Mining', 'xp', '1,500,000')).toEqual({ id: 'goal:Mining:1500000' })
+    expect(goalFromInput('Mining', 'xp', '500K')).toEqual({ id: 'goal:Mining:500000' })
+    expect(goalFromInput('Mining', 'xp', '1.5m')).toEqual({ id: 'goal:Mining:1500000' })
+  })
+  it('says what is wrong with an amount that cannot be used', () => {
+    expect(goalFromInput('Mining', 'level', '1').error).toMatch(/level from 2 to 126/)
+    expect(goalFromInput('Mining', 'level', '127').error).toMatch(/level from 2 to 126/)
+    expect(goalFromInput('Mining', 'level', 'abc').error).toBeTruthy()
+    expect(goalFromInput('Mining', 'level', '90.5').error).toBeTruthy()
+    expect(goalFromInput('Mining', 'xp', '300m').error).toMatch(/200,000,000/)
+    expect(goalFromInput('Mining', 'xp', '').error).toBeTruthy()
+    expect(goalFromInput('Nope', 'level', '90').error).toBe('Pick a skill.')
+  })
+  it('reads and names its own ids', () => {
+    expect(targetOfResolution('goal:Mining:13000000')).toEqual({ skill: 'Mining', xp: 13000000 })
+    expect(targetOfResolution('goal:Mining:5')).toBeNull()
+    expect(targetOfResolution('goal:Mining:999999999')).toBeNull()
+    expect(targetOfResolution('goal:Bogus:13000000')).toBeNull()
+    expect(describeResolution(goalResolutionId('Mining', xpAtLevel(90))).title).toBe('90 Mining')
+    expect(describeResolution('goal:Mining:13000000')).toMatchObject({ title: 'Mining to 13M XP', blurb: 'Your own goal', skill: 'Mining', own: true })
+    expect(describeResolution('skill:Slayer')).toMatchObject({ title: '99 Slayer', own: false })
+  })
+  it('works out the hours to that XP from where the player is, and nothing once they are past it', () => {
+    const r = planResolutions(['goal:Mining:13000000'], { skills: at(80), hoursPerWeek: 20, now: DEC })
+    expect(r.items[0].hours).toBeGreaterThan(50)
+    expect(r.items[0].goals[0].targetXp).toBe(13000000)
+    const past = planResolutions(['goal:Mining:1000000'], { skills: at(80), now: DEC })
+    expect(past.items[0].done).toBe(true)
+  })
+  it('a bigger target takes longer than a smaller one', () => {
+    const small = planResolutions([goalResolutionId('Mining', xpAtLevel(85))], { skills: at(70), now: DEC }).items[0].hours
+    const big = planResolutions([goalResolutionId('Mining', xpAtLevel(95))], { skills: at(70), now: DEC }).items[0].hours
+    expect(big).toBeGreaterThan(small)
+  })
+  it('goes into the link and comes back out', () => {
+    const q = resolutionQuery({ ids: ['skill:Slayer', 'goal:Mining:13000000'], hoursPerWeek: 10 })
+    expect(q).toEqual({ r: 's-slayer,g-mining-13000000' })
+    expect(parseResolutionQuery(q).ids).toEqual(['skill:Slayer', 'goal:Mining:13000000'])
+    expect(parseResolutionQuery({ r: 'g-mining-5,g-bogus-13000000,g-mining-999999999' }).ids).toEqual([])
+  })
+})
+
+describe('the year timeline', () => {
+  it('a goal that fits is a bar from 1 January to its finish, inside the lane', () => {
+    const r = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    const bar = timelineBar(r.items[0], r.span)
+    expect(bar.left).toBe(0)
+    expect(bar.over).toBe(false)
+    expect(bar.width).toBeGreaterThan(0)
+    expect(bar.width).toBeLessThanOrEqual(1)
+  })
+  it('a goal past the year stops at the edge and is marked over', () => {
+    const r = planResolutions(['max-cape'], { skills: at(40), hoursPerWeek: 5, now: DEC })
+    const bar = timelineBar(r.items[0], r.span)
+    expect(bar).toMatchObject({ left: 0, width: 1, over: true })
+  })
+  it('a faster pace makes a shorter bar', () => {
+    const slow = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 20, now: DEC })
+    const fast = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 40, now: DEC })
+    expect(timelineBar(fast.items[0], fast.span).width).toBeLessThan(timelineBar(slow.items[0], slow.span).width)
+  })
+  it('starts part way along once the year is under way, and a done goal has no bar', () => {
+    const july = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 60, now: new Date(2027, 6, 2) })
+    expect(timelineBar(july.items[0], july.span).left).toBeGreaterThan(0.45)
+    expect(timelineBar(planResolutions(['max-cape'], { skills: MAXED, now: DEC }).items[0], yearSpan(2027, DEC))).toBeNull()
+  })
+})
+
+describe('a date to hit a goal by', () => {
+  const SLAYER = 'skill:Slayer@2027-06-01'
+  it('reads and writes the date on an id, and ignores one that is not real', () => {
+    expect(deadlineDate('2027-06-01')).toEqual(new Date(2027, 5, 1, 23, 59, 59))
+    expect(deadlineDate('2027-02-30')).toBeNull()
+    expect(deadlineDate('June 1')).toBeNull()
+    expect(splitDeadline(SLAYER)).toEqual({ base: 'skill:Slayer', date: '2027-06-01' })
+    expect(splitDeadline('skill:Slayer@nope')).toEqual({ base: 'skill:Slayer', date: '' })
+    expect(withDeadline('skill:Slayer', '2027-06-01')).toBe(SLAYER)
+    expect(withDeadline(SLAYER, '')).toBe('skill:Slayer')
+    // only a goal in one skill can have a date
+    expect(withDeadline('max-cape', '2027-06-01')).toBe('max-cape')
+  })
+  it('still knows what the goal is, and says the date in its blurb', () => {
+    expect(targetOfResolution(SLAYER)).toEqual({ skill: 'Slayer', xp: xpAtLevel(99) })
+    expect(describeResolution(SLAYER)).toMatchObject({ title: '99 Slayer', date: '2027-06-01' })
+    expect(describeResolution(SLAYER).blurb).toBe('Slayer all the way up, by Jun 1')
+    expect(describeResolution(`${goalResolutionId('Mining', xpAtLevel(90))}@2027-03-15`).blurb).toBe('Your own goal, by Mar 15')
+  })
+  it('judges the goal against its own date, and says the pace the date needs', () => {
+    const fast = planResolutions([SLAYER], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    expect(fast.items[0].deadline).toEqual(new Date(2027, 5, 1, 23, 59, 59))
+    expect(fast.items[0].fits).toBe(true)
+    expect(verdict(fast.items[0], 2027, 60).detail).toMatch(/lands before your Jun 1, 2027 date/)
+    const slow = planResolutions([SLAYER], { skills: at(70), hoursPerWeek: 5, now: DEC })
+    // slow enough to finish this year but not by 1 June
+    expect(slow.items[0].fits).toBe(false)
+    const v = verdict(slow.items[0], 2027, 5)
+    expect(v.tone).toBe('short')
+    expect(v.detail).toMatch(/after your Jun 1, 2027 date. To hit it you would need \d+(\.5)? h a week/)
+    expect(slow.items[0].perWeek).toBeGreaterThan(5)
+  })
+  it('a date that has passed counts as no date at all', () => {
+    const r = planResolutions(['skill:Slayer@2020-01-01'], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    expect(r.items[0].deadline).toBeNull()
+  })
+  it('the goals together need the pace that gets each date met, doing the earliest first', () => {
+    const ids = ['skill:Slayer@2027-03-01', 'skill:Mining@2027-12-01']
+    const r = planResolutions(ids, { skills: at(70), hoursPerWeek: 60, now: DEC })
+    expect(r.together.hasDates).toBe(true)
+    expect(r.together.fits).toBe(true)
+    const tight = planResolutions(ids, { skills: at(70), hoursPerWeek: 4, now: DEC })
+    expect(tight.together.fits).toBe(false)
+    // the first date alone needs slayer's hours over ~9 weeks, so the pace needed is at least that
+    expect(tight.together.perWeek).toBeGreaterThanOrEqual(tight.items[0].perWeek - 1e-9)
+    expect(headline(tight)).toMatch(/^2 resolutions need .* to hit your dates$/)
+    expect(headline(planResolutions([SLAYER], { skills: at(70), hoursPerWeek: 1, now: DEC }))).toMatch(/^99 Slayer needs .* to hit Jun 1$/)
+  })
+  it('puts a flag on the year lane where the date falls', () => {
+    const r = planResolutions([SLAYER], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    const bar = timelineBar(r.items[0], r.span)
+    expect(bar.mark).toBeGreaterThan(0.4)
+    expect(bar.mark).toBeLessThan(0.5)
+    expect(timelineBar(planResolutions(['skill:Slayer'], { skills: at(70), hoursPerWeek: 60, now: DEC }).items[0], r.span).mark).toBeNull()
+  })
+  it('the card says when a goal lands after its date, and the date survives the link', () => {
+    const r = planResolutions([SLAYER], { skills: at(70), hoursPerWeek: 5, now: DEC })
+    expect(cardModel(r).rows[0].when).toMatch(/^By .* \(after Jun 1\)$/)
+    const q = resolutionQuery({ ids: [SLAYER, `${goalResolutionId('Mining', 13000000)}@2027-03-15`, 'max-cape'] })
+    expect(q.r).toBe('s-slayer.20270601,g-mining-13000000.20270315,max-cape')
+    expect(parseResolutionQuery(q).ids).toEqual([SLAYER, 'goal:Mining:13000000@2027-03-15', 'max-cape'])
+    // a date that is not real is dropped, the goal stays
+    expect(parseResolutionQuery({ r: 's-slayer.20270230' }).ids).toEqual(['skill:Slayer'])
+    expect(parseResolutionQuery({ r: 'max-cape.20270601' }).ids).toEqual([])
+  })
+})

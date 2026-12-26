@@ -210,7 +210,7 @@
     <section class="card calc-guide">
       <h2 class="sec-title">How the {{ skill }} calculator works</h2>
       <p v-for="(para, i) in info.guide" :key="i">{{ para }}</p>
-      <p>XP remaining comes from your current XP, not just your level, using the game's own XP table. Time is XP divided by each method's XP per hour, and the route switches method whenever a better one unlocks at a higher level. <RouterLink to="/planner">Combine several skills in the Account Planner</RouterLink> to see the total time for a whole account. Browse every <RouterLink :to="`/methods/${info.slug}`">{{ skill }} training method</RouterLink> with its XP and GP per hour.</p>
+      <p>XP remaining comes from your current XP, not just your level, using the game's own XP table. Time is XP divided by each method's XP per hour, and the route switches method whenever a better one unlocks at a higher level. <RouterLink to="/planner">Combine several skills in the Account Planner</RouterLink> to see the total time for a whole account. Browse every <RouterLink :to="`/methods/${info.slug}`">{{ skill }} training method</RouterLink> with its XP and GP per hour.<template v-if="questXpLink"> Some quests hand out {{ skill }} XP for free, so see the <RouterLink :to="questXpLink">quests that give {{ skill }} XP</RouterLink> before you start.</template></p>
       <div class="calc-related">
         <b>Popular {{ skill }} goals</b>
         <RouterLink v-for="g in goalLinks" :key="g.slug" :to="`/calculators/${info.slug}/${g.slug}`" :class="{ 'is-current': goalPage && goalPage.slug === g.slug }">{{ skill }} {{ g.label }}</RouterLink>
@@ -226,6 +226,7 @@
 
 <script setup>
 import CopyButton from '@/components/CopyButton.vue'
+import { questXpPath } from '@/data/questPaths'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { ironModeRef, ironPref, useAccountType } from '@/composables/useAccountType'
 import { ironStrategy } from '@/utils/ironman'
@@ -602,6 +603,7 @@ watch([currentXp, targetLevel, targetXpInput, methodChoice, strategy], () => {
 })
 
 const goalLinks = goalsForSkill(props.info)
+const questXpLink = computed(() => questXpPath(props.info.name, props.info.slug))
 const related = computed(() => SKILL_INFO.filter((x) => x.category === props.info.category && x.slug !== props.info.slug).slice(0, 6))
 
 onMounted(() => {

@@ -1,0 +1,330 @@
+// New year's resolutions for an OSRS account: pick a few goals (max cape, quest cape, a skill to 99...), say how many hours a week you play, and see
+// whether each fits in the year and when it would be done. The hours are the planner's own (its fastest routes from the player's real XP), so the answer
+// is the one the planner gives; this file only adds the calendar. Pure functions (no storage, no network), so they are tested and the page stays thin.
+import { recommendedPlans, skillStates, withoutCoveredHitpoints } from '@/utils/recommendedPlans'
+import { AUTO_FAST, DEFAULT_GP_VALUE, MAX_XP, formatHours, levelAtXp, planGoal, xpAtLevel } from '@/utils/planner'
+import { resolveGoal } from '@/utils/plannerTools'
+import { QUEST_CAPE, questMinutes } from '@/data/quests'
+import { SKILL_NAMES, formatXp } from '@/utils/osrsSkills'
+import { resolutionYear } from '@/utils/resolutionYear'
+
+const WEEK = 7 * 86_400_000
+export const DEFAULT_HOURS_PER_WEEK = 10
+export const MIN_HOURS_PER_WEEK = 1
+/** The most that can be typed: every hour in a week. The slider only goes as far as SLIDER_MAX_HOURS, where nearly everyone is. */
+export const MAX_HOURS_PER_WEEK = 168
+export const SLIDER_MAX_HOURS = 60
+
+/** The one-tap resolutions. `plan` is the id of the planner's own recommended plan that it is. */
+export const PRESETS = [
+  { id: 'max-cape', plan: 'all-99', title: 'Max cape', blurb: 'Every skill to 99', cape: 'Max' },
+  { id: 'quest-cape', quests: true, title: 'Quest cape', blurb: 'Finish every quest', cape: 'Quest point' },
+  { id: 'combat-99', plan: 'combat-99', title: 'Combat maxed', blurb: 'All the combat skills to 99', badge: '99' },
+  { id: 'all-90', plan: 'all-90', title: 'Every skill to 90', blurb: 'The big step before maxing', badge: '90' },
+  { id: 'all-80', plan: 'all-80', title: 'Every skill to 80', blurb: 'A solid account all round', badge: '80' },
+  { id: 'total-2000', plan: 'total-2000', title: '2,000 total level', blurb: 'The cheapest levels first', badge: '2K' },
+  { id: 'total-2200', plan: 'total-2200', title: '2,200 total level', blurb: 'Nearly maxed', badge: '2.2K' },
+]
+const PRESET_BY_ID = new Map(PRESETS.map((p) => [p.id, p]))
+
+// A goal in one skill: "skill:Slayer" is 99 in it, "goal:Mining:13034431" is any level or XP the person chose (the id carries the XP to reach).
+const MAX_VIRTUAL = 126
+export const skillResolutionId = (skill) => `skill:${skill}`
+export const goalResolutionId = (skill, xp) => `goal:${skill}:${Math.round(xp)}`
+
+// A goal in one skill can carry a date to hit it by: "skill:Slayer@2027-06-01", "goal:Mining:13034431@2027-06-01" (the local calendar day, YYYY-MM-DD).
+const DATE_ID = /^(\d{4})-(\d{2})-(\d{2})$/
+/** The end of that day (local time) for a "YYYY-MM-DD" text, or null when it is not a real date. */
+export function deadlineDate(text) {
+  const m = DATE_ID.exec(String(text || ''))
+  if (!m) return null
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const date = new Date(y, mo - 1, d, 23, 59, 59)
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d && y >= 2000 && y <= 2100 ? date : null
+}
+/** { base, date } for an id: the id without its date, and the "YYYY-MM-DD" text (or '' when it has none or the date is not real). */
+export function splitDeadline(id) {
+  const text = String(id || '')
+  const at = text.indexOf('@')
+  if (at < 0) return { base: text, date: '' }
+  const date = text.slice(at + 1)
+  return { base: text.slice(0, at), date: deadlineDate(date) ? date : '' }
+}
+/** The id with a date on it (or without one when `date` is empty). Only a goal in one skill can have a date. */
+export const withDeadline = (id, date) => {
+  const { base } = splitDeadline(id)
+  return date && deadlineDate(date) && (base.startsWith('skill:') || base.startsWith('goal:')) ? `${base}@${date}` : base
+}
+/** { skill, xp } for a one-skill id (99, or the person's own target), or null for any other id or a target out of range. */
+export function targetOfResolution(id) {
+  const text = splitDeadline(id).base
+  if (text.startsWith('skill:')) {
+    const skill = text.slice(6)
+    return SKILL_NAMES.includes(skill) ? { skill, xp: xpAtLevel(99) } : null
+  }
+  const m = /^goal:([A-Za-z]+):(\d{1,9})$/.exec(text)
+  const xp = m ? Number(m[2]) : 0
+  return m && SKILL_NAMES.includes(m[1]) && xp > xpAtLevel(2) && xp <= MAX_XP ? { skill: m[1], xp } : null
+}
+export const skillOfResolution = (id) => targetOfResolution(id)?.skill ?? null
+
+const compactNumber = (text) => {
+  const m = /^(\d+(?:\.\d+)?)([kmb])?$/.exec(String(text ?? '').toLowerCase().replace(/[\s,_]/g, ''))
+  return m ? Number(m[1]) * ({ k: 1e3, m: 1e6, b: 1e9 }[m[2]] || 1) : NaN
+}
+
+/**
+ * The resolution for what someone typed in the "your own goal" form: a level ("90") or an XP amount ("13m", "13,034,431") in a skill.
+ * Returns { id } or { error } (the words to show). 99 in a skill is the same resolution as "99 Slayer", so it is not added twice.
+ */
+export function goalFromInput(skill, unit, text) {
+  if (!SKILL_NAMES.includes(skill)) return { error: 'Pick a skill.' }
+  const n = compactNumber(text)
+  if (unit === 'level') {
+    if (!Number.isInteger(n) || n < 2 || n > MAX_VIRTUAL) return { error: `Enter a level from 2 to ${MAX_VIRTUAL}.` }
+    return { id: n === 99 ? skillResolutionId(skill) : goalResolutionId(skill, xpAtLevel(n)) }
+  }
+  const xp = Math.round(n)
+  if (!(xp > xpAtLevel(2)) || xp > MAX_XP) return { error: `Enter an XP amount from ${xpAtLevel(2) + 1} to ${MAX_XP.toLocaleString('en-US')}.` }
+  return { id: xp === xpAtLevel(99) ? skillResolutionId(skill) : goalResolutionId(skill, xp) }
+}
+
+export { resolutionYear }
+
+/** The days the year gives: it starts on 1 January (or today, once it has begun) and ends on 31 December. */
+export function yearSpan(year, now = new Date()) {
+  const start = new Date(year, 0, 1)
+  const end = new Date(year, 11, 31, 23, 59, 59)
+  const from = now > start ? now : start
+  return { year, start: from, end, weeks: Math.max((end.getTime() - from.getTime()) / WEEK, 0) }
+}
+
+const goalsFrom = (id, states, skills) => {
+  const t = targetOfResolution(id)
+  if (t) {
+    const s = states.find((x) => x.skill === t.skill)
+    return s && s.xp < t.xp ? [{ skill: t.skill, currentXp: s.xp, targetXp: t.xp, methodId: 'global', customXpPerHour: 0, quests: [] }] : []
+  }
+  const preset = PRESET_BY_ID.get(id)
+  if (!preset?.plan) return []
+  return recommendedPlans(skills).find((p) => p.id === preset.plan)?.goals || []
+}
+
+const hoursOf = (goals) =>
+  goals.reduce((sum, g) => {
+    const h = planGoal(resolveGoal(g, AUTO_FAST, DEFAULT_GP_VALUE)).hours
+    return sum + (Number.isFinite(h) ? h : 0)
+  }, 0)
+
+/** Goals for several resolutions at once, each skill once at its highest target, so what two of them share is not counted twice. */
+export function mergeGoals(lists) {
+  const by = new Map()
+  for (const g of lists.flat()) if (!by.has(g.skill) || by.get(g.skill).targetXp < g.targetXp) by.set(g.skill, g)
+  return withoutCoveredHitpoints([...by.values()])
+}
+
+/** Hours of questing for the quest cape (nothing for the quests already done), from the quest data. */
+const questHours = (done) => questMinutes([QUEST_CAPE], done instanceof Set ? done : new Set(done || [])) / 60
+
+/** A resolution's title and blurb, for any id (null when it is not one we know). */
+export function describeResolution(id) {
+  const t = targetOfResolution(id)
+  if (t) {
+    const level = levelAtXp(t.xp, true)
+    const isLevel = xpAtLevel(level) === t.xp
+    const base = splitDeadline(id).base
+    const own = !base.startsWith('skill:')
+    const date = splitDeadline(id).date
+    const by = date ? `, by ${shortDate(deadlineDate(date))}` : ''
+    return { id, title: isLevel ? `${level} ${t.skill}` : `${t.skill} to ${formatXp(t.xp)} XP`, blurb: `${own ? 'Your own goal' : `${t.skill} all the way up`}${by}`, skill: t.skill, own, date }
+  }
+  const p = PRESET_BY_ID.get(id)
+  return p ? { id, title: p.title, blurb: p.blurb, cape: p.cape || null } : null
+}
+
+const dateAfter = (from, hours, hoursPerWeek) => new Date(from.getTime() + (hours / Math.max(hoursPerWeek, 0.1)) * WEEK)
+
+/**
+ * What each chosen resolution takes and whether it fits in the year, and the same for all of them together (a skill that two of them share is counted once).
+ * `skills` is the hiscores skills object ({ Mining: { xp }, ... }); `doneQuests` the ids of finished quests; `hoursPerWeek` how much the person plays.
+ * Returns { year, span, hoursPerWeek, items: [{ id, title, blurb, hours, done, finish, fits, perWeek }], together: { hours, finish, fits, perWeek, count } }.
+ * `perWeek` is the hours a week it needs to be finished by 31 December; `finish` is the date at the chosen pace.
+ */
+export function planResolutions(ids, { skills = null, doneQuests = null, hoursPerWeek = DEFAULT_HOURS_PER_WEEK, now = new Date() } = {}) {
+  const year = resolutionYear(now)
+  const span = yearSpan(year, now)
+  const states = skillStates(skills)
+  const hpw = Math.min(Math.max(Number(hoursPerWeek) || DEFAULT_HOURS_PER_WEEK, MIN_HOURS_PER_WEEK), MAX_HOURS_PER_WEEK)
+  const known = [...new Set(ids)].filter((id) => describeResolution(id))
+  const timed = (hours) => ({
+    hours,
+    finish: hours > 0 ? dateAfter(span.start, hours, hpw) : null,
+    perWeek: span.weeks > 0 ? hours / span.weeks : null,
+  })
+  const items = known.map((id) => {
+    const goals = PRESET_BY_ID.get(id)?.quests ? [] : goalsFrom(id, states, skills)
+    const hours = PRESET_BY_ID.get(id)?.quests ? questHours(doneQuests) : hoursOf(goals)
+    const done = hours <= 0 && !goals.length
+    const t = timed(hours)
+    // A goal with a date to hit is judged against that day (a date that is not in the future is ignored).
+    const day = deadlineDate(splitDeadline(id).date)
+    const deadline = day && day > span.start ? day : null
+    const weeksToDeadline = deadline ? (deadline.getTime() - span.start.getTime()) / WEEK : null
+    const fitsBy = deadline ? deadline : span.end
+    return {
+      ...describeResolution(id),
+      goals,
+      hours,
+      done,
+      finish: t.finish,
+      deadline,
+      perWeek: deadline ? hours / weeksToDeadline : t.perWeek,
+      fits: done || (t.finish != null && t.finish <= fitsBy),
+    }
+  })
+  const open = items.filter((i) => !i.done)
+  const hoursOfItems = (list) => {
+    const wantsQuests = list.find((i) => i.id === 'quest-cape')
+    return hoursOf(mergeGoals(list.filter((i) => i.id !== 'quest-cape').map((i) => i.goals))) + (wantsQuests ? wantsQuests.hours : 0)
+  }
+  const togetherHours = hoursOfItems(open)
+  const t = timed(togetherHours)
+  // With dates: do the ones due first, then the rest. Each date needs everything due by it to be finished by it, so the pace it takes is the largest of those.
+  const dated = open.filter((i) => i.deadline).sort((a, b) => a.deadline - b.deadline)
+  let datedNeed = 0
+  dated.forEach((item, k) => {
+    const weeks = (item.deadline.getTime() - span.start.getTime()) / WEEK
+    datedNeed = Math.max(datedNeed, hoursOfItems(dated.slice(0, k + 1)) / weeks)
+  })
+  const yearNeed = t.perWeek
+  const needed = dated.length ? Math.max(datedNeed, yearNeed ?? 0) : yearNeed
+  return {
+    year,
+    span,
+    hoursPerWeek: hpw,
+    items,
+    together: {
+      hours: togetherHours,
+      finish: t.finish,
+      perWeek: needed,
+      hasDates: dated.length > 0,
+      fits: togetherHours <= 0 || (t.finish != null && t.finish <= span.end && (!dated.length || hpw + 1e-9 >= datedNeed)),
+      count: open.length,
+    },
+  }
+}
+
+/**
+ * Where an item's bar sits on a lane that is the whole year (1 January to 31 December): { left, width, over } as fractions of the lane, or null for a goal
+ * that is done. The bar runs from when training starts to when it would finish at the chosen pace; `over` is true when that is past the year's end, and the
+ * bar then stops at the edge.
+ */
+export function timelineBar(item, span) {
+  if (item.done || !item.finish) return null
+  const yearStart = new Date(span.year, 0, 1).getTime()
+  const total = span.end.getTime() - yearStart
+  const left = Math.min(Math.max((span.start.getTime() - yearStart) / total, 0), 1)
+  const frac = Math.max((item.finish.getTime() - span.start.getTime()) / total, 0.01)
+  // `mark`: where the date to hit it by falls on the lane (a flag), when the goal has one inside the year.
+  const mark = item.deadline && item.deadline <= span.end ? Math.min(Math.max((item.deadline.getTime() - yearStart) / total, 0), 1) : null
+  return { left, width: Math.min(frac, 1 - left), over: item.finish > span.end, mark }
+}
+
+const shortDate = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+const monthYear = (d) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+const dayMonth = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** "about 21 h a week", rounded up so the figure is one that really finishes in time. */
+export const perWeekText = (perWeek) => (perWeek == null ? '' : perWeek < 10 ? `${Math.ceil(perWeek * 2) / 2} h a week` : `${Math.ceil(perWeek)} h a week`)
+
+/**
+ * What to say about one result (an item or the "together" row): { tone: 'done' | 'fits' | 'short', headline, detail }.
+ * The headline is the date at the chosen pace; the detail says what it would take to finish in the year when it does not fit.
+ */
+export function verdict(row, year, hoursPerWeek) {
+  if (row.done) return { tone: 'done', headline: 'Already done', detail: 'Nothing left to train for this one.' }
+  if (row.deadline) {
+    const by = dayMonth(row.deadline)
+    return row.fits
+      ? { tone: 'fits', headline: `Done by ${monthYear(row.finish)}`, detail: `At ${hoursPerWeek} h a week, ${formatHours(row.hours)} of training lands before your ${by} date.` }
+      : { tone: 'short', headline: `Done by ${monthYear(row.finish)}`, detail: `At ${hoursPerWeek} h a week this lands after your ${by} date. To hit it you would need ${perWeekText(row.perWeek)}.` }
+  }
+  if (row.fits) {
+    return { tone: 'fits', headline: `Done by ${monthYear(row.finish)}`, detail: `At ${hoursPerWeek} h a week, ${formatHours(row.hours)} of training fits in ${year}.` }
+  }
+  return {
+    tone: 'short',
+    headline: `Done by ${monthYear(row.finish)}`,
+    detail: `At ${hoursPerWeek} h a week this runs past ${year}. To finish by 31 December you would need ${perWeekText(row.perWeek)}.`,
+  }
+}
+
+/** The line that goes first on the card and in a post: what the set of resolutions comes to. */
+export function headline(result) {
+  const { together, items, year } = result
+  const open = items.filter((i) => !i.done)
+  if (!items.length) return `My ${year} OSRS resolutions`
+  if (!open.length) return `My ${year} OSRS resolutions: all done already`
+  if (together.fits) return open.length === 1 ? `${open[0].title} by ${monthYear(together.finish)}` : `${open.length} resolutions, all done by ${monthYear(together.finish)}`
+  if (together.hasDates) return open.length === 1 ? `${open[0].title} needs ${perWeekText(together.perWeek)} to hit ${shortDate(open[0].deadline)}` : `${open.length} resolutions need ${perWeekText(together.perWeek)} to hit your dates`
+  return open.length === 1 ? `${open[0].title} needs ${perWeekText(together.perWeek)} to finish in ${year}` : `${open.length} resolutions need ${perWeekText(together.perWeek)} to finish in ${year}`
+}
+
+/** The picture's content: everything it says, as plain text, so it can be tested and the drawing code only paints it. */
+export function cardModel(result, { name = '' } = {}) {
+  const { year, hoursPerWeek, items, together } = result
+  const who = String(name || '').trim()
+  return {
+    title: who ? `${who}'s ${year} OSRS resolutions` : `My ${year} OSRS resolutions`,
+    year,
+    owner: who ? `${who}'s` : 'My',
+    headline: headline(result),
+    pace: `${hoursPerWeek} h a week`,
+    rows: items.map((i) => {
+      const v = verdict(i, year, hoursPerWeek)
+      return { id: i.id, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when: v.tone === 'done' ? 'Already done' : v.tone === 'fits' ? `By ${monthYear(i.finish)}` : i.deadline ? `By ${monthYear(i.finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(i.finish)} (past ${year})`, tone: v.tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar(i, result.span) }
+    }),
+    together: items.filter((i) => !i.done).length > 1 ? { hours: formatHours(together.hours), when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
+  }
+}
+
+// --- the link ---------------------------------------------------------------------------------------------------------------
+
+const skillToken = (skill) => `s-${skill.toLowerCase()}`
+// A date rides on the end of a goal's token as ".20270601" (a day, written YYYYMMDD).
+const tokenId = (token) => {
+  const [word, day] = String(token || '').toLowerCase().split('.')
+  const date = /^\d{8}$/.test(day || '') ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : ''
+  if (PRESET_BY_ID.has(word) && day === undefined) return word
+  const skill = word.startsWith('s-') ? SKILL_NAMES.find((s) => s.toLowerCase() === word.slice(2)) : null
+  if (skill) return withDeadline(skillResolutionId(skill), date)
+  const g = /^g-([a-z]+)-(\d{1,9})$/.exec(word)
+  const own = g ? SKILL_NAMES.find((s) => s.toLowerCase() === g[1]) : null
+  return own && targetOfResolution(goalResolutionId(own, Number(g[2]))) ? withDeadline(goalResolutionId(own, Number(g[2])), date) : null
+}
+const tokenOf = (id) => {
+  const t = targetOfResolution(id)
+  if (!t) return id
+  const { base, date } = splitDeadline(id)
+  return `${base.startsWith('skill:') ? skillToken(t.skill) : `g-${t.skill.toLowerCase()}-${t.xp}`}${date ? `.${date.replaceAll('-', '')}` : ''}`
+}
+
+/** The query that carries a set of resolutions: ?u=name&r=max-cape,s-slayer&h=15. Nothing else is in it. */
+export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HOURS_PER_WEEK } = {}) {
+  const q = {}
+  if (name) q.u = name
+  const tokens = ids.map(tokenOf).filter((t) => tokenId(t))
+  if (tokens.length) q.r = tokens.join(',')
+  if (Number(hoursPerWeek) && Number(hoursPerWeek) !== DEFAULT_HOURS_PER_WEEK) q.h = String(Math.round(Number(hoursPerWeek)))
+  return q
+}
+
+/** The other way: { name, ids, hoursPerWeek } from a query, ignoring anything that is not one of ours. */
+export function parseResolutionQuery(query = {}) {
+  const one = (v) => (Array.isArray(v) ? v[0] : v)
+  const name = String(one(query.u) || '').trim()
+  const ids = [...new Set(String(one(query.r) || '').split(',').map(tokenId).filter(Boolean))].slice(0, 12)
+  const h = Math.round(Number(one(query.h)))
+  const hoursPerWeek = h >= MIN_HOURS_PER_WEEK && h <= MAX_HOURS_PER_WEEK ? h : DEFAULT_HOURS_PER_WEEK
+  return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek }
+}
