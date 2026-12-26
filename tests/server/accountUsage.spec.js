@@ -55,4 +55,39 @@ describe('summarizeUsage', () => {
   it('is empty when there is nothing', () => {
     expect(summarizeUsage([])).toEqual({ people: 0, visits: 0, areas: [], actions: [] })
   })
+
+  describe('with the browser\'s own seconds (the heartbeat)', () => {
+    const beat = (account, at, area, secs) => ({ account, at, name: 'page_interacted', area, secs })
+
+    it('adds the counted seconds to the page they were spent on, however long the pauses between events were', () => {
+      const out = summarizeUsage([view(1, t(0), 'planner'), beat(1, t(1), 'planner', 60), beat(1, t(2), 'planner', 60), beat(1, t(3), 'planner', 45), view(1, t(4), 'items'), beat(1, t(5), 'items', 20)])
+      expect(out.areas.find((a) => a.key === 'planner').ms).toBe(165_000)
+      expect(out.areas.find((a) => a.key === 'items').ms).toBe(20_000)
+    })
+
+    it('keeps the seconds against the page named on the heartbeat, even after the person has moved on', () => {
+      const out = summarizeUsage([view(1, t(0), 'planner'), view(1, t(1), 'items'), beat(1, t(1, 1), 'planner', 40)])
+      // The planner gets its minute from before the first heartbeat (the gap to the next page view) and the 40 counted seconds; items gets nothing.
+      expect(out.areas.find((a) => a.key === 'planner').ms).toBe(60_000 + 40_000)
+      expect(out.areas.find((a) => a.key === 'items').ms).toBe(0)
+    })
+
+    it('uses the gaps only before a person\'s first heartbeat, and never counts a stretch twice', () => {
+      const out = summarizeUsage([view(1, t(0), 'planner'), view(1, t(2), 'items'), beat(1, t(3), 'items', 50), act(1, t(6), 'x'), beat(1, t(7), 'items', 10)])
+      // Before the first heartbeat: 2 minutes on the planner (its heartbeat covers the minute before it, so the gap to it is not counted too). After it: only the 50 + 10 seconds.
+      expect(out.areas.find((a) => a.key === 'planner').ms).toBe(120_000)
+      expect(out.areas.find((a) => a.key === 'items').ms).toBe(60_000)
+    })
+
+    it('leaves another account that has no heartbeat on the gap method, and does not list heartbeats as actions', () => {
+      const out = summarizeUsage([view(1, t(0), 'planner'), beat(1, t(1), 'planner', 30), view(2, t(0), 'planner'), act(2, t(2), 'planner_goal_added')])
+      expect(out.areas.find((a) => a.key === 'planner').ms).toBe(30_000 + 120_000)
+      expect(out.actions.map((a) => a.name)).toEqual(['planner_goal_added'])
+    })
+
+    it('names the home page when the heartbeat has no first part', () => {
+      const out = summarizeUsage([view(1, t(0), ''), { account: 1, at: t(1), name: 'page_interacted', area: '', secs: 30 }])
+      expect(out.areas.find((a) => a.key === 'home').ms).toBe(30_000)
+    })
+  })
 })

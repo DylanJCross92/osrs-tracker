@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { askedNotToTrack, isCrawler, cleanEvents, cleanProps, summarizeBreakdown, summarizeEvents, summarizeFeatures, MAX_BATCH, MAX_STRING } from '../../server/src/utils/events.js'
+import { HEARTBEAT_MAX_SECS, askedNotToTrack, cleanHeartbeat, isCrawler, cleanEvents, cleanProps, summarizeBreakdown, summarizeEvents, summarizeFeatures, MAX_BATCH, MAX_STRING } from '../../server/src/utils/events.js'
 
 describe('cleanProps', () => {
   it('keeps short strings, numbers and booleans', () => {
@@ -141,5 +141,26 @@ describe('summarizeFeatures', () => {
   })
   it('is empty without views', () => {
     expect(summarizeFeatures([], 2, '2026-12-01').features).toEqual([])
+  })
+})
+
+describe('the heartbeat (active seconds on page_interacted)', () => {
+  const clean = (props) => cleanEvents({ events: [{ name: 'page_interacted', props }] }).events[0].props
+
+  it('keeps whole seconds from 1 up to the largest a browser sends', () => {
+    expect(clean({ secs: 60, page_path: '/planner' })).toEqual({ secs: 60, page_path: '/planner' })
+    expect(clean({ secs: 12.6 }).secs).toBe(13)
+    expect(clean({ secs: HEARTBEAT_MAX_SECS }).secs).toBe(HEARTBEAT_MAX_SECS)
+  })
+
+  it('does not believe anything else, and keeps the plain interaction', () => {
+    for (const secs of [0, -5, HEARTBEAT_MAX_SECS + 1, 99999, '60', null, NaN, true]) expect(clean({ secs, page_path: '/items' })).toEqual({ page_path: '/items' })
+    expect(clean({})).toEqual({})
+  })
+
+  it('only applies to the interaction event', () => {
+    expect(cleanEvents({ events: [{ name: 'planner_goal_added', props: { secs: 9999 } }] }).events[0].props).toEqual({ secs: 9999 })
+    expect(cleanHeartbeat({ secs: 5 })).toEqual({ secs: 5 })
+    expect(cleanHeartbeat(undefined)).toBeUndefined()
   })
 })

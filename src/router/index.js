@@ -2,6 +2,7 @@ import { plainTitle } from '@/utils/titleCount'
 import { START_LOCATION, createRouter, createWebHistory } from 'vue-router'
 import { nextTick } from 'vue'
 import { isInternalTraffic, track } from '@/utils/analytics'
+import { setActivePage } from '@/utils/activeTime'
 import { logEvent } from '@/utils/eventLog'
 import { statsApi } from '@/api/stats'
 import { claimVisit, referrerHost, referrerSource, sharedLinkItem, sharedLinkKind, utmTag } from '@/utils/shareEvents'
@@ -228,6 +229,10 @@ export function createAppRouter() {
   // every later in-app navigation (the SPA never reloads the page). In GTM,
   // use a Custom Event trigger on "spa_page_view" for the GA4 page_view tag
   // (or GTM's built-in History Change trigger, not both, to avoid doubles).
+  // Seconds on a page are kept against that page, so the time is handed over whenever the page changes (see utils/activeTime.js).
+  router.afterEach((to, from, failure) => {
+    if (!failure) setActivePage(to.path)
+  })
   router.afterEach((to, from, failure) => {
     if (failure || from.name == null) return
     nextTick(() =>

@@ -16,8 +16,8 @@
         </p>
         <UsageLists :data="data" />
         <p class="st-note">
-          Signed-up accounts only; the team is never counted. There is no timer on a page, so time is worked out from the gaps between what each account did, and a
-          pause over {{ capMinutes }} minutes counts as {{ capMinutes }}. Use it to compare parts of the site, not as a stopwatch.
+          Signed-up accounts only; the team is never counted. Time is counted by the browser: seconds pass only while the tab is in view and the account has clicked, typed, touched or scrolled in the last minute,
+          so a tab left open earns nothing. Older visits are worked out from the gaps between what the account did, and a pause over {{ capMinutes }} minutes counts as {{ capMinutes }}.
         </p>
       </template>
     </div>

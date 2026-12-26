@@ -25,7 +25,9 @@ const peopleSql = (days) => `
     FROM firsts f LEFT JOIN landed l USING (pk)
     WHERE l.pk IS NOT NULL OR ${sqlSince(days, 'f.at')}
   ), steps AS (
-    SELECT ev.pk, ev.at, ev.name, lead(ev.at) OVER (PARTITION BY ev.pk ORDER BY ev.at, ev.id) AS next_at
+    SELECT ev.pk, ev.at, ev.name, lead(ev.at) OVER (PARTITION BY ev.pk ORDER BY ev.at, ev.id) AS next_at,
+           CASE WHEN ev.name = $2 AND jsonb_typeof(ev.props->'secs') = 'number' THEN (ev.props->>'secs')::float8 END AS secs,
+           min(ev.at) FILTER (WHERE ev.name = $2 AND jsonb_typeof(ev.props->'secs') = 'number') OVER (PARTITION BY ev.pk) AS hb_from
     FROM ev JOIN who w ON w.pk = ev.pk AND ev.at >= w.since
   )
   SELECT w.pk, w.kind,
@@ -33,8 +35,10 @@ const peopleSql = (days) => `
          min(s.at) AS first, max(s.at) AS last,
          bool_or(s.name = $2) AS interacted,
          count(*) FILTER (WHERE s.name = 'spa_page_view')::int AS pages,
-         coalesce(sum(least(extract(epoch FROM s.next_at - s.at) * 1000, $3::int))
-           FILTER (WHERE s.next_at > s.at AND s.next_at - s.at <= $4::int * interval '1 minute'), 0)::float8 AS ms,
+         -- The seconds the browser counted (the heartbeat); before a person's first heartbeat, the gaps between their steps.
+         (coalesce(sum(least(extract(epoch FROM s.next_at - s.at) * 1000, $3::int))
+            FILTER (WHERE s.next_at > s.at AND s.next_at - s.at <= $4::int * interval '1 minute' AND (s.hb_from IS NULL OR s.next_at < s.hb_from)), 0)
+          + coalesce(sum(s.secs) * 1000, 0))::float8 AS ms,
          max(${sqlStatsDay('s.at')}) > ${sqlStatsDay('w.since')} AS back,
          ${sqlStatsDay('w.since')} < ${SQL_STATS_TODAY} AS eligible,
          bool_or(s.name = ANY($5::text[])) AS shared,

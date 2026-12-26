@@ -57,6 +57,19 @@ export function cleanProps(raw) {
   return JSON.stringify(out).length > MAX_JSON ? {} : out
 }
 
+// The seconds a person was really on a page (see src/utils/activeTime.js) ride on the "page_interacted" event as `secs`. A browser sends about a
+// minute at a time, so anything outside 1 to HEARTBEAT_MAX_SECS is not believed and only the plain interaction is kept.
+export const HEARTBEAT_EVENT = 'page_interacted'
+export const HEARTBEAT_MAX_SECS = 120
+
+/** The details of a page_interacted event with `secs` checked: a whole number from 1 to HEARTBEAT_MAX_SECS, or left out. */
+export function cleanHeartbeat(props) {
+  if (!props || !('secs' in props)) return props
+  const { secs, ...rest } = props
+  const n = typeof secs === 'number' ? Math.round(secs) : NaN
+  return n >= 1 && n <= HEARTBEAT_MAX_SECS ? { ...rest, secs: n } : rest
+}
+
 /** The random id a browser keeps: 32 hex characters, or null. */
 export const cleanVisitorId = (v) => (typeof v === 'string' && /^[a-f0-9]{32}$/.test(v) ? v : null)
 
@@ -68,7 +81,8 @@ export function cleanEvents(body) {
     const name = typeof e?.name === 'string' ? e.name.trim().toLowerCase() : ''
     if (!NAME.test(name) || SERVER_ONLY_EVENTS.has(name)) continue
     if (isAutomaticPath(e.props?.page_path)) continue
-    events.push({ name, props: cleanProps(e.props) })
+    const props = cleanProps(e.props)
+    events.push({ name, props: name === HEARTBEAT_EVENT ? cleanHeartbeat(props) : props })
   }
   // The browser asked not to be tracked (Do Not Track / Global Privacy Control): count the event, but not against an account.
   const anon = body?.anon === true

@@ -14,6 +14,10 @@ const KNOWN = 'e.at IS NOT NULL AND (e.account_id IS NOT NULL OR e.visitor_id IS
 // The first part of the page address: 'player', 'planner', '' for the home page.
 const AREA = `CASE WHEN e.name = 'spa_page_view' THEN lower(split_part(ltrim(split_part(split_part(e.props->>'page_path', '#', 1), '?', 1), '/'), '/', 1)) ELSE '' END`
 
+// The same part of the page address for any event, and a page_interacted event that carries active seconds (the heartbeat, see utils/accountUsage.js).
+const PAGE_AREA = `lower(split_part(ltrim(split_part(split_part(e.props->>'page_path', '#', 1), '?', 1), '/'), '/', 1))`
+const HEARTBEAT = `(e.name = '${INTERACTION_EVENT}' AND jsonb_typeof(e.props->'secs') = 'number')`
+
 // Whether a moment falls at or before the present time of day, on whatever day it was.
 const byNow = (ts) => `((${ts}) AT TIME ZONE '${STATS_TZ}')::time <= (now() AT TIME ZONE '${STATS_TZ}')::time`
 
@@ -137,12 +141,19 @@ export async function homeVisitors(days, query = '') {
      ORDER BY 1, (e.props->>'source' = 'direct'), e.at`,
     [keys],
   )
-  // How long each has stayed in each part of the site, in all: from a page view to their next step of any kind, counting at most five minutes (they may have left the tab).
+  // How long each has stayed in each part of the site, in all. The seconds the browser counted while the page was in view and being used (the heartbeat) where
+  // there are any; before a person's first heartbeat, from a page view to their next step of any kind, counting at most five minutes (they may have left the tab).
   const { rows: dwell } = await pool.query(
-    `SELECT pk, area, round(sum(LEAST(EXTRACT(EPOCH FROM (next - at)), 300)))::int AS secs FROM (
-       SELECT ${PERSON} AS pk, ${AREA} AS area, e.name, e.at, lead(e.at) OVER (PARTITION BY ${PERSON} ORDER BY e.at, e.id) AS next
-       ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[])
-     ) t WHERE name = 'spa_page_view' AND next IS NOT NULL GROUP BY pk, area`,
+    `SELECT pk, area, round(sum(secs))::int AS secs FROM (
+       SELECT pk, area, LEAST(EXTRACT(EPOCH FROM (next - at)), 300) AS secs FROM (
+         SELECT ${PERSON} AS pk, ${AREA} AS area, e.name, e.at, lead(e.at) OVER (PARTITION BY ${PERSON} ORDER BY e.at, e.id) AS next,
+                min(e.at) FILTER (WHERE ${HEARTBEAT}) OVER (PARTITION BY ${PERSON}) AS hb_from
+         ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[])
+       ) t WHERE name = 'spa_page_view' AND next IS NOT NULL AND (hb_from IS NULL OR next < hb_from)
+       UNION ALL
+       SELECT ${PERSON} AS pk, ${PAGE_AREA} AS area, (e.props->>'secs')::float8 AS secs
+       ${FROM} WHERE ${KNOWN} AND ${PERSON} = ANY($1::text[]) AND ${HEARTBEAT}
+     ) x GROUP BY pk, area`,
     [keys],
   )
   const list = summarizeVisitors({ rows, history, arrivals, dwell, today: statsDay(), shipAt: await shipAt(), keepSilent: !!found })

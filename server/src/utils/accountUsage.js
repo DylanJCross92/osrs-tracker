@@ -1,9 +1,10 @@
 // What signed-up accounts use and where their time goes. Pure (no database), so it is easy to test.
 //
-// There is no timer on a page, so time is worked out from the gaps between what an account did: from each step to the next one, as long
-// as the next one came within a visit (SESSION_GAP_MINUTES). A long pause inside a visit is counted as at most TIME_CAP_MS, because a tab
-// left open is not time spent. The last step before a gap that ends a visit earns nothing, so the figures lean low. They are for
-// comparing parts of the site with each other, not a stopwatch.
+// Time on a page is the seconds the browser itself counted while the tab was in view and the person was touching it (the heartbeat, see
+// src/utils/activeTime.js: `secs` on a page_interacted event, with the first part of the page address). Before a person's first heartbeat (older
+// visits, or a browser that has not loaded the newer page yet) it is worked out from the gaps between what they did: from each step to the next
+// one, as long as the next one came within a visit (SESSION_GAP_MINUTES), with a long pause counted as at most TIME_CAP_MS, because a tab left open
+// is not time spent. That older way leans low, since the last step before a gap that ends a visit earns nothing.
 
 import { INTERACTION_EVENT, SESSION_GAP_MINUTES } from './journeys.js'
 
@@ -12,8 +13,8 @@ export const TIME_CAP_MS = 5 * 60_000
 export const NOT_ACTIONS = new Set(['spa_page_view', INTERACTION_EVENT, 'login', 'session_resumed'])
 
 /**
- * rows: [{ account, at, name, area }] with every account's events together, oldest first (area is the first part of the page address of
- * a page view, '' for the home page). Returns:
+ * rows: [{ account, at, name, area, secs }] with every account's events together, oldest first (area is the first part of the page address of
+ * a page view or heartbeat, '' for the home page; secs is the active seconds a heartbeat carries). Returns:
  *  - people: how many accounts did anything
  *  - visits: how many visits they made in all (a new one starts after a quiet gap of SESSION_GAP_MINUTES)
  *  - areas: [{ key, views, people, ms, avgMs }] every part of the site, longest time first (avgMs is the time per person who was there)
@@ -28,6 +29,9 @@ export function summarizeUsage(rows, { limit = 12 } = {}) {
     if (!areas.has(key)) areas.set(key, { key, views: 0, people: new Set(), ms: 0 })
     return areas.get(key)
   }
+  // When each account first sent a heartbeat: time after that comes from the heartbeats, and only what is before it from the gaps.
+  const counted = new Map()
+  for (const r of rows) if (r.name === INTERACTION_EVENT && r.secs > 0 && !counted.has(r.account)) counted.set(r.account, new Date(r.at).getTime())
   let current = null
   let who = null
   let visits = 0
@@ -54,10 +58,18 @@ export function summarizeUsage(rows, { limit = 12 } = {}) {
       a.people.add(r.account)
       actions.set(r.name, a)
     }
+    if (r.name === INTERACTION_EVENT && r.secs > 0) {
+      const a = get(r.area || 'home')
+      a.ms += r.secs * 1000
+      a.people.add(r.account)
+    }
     const next = rows[i + 1]
+    const from = counted.get(r.account)
+    // Only a stretch that ends before the first heartbeat: the heartbeat's own seconds already cover the time leading up to it.
     if (current && next && next.account === r.account) {
-      const dt = new Date(next.at).getTime() - t
-      if (dt > 0 && dt <= gap) get(current).ms += Math.min(dt, TIME_CAP_MS)
+      const nextAt = new Date(next.at).getTime()
+      const dt = nextAt - t
+      if (dt > 0 && dt <= gap && (from === undefined || nextAt < from)) get(current).ms += Math.min(dt, TIME_CAP_MS)
     }
   }
   return shapeUsage({

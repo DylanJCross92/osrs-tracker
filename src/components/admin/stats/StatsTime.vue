@@ -16,7 +16,8 @@
       <UsageLists :data="data" id="st-time" />
       <p class="st-note">
         A person is an account, or a browser that has not signed in. The team, anyone who asks not to be tracked and visitors who opened a page and left straight away are not counted.
-        There is no timer on a page, so time is worked out from the gaps between what each person did, and a pause over 5 minutes counts as 5. Use it to compare parts of the site, not as a stopwatch.
+        Time is counted by the browser: seconds pass only while the tab is in view and the person has clicked, typed, touched or scrolled in the last minute, so a tab left open earns nothing.
+        Visits from before this was added (and browsers that have not loaded the newer page yet) are worked out from the gaps between what each person did, and a pause over 5 minutes counts as 5.
       </p>
     </template>
   </section>
