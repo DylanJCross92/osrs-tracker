@@ -120,7 +120,7 @@
             </div>
             <p v-if="popPreview" class="rsl-pop-preview" :class="`is-${popPreview.tone}`"><b>{{ popPreview.headline }}.</b> {{ popPreview.detail }}</p>
             <p v-if="ownError" class="rsl-own-error" role="alert">{{ ownError }}</p>
-            <button type="submit" class="btn btn-primary rsl-own-add">Add goal</button>
+            <button type="submit" class="btn btn-primary rsl-own-add">{{ chosen.some((x) => skillOfResolution(x) === ownSkill) ? 'Replace goal' : 'Add goal' }}</button>
           </form>
         </div>
         <p v-if="!ownSkill" class="rsl-own-hint">Then pick a level or XP, and a date if you want one. It counts from your {{ player ? 'real' : 'example' }} XP.</p>
@@ -311,6 +311,7 @@ import {
   goalFromInput,
   headline,
   itemOfResolution,
+  skillOfResolution,
   itemResolutionId,
   scheduleResolutions,
   chanceText,
@@ -385,7 +386,7 @@ const pct = (f) => `${Math.round(f * 1000) / 10}%`
 // The year as a schedule: the goals end to end (utils/resolutions.js scheduleResolutions), each with the verdict the lanes used to show.
 const schedule = computed(() => scheduleResolutions(result.value))
 const shortDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() > year ? { year: 'numeric' } : {}) })
-const rangeText = (s) => `${shortDay(s.start)} to ${shortDay(s.finish)} · ${formatHours(s.hours)}${s.late ? ` · after your ${shortDay(s.deadline)} date` : s.over ? ` · past ${year}` : ''}`
+const rangeText = (s) => `${shortDay(s.start)} to ${shortDay(s.finish)} · ${formatHours(s.hours)}${s.item?.waitDays ? ' · crops growing' : ''}${s.late ? ` · after your ${shortDay(s.deadline)} date` : s.over ? ` · past ${year}` : ''}`
 const finishAt = computed(() => Math.min(Math.max((schedule.value.finish.getTime() - new Date(year, 0, 1).getTime()) / (result.value.span.end.getTime() - new Date(year, 0, 1).getTime()), 0), 1))
 const finishText = computed(() => (schedule.value.finish ? `All done by ${schedule.value.finish.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''))
 const verdictById = computed(() => new Map(result.value.items.map((it, i) => [it.id, verdicts.value[i]])))
@@ -502,7 +503,7 @@ function toggle(id) {
   chosen.value = chosen.value.includes(id) ? chosen.value.filter((x) => x !== id) : [...chosen.value, id]
   track('resolutions_pick', { id })
 }
-// Your own goal: a skill and a level or an amount of XP. Adding the same one twice does nothing.
+// Your own goal: a skill and a level or an amount of XP. A skill has one goal at a time.
 const ownSkill = ref('')
 const ownDate = ref('')
 const skillsWrap = ref(null)
@@ -658,7 +659,7 @@ const popPreview = computed(() => {
   return v.tone === 'done' ? { tone: 'done', headline: 'Already there.', detail: 'You are past this one, so it would add nothing.' } : v
 })
 watch(() => !!popPreview.value, () => nextTick(showPop))
-// Add goal (or Enter) puts the chosen level or XP, and its date if there is one, on the list. The same goal with a new date replaces the old one.
+// Add goal (or Enter) puts the chosen level or XP, and its date if there is one, on the list. A skill has one goal, so a new one for the same skill replaces the old one.
 function addOwn() {
   const r = goalFromInput(ownSkill.value, ownUnit.value, ownTarget.value)
   if (r.error) {
@@ -666,8 +667,11 @@ function addOwn() {
     return
   }
   const id = withDeadline(r.id, ownDate.value)
-  // the same goal with another date (or none) is the same goal: it is replaced, not listed twice
-  chosen.value = [...chosen.value.filter((x) => splitDeadline(x).base !== r.id), id]
+  // a skill has one goal: another target or date for it replaces the old goal (in the same place on the list), so it is never listed twice
+  const skill = skillOfResolution(id)
+  const at = chosen.value.findIndex((x) => skillOfResolution(x) === skill)
+  const rest = chosen.value.filter((x) => skillOfResolution(x) !== skill)
+  chosen.value = at < 0 ? [...rest, id] : [...rest.slice(0, at), id, ...rest.slice(at)]
   track('resolutions_pick', { id: r.id, dated: !!ownDate.value })
   closePop()
 }

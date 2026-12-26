@@ -133,6 +133,22 @@ describe('the resolutions page', () => {
     expect(w.findAll('.rsl-row').map((r) => r.find('b').text())).toContain('Mining to 13M XP')
   })
 
+  it('keeps one goal for a skill: another target for it replaces the first, in the same place', async () => {
+    const w = mountView()
+    await pick(w, 'Mining')
+    await w.find('.rsl-own-input').setValue('90')
+    await w.find('.rsl-pop').trigger('submit')
+    await pick(w, 'Cooking')
+    await w.find('.rsl-own-input').setValue('80')
+    await w.find('.rsl-pop').trigger('submit')
+    await pick(w, 'Mining')
+    expect(w.find('.rsl-own-add').text()).toBe('Replace goal')
+    await w.find('.rsl-own-input').setValue('95')
+    await w.find('.rsl-pop').trigger('submit')
+    const own = w.findAll('.rsl-chip.is-on').map((c) => c.find('b').text()).filter((t) => /Mining|Cooking/.test(t))
+    expect(own).toEqual(['95 Mining', '80 Cooking'])
+  })
+
   it('says what is wrong with a goal that cannot be used, and adds nothing', async () => {
     const w = mountView()
     await pick(w, 'Slayer')

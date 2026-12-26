@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRESETS, scheduleResolutions, chanceText, itemOfResolution, itemResolutionId, resolutionItems, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
+import { PRESETS, onePerSkill, scheduleResolutions, chanceText, itemOfResolution, itemResolutionId, resolutionItems, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { xpAtLevel } from '@/utils/planner'
 
@@ -374,10 +374,10 @@ describe('the year as a schedule', () => {
     expect(s.segments).toHaveLength(3)
     expect(s.segments[0].left).toBeCloseTo(0, 2)
     for (let i = 1; i < s.segments.length; i++) {
-      expect(s.segments[i].start.getTime()).toBe(s.segments[i - 1].finish.getTime())
+      expect(s.segments[i].start.getTime()).toBe(s.segments[i - 1].playedBy.getTime())
       expect(s.segments[i].left).toBeGreaterThanOrEqual(s.segments[i - 1].left)
     }
-    expect(s.finish).toBe(s.segments.at(-1).finish)
+    expect(s.finish.getTime()).toBe(Math.max(...s.segments.map((x) => x.finish.getTime())))
   })
   it('does the quickest first, and the ones with a date before the rest by date', () => {
     const plain = run(['skill:Slayer', 'skill:Cooking']).segments.map((x) => x.title)
@@ -410,5 +410,40 @@ describe('the year as a schedule', () => {
     const s = run(['item:abyssal-whip:10'])
     expect(s.segments).toEqual([])
     expect(s.finish).toBeNull()
+  })
+})
+
+describe('crops that take days to grow', () => {
+  const plan = (ids, o = {}) => planResolutions(ids, { skills: at(70), hoursPerWeek: 40, now: DEC, ...o })
+  it('lands a Farming goal when the crops have grown, not when the hours of farming are done', () => {
+    const farming = plan(['skill:Farming']).items[0]
+    const byHours = new Date(plan(['skill:Farming']).span.start.getTime() + (farming.hours / 40) * 7 * 86_400_000)
+    expect(farming.hours).toBeLessThan(20)
+    expect(farming.waitDays).toBeGreaterThan(30)
+    expect(farming.finish.getTime()).toBeGreaterThan(byHours.getTime() + 20 * 86_400_000)
+    expect(verdict(farming, 2027, 40).detail).toMatch(/^Crops take about \d+ days to grow/)
+  })
+  it('does not change a skill with nothing to wait for', () => {
+    const mining = plan(['skill:Mining']).items[0]
+    expect(mining.waitDays).toBe(0)
+    expect(mining.finish.getTime()).toBeCloseTo(plan(['skill:Mining']).span.start.getTime() + (mining.hours / 40) * 7 * 86_400_000, -3)
+  })
+  it('puts the wait into all of them together and into the year schedule', () => {
+    const r = plan(['skill:Farming', 'skill:Mining'])
+    const farming = r.items[0]
+    expect(r.together.finish.getTime()).toBeGreaterThanOrEqual(farming.finish.getTime())
+    const sched = scheduleResolutions(r)
+    expect(sched.segments.find((x) => x.title === '99 Farming').finish.getTime()).toBeGreaterThanOrEqual(farming.finish.getTime())
+    expect(sched.finish.getTime()).toBe(Math.max(...sched.segments.map((x) => x.finish.getTime())))
+  })
+})
+
+describe('one goal for each skill', () => {
+  it('keeps the first of several goals for a skill and drops the rest', () => {
+    expect(onePerSkill(['skill:Mining', 'goal:Mining:6517253', 'max-cape', 'goal:Slayer:1000000', 'skill:Slayer'])).toEqual(['skill:Mining', 'max-cape', 'goal:Slayer:1000000'])
+    expect(onePerSkill(['max-cape', 'quest-cape'])).toEqual(['max-cape', 'quest-cape'])
+  })
+  it('a link with two goals for one skill opens with one', () => {
+    expect(parseResolutionQuery({ r: 's-mining,g-mining-6517253,s-cooking' }).ids).toEqual(['skill:Mining', 'skill:Cooking'])
   })
 })

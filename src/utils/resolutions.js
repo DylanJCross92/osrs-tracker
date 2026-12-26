@@ -2,6 +2,7 @@
 // whether each fits in the year and when it would be done. The hours are the planner's own (its fastest routes from the player's real XP), so the answer
 // is the one the planner gives; this file only adds the calendar. Pure functions (no storage, no network), so they are tested and the page stays thin.
 import { recommendedPlans, skillStates, withoutCoveredHitpoints } from '@/utils/recommendedPlans'
+import { planIdleDays } from '@/utils/farmingRuns'
 import { AUTO_FAST, DEFAULT_GP_VALUE, MAX_XP, formatHours, levelAtXp, planGoal, xpAtLevel } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
 import { QUEST_CAPE, questMinutes } from '@/data/quests'
@@ -88,6 +89,18 @@ export function targetOfResolution(id) {
 }
 export const skillOfResolution = (id) => targetOfResolution(id)?.skill ?? null
 
+/** A skill has one goal at a time: of several goals for the same skill (99 Mining and 92 Mining), the first stays and the rest are dropped. */
+export function onePerSkill(ids) {
+  const seen = new Set()
+  return ids.filter((id) => {
+    const skill = skillOfResolution(id)
+    if (!skill) return true
+    if (seen.has(skill)) return false
+    seen.add(skill)
+    return true
+  })
+}
+
 const compactNumber = (text) => {
   const m = /^(\d+(?:\.\d+)?)([kmb])?$/.exec(String(text ?? '').toLowerCase().replace(/[\s,_]/g, ''))
   return m ? Number(m[1]) * ({ k: 1e3, m: 1e6, b: 1e9 }[m[2]] || 1) : NaN
@@ -135,6 +148,20 @@ const hoursOf = (goals) =>
     const h = planGoal(resolveGoal(g, AUTO_FAST, DEFAULT_GP_VALUE)).hours
     return sum + (Number.isFinite(h) ? h : 0)
   }, 0)
+
+/**
+ * Days on the calendar that goals take at `hoursPerWeek`: the hours of play they need, or the longer wait for crops to grow when that is what holds them up.
+ * Farming by runs only takes minutes of play but a crop takes days to grow, and other skills carry on meanwhile, so it is the longest of the goals, each one
+ * its own hours of play plus the days it waits (the same rule the planner uses for its finish date).
+ */
+function calendarDays(goals, hoursPerWeek) {
+  const perDay = hoursPerWeek / 7
+  return goals.reduce((most, g) => {
+    const plan = planGoal(resolveGoal(g, AUTO_FAST, DEFAULT_GP_VALUE))
+    const h = Number.isFinite(plan.hours) ? plan.hours : 0
+    return Math.max(most, h / perDay + planIdleDays(plan, perDay))
+  }, 0)
+}
 
 /** Goals for several resolutions at once, each skill once at its highest target, so what two of them share is not counted twice. */
 export function mergeGoals(lists) {
@@ -205,9 +232,10 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
   const doneSet = doneQuests instanceof Set ? doneQuests : new Set(doneQuests || [])
   const hpw = Math.min(Math.max(Number(hoursPerWeek) || DEFAULT_HOURS_PER_WEEK, MIN_HOURS_PER_WEEK), MAX_HOURS_PER_WEEK)
   const known = [...new Set(ids)].filter((id) => describeResolution(id))
-  const timed = (hours) => ({
+  // `days` is how long the goals wait on the calendar (crops growing), which can be longer than the hours of play they need.
+  const timed = (hours, days = 0) => ({
     hours,
-    finish: hours > 0 ? dateAfter(span.start, hours, hpw) : null,
+    finish: hours > 0 ? new Date(span.start.getTime() + Math.max((hours / hpw) * WEEK, days * 86_400_000)) : null,
     perWeek: span.weeks > 0 ? hours / span.weeks : null,
   })
   const items = known.map((id) => {
@@ -216,7 +244,10 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     const goals = PRESET_BY_ID.get(id)?.quests ? [] : goalsFrom(id, states, skills)
     const hours = PRESET_BY_ID.get(id)?.quests ? questHours(doneQuests) : hoursOf(goals)
     const done = hours <= 0 && !goals.length
-    const t = timed(hours)
+    const days = hours > 0 ? calendarDays(goals, hpw) : 0
+    const t = timed(hours, days)
+    // Days it waits on the calendar when that, and not the hours of play, is what holds it up (crops growing).
+    const waitDays = days > (hours / hpw) * 7 + 0.5 ? Math.ceil(days) : 0
     // A goal with a date to hit is judged against that day (a date that is not in the future is ignored).
     const day = deadlineDate(splitDeadline(id).date)
     const deadline = day && day > span.start ? day : null
@@ -227,6 +258,7 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
       goals,
       hours,
       done,
+      waitDays,
       finish: t.finish,
       deadline,
       perWeek: deadline ? hours / weeksToDeadline : t.perWeek,
@@ -236,7 +268,7 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
   const open = items.filter((i) => !i.done && i.kind !== 'item')
   const hoursOfItems = (list) => trainingHours(list, doneSet)
   const togetherHours = hoursOfItems(open)
-  const t = timed(togetherHours)
+  const t = timed(togetherHours, togetherHours > 0 ? calendarDays(mergeGoals(open.map((i) => i.goals)), hpw) : 0)
   // With dates: do the ones due first, then the rest. Each date needs everything due by it to be finished by it, so the pace it takes is the largest of those.
   const dated = open.filter((i) => i.deadline).sort((a, b) => a.deadline - b.deadline)
   let datedNeed = 0
@@ -267,7 +299,8 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
  * The year as a schedule: the goals done one after another, each starting where the last one ended, at the hours a week chosen. The ones with a date come
  * first, soonest date first, then the rest quickest first (so wins come early). What two goals share is trained once, so a later goal only counts the hours
  * the earlier ones did not already cover, and all of the bars end where "all of them together" ends.
- * Returns { segments: [{ id, title, skill, cape, start, finish, hours, left, width, over, mark, deadline, late, tone }], rolling: [the item goals, chased all year],
+ * `playedBy` is when the hours of play are done (where the next goal starts); `finish` is later for a goal that waits on crops.
+ * Returns { segments: [{ id, title, skill, cape, start, playedBy, finish, hours, left, width, over, mark, deadline, late, tone }], rolling: [the item goals, chased all year],
  * done: [already finished], finish, over }. `left`, `width` and `mark` are fractions of the year (1 January to 31 December).
  */
 export function scheduleResolutions(result) {
@@ -282,7 +315,9 @@ export function scheduleResolutions(result) {
   const segments = order.map((item, k) => {
     const upTo = hoursOfList(order.slice(0, k + 1))
     const start = dateAfter(span.start, before, hpw)
-    const finish = dateAfter(span.start, upTo, hpw)
+    // A goal that waits on crops is done when they have grown, however early its hours of play are finished.
+    const playedBy = dateAfter(span.start, upTo, hpw)
+    const finish = new Date(Math.max(playedBy.getTime(), item.finish ? item.finish.getTime() : 0))
     const hours = Math.max(upTo - before, 0)
     before = upTo
     const left = frac(start)
@@ -295,6 +330,7 @@ export function scheduleResolutions(result) {
       skill: item.skill || null,
       cape: item.cape || null,
       start,
+      playedBy,
       finish,
       hours,
       left,
@@ -310,7 +346,7 @@ export function scheduleResolutions(result) {
     segments,
     rolling: result.items.filter((i) => i.kind === 'item'),
     done: result.items.filter((i) => i.done),
-    finish: segments.length ? segments[segments.length - 1].finish : null,
+    finish: segments.length ? new Date(Math.max(...segments.map((s) => s.finish.getTime()))) : null,
     over: segments.some((s) => s.over),
   }
 }
@@ -353,6 +389,11 @@ export function verdict(row, year, hoursPerWeek) {
     }
   }
   if (row.done) return { tone: 'done', headline: 'Already done', detail: 'Nothing left to train for this one.' }
+  if (row.waitDays) {
+    // Crops take days to grow whatever is played, so the date goes by the calendar.
+    const grow = `Crops take about ${plural(row.waitDays, 'day')} to grow, and only ${formatHours(row.hours)} of that is you farming.`
+    return { tone: row.fits ? 'fits' : 'short', headline: `Done by ${monthYear(row.finish)}`, detail: row.fits ? grow : `${grow} That runs past ${row.deadline ? dayMonth(row.deadline) : year}, and playing more cannot speed it up.` }
+  }
   if (row.deadline) {
     const by = dayMonth(row.deadline)
     return row.fits
@@ -449,7 +490,7 @@ export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HO
 export function parseResolutionQuery(query = {}) {
   const one = (v) => (Array.isArray(v) ? v[0] : v)
   const name = String(one(query.u) || '').trim()
-  const ids = [...new Set(String(one(query.r) || '').split(',').map(tokenId).filter(Boolean))].slice(0, 12)
+  const ids = onePerSkill([...new Set(String(one(query.r) || '').split(',').map(tokenId).filter(Boolean))]).slice(0, 12)
   const h = Math.round(Number(one(query.h)))
   const hoursPerWeek = h >= MIN_HOURS_PER_WEEK && h <= MAX_HOURS_PER_WEEK ? h : DEFAULT_HOURS_PER_WEEK
   return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek }
