@@ -7,6 +7,8 @@ import { resolveGoal } from '@/utils/plannerTools'
 import { QUEST_CAPE, questMinutes } from '@/data/quests'
 import { SKILL_NAMES, formatXp } from '@/utils/osrsSkills'
 import { resolutionYear } from '@/utils/resolutionYear'
+import { ITEM_GOALS, itemGoalById } from '@/data/itemGoals'
+import { chanceByNow, difficultyOf, killsForChance, rateText, unitOf } from '@/utils/itemGoals'
 
 const WEEK = 7 * 86_400_000
 export const DEFAULT_HOURS_PER_WEEK = 10
@@ -31,6 +33,24 @@ const PRESET_BY_ID = new Map(PRESETS.map((p) => [p.id, p]))
 const MAX_VIRTUAL = 126
 export const skillResolutionId = (skill) => `skill:${skill}`
 export const goalResolutionId = (skill, xp) => `goal:${skill}:${Math.round(xp)}`
+
+// An item to get this year (the same items as the item goals page): "item:twisted-bow", or "item:twisted-bow:10" with the raids or kills a week the person
+// expects to do. The ones that are a chance each kill get a chance of having it by the end of the year; the capes that are earned by beating a challenge
+// are shown with how hard they are, since nothing is rolled.
+export const DEFAULT_KILLS_PER_WEEK = 10
+export const MAX_KILLS_PER_WEEK = 1000
+export const itemResolutionId = (itemId, perWeek) => `item:${itemId}${perWeek ? `:${Math.round(perWeek)}` : ''}`
+const isRollable = (i) => i.kind === 'completion' || Number(i.rate) > 1
+/** The items that can be a resolution: the ones with a drop rate, and the challenge capes. */
+export const resolutionItems = () => ITEM_GOALS.filter(isRollable)
+/** { item, perWeek, explicit } for an item id, or null. `explicit` is true when the id carries its own kills a week. */
+export function itemOfResolution(id) {
+  const m = /^item:([a-z0-9-]+)(?::(\d{1,4}))?$/.exec(String(id || ''))
+  const item = m ? itemGoalById(m[1]) : null
+  if (!item || !isRollable(item)) return null
+  const n = m[2] ? Number(m[2]) : 0
+  return { item, perWeek: n >= 1 ? Math.min(n, MAX_KILLS_PER_WEEK) : DEFAULT_KILLS_PER_WEEK, explicit: n >= 1 }
+}
 
 // A goal in one skill can carry a date to hit it by: "skill:Slayer@2027-06-01", "goal:Mining:13034431@2027-06-01" (the local calendar day, YYYY-MM-DD).
 const DATE_ID = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -126,6 +146,13 @@ export function mergeGoals(lists) {
 /** Hours of questing for the quest cape (nothing for the quests already done), from the quest data. */
 const questHours = (done) => questMinutes([QUEST_CAPE], done instanceof Set ? done : new Set(done || [])) / 60
 
+const isQuestRow = (i) => i.id === 'quest-cape'
+/** Hours of work in a set of resolutions: each skill once at its highest target, and the quest cape's quests once. */
+function trainingHours(list, done) {
+  const quests = list.some(isQuestRow)
+  return hoursOf(mergeGoals(list.filter((i) => !isQuestRow(i)).map((i) => i.goals))) + (quests ? questMinutes([QUEST_CAPE], done) / 60 : 0)
+}
+
 /** A resolution's title and blurb, for any id (null when it is not one we know). */
 export function describeResolution(id) {
   const t = targetOfResolution(id)
@@ -138,9 +165,30 @@ export function describeResolution(id) {
     const by = date ? `, by ${shortDate(deadlineDate(date))}` : ''
     return { id, title: isLevel ? `${level} ${t.skill}` : `${t.skill} to ${formatXp(t.xp)} XP`, blurb: `${own ? 'Your own goal' : `${t.skill} all the way up`}${by}`, skill: t.skill, own, date }
   }
+  const ir = itemOfResolution(id)
+  if (ir) {
+    const completion = ir.item.kind === 'completion'
+    return { id, title: ir.item.name.replace(/ \((uncharged|empty)\)$/, ''), blurb: completion ? difficultyOf(ir.item).label : `${rateText(ir.item.rate, ir.item.approx)} per ${unitOf(ir.item)}`, kind: 'item', item: ir.item, own: true }
+  }
   const p = PRESET_BY_ID.get(id)
   return p ? { id, title: p.title, blurb: p.blurb, cape: p.cape || null } : null
 }
+
+// What an item resolution comes to: for a drop, the chance of having had it by the end of the year at the weeks left and the kills a week; for a challenge cape, how hard it is.
+function itemRow(id, { item, perWeek }, span) {
+  const base = { ...describeResolution(id), goals: [], hours: 0, done: false, finish: null, deadline: null, perWeek: null }
+  if (item.kind === 'completion') return { ...base, fits: true, killsPerWeek: null, chance: null }
+  const rate = Number(item.rate)
+  const kills = perWeek * span.weeks
+  const chance = chanceByNow(rate, kills)
+  const k50 = killsForChance(rate, 0.5)
+  const k90 = killsForChance(rate, 0.9)
+  return { ...base, killsPerWeek: perWeek, kills: Math.round(kills), chance, k50, k90, weeksFor90: k90 / perWeek, fits: chance >= 0.5 }
+}
+/** "62%", with "under 1%" and "over 99%" at the ends, so a chance is never shown as a sure thing or an impossibility. */
+export const chanceText = (chance) => (chance < 0.01 ? 'Under 1%' : chance > 0.99 ? 'Over 99%' : `${Math.round(chance * 100)}%`)
+const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
+const waitText = (weeks) => (weeks > 104 ? `about ${Math.round(weeks / 52)} years` : `about ${plural(Math.ceil(weeks), 'week')}`)
 
 const dateAfter = (from, hours, hoursPerWeek) => new Date(from.getTime() + (hours / Math.max(hoursPerWeek, 0.1)) * WEEK)
 
@@ -154,6 +202,7 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
   const year = resolutionYear(now)
   const span = yearSpan(year, now)
   const states = skillStates(skills)
+  const doneSet = doneQuests instanceof Set ? doneQuests : new Set(doneQuests || [])
   const hpw = Math.min(Math.max(Number(hoursPerWeek) || DEFAULT_HOURS_PER_WEEK, MIN_HOURS_PER_WEEK), MAX_HOURS_PER_WEEK)
   const known = [...new Set(ids)].filter((id) => describeResolution(id))
   const timed = (hours) => ({
@@ -162,6 +211,8 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     perWeek: span.weeks > 0 ? hours / span.weeks : null,
   })
   const items = known.map((id) => {
+    const ir = itemOfResolution(id)
+    if (ir) return itemRow(id, ir, span)
     const goals = PRESET_BY_ID.get(id)?.quests ? [] : goalsFrom(id, states, skills)
     const hours = PRESET_BY_ID.get(id)?.quests ? questHours(doneQuests) : hoursOf(goals)
     const done = hours <= 0 && !goals.length
@@ -182,11 +233,8 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
       fits: done || (t.finish != null && t.finish <= fitsBy),
     }
   })
-  const open = items.filter((i) => !i.done)
-  const hoursOfItems = (list) => {
-    const wantsQuests = list.find((i) => i.id === 'quest-cape')
-    return hoursOf(mergeGoals(list.filter((i) => i.id !== 'quest-cape').map((i) => i.goals))) + (wantsQuests ? wantsQuests.hours : 0)
-  }
+  const open = items.filter((i) => !i.done && i.kind !== 'item')
+  const hoursOfItems = (list) => trainingHours(list, doneSet)
   const togetherHours = hoursOfItems(open)
   const t = timed(togetherHours)
   // With dates: do the ones due first, then the rest. Each date needs everything due by it to be finished by it, so the pace it takes is the largest of those.
@@ -202,6 +250,7 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     year,
     span,
     hoursPerWeek: hpw,
+    doneQuests: doneSet,
     items,
     together: {
       hours: togetherHours,
@@ -211,6 +260,58 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
       fits: togetherHours <= 0 || (t.finish != null && t.finish <= span.end && (!dated.length || hpw + 1e-9 >= datedNeed)),
       count: open.length,
     },
+  }
+}
+
+/**
+ * The year as a schedule: the goals done one after another, each starting where the last one ended, at the hours a week chosen. The ones with a date come
+ * first, soonest date first, then the rest quickest first (so wins come early). What two goals share is trained once, so a later goal only counts the hours
+ * the earlier ones did not already cover, and all of the bars end where "all of them together" ends.
+ * Returns { segments: [{ id, title, skill, cape, start, finish, hours, left, width, over, mark, deadline, late, tone }], rolling: [the item goals, chased all year],
+ * done: [already finished], finish, over }. `left`, `width` and `mark` are fractions of the year (1 January to 31 December).
+ */
+export function scheduleResolutions(result) {
+  const { span, hoursPerWeek: hpw } = result
+  const yearStart = new Date(span.year, 0, 1).getTime()
+  const total = span.end.getTime() - yearStart
+  const frac = (d) => Math.min(Math.max((d.getTime() - yearStart) / total, 0), 1)
+  const training = result.items.filter((i) => !i.done && i.kind !== 'item')
+  const order = [...training].sort((a, b) => (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline && b.deadline ? a.deadline - b.deadline : a.hours - b.hours))
+  const hoursOfList = (list) => trainingHours(list, result.doneQuests)
+  let before = 0
+  const segments = order.map((item, k) => {
+    const upTo = hoursOfList(order.slice(0, k + 1))
+    const start = dateAfter(span.start, before, hpw)
+    const finish = dateAfter(span.start, upTo, hpw)
+    const hours = Math.max(upTo - before, 0)
+    before = upTo
+    const left = frac(start)
+    const late = item.deadline ? finish > item.deadline : false
+    const over = finish > span.end
+    return {
+      id: item.id,
+      item,
+      title: item.title,
+      skill: item.skill || null,
+      cape: item.cape || null,
+      start,
+      finish,
+      hours,
+      left,
+      width: Math.max(Math.min(frac(finish) - left, 1 - left), 0.006),
+      over,
+      deadline: item.deadline || null,
+      mark: item.deadline && item.deadline <= span.end ? frac(item.deadline) : null,
+      late,
+      tone: late || over ? 'short' : 'fits',
+    }
+  })
+  return {
+    segments,
+    rolling: result.items.filter((i) => i.kind === 'item'),
+    done: result.items.filter((i) => i.done),
+    finish: segments.length ? segments[segments.length - 1].finish : null,
+    over: segments.some((s) => s.over),
   }
 }
 
@@ -242,6 +343,15 @@ export const perWeekText = (perWeek) => (perWeek == null ? '' : perWeek < 10 ? `
  * The headline is the date at the chosen pace; the detail says what it would take to finish in the year when it does not fit.
  */
 export function verdict(row, year, hoursPerWeek) {
+  if (row.kind === 'item') {
+    if (row.chance == null) return { tone: 'goal', headline: difficultyOf(row.item).label || 'A challenge', detail: difficultyOf(row.item).hint || 'Earned by beating it, so nothing is rolled.' }
+    const unit = unitOf(row.item)
+    return {
+      tone: row.fits ? 'fits' : 'short',
+      headline: `${chanceText(row.chance)} chance in ${year}`,
+      detail: `At ${plural(row.killsPerWeek, unit)} a week that is about ${plural(row.kills, unit)}. Even odds take ${plural(row.k50, unit)}, and a 90% chance takes ${plural(row.k90, unit)}, ${waitText(row.weeksFor90)} at that pace.`,
+    }
+  }
   if (row.done) return { tone: 'done', headline: 'Already done', detail: 'Nothing left to train for this one.' }
   if (row.deadline) {
     const by = dayMonth(row.deadline)
@@ -262,8 +372,15 @@ export function verdict(row, year, hoursPerWeek) {
 /** The line that goes first on the card and in a post: what the set of resolutions comes to. */
 export function headline(result) {
   const { together, items, year } = result
-  const open = items.filter((i) => !i.done)
+  const open = items.filter((i) => !i.done && i.kind !== 'item')
+  const drops = items.filter((i) => i.kind === 'item')
   if (!items.length) return `My ${year} OSRS resolutions`
+  if (!open.length && drops.length) {
+    const rolled = drops.filter((i) => i.chance != null)
+    if (drops.length === 1) return rolled.length ? `${drops[0].title}: ${chanceText(rolled[0].chance)} chance in ${year}` : `${drops[0].title}: a challenge for ${year}`
+    const expected = Math.round(rolled.reduce((n, i) => n + i.chance, 0) * 10) / 10
+    return rolled.length > 1 ? `${drops.length} item goals, about ${expected} of them expected in ${year}` : `${drops.length} item goals for ${year}`
+  }
   if (!open.length) return `My ${year} OSRS resolutions: all done already`
   if (together.fits) return open.length === 1 ? `${open[0].title} by ${monthYear(together.finish)}` : `${open.length} resolutions, all done by ${monthYear(together.finish)}`
   if (together.hasDates) return open.length === 1 ? `${open[0].title} needs ${perWeekText(together.perWeek)} to hit ${shortDate(open[0].deadline)}` : `${open.length} resolutions need ${perWeekText(together.perWeek)} to hit your dates`
@@ -282,9 +399,10 @@ export function cardModel(result, { name = '' } = {}) {
     pace: `${hoursPerWeek} h a week`,
     rows: items.map((i) => {
       const v = verdict(i, year, hoursPerWeek)
-      return { id: i.id, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when: v.tone === 'done' ? 'Already done' : v.tone === 'fits' ? `By ${monthYear(i.finish)}` : i.deadline ? `By ${monthYear(i.finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(i.finish)} (past ${year})`, tone: v.tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar(i, result.span) }
+      if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null }
+      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when: v.tone === 'done' ? 'Already done' : v.tone === 'fits' ? `By ${monthYear(i.finish)}` : i.deadline ? `By ${monthYear(i.finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(i.finish)} (past ${year})`, tone: v.tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar(i, result.span) }
     }),
-    together: items.filter((i) => !i.done).length > 1 ? { hours: formatHours(together.hours), when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
+    together: items.filter((i) => !i.done && i.kind !== 'item').length > 1 ? { hours: formatHours(together.hours), when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
   }
 }
 
@@ -296,6 +414,12 @@ const tokenId = (token) => {
   const [word, day] = String(token || '').toLowerCase().split('.')
   const date = /^\d{8}$/.test(day || '') ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : ''
   if (PRESET_BY_ID.has(word) && day === undefined) return word
+  // an item: "i_twisted-bow", or "i_twisted-bow_10" with the kills a week
+  const im = day === undefined ? /^i_([a-z0-9-]+?)(?:_(\d{1,4}))?$/.exec(word) : null
+  if (im) {
+    const id = itemResolutionId(im[1], im[2] ? Number(im[2]) : 0)
+    return itemOfResolution(id) ? id : null
+  }
   const skill = word.startsWith('s-') ? SKILL_NAMES.find((s) => s.toLowerCase() === word.slice(2)) : null
   if (skill) return withDeadline(skillResolutionId(skill), date)
   const g = /^g-([a-z]+)-(\d{1,9})$/.exec(word)
@@ -303,6 +427,8 @@ const tokenId = (token) => {
   return own && targetOfResolution(goalResolutionId(own, Number(g[2]))) ? withDeadline(goalResolutionId(own, Number(g[2])), date) : null
 }
 const tokenOf = (id) => {
+  const ir = itemOfResolution(id)
+  if (ir) return `i_${ir.item.id}${ir.explicit ? `_${ir.perWeek}` : ''}`
   const t = targetOfResolution(id)
   if (!t) return id
   const { base, date } = splitDeadline(id)

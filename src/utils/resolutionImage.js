@@ -3,18 +3,20 @@
 // with "...", and the height grows with the number of resolutions.
 import { capeImage } from '@/utils/capeImage'
 import { skillIconSrc } from '@/utils/osrsSkills'
+import { itemImage } from '@/utils/geFormat'
 
 export const RESOLUTION_IMAGE_WIDTH = 1200
 const PAD = 60
-const TOP = 372 // where the months start
-const CARD_H = 100
-const CARD_GAP = 12
-const LANE_X = 560 // the year lane inside a card: 1 January to 31 December
-const LANE_W = 560
-const TOGETHER_H = 138
+const TOP = 396 // where the goals start
+const COLS = 4
+const COL_W = (RESOLUTION_IMAGE_WIDTH - PAD * 2) / COLS
+const ICON_BOX = 176 // the app-icon tile
+const BUBBLE_H = 322 // the tile and the small words under it
+const BUBBLE_GAP = 14
+const FLOAT = 36 // every other column floats a little lower
+const TOGETHER_H = 104
 const C = { text: '#ece4d3', muted: '#a99a79', gold: '#f0c976', cream: '#fff1c4', green: '#7cb869', amber: '#e0a04a', border: '#40361f', panel: '#1d1912' }
 const FAMILY = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
-const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 const TITLE_W = 520
 
 // --- the little pieces: fireworks, sparkles and stars ----------------------------------------------------------------------
@@ -123,69 +125,12 @@ function fitText(ctx, text, maxWidth) {
   return `${t}...`
 }
 
-const iconSrc = (row) => (row.skill ? skillIconSrc(row.skill) : row.cape ? capeImage(row.cape) : null)
+const iconSrc = (row) => (row.skill ? skillIconSrc(row.skill) : row.cape ? capeImage(row.cape) : row.item ? itemImage(row.item.icon, row.item.name) : null)
 const toneColor = (tone) => (tone === 'short' ? C.amber : C.green)
 
 /** The height the picture will have for a model, so a preview can reserve the room. */
-export const resolutionImageHeight = (model) => TOP + 34 + model.rows.length * (CARD_H + CARD_GAP) + (model.together ? TOGETHER_H + 24 : 16) + 84
-
-// The year lane: faint month lines, the bar from the start of training to the finish, and a star where it lands
-// (a bar that runs past the year fades off the edge with an arrow instead).
-function lane(ctx, x, y, w, bar, tone) {
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)'
-  roundRect(ctx, x, y, w, 14, 7)
-  ctx.fill()
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.07)'
-  for (let m = 1; m < 12; m++) ctx.fillRect(Math.round(x + (w * m) / 12), y + 2, 1, 10)
-  if (!bar) {
-    ctx.fillStyle = 'rgba(124, 184, 105, 0.45)'
-    roundRect(ctx, x, y, w, 14, 7)
-    ctx.fill()
-    star(ctx, x + w / 2, y + 7, 13, C.green)
-    return
-  }
-  const bx = x + bar.left * w
-  const bw = Math.max(12, bar.width * w)
-  const g = ctx.createLinearGradient(bx, 0, bx + bw, 0)
-  if (bar.over) {
-    g.addColorStop(0, '#b98a2e')
-    g.addColorStop(0.7, C.amber)
-    g.addColorStop(1, 'rgba(224, 160, 74, 0.25)')
-  } else {
-    g.addColorStop(0, tone === 'fits' || tone === 'done' ? '#4f8a3f' : '#b98a2e')
-    g.addColorStop(1, tone === 'fits' || tone === 'done' ? C.green : C.gold)
-  }
-  ctx.fillStyle = g
-  roundRect(ctx, bx, y, bw, 14, 7)
-  ctx.fill()
-  if (bar.mark != null) {
-    // the date to hit it by: a small flag on a pole
-    const fx = Math.round(x + bar.mark * w)
-    ctx.fillStyle = C.text
-    ctx.fillRect(fx - 1, y - 8, 2, 30)
-    ctx.beginPath()
-    ctx.moveTo(fx + 1, y - 8)
-    ctx.lineTo(fx + 14, y - 3)
-    ctx.lineTo(fx + 1, y + 2)
-    ctx.closePath()
-    ctx.fill()
-  }
-  if (bar.over) {
-    ctx.fillStyle = C.amber
-    ctx.beginPath()
-    ctx.moveTo(x + w + 4, y + 7)
-    ctx.lineTo(x + w - 9, y - 2)
-    ctx.lineTo(x + w - 9, y + 16)
-    ctx.closePath()
-    ctx.fill()
-  } else {
-    ctx.save()
-    ctx.shadowColor = toneColor(tone)
-    ctx.shadowBlur = 16
-    star(ctx, bx + bw, y + 7, 14, tone === 'short' ? C.amber : C.cream)
-    ctx.restore()
-  }
-}
+const bubbleRows = (model) => Math.ceil(model.rows.length / COLS)
+export const resolutionImageHeight = (model) => TOP + bubbleRows(model) * (BUBBLE_H + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + (model.together ? TOGETHER_H + 30 : 10) + 84
 
 /** Paints the picture for a cardModel() and resolves to a PNG Blob. */
 export async function drawResolutionImage(model) {
@@ -254,84 +199,105 @@ export async function drawResolutionImage(model) {
   ctx.font = `600 22px ${FAMILY}`
   ctx.fillText(`Playing about ${model.pace}`, PAD + 4, 352)
 
-  // The year: twelve months across the top of the lanes
-  ctx.fillStyle = C.muted
-  ctx.font = `800 15px ${FAMILY}`
-  ctx.textAlign = 'center'
-  MONTHS.forEach((m, k) => ctx.fillText(m, LANE_X + ((LANE_W - 28) * (k + 0.5)) / 12, TOP + 8))
-  ctx.textAlign = 'left'
-
-  // A card for each resolution: its picture, what it takes, and where it lands in the year
-  const cardsTop = TOP + 24
+  // Each resolution is an app icon: a big picture tile with the goal and when it lands in small words under it. Four across, every other one a little lower.
+  const bubbleX = (i) => PAD + (i % COLS) * COL_W + COL_W / 2
+  const bubbleY = (i) => TOP + Math.floor(i / COLS) * (BUBBLE_H + BUBBLE_GAP) + (i % 2 === 1 ? FLOAT : 0)
+  const ACCENTS = ['#f0c976', '#7cb869', '#6fb7d9', '#e8806a', '#b58ae0']
   model.rows.forEach((r, i) => {
-    const y = cardsTop + i * (CARD_H + CARD_GAP)
-    ctx.fillStyle = C.panel
-    roundRect(ctx, PAD, y, W - PAD * 2, CARD_H, 18)
+    const cx = bubbleX(i)
+    const y = bubbleY(i)
+    const x = cx - ICON_BOX / 2
+    const mid = y + ICON_BOX / 2
+    const tone = toneColor(r.tone)
+    const accent = ACCENTS[i % ACCENTS.length]
+    // the tile: a glossy rounded square in its own colour, tipped a little this way or that, glowing softly
+    ctx.save()
+    ctx.translate(cx, mid)
+    ctx.rotate(((i % 2 ? 3 : -3) * Math.PI) / 180)
+    ctx.translate(-cx, -mid)
+    ctx.shadowColor = `${accent}55`
+    ctx.shadowBlur = 34
+    ctx.shadowOffsetY = 12
+    const tile = ctx.createLinearGradient(x, y, x + ICON_BOX, y + ICON_BOX)
+    tile.addColorStop(0, `${accent}55`)
+    tile.addColorStop(1, '#17130c')
+    ctx.fillStyle = tile
+    roundRect(ctx, x, y, ICON_BOX, ICON_BOX, 44)
     ctx.fill()
-    ctx.strokeStyle = C.border
-    ctx.lineWidth = 1.5
-    roundRect(ctx, PAD, y, W - PAD * 2, CARD_H, 18)
-    ctx.stroke()
-    // The picture sits in a gold ring
-    ctx.fillStyle = 'rgba(240, 201, 118, 0.1)'
-    ctx.strokeStyle = 'rgba(240, 201, 118, 0.55)'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(PAD + 50, y + CARD_H / 2, 34, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
+    ctx.shadowColor = 'transparent'
+    // the shine across the top
+    ctx.save()
+    roundRect(ctx, x, y, ICON_BOX, ICON_BOX, 44)
+    ctx.clip()
+    const shine = ctx.createLinearGradient(0, y, 0, y + ICON_BOX * 0.55)
+    shine.addColorStop(0, 'rgba(255, 255, 255, 0.2)')
+    shine.addColorStop(1, 'rgba(255, 255, 255, 0)')
+    ctx.fillStyle = shine
+    ctx.fillRect(x, y, ICON_BOX, ICON_BOX * 0.55)
+    ctx.restore()
     const icon = icons[i]
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
+    ctx.shadowBlur = 10
+    ctx.shadowOffsetY = 6
     if (icon) {
       ctx.imageSmoothingEnabled = false
-      ctx.drawImage(icon, PAD + 30, y + CARD_H / 2 - 20, 40, 40)
+      ctx.drawImage(icon, cx - 60, mid - 60, 120, 120)
       ctx.imageSmoothingEnabled = true
     } else {
-      star(ctx, PAD + 50, y + CARD_H / 2, 15, C.gold)
+      star(ctx, cx, mid, 40, C.gold)
     }
+    ctx.restore()
+    sparkle(ctx, x + ICON_BOX - 2 + (i % 3) * 4, y + 6 - (i % 2) * 8, 9 + (i % 3) * 2, accent)
+    // The goal, and a little pill with when it lands
+    ctx.textAlign = 'center'
     ctx.fillStyle = C.text
-    ctx.font = `800 31px ${FAMILY}`
-    ctx.fillText(fitText(ctx, r.title, LANE_X - PAD - 120), PAD + 100, y + 46)
-    ctx.fillStyle = C.muted
-    ctx.font = `600 22px ${FAMILY}`
-    ctx.fillText(r.hours === 'Done' ? 'Nothing left to train' : `${r.hours} of training`, PAD + 100, y + 76)
-    ctx.textAlign = 'right'
-    ctx.fillStyle = toneColor(r.tone)
-    ctx.font = `800 26px ${FAMILY}`
-    ctx.fillText(fitText(ctx, r.when, W - PAD - 28 - LANE_X), W - PAD - 28, y + 42)
+    ctx.font = `800 23px ${FAMILY}`
+    ctx.fillText(fitText(ctx, r.title, COL_W - 16), cx, y + ICON_BOX + 40)
+    const cut = r.when.indexOf(' (')
+    const main = cut > 0 ? r.when.slice(0, cut) : r.when
+    const note = cut > 0 ? r.when.slice(cut + 2).replace(/\)$/, '') : ''
+    ctx.font = `800 18px ${FAMILY}`
+    const when = fitText(ctx, main, COL_W - 48)
+    const pw = ctx.measureText(when).width + 28
+    ctx.fillStyle = r.tone === 'short' ? 'rgba(224, 160, 74, 0.18)' : 'rgba(124, 184, 105, 0.16)'
+    roundRect(ctx, cx - pw / 2, y + ICON_BOX + 54, pw, 32, 16)
+    ctx.fill()
+    ctx.fillStyle = tone
+    ctx.fillText(when, cx, y + ICON_BOX + 77)
+    if (note) {
+      ctx.fillStyle = C.muted
+      ctx.font = `700 16px ${FAMILY}`
+      ctx.fillText(fitText(ctx, note, COL_W - 16), cx, y + ICON_BOX + 110)
+    }
     ctx.textAlign = 'left'
-    lane(ctx, LANE_X, y + 58, LANE_W - 28, r.bar, r.tone)
   })
 
   // The finish line: all of them together (a skill two of them share is counted once)
-  let bottom = cardsTop + model.rows.length * (CARD_H + CARD_GAP)
   if (model.together) {
-    const y = bottom + 8
+    const y = TOP + bubbleRows(model) * (BUBBLE_H + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + 4
+    const cy = y + TOGETHER_H / 2
     const gold = ctx.createLinearGradient(PAD, y, W - PAD, y)
-    gold.addColorStop(0, 'rgba(240, 201, 118, 0.16)')
+    gold.addColorStop(0, 'rgba(240, 201, 118, 0.18)')
     gold.addColorStop(1, 'rgba(240, 201, 118, 0.06)')
     ctx.fillStyle = gold
-    roundRect(ctx, PAD, y, W - PAD * 2, TOGETHER_H, 22)
+    roundRect(ctx, PAD, y, W - PAD * 2, TOGETHER_H, TOGETHER_H / 2)
     ctx.fill()
     ctx.strokeStyle = 'rgba(240, 201, 118, 0.6)'
     ctx.lineWidth = 2
-    roundRect(ctx, PAD, y, W - PAD * 2, TOGETHER_H, 22)
+    roundRect(ctx, PAD, y, W - PAD * 2, TOGETHER_H, TOGETHER_H / 2)
     ctx.stroke()
-    star(ctx, PAD + 50, y + 52, 26, C.gold)
+    star(ctx, PAD + 56, cy, 28, C.gold)
     ctx.fillStyle = C.gold
-    ctx.font = `800 17px ${FAMILY}`
-    ctx.fillText('ALL TOGETHER', PAD + 100, y + 40)
+    ctx.font = `800 18px ${FAMILY}`
+    ctx.fillText('ALL TOGETHER', PAD + 110, cy - 14)
     ctx.fillStyle = C.text
     ctx.font = `800 36px ${FAMILY}`
-    ctx.fillText(`${model.together.hours} of training`, PAD + 100, y + 84)
+    ctx.fillText(fitText(ctx, `${model.together.hours} of training`, 520), PAD + 110, cy + 26)
     ctx.textAlign = 'right'
     ctx.fillStyle = toneColor(model.together.tone)
-    ctx.font = `800 34px ${FAMILY}`
-    ctx.fillText(model.together.when, W - PAD - 28, y + 46)
+    ctx.font = `800 32px ${FAMILY}`
+    ctx.fillText(fitText(ctx, model.together.when, 440), W - PAD - 44, cy + 12)
     ctx.textAlign = 'left'
-    lane(ctx, LANE_X, y + 82, LANE_W - 28, model.together.bar, model.together.tone)
-    bottom = y + TOGETHER_H + 16
-  } else {
-    bottom += 16
   }
 
   // Foot

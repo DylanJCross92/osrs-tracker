@@ -15,6 +15,7 @@ import ResolutionsView from '@/views/ResolutionsView.vue'
 
 const mountView = () => mount(ResolutionsView, { global: { stubs: { RouterLink: RouterLinkStub, PlannerPlayerBox: true, CopyButton: true, ShareIcon: true } } })
 
+const shown = (w, id) => !(w.find(`#${id}`).attributes('style') || '').includes('display: none')
 const pick = (w, skill) => w.findAll('.rsl-skill').find((b) => b.text() === skill).trigger('click')
 
 describe('the resolutions page', () => {
@@ -33,7 +34,44 @@ describe('the resolutions page', () => {
     expect(w.find('.rsl-example').text()).toContain('An example account, not yours')
     expect(w.findAll('.rsl-row')).toHaveLength(1)
     expect(w.find('.rsl-row').text()).toContain('Max cape')
-    expect(w.find('.rsl-row').text()).toMatch(/\d h of training/)
+    expect(w.find('.rsl-row').text()).toMatch(/ to .* · [\d.,]+ h/)
+  })
+
+  it('keeps your own goals hidden until asked for: two previews side by side, one for skills and one for items', async () => {
+    const w = mountView()
+    expect(w.find('.rsl-more-title').text()).toBe('Or select your own goals')
+    const tiles = w.findAll('.rsl-more-tile')
+    expect(tiles.map((t) => t.find('b').text())).toEqual(['Skills', 'Items and others'])
+    expect(tiles.map((t) => t.attributes('aria-expanded'))).toEqual(['false', 'false'])
+    // a few pictures on each, and both pickers closed
+    expect(tiles[0].findAll('img').length).toBeGreaterThan(3)
+    expect(tiles[1].findAll('img').length).toBeGreaterThan(3)
+    expect(shown(w, 'rsl-own-skills')).toBe(false)
+    expect(shown(w, 'rsl-own-items')).toBe(false)
+    // the presets are not inside it, so they are always showing
+    expect(w.find('.rsl-chips').element.closest('.rsl-more')).toBeNull()
+  })
+
+  it('a tile opens its picker, one at a time, and tapping it again closes it', async () => {
+    const w = mountView()
+    const [skills, items] = w.findAll('.rsl-more-tile')
+    await skills.trigger('click')
+    expect(shown(w, 'rsl-own-skills')).toBe(true)
+    expect(shown(w, 'rsl-own-items')).toBe(false)
+    expect(skills.attributes('aria-expanded')).toBe('true')
+    await items.trigger('click')
+    expect(shown(w, 'rsl-own-skills')).toBe(false)
+    expect(shown(w, 'rsl-own-items')).toBe(true)
+    await items.trigger('click')
+    expect(shown(w, 'rsl-own-items')).toBe(false)
+  })
+
+  it('a tile says how many goals of its kind have been added', async () => {
+    query = { r: 'max-cape,s-slayer,s-cooking,i_twisted-bow_10' }
+    const w = mountView()
+    const [skills, items] = w.findAll('.rsl-more-tile')
+    expect(skills.find('em').text()).toBe('2 added')
+    expect(items.find('em').text()).toBe('1 added')
   })
 
   it('has a chip for every preset and nothing to share without a player', () => {
@@ -44,10 +82,10 @@ describe('the resolutions page', () => {
 
   it('adds a row for each resolution picked, and all of them together from two', async () => {
     const w = mountView()
-    expect(w.find('.rsl-together').exists()).toBe(false)
+    expect(w.find('.rsl-gantt-finish').exists()).toBe(true)
     await w.findAll('.rsl-chip').find((c) => c.text().includes('Quest cape')).trigger('click')
     expect(w.findAll('.rsl-row')).toHaveLength(2)
-    expect(w.find('.rsl-together').text()).toContain('All of them together')
+    expect(w.find('.rsl-gantt-finish').text()).toMatch(/All done by/)
     await w.findAll('.rsl-chip').find((c) => c.text().includes('Quest cape')).trigger('click')
     expect(w.findAll('.rsl-row')).toHaveLength(1)
   })
@@ -140,19 +178,6 @@ describe('the resolutions page', () => {
     expect(draft.goals.length).toBeGreaterThan(10)
   })
 
-  it('one resolution can be sent to the planner on its own', async () => {
-    player.value = { username: 'Zezima', displayName: 'Zezima', latest: { skills: Object.fromEntries(['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'].map((k) => [k, { xp: 1_000_000 }])) } }
-    const w = mountView()
-    await pick(w, 'Slayer')
-    await w.find('.rsl-own-input').setValue('95')
-    await w.find('.rsl-pop').trigger('submit')
-    const rows = w.findAll('.rsl-row')
-    await rows[rows.length - 1].find('.rsl-row-plan').trigger('click')
-    const draft = JSON.parse(localStorage.getItem('tickgains-planner-v1'))
-    expect(draft.goals).toHaveLength(1)
-    expect(draft.goals[0].skill).toBe('Slayer')
-  })
-
   it('shows the countdown to the new year and a one-line verdict', async () => {
     const w = mountView()
     expect(w.find('.rsl-count').text()).toMatch(/(to|has begun|is) .*20\d\d|20\d\d/)
@@ -164,7 +189,7 @@ describe('the resolutions page', () => {
 
   it('draws a bar on the year for each goal that is not done', () => {
     const w = mountView()
-    expect(w.findAll('.rsl-row .rsl-lane').length).toBe(w.findAll('.rsl-row').length)
+    expect(w.findAll('.rsl-row .rsl-gbar').length).toBe(w.findAll('.rsl-row').length)
     expect(w.findAll('.rsl-months span')).toHaveLength(12)
   })
 
@@ -211,7 +236,7 @@ describe('the resolutions page', () => {
     const chip = w.findAll('.rsl-chip.is-on').find((c) => c.find('b').text() === '90 Slayer')
     expect(chip.text()).toContain('by Jun 1')
     const row = w.findAll('.rsl-row').find((r) => r.find('b').text() === '90 Slayer')
-    expect(row.text()).toMatch(/date/)
+    expect(row.find('.rsl-flag').exists()).toBe(true)
     expect(replace).toHaveBeenCalledTimes(0)
   })
 
@@ -290,5 +315,130 @@ describe('the resolutions page', () => {
     expect(w.find('.rsl-hours').element.value).toBe('5')
     await w.find('.rsl-hours').setValue('168')
     expect(w.findAll('.rsl-step')[1].attributes('disabled')).toBeDefined()
+  })
+
+  describe('items to get', () => {
+    const tile = (w, name) => w.findAll('.rsl-item').find((b) => b.text() === name)
+    const group = (w, name) => w.findAll('.rsl-grp').find((b) => b.text() === name)
+
+    it('lists the items by where they come from, with the raids first', () => {
+      const w = mountView()
+      expect(w.findAll('.rsl-grp').map((b) => b.text())).toEqual(expect.arrayContaining(['Raids', 'Bosses', 'Capes']))
+      expect(w.findAll('.rsl-grp')[0].text()).toBe('Raids')
+      expect(tile(w, 'Twisted bow')).toBeTruthy()
+      // an item with no single drop rate cannot be given a chance, so it is not offered
+      expect(tile(w, "Osmumten's fang")).toBeUndefined()
+      expect(w.find('.rsl-pop').exists()).toBe(false)
+    })
+
+    it('opens a popup for the raids a week, adds the item, and shows its chance', async () => {
+      vi.useFakeTimers()
+      const w = mountView()
+      await tile(w, 'Twisted bow').trigger('click')
+      expect(w.find('.rsl-pop').text()).toContain('1 in 870 per raid')
+      expect(w.find('.rsl-pop-preview').text()).toMatch(/\d+% chance in 20\d\d/)
+      await w.find('.rsl-pop input').setValue('20')
+      await w.find('.rsl-pop').trigger('submit')
+      expect(w.find('.rsl-pop').exists()).toBe(false)
+      const row = w.findAll('.rsl-row').find((r) => r.text().includes('Twisted bow'))
+      expect(w.findAll('.rsl-chip.is-on').find((c) => c.text().includes('Twisted bow')).text()).toContain('about 1 in 870 per raid')
+      expect(row.text()).toMatch(/\d+% chance in 20\d\d/)
+      expect(row.classes()).toContain('is-rolling')
+      expect(w.findAll('.rsl-chip.is-on').some((c) => c.text().includes('Twisted bow'))).toBe(true)
+      expect(tile(w, 'Twisted bow').classes()).toContain('is-picked')
+      vi.advanceTimersByTime(500)
+      await flushPromises()
+      expect(replace.mock.calls.some(([to]) => to.query.r?.includes('i_twisted-bow_20'))).toBe(true)
+      vi.useRealTimers()
+    })
+
+    it('another pace replaces the item instead of listing it twice, and the chip removes it', async () => {
+      const w = mountView()
+      query = {}
+      await tile(w, 'Twisted bow').trigger('click')
+      await w.find('.rsl-pop input').setValue('5')
+      await w.find('.rsl-pop').trigger('submit')
+      await tile(w, 'Twisted bow').trigger('click')
+      expect(w.find('.rsl-pop input').element.value).toBe('5')
+      await w.find('.rsl-pop input').setValue('40')
+      await w.find('.rsl-pop').trigger('submit')
+      expect(w.findAll('.rsl-chip.is-on').filter((c) => c.text().includes('Twisted bow'))).toHaveLength(1)
+      await w.findAll('.rsl-chip.is-on').find((c) => c.text().includes('Twisted bow')).trigger('click')
+      expect(w.findAll('.rsl-row').some((r) => r.text().includes('Twisted bow'))).toBe(false)
+    })
+
+    it('says what is wrong with a pace that cannot be used', async () => {
+      const w = mountView()
+      await tile(w, 'Twisted bow').trigger('click')
+      await w.find('.rsl-pop input').setValue('0')
+      await w.find('.rsl-pop').trigger('submit')
+      expect(w.find('.rsl-pop .rsl-own-error').text()).toContain('whole number from 1 to 1,000 raids a week')
+      expect(w.findAll('.rsl-row').some((r) => r.text().includes('Twisted bow'))).toBe(false)
+    })
+
+    it('a challenge cape has nothing to type: it is added with how hard it is', async () => {
+      const w = mountView()
+      await group(w, 'Capes').trigger('click')
+      await tile(w, 'Infernal cape').trigger('click')
+      expect(w.find('.rsl-pop input').exists()).toBe(false)
+      await w.find('.rsl-pop').trigger('submit')
+      const row = w.findAll('.rsl-row').find((r) => r.text().includes('Infernal cape'))
+      expect(row.text()).toContain('Endgame challenge')
+      expect(row.classes()).toContain('is-rolling')
+    })
+
+    it('items leave the hours alone, and opens from a link with them', async () => {
+      query = { r: 'max-cape,i_abyssal-whip_25' }
+      const w = mountView()
+      const rows = w.findAll('.rsl-row')
+      expect(rows).toHaveLength(2)
+      expect(rows[1].text()).toContain('Abyssal whip')
+      expect(w.findAll('.rsl-chip.is-on').find((c) => c.text().includes('Abyssal whip')).text()).toContain('1 in 512 per kill')
+      // one skill resolution plus an item: no "all together" line, since there is nothing to add up
+      expect(w.find('.rsl-gantt-finish').exists()).toBe(true)
+    })
+
+    it('closes with Escape, and opening another item replaces the popup', async () => {
+      const w = mountView()
+      await tile(w, 'Twisted bow').trigger('click')
+      await w.find('.rsl-pop').trigger('keydown', { key: 'Escape' })
+      expect(w.find('.rsl-pop').exists()).toBe(false)
+      await tile(w, 'Twisted bow').trigger('click')
+      await tile(w, 'Dragon claws').trigger('click')
+      expect(w.findAll('.rsl-pop')).toHaveLength(1)
+      expect(w.find('.rsl-pop').text()).toContain('Dragon claws')
+    })
+  })
+
+  describe('the timeline', () => {
+    it('is the only view: one schedule, no switch', () => {
+      const w = mountView()
+      expect(w.find('.rsl-view').exists()).toBe(false)
+      expect(w.find('.rsl-gantt').exists()).toBe(true)
+      expect(w.findAll('.rsl-months span')).toHaveLength(12)
+    })
+
+    it('lays the goals end to end, with a finish line and the items running all year', () => {
+      query = { r: 's-cooking,s-farming,i_abyssal-whip_10', h: '20' }
+      const w = mountView()
+      const rows = w.findAll('.rsl-row')
+      expect(rows).toHaveLength(3)
+      expect(rows.filter((r) => r.find('.rsl-gbar').exists())).toHaveLength(3)
+      expect(w.find('.rsl-row.is-rolling').text()).toContain('Abyssal whip')
+      expect(w.find('.rsl-row.is-rolling').text()).toMatch(/\d+% chance in 20\d\d/)
+      expect(w.find('.rsl-gantt-finish').text()).toMatch(/All done by .* 20\d\d/)
+      expect(w.find('.rsl-row small').text()).toMatch(/ to .* · /)
+    })
+
+    it('keeps the verdict for each goal, and a goal that is already done has no bar', () => {
+      const skills = Object.fromEntries(['Attack', 'Strength', 'Defence', 'Hitpoints', 'Ranged', 'Prayer', 'Magic', 'Cooking', 'Woodcutting', 'Fletching', 'Fishing', 'Firemaking', 'Crafting', 'Smithing', 'Mining', 'Herblore', 'Agility', 'Thieving', 'Slayer', 'Farming', 'Runecraft', 'Hunter', 'Construction', 'Sailing'].map((k) => [k, { xp: 200_000_000 }]))
+      player.value = { username: 'Zezima', displayName: 'Zezima', latest: { skills } }
+      query = { r: 'max-cape,s-slayer' }
+      const w = mountView()
+      expect(w.findAll('.rsl-row')).toHaveLength(2)
+      expect(w.findAll('.rsl-row.is-done')).toHaveLength(2)
+      expect(w.findAll('.rsl-row .rsl-gbar')).toHaveLength(0)
+      expect(w.find('.rsl-row.is-done').text()).toContain('Already done')
+    })
   })
 })

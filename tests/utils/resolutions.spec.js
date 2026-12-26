@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRESETS, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
+import { PRESETS, scheduleResolutions, chanceText, itemOfResolution, itemResolutionId, resolutionItems, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { xpAtLevel } from '@/utils/planner'
 
@@ -289,5 +289,126 @@ describe('a date to hit a goal by', () => {
     // a date that is not real is dropped, the goal stays
     expect(parseResolutionQuery({ r: 's-slayer.20270230' }).ids).toEqual(['skill:Slayer'])
     expect(parseResolutionQuery({ r: 'max-cape.20270601' }).ids).toEqual([])
+  })
+})
+
+describe('item goals as resolutions', () => {
+  it('knows the items that can be one: drops with a rate, and the challenge capes', () => {
+    const items = resolutionItems()
+    expect(items.length).toBeGreaterThan(100)
+    expect(items.every((i) => i.kind === 'completion' || i.rate > 1)).toBe(true)
+    expect(items.find((i) => i.id === 'twisted-bow')).toBeTruthy()
+    expect(items.find((i) => i.id === 'fire-cape')).toBeTruthy()
+    // an item whose drop rate is not one number has no chance to give
+    expect(itemOfResolution('item:osmumtens-fang')).toBeNull()
+    expect(itemOfResolution('item:nonsense')).toBeNull()
+    expect(itemOfResolution('item:twisted-bow')).toMatchObject({ perWeek: 10, explicit: false })
+    expect(itemOfResolution(itemResolutionId('twisted-bow', 25))).toMatchObject({ perWeek: 25, explicit: true })
+    expect(itemOfResolution('item:twisted-bow:9999').perWeek).toBe(1000)
+    expect(itemOfResolution('item:twisted-bow:99999')).toBeNull()
+  })
+  it('describes an item with its rate per raid, kill or whatever it is rolled for', () => {
+    expect(describeResolution('item:twisted-bow')).toMatchObject({ title: 'Twisted bow', blurb: 'about 1 in 870 per raid', kind: 'item' })
+    expect(describeResolution('item:abyssal-whip').blurb).toBe('1 in 512 per kill')
+    expect(describeResolution('item:fletching-knife').blurb).toBe('1 in 333 per offering')
+    expect(describeResolution('item:scythe-of-vitur').title).toBe('Scythe of vitur')
+    expect(describeResolution('item:infernal-cape').blurb).toBe('Endgame challenge')
+  })
+  it('gives the chance of having a drop by the end of the year at the kills a week', () => {
+    const r = planResolutions(['item:abyssal-whip:10'], { skills: at(70), now: DEC })
+    const it = r.items[0]
+    // about 52 weeks at 10 a week is ~520 kills of a 1 in 512 drop: 1 - (511/512)^520
+    expect(it.kills).toBe(Math.round(10 * r.span.weeks))
+    expect(it.chance).toBeCloseTo(1 - Math.pow(511 / 512, 10 * r.span.weeks), 6)
+    expect(it.chance).toBeGreaterThan(0.6)
+    expect(it.fits).toBe(true)
+    const few = planResolutions(['item:abyssal-whip:2'], { skills: at(70), now: DEC }).items[0]
+    expect(few.chance).toBeLessThan(0.25)
+    expect(few.fits).toBe(false)
+    expect(verdict(few, 2027, 10).tone).toBe('short')
+    expect(verdict(it, 2027, 10).headline).toMatch(/^\d+% chance in 2027$/)
+    expect(verdict(few, 2027, 10).detail).toMatch(/Even odds take 355 kills, and a 90% chance takes 1,1\d\d kills, about 11 years at that pace/)
+  })
+  it('a challenge cape has no chance, only how hard it is', () => {
+    const it = planResolutions(['item:infernal-cape'], { skills: at(70), now: DEC }).items[0]
+    expect(it.chance).toBeNull()
+    expect(verdict(it, 2027, 10)).toMatchObject({ tone: 'goal', headline: 'Endgame challenge' })
+  })
+  it('chances are never shown as a sure thing or an impossibility', () => {
+    expect(chanceText(0.004)).toBe('Under 1%')
+    expect(chanceText(0.999)).toBe('Over 99%')
+    expect(chanceText(0.624)).toBe('62%')
+  })
+  it('items do not change the hours, and an items-only set has a headline of its own', () => {
+    const only = planResolutions(['item:abyssal-whip:10'], { skills: at(70), now: DEC })
+    expect(only.together.count).toBe(0)
+    expect(headline(only)).toMatch(/^Abyssal whip: \d+% chance in 2027$/)
+    const two = planResolutions(['item:abyssal-whip:10', 'item:dragon-boots:10'], { skills: at(70), now: DEC })
+    expect(headline(two)).toMatch(/^2 item goals, about \d(\.\d)? of them expected in 2027$/)
+    expect(headline(planResolutions(['item:fire-cape'], { skills: at(70), now: DEC }))).toBe('Fire cape: a challenge for 2027')
+    const mixed = planResolutions(['all-80', 'item:abyssal-whip:10'], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    const alone = planResolutions(['all-80'], { skills: at(70), hoursPerWeek: 60, now: DEC })
+    expect(mixed.together.hours).toBe(alone.together.hours)
+    expect(headline(mixed)).toBe(headline(alone))
+  })
+  it('the card carries an item with its rate, its chance and no bar', () => {
+    const c = cardModel(planResolutions(['all-80', 'item:abyssal-whip:10'], { skills: at(70), hoursPerWeek: 60, now: DEC }))
+    const row = c.rows.find((r) => r.id === 'item:abyssal-whip:10')
+    expect(row).toMatchObject({ title: 'Abyssal whip', sub: '1 in 512 per kill', bar: null, item: { name: 'Abyssal whip' } })
+    expect(row.when).toMatch(/^\d+% in 2027$/)
+    expect(row.meter).toBeGreaterThan(0.5)
+    expect(c.rows[0].sub).toMatch(/of training$/)
+  })
+  it('survives the link, with and without the kills a week', () => {
+    const q = resolutionQuery({ ids: ['item:twisted-bow', 'item:abyssal-whip:25', 'max-cape'] })
+    expect(q.r).toBe('i_twisted-bow,i_abyssal-whip_25,max-cape')
+    expect(parseResolutionQuery(q).ids).toEqual(['item:twisted-bow', 'item:abyssal-whip:25', 'max-cape'])
+    expect(parseResolutionQuery({ r: 'i_nonsense,i_osmumtens-fang' }).ids).toEqual([])
+  })
+})
+
+describe('the year as a schedule', () => {
+  const run = (ids, o = {}) => scheduleResolutions(planResolutions(ids, { skills: at(70), hoursPerWeek: 20, now: DEC, ...o }))
+  it('lays the goals end to end, each starting where the last ended', () => {
+    const s = run(['skill:Cooking', 'skill:Farming', 'skill:Slayer'])
+    expect(s.segments).toHaveLength(3)
+    expect(s.segments[0].left).toBeCloseTo(0, 2)
+    for (let i = 1; i < s.segments.length; i++) {
+      expect(s.segments[i].start.getTime()).toBe(s.segments[i - 1].finish.getTime())
+      expect(s.segments[i].left).toBeGreaterThanOrEqual(s.segments[i - 1].left)
+    }
+    expect(s.finish).toBe(s.segments.at(-1).finish)
+  })
+  it('does the quickest first, and the ones with a date before the rest by date', () => {
+    const plain = run(['skill:Slayer', 'skill:Cooking']).segments.map((x) => x.title)
+    expect(plain[0]).not.toBe(plain[1])
+    const hrs = run(['skill:Slayer', 'skill:Cooking']).segments.map((x) => x.hours)
+    expect(hrs[0]).toBeLessThanOrEqual(hrs[1])
+    const dated = run(['skill:Cooking', 'skill:Slayer@2027-03-01']).segments
+    expect(dated[0].title).toContain('Slayer')
+    expect(dated[0].mark).toBeGreaterThan(0)
+  })
+  it('ends where all of them together end, with a skill two goals share trained once', () => {
+    const ids = ['max-cape', 'skill:Slayer']
+    const r = planResolutions(ids, { skills: at(70), hoursPerWeek: 20, now: DEC })
+    const s = scheduleResolutions(r)
+    expect(s.finish.getTime()).toBeCloseTo(r.together.finish.getTime(), -3)
+    const sum = s.segments.reduce((n, x) => n + x.hours, 0)
+    expect(sum).toBeCloseTo(r.together.hours, 3)
+  })
+  it('marks a goal that runs past the year or past its date, and keeps item goals apart', () => {
+    const s = run(['max-cape', 'item:abyssal-whip:10'], { hoursPerWeek: 5 })
+    expect(s.segments[0].over).toBe(true)
+    expect(s.segments[0].tone).toBe('short')
+    expect(s.segments[0].left + s.segments[0].width).toBeLessThanOrEqual(1)
+    expect(s.rolling.map((x) => x.title)).toEqual(['Abyssal whip'])
+    expect(s.segments.some((x) => x.title === 'Abyssal whip')).toBe(false)
+    const late = run(['skill:Slayer@2027-02-01'], { hoursPerWeek: 5 }).segments[0]
+    expect(late.late).toBe(true)
+  })
+  it('has nothing to schedule for finished goals or items alone', () => {
+    const s = run(['item:abyssal-whip:10'])
+    expect(s.segments).toEqual([])
+    expect(s.finish).toBeNull()
   })
 })

@@ -64,15 +64,30 @@
           <span class="rsl-chip-text"><b>{{ p.title }}</b><small>{{ p.blurb }}</small></span>
         </button>
         <button v-for="g in ownGoals" :key="g.id" type="button" class="rsl-chip is-on" aria-pressed="true" :title="'Tap to remove'" @click="toggle(g.id)">
-          <img :src="skillIconSrc(g.skill)" alt="" width="28" height="28" />
+          <img v-if="g.skill" :src="skillIconSrc(g.skill)" alt="" width="28" height="28" />
+          <img v-else :src="itemImage(g.item.icon, g.item.name)" class="rsl-chip-item" alt="" width="28" height="28" />
           <span class="rsl-chip-text"><b>{{ g.title }}</b><small>{{ g.blurb }}</small></span>
           <span class="rsl-chip-x" aria-hidden="true">×</span>
         </button>
       </div>
 
+      <!-- Hidden until asked for: two previews side by side, one for skills and one for items; tapping one opens it -->
+      <div class="rsl-more">
+        <h3 class="rsl-more-title">Or select your own goals</h3>
+        <div class="rsl-more-tiles">
+          <button v-for="t in OWN_TILES" :key="t.id" type="button" class="rsl-more-tile" :class="{ 'is-on': ownPanel === t.id }" :aria-expanded="ownPanel === t.id" :aria-controls="`rsl-own-${t.id}`" @click="togglePanel(t.id)">
+            <span class="rsl-more-icons" aria-hidden="true">
+              <template v-if="t.id === 'skills'"><img v-for="s in PREVIEW_SKILLS" :key="s" :src="skillIconSrc(s)" alt="" width="28" height="28" /></template>
+              <template v-else><img v-for="i in previewItems" :key="i.id" :src="itemImage(i.icon, i.name)" alt="" width="28" height="28" /></template>
+            </span>
+            <span class="rsl-more-head"><b>{{ t.title }}</b><em v-if="ownCount[t.id]">{{ ownCount[t.id] }} added</em></span>
+            <small>{{ t.blurb }}</small>
+            <span class="rsl-more-chev" aria-hidden="true" />
+          </button>
+        </div>
+
       <!-- Your own goal: any skill, to a level or an amount of XP -->
-      <div class="rsl-own" role="group" aria-label="Add your own goal">
-        <span class="rsl-own-label">Your own goal: tap a skill</span>
+      <div v-show="ownPanel === 'skills'" id="rsl-own-skills" class="rsl-own" role="group" aria-label="Add your own goal">
         <div ref="skillsWrap" class="rsl-skills-wrap">
           <div class="rsl-skills" role="group" aria-label="Skills">
             <button v-for="skill in SKILL_NAMES" :key="skill" type="button" class="rsl-skill" :class="{ 'is-on': ownSkill === skill }" :aria-pressed="ownSkill === skill" :aria-expanded="ownSkill === skill" @click="pickSkill(skill, $event)">
@@ -109,6 +124,43 @@
           </form>
         </div>
         <p v-if="!ownSkill" class="rsl-own-hint">Then pick a level or XP, and a date if you want one. It counts from your {{ player ? 'real' : 'example' }} XP.</p>
+      </div>
+
+      <!-- Items to get this year: the drops and capes from the item goals page, each with the chance of having it by the end of the year -->
+      <div v-show="ownPanel === 'items'" id="rsl-own-items" class="rsl-own rsl-items" role="group" aria-label="Add an item you want">
+        <div class="rsl-groups" role="group" aria-label="Where the item comes from">
+          <button v-for="g in itemGroups" :key="g" type="button" class="rsl-grp" :class="{ 'is-on': itemGroup === g }" :aria-pressed="itemGroup === g" @click="pickGroup(g)">{{ g }}</button>
+        </div>
+        <div ref="itemsWrap" class="rsl-skills-wrap">
+          <div class="rsl-itemgrid" role="group" aria-label="Items">
+            <button v-for="it in shownItems" :key="it.id" type="button" class="rsl-item" :class="{ 'is-on': ownItem === it.id, 'is-picked': itemPicked(it.id) }" :aria-pressed="itemPicked(it.id)" :aria-expanded="ownItem === it.id" @click="pickItem(it, $event)">
+              <img :src="itemImage(it.icon, it.name)" alt="" width="28" height="28" loading="lazy" />
+              <span>{{ it.name.replace(/ \((uncharged|empty)\)$/, '') }}</span>
+            </button>
+          </div>
+          <form v-if="itemPop" class="rsl-pop" :style="itemPopStyle" role="dialog" :aria-label="`${itemPop.name} goal`" @submit.prevent="addItem()" @keydown.esc="closeItemPop">
+            <span class="rsl-pop-arrow" :style="{ left: itemPopArrow }" aria-hidden="true" />
+            <div class="rsl-pop-head">
+              <img :src="itemImage(itemPop.icon, itemPop.name)" alt="" width="28" height="28" />
+              <b>{{ itemPop.name.replace(/ \((uncharged|empty)\)$/, '') }}</b>
+              <button type="button" class="rsl-pop-x" aria-label="Close" @click="closeItemPop">×</button>
+            </div>
+            <p class="rsl-pop-sub">{{ itemPop.source }}<template v-if="itemPop.kind !== 'completion'"> · {{ rateLine(itemPop) }}</template></p>
+            <template v-if="itemPop.kind !== 'completion'">
+              <span class="rsl-pop-label">{{ unitWord(itemPop) }}s a week</span>
+              <div class="rsl-quick-goals">
+                <button v-for="n in ITEM_PACES" :key="n" type="button" class="rsl-q" :class="{ 'is-on': Number(itemWeek) === n }" :aria-pressed="Number(itemWeek) === n" @click="itemWeek = String(n)">{{ n }}</button>
+              </div>
+              <input v-model="itemWeek" class="rsl-own-input" type="text" inputmode="numeric" autocomplete="off" :placeholder="`Or type how many ${unitWord(itemPop)}s a week`" :aria-label="`${unitWord(itemPop)}s a week`" :aria-invalid="!!itemError" />
+            </template>
+            <p v-else class="rsl-pop-preview is-goal"><b>{{ itemPreview?.headline }}.</b> {{ itemPreview?.detail }}</p>
+            <p v-if="itemPop.kind !== 'completion' && itemPreview" class="rsl-pop-preview" :class="`is-${itemPreview.tone}`"><b>{{ itemPreview.headline }}.</b> {{ itemPreview.detail }}</p>
+            <p v-if="itemPop.note" class="rsl-pop-note">{{ itemPop.note }}</p>
+            <p v-if="itemError" class="rsl-own-error" role="alert">{{ itemError }}</p>
+            <button type="submit" class="btn btn-primary rsl-own-add">{{ itemPicked(itemPop.id) ? 'Update goal' : 'Add goal' }}</button>
+          </form>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -150,39 +202,42 @@
       </div>
       <p v-else-if="!result.items.length" class="rsl-empty">Pick at least one resolution above.</p>
       <template v-else>
-        <div class="rsl-months" aria-hidden="true"><span v-for="m in MONTHS" :key="m">{{ m }}</span></div>
-        <ul class="rsl-rows">
-          <li v-for="(it, i) in result.items" :key="it.id" class="rsl-row" :class="`is-${verdicts[i].tone}`">
-            <div class="rsl-row-main">
-              <b>{{ it.title }}</b>
-              <small>{{ it.done ? 'Nothing left to train' : `${formatHours(it.hours)} of training` }}</small>
-              <button v-if="player && it.goals.length" type="button" class="btn-text rsl-row-plan" @click="toPlanner(it.goals, 'row')">Add to planner →</button>
+        <!-- The year as a schedule: one goal after another, each starting where the last ended -->
+        <ul class="rsl-gantt rsl-rows" :aria-label="`Your ${year} schedule`">
+          <li class="rsl-gantt-months" aria-hidden="true"><span /><div class="rsl-months"><span v-for="m in MONTHS" :key="m">{{ m }}</span></div></li>
+          <li v-for="s in schedule.segments" :key="s.id" class="rsl-row rsl-gantt-row" :class="`is-${s.tone}`">
+            <div class="rsl-row-main rsl-gantt-label">
+              <img v-if="s.skill" :src="skillIconSrc(s.skill)" alt="" width="24" height="24" />
+              <img v-else-if="s.cape" :src="capeImage(s.cape)" alt="" width="24" height="24" />
+              <i v-else class="rsl-gantt-dot" aria-hidden="true" />
+              <span><b>{{ s.title }}</b><small>{{ rangeText(s) }}</small></span>
             </div>
-            <div class="rsl-row-when">
-              <b>{{ verdicts[i].headline }}</b>
-              <small>{{ verdicts[i].detail }}</small>
-            </div>
-            <!-- Where it lands in the year: a bar from the start of training to the finish, on a lane of twelve months -->
-            <div v-if="bars[i]" class="rsl-lane" aria-hidden="true">
-              <i class="rsl-bar" :class="{ 'is-over': bars[i].over }" :style="{ left: pct(bars[i].left), width: pct(bars[i].width) }" />
-              <i v-if="bars[i].mark != null" class="rsl-flag" :style="{ left: pct(bars[i].mark) }" />
+            <div class="rsl-gantt-track" aria-hidden="true">
+              <i class="rsl-gbar" :class="{ 'is-over': s.tone === 'short' }" :style="{ left: pct(s.left), width: pct(s.width) }"><em v-if="s.width > 0.1">{{ formatHours(s.hours) }}</em></i>
+              <i v-if="s.mark != null" class="rsl-flag" :style="{ left: pct(s.mark) }" />
             </div>
           </li>
+          <li v-for="it in schedule.rolling" :key="it.id" class="rsl-row rsl-gantt-row is-rolling" :class="`is-${verdictOf(it.id).tone}`">
+            <div class="rsl-row-main rsl-gantt-label">
+              <img :src="itemImage(it.item.icon, it.item.name)" class="rsl-chip-item" alt="" width="24" height="24" />
+              <span><b>{{ it.title }}</b><small>{{ verdictOf(it.id).headline }}</small></span>
+            </div>
+            <div class="rsl-gantt-track" aria-hidden="true"><i class="rsl-gbar is-rolling" :class="{ 'is-over': !it.fits }" style="left: 0%; width: 100%" /></div>
+          </li>
+          <li v-for="it in schedule.done" :key="it.id" class="rsl-row rsl-gantt-row is-done">
+            <div class="rsl-row-main rsl-gantt-label">
+              <img v-if="it.skill" :src="skillIconSrc(it.skill)" alt="" width="24" height="24" />
+              <img v-else-if="it.cape" :src="capeImage(it.cape)" alt="" width="24" height="24" />
+              <i v-else class="rsl-gantt-dot" aria-hidden="true" />
+              <span><b>{{ it.title }}</b><small>Already done</small></span>
+            </div>
+            <div class="rsl-gantt-track" aria-hidden="true" />
+          </li>
+          <li v-if="schedule.finish" class="rsl-gantt-finish" :class="schedule.over ? 'is-short' : 'is-fits'">
+            <div class="rsl-gantt-label"><i class="rsl-gantt-dot is-star" aria-hidden="true" /><span><b>{{ schedule.over ? 'Past the year' : 'Finish line' }}</b><small>{{ finishText }} · {{ formatHours(result.together.hours) }}</small></span></div>
+            <div class="rsl-gantt-track" aria-hidden="true"><i class="rsl-gstar" :style="{ left: pct(finishAt) }" /></div>
+          </li>
         </ul>
-        <div v-if="result.together.count > 1" class="rsl-together" :class="together.tone === 'short' ? 'is-short' : 'is-fits'">
-          <div>
-            <small>All of them together</small>
-            <b>{{ formatHours(result.together.hours) }} of training</b>
-            <span>A skill that two of them share is counted once.</span>
-          </div>
-          <div class="rsl-row-when">
-            <b>{{ together.headline }}</b>
-            <small>{{ together.detail }}</small>
-          </div>
-          <div v-if="togetherBar" class="rsl-lane" aria-hidden="true">
-            <i class="rsl-bar" :class="{ 'is-over': togetherBar.over }" :style="{ left: pct(togetherBar.left), width: pct(togetherBar.width) }" />
-          </div>
-        </div>
         <!-- Make them real: the planner gets a goal for each skill, from the player's own XP -->
         <div v-if="plannable.length" class="rsl-plan">
           <button type="button" class="btn btn-primary" :disabled="!player" @click="toPlanner(plannableGoals, 'all')">Set {{ plannable.length > 1 ? 'these' : 'this' }} as goals in the planner →</button>
@@ -242,6 +297,9 @@ import { setPageMeta } from '@/utils/pageMeta'
 import { formatHours, xpAtLevel } from '@/utils/planner'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 import { saveRouteImage } from '@/utils/routeImage'
+import { ITEM_GROUPS } from '@/data/itemGoals'
+import { itemImage } from '@/utils/geFormat'
+import { rateText, unitOf } from '@/utils/itemGoals'
 import { drawResolutionImage, resolutionFileName } from '@/utils/resolutionImage'
 import {
   MAX_HOURS_PER_WEEK,
@@ -252,11 +310,15 @@ import {
   describeResolution,
   goalFromInput,
   headline,
+  itemOfResolution,
+  itemResolutionId,
+  scheduleResolutions,
+  chanceText,
   mergeGoals,
   parseResolutionQuery,
   planResolutions,
+  resolutionItems,
   resolutionQuery,
-  timelineBar,
   resolutionYear,
   splitDeadline,
   verdict,
@@ -297,7 +359,7 @@ const asked = parseResolutionQuery(route.query)
 const chosen = ref(asked.ids.length ? asked.ids : ['max-cape'])
 const hoursPerWeek = ref(asked.hoursPerWeek)
 // The goals in one skill (99, or the person's own level or XP) are shown as chips of their own, after the presets.
-const ownGoals = computed(() => chosen.value.map(describeResolution).filter((g) => g?.skill))
+const ownGoals = computed(() => chosen.value.map(describeResolution).filter((g) => g?.skill || g?.item))
 // How far along the slider the handle is, so the track can be filled up to it.
 const fill = computed(() => `${((Math.min(hoursPerWeek.value, SLIDER_MAX_HOURS) - MIN_HOURS_PER_WEEK) / (SLIDER_MAX_HOURS - MIN_HOURS_PER_WEEK)) * 100}%`)
 // The typed hours: a whole number from 1 to 168 sets the pace as it is typed (more than 168 becomes 168); an empty or half-typed box leaves the pace as it was until it is left.
@@ -320,8 +382,14 @@ onMounted(() => (tick = setInterval(() => (now.value = new Date()), 30_000)))
 onBeforeUnmount(() => clearInterval(tick))
 const countdown = computed(() => countdownText(year, now.value))
 const pct = (f) => `${Math.round(f * 1000) / 10}%`
-const bars = computed(() => result.value.items.map((it) => timelineBar(it, result.value.span)))
-const togetherBar = computed(() => (result.value.together.count > 1 ? timelineBar({ ...result.value.together, done: false }, result.value.span) : null))
+// The year as a schedule: the goals end to end (utils/resolutions.js scheduleResolutions), each with the verdict the lanes used to show.
+const schedule = computed(() => scheduleResolutions(result.value))
+const shortDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() > year ? { year: 'numeric' } : {}) })
+const rangeText = (s) => `${shortDay(s.start)} to ${shortDay(s.finish)} · ${formatHours(s.hours)}${s.late ? ` · after your ${shortDay(s.deadline)} date` : s.over ? ` · past ${year}` : ''}`
+const finishAt = computed(() => Math.min(Math.max((schedule.value.finish.getTime() - new Date(year, 0, 1).getTime()) / (result.value.span.end.getTime() - new Date(year, 0, 1).getTime()), 0), 1))
+const finishText = computed(() => (schedule.value.finish ? `All done by ${schedule.value.finish.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''))
+const verdictById = computed(() => new Map(result.value.items.map((it, i) => [it.id, verdicts.value[i]])))
+const verdictOf = (id) => verdictById.value.get(id) || { tone: 'fits', headline: '', detail: '' }
 
 const perDay = computed(() => {
   const d = hoursPerWeek.value / 7
@@ -400,9 +468,11 @@ function toPlanner(goals, from) {
   router.push(addGoalsToPlan({ goals, hoursPerDay: Math.max(0.5, Math.round((hoursPerWeek.value / 7) * 2) / 2), username: player.value.username }))
 }
 // The one line above the rows, and a little celebration the moment everything comes to fit (a burst of confetti inside that line, never over the page).
-const openItems = computed(() => result.value.items.filter((i) => !i.done))
+const openItems = computed(() => result.value.items.filter((i) => !i.done && i.kind !== 'item'))
+const dropRows = computed(() => result.value.items.filter((i) => i.kind === 'item'))
 const allFit = computed(() => openItems.value.length > 0 && result.value.together.fits)
 const summary = computed(() => {
+  if (!openItems.value.length && dropRows.value.length) return { tone: dropRows.value.every((i) => i.fits) ? 'fits' : 'short', big: headline(result.value), small: 'Drops are down to luck, so these are chances, not promises.' }
   if (!openItems.value.length) return { tone: 'fits', big: 'Already done', small: 'Every one of these is finished. Time for a bigger goal?' }
   const big = headline(result.value)
   return allFit.value
@@ -454,22 +524,23 @@ function pickSkill(skill, event) {
   ownSkill.value = skill
   ownTarget.value = ''
   ownError.value = ''
-  const tile = event?.currentTarget
-  const wrap = skillsWrap.value
-  if (tile && wrap?.clientWidth) {
-    const width = Math.min(340, wrap.clientWidth)
-    const left = Math.max(0, Math.min(tile.offsetLeft, wrap.clientWidth - width))
-    popStyle.value = { left: `${left}px`, top: `${tile.offsetTop + tile.offsetHeight + 10}px` }
-    popArrow.value = `${Math.max(16, Math.min(tile.offsetLeft + tile.offsetWidth / 2 - left, width - 16))}px`
-  } else {
-    popStyle.value = {}
-    popArrow.value = '24px'
-  }
+  closeItemPop()
+  const spot = popSpot(event, skillsWrap.value)
+  popStyle.value = spot.style
+  popArrow.value = spot.arrow
   nextTick(showPop)
+}
+// Where a popup goes: under the tile, as far left as keeps it on the page, with its little arrow pointing at the tile.
+function popSpot(event, wrap) {
+  const tile = event?.currentTarget
+  if (!tile || !wrap?.clientWidth) return { style: {}, arrow: '24px' }
+  const width = Math.min(340, wrap.clientWidth)
+  const left = Math.max(0, Math.min(tile.offsetLeft, wrap.clientWidth - width))
+  return { style: { left: `${left}px`, top: `${tile.offsetTop + tile.offsetHeight + 10}px` }, arrow: `${Math.max(16, Math.min(tile.offsetLeft + tile.offsetWidth / 2 - left, width - 16))}px` }
 }
 // Bring the whole popup into view if it is cut off by the bottom of the screen (it keeps clear of the sticky bars).
 function showPop() {
-  skillsWrap.value?.querySelector('.rsl-pop')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  document.querySelector('.rsl-pop')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
 }
 function closePop() {
   ownSkill.value = ''
@@ -479,9 +550,86 @@ function closePop() {
 }
 function onDocClick(e) {
   if (ownSkill.value && skillsWrap.value && !skillsWrap.value.contains(e.target)) closePop()
+  if (ownItem.value && itemsWrap.value && !itemsWrap.value.contains(e.target)) closeItemPop()
 }
 onMounted(() => document.addEventListener('click', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+
+// The two previews: tapping one opens its picker underneath (only one at a time, and a popup that was open closes).
+const OWN_TILES = [
+  { id: 'skills', title: 'Skills', blurb: 'Any of the 24, to a level or an amount of XP, with a date if you like' },
+  { id: 'items', title: 'Items and others', blurb: 'Drops and capes, with your chance of getting them this year' },
+]
+const PREVIEW_SKILLS = ['Attack', 'Magic', 'Slayer', 'Mining', 'Cooking', 'Farming']
+const previewItems = ['twisted-bow', 'scythe-of-vitur', 'fire-cape', 'abyssal-whip', 'dragon-claws', 'infernal-cape'].map((id) => resolutionItems().find((i) => i.id === id)).filter(Boolean)
+const ownPanel = ref('')
+function togglePanel(id) {
+  ownPanel.value = ownPanel.value === id ? '' : id
+  closePop()
+  closeItemPop()
+}
+const ownCount = computed(() => ({ skills: ownGoals.value.filter((g) => g.skill).length, items: ownGoals.value.filter((g) => g.item).length }))
+
+// Items: the drops and challenge capes of the item goals page, by where they come from. A tap opens a popup for how many raids or kills a week.
+const itemGroups = ITEM_GROUPS.filter((g) => resolutionItems().some((i) => i.group === g))
+const itemGroup = ref(itemGroups[0])
+const shownItems = computed(() => resolutionItems().filter((i) => i.group === itemGroup.value))
+const ITEM_PACES = [1, 3, 5, 10, 20, 40]
+const itemsWrap = ref(null)
+const ownItem = ref('')
+const itemWeek = ref('')
+const itemError = ref('')
+const itemPopStyle = ref({})
+const itemPopArrow = ref('24px')
+const itemPop = computed(() => (ownItem.value ? resolutionItems().find((i) => i.id === ownItem.value) || null : null))
+const itemPicked = (id) => chosen.value.some((x) => itemOfResolution(x)?.item.id === id)
+const unitWord = (item) => unitOf(item)
+const rateLine = (item) => `${rateText(item.rate, item.approx)} per ${unitOf(item)}`
+function pickGroup(g) {
+  itemGroup.value = g
+  closeItemPop()
+}
+function pickItem(item, event) {
+  if (ownItem.value === item.id) return closeItemPop()
+  closePop()
+  ownItem.value = item.id
+  itemError.value = ''
+  // opens on the pace already chosen for it, or the usual one
+  const had = chosen.value.map(itemOfResolution).find((x) => x?.item.id === item.id)
+  itemWeek.value = item.kind === 'completion' ? '' : String(had ? had.perWeek : 10)
+  const spot = popSpot(event, itemsWrap.value)
+  itemPopStyle.value = spot.style
+  itemPopArrow.value = spot.arrow
+  nextTick(showPop)
+}
+function closeItemPop() {
+  ownItem.value = ''
+  itemWeek.value = ''
+  itemError.value = ''
+}
+// What the item would come to at the kills a week typed, worked out as it is filled in.
+const itemPreview = computed(() => {
+  const item = itemPop.value
+  if (!item) return null
+  const n = Number(itemWeek.value)
+  if (item.kind !== 'completion' && !(Number.isInteger(n) && n >= 1)) return null
+  const it = planResolutions([itemResolutionId(item.id, item.kind === 'completion' ? 0 : n)], { skills: skillsNow.value, now: now.value }).items[0]
+  return it ? verdict(it, year, hoursPerWeek.value) : null
+})
+function addItem() {
+  const item = itemPop.value
+  if (!item) return
+  const n = Number(itemWeek.value)
+  if (item.kind !== 'completion' && !(Number.isInteger(n) && n >= 1 && n <= 1000)) {
+    itemError.value = `Enter a whole number from 1 to 1,000 ${unitOf(item)}s a week.`
+    return
+  }
+  const id = itemResolutionId(item.id, item.kind === 'completion' ? 0 : n)
+  // the same item with another pace is the same goal: it is replaced, not listed twice
+  chosen.value = [...chosen.value.filter((x) => itemOfResolution(x)?.item.id !== item.id), id]
+  track('resolutions_pick', { id: `item:${item.id}` })
+  closeItemPop()
+}
 
 // The date to hit it by: from tomorrow to the end of the year after next, with a few quick picks.
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
