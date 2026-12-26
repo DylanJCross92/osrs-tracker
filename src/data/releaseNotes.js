@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-26',
     items: [
+      { kind: 'improved', text: 'A fresh home page: it now shows what clans can do (races, bingo, team breakdowns, Discord posts), the Discord bot and its commands, and a longer list of everything else on TickGains.', link: go('Home', '/') },
       { kind: 'improved', text: 'The Following card on your home page is livelier: it now shows how much XP each player gained in a day (100K or more) and the clue scrolls they completed, alongside their levels, goals and boss kills.', link: go('Home', '/') },
       { kind: 'improved', text: 'XP gained in the Following card is now green with a plus in front of it, so gains stand out from everything else.', link: go('Home', '/') },
     ],

@@ -4,7 +4,7 @@
     <section class="home-hero" id="start">
       <p class="hero-eyebrow">Free OSRS XP tracker</p>
       <h1>Track your gains. <span class="home-accent">Plan your next 99.</span></h1>
-      <p class="home-sub">The free OSRS XP tracker, Account Planner and live GE prices, in one place.</p>
+      <p class="home-sub">The free OSRS XP tracker, Account Planner and live GE prices, plus clan races, bingo and a Discord bot.</p>
 
       <div class="suggest-wrap home-suggest-wrap">
         <form class="home-search" autocomplete="off" @submit.prevent="submitAdd">
@@ -42,6 +42,7 @@
       <p class="hm-hero-links">
         <RouterLink :to="{ name: 'planner' }" @click="track('home_hero_link', { target: 'planner' })">Explore Account Planner <span aria-hidden="true">→</span></RouterLink>
         <RouterLink :to="{ name: 'items' }" @click="track('home_hero_link', { target: 'prices' })">Browse GE Prices <span aria-hidden="true">→</span></RouterLink>
+        <RouterLink :to="{ name: 'clans' }" @click="track('home_hero_link', { target: 'clans' })">Clans &amp; Bingo <span aria-hidden="true">→</span></RouterLink>
         <RouterLink :to="{ name: 'quests' }" @click="track('home_hero_link', { target: 'quests' })">Track Quests &amp; Diaries <span aria-hidden="true">→</span></RouterLink>
       </p>
       <p class="home-nosignup">No sign-up needed to start. A <RouterLink :to="{ name: 'signup' }" @click="track('sign_up_click', { where: 'hero' })">free account</RouterLink> saves your plans, goals and alerts.</p>
@@ -109,10 +110,14 @@
     <!-- The three main features, as tabs with a small live preview -->
     <HomePreview :example="example" :chart-points="chartPoints" :loading="loading" />
 
+    <!-- What is new: clans and competitions, and the Discord bot -->
+    <HomeClans :competitions="competitions" />
+    <HomeDiscord />
+
 
     <!-- 5. The other tools, compact -->
-    <section class="home-section" aria-label="More tools">
-      <h2 class="hm-h2 sec-title">More tools</h2>
+    <section class="home-section" aria-label="More to explore">
+      <h2 class="hm-h2 sec-title">And a lot more, all free</h2>
       <ul class="hm-tools">
         <li v-for="f in tools" :key="f.key">
           <RouterLink :to="f.to" @click="track('home_feature', { feature: f.key })">
@@ -243,6 +248,8 @@ import { track } from '@/utils/analytics'
 import { characterKey, profileLocation } from '@/utils/characters'
 import CheerPill from '@/components/CheerPill.vue'
 import HomePreview from '@/components/home/HomePreview.vue'
+import HomeClans from '@/components/home/HomeClans.vue'
+import HomeDiscord from '@/components/home/HomeDiscord.vue'
 import { vTabComplete } from '@/directives/tabComplete'
 
 const router = useRouter()
@@ -325,16 +332,23 @@ const exampleTo = (tab) =>
 const svg = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
 // The three main features live in HomePreview; these are the rest, in a compact list.
 const tools = computed(() => [
+  { key: 'wrapped', title: 'Year in Review', text: 'Your XP, 99s, biggest day and player type, ready to share.', to: { name: 'wrappedLanding' }, icon: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />') },
+  { key: 'follow', title: 'Follow and celebrate', text: 'See friends level up and send a 🎉.', to: { path: '/discover' }, icon: svg('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z" />') },
+  { key: 'campfires', title: 'Campfires', text: 'Every skill has a fire that burns with the XP it gets.', to: { name: 'campfires' }, icon: svg('<path d="M12 3c1 3 4 4.6 4 8a4 4 0 0 1-8 0c0-1.6.8-2.4 1.6-3.4C10.4 6.6 11.6 5.4 12 3z" /><path d="M5 21h14" />') },
+  { key: 'twin', title: 'Account Twin', text: 'Find whose XP curve matches yours.', to: { name: 'twin' }, icon: svg('<circle cx="9" cy="9" r="5" /><circle cx="15" cy="15" r="5" />') },
+  { key: 'compare', title: 'Compare Players', text: 'Side by side, skill by skill.', to: { path: '/compare' }, icon: svg('<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />') },
+  { key: 'discover', title: 'Player Discovery', text: 'Leaderboards and recent activity.', to: { path: '/discover' }, icon: svg('<circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />') },
   { key: 'tracker', title: 'Quest & Diary Tracker', text: 'Tick off what you have done; plans skip it.', to: { name: 'quests' }, icon: svg('<path d="M9 6h11M9 12h11M9 18h11" /><path d="M3.5 6l1.2 1.2L7 4.8M3.5 12l1.2 1.2L7 10.8M3.5 18l1.2 1.2L7 16.8" />') },
   { key: 'calculators', title: 'Skill Calculators', text: 'XP, time and gp for every skill.', to: { path: '/calculators' }, icon: svg('<rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2" />') },
+  { key: 'methods', title: 'Training Methods', text: 'XP per hour and gp per hour for every skill.', to: { name: 'methods' }, icon: svg('<path d="M3 17l5-5 4 4 8-9" /><path d="M15 7h5v5" />') },
+  { key: 'guides', title: 'Training Maps', text: 'Where to train each skill, on the real map.', to: { name: 'guides' }, icon: svg('<path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z" /><path d="M9 4v13M15 6.5v13" />') },
   { key: 'history', title: 'Historical XP', text: 'Imported Wise Old Man history.', to: exampleTo('history'), icon: svg('<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />') },
-  { key: 'discover', title: 'Player Discovery', text: 'Leaderboards and recent activity.', to: { path: '/discover' }, icon: svg('<circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />') },
-  { key: 'clans', title: 'Clans & Competitions', text: 'Run XP competitions with live boards.', to: { path: '/clans' }, icon: svg('<circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.6" /><path d="M17 14c2.8 0 5 2.2 5 5" />') },
-  { key: 'compare', title: 'Compare Players', text: 'Side by side, skill by skill.', to: { path: '/compare' }, icon: svg('<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />') },
+  { key: 'bingo', title: 'Bingo Maker', text: 'Build an OSRS bingo board in a minute.', to: { name: 'osrsBingo' }, icon: svg('<rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18M15 3v18M3 9h18M3 15h18" />') },
 ])
 const accountBenefits = [
   { title: 'Plans and goals that stay.', text: 'Save them once and they follow you to any device.' },
-  { title: 'Follow players.', text: 'Get told when a friend hits a new 99.' },
+  { title: 'Follow players.', text: 'Get told when a friend hits a new 99, and see their week.' },
+  { title: 'Join or start a clan.', text: 'Run races and bingo with live boards.' },
   { title: 'A dashboard for what is next.', text: 'Built from your own levels, plan and quests.' },
   { title: 'Your own profile.', text: 'Claim your RuneScape name to make it yours.' },
 ]
