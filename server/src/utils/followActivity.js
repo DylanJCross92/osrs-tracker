@@ -25,6 +25,36 @@ function weight(m) {
   return (RANK[m.type] || 0) * 1e9 + Math.min(m.value, 999_999_999)
 }
 
+// A day of XP only makes the list from here up: a few thousand XP is just someone being online.
+export const MIN_XP_DAY = 100_000
+// The reading before a day must be recent, or a player who came back after weeks would show their whole break as one day.
+const MAX_GAP_MS = 60 * 3_600_000
+
+/**
+ * XP gained per player per game day, from the last reading of each day. rows: { playerId, day, at, skills: { Mining: { xp } } }, oldest first for each
+ * player, including the last reading before the window. Returns [{ playerId, day, at, xp, top: { name, gained } }] for days of MIN_XP_DAY or more.
+ */
+export function xpDays(rows, days) {
+  const wanted = new Set(days)
+  const last = new Map()
+  const out = []
+  for (const row of rows) {
+    const before = last.get(row.playerId)
+    last.set(row.playerId, row)
+    if (!before || !wanted.has(row.day) || Date.parse(row.at) - Date.parse(before.at) > MAX_GAP_MS) continue
+    let xp = 0
+    let top = null
+    for (const [name, s] of Object.entries(row.skills || {})) {
+      const gained = before.skills?.[name] ? Number(s.xp) - Number(before.skills[name].xp) : 0
+      if (name === 'Overall' || gained <= 0) continue
+      xp += gained
+      if (!top || gained > top.gained) top = { name, gained }
+    }
+    if (xp >= MIN_XP_DAY) out.push({ playerId: row.playerId, day: row.day, at: row.at, xp, top })
+  }
+  return out
+}
+
 const milestoneText = (m) => `${m.type.endsWith('_xp') ? 'passed' : 'reached'} ${m.title}`
 
 /** The days the list covers, newest first, as 'YYYY-MM-DD' game days ending `today`. */
@@ -36,6 +66,17 @@ export const activityDays = (today) => Array.from({ length: ACTIVITY_DAYS }, (_,
  * is not a gain from nothing. Returns [{ playerId, day, at, bosses: [{ name, gained, total }] }], the most killed first.
  */
 export function bossDays(rows, days) {
+  return gainDays(rows, days, (name) => !ROUTINE.has(name) && isBoss(name))
+}
+
+// Completed clue scrolls by tier. "All" is the sum of the tiers, so it is left out or every clue would be counted twice.
+const isClueTier = (name) => name.startsWith('Clue Scrolls (') && name !== 'Clue Scrolls (all)'
+/** Clue scrolls completed per player per day, the same shape as bossDays (the entries are tiers: 'Clue Scrolls (hard)'). */
+export function clueDays(rows, days) {
+  return gainDays(rows, days, isClueTier)
+}
+
+function gainDays(rows, days, accept) {
   const wanted = new Set(days)
   const last = new Map()
   const out = new Map()
@@ -48,7 +89,7 @@ export function bossDays(rows, days) {
     if (!wanted.has(day)) continue
     for (const [name, [score]] of Object.entries(row.activities)) {
       const gained = before[name] ? score - before[name][0] : 0
-      if (gained <= 0 || ROUTINE.has(name) || !isBoss(name)) continue
+      if (gained <= 0 || !accept(name)) continue
       const key = `${row.playerId}|${day}`
       const entry = out.get(key) || { playerId: row.playerId, day, at: row.capturedAt, bosses: new Map() }
       entry.at = row.capturedAt
@@ -68,9 +109,11 @@ export function bossDays(rows, days) {
  * milestones: [{ playerId, type, skill, value, title, at }]
  * goals: [{ playerId, id, skill, targetType, target, at }]
  * bosses: what bossDays returns
+ * clues: what clueDays returns
+ * xp: what xpDays returns
  * bestDays: [{ playerId, day, xp, skill }] for players whose biggest day is recent
  */
-export function buildActivity({ players, milestones = [], goals = [], bosses = [], bestDays = [], today }) {
+export function buildActivity({ players, milestones = [], goals = [], bosses = [], clues = [], xp = [], bestDays = [], today }) {
   const days = new Set(activityDays(today))
   const byId = new Map(players.map((p) => [p.id, p]))
   const items = []
@@ -106,6 +149,21 @@ export function buildActivity({ players, milestones = [], goals = [], bosses = [
     const [top, ...rest] = b.bosses
     const others = rest.length ? ` · plus ${rest.length} other ${rest.length === 1 ? 'boss' : 'bosses'}` : ''
     add(b.playerId, b.day, b.at, { type: 'boss_day', skill: '', value: dayNumber(b.day) }, `added ${num(top.gained)} ${top.name} KC`, `${num(top.total)} in total${others}`, `your ${top.name} kills`)
+  }
+
+  for (const c of clues) {
+    const total = c.bosses.reduce((sum, t) => sum + t.gained, 0)
+    const tiers = c.bosses.slice(0, 3).map((t) => `${num(t.gained)} ${/\((\w+)\)/.exec(t.name)?.[1] || ''}`.trim())
+    add(c.playerId, c.day, c.at, { type: 'clue_day', skill: '', value: dayNumber(c.day) }, `completed ${num(total)} clue scroll${total === 1 ? '' : 's'}`, tiers.join(' · '), 'your clue scrolls')
+  }
+
+  // A biggest day says it better, so the same day's plain XP line is left out.
+  const best = new Set(bestDays.map((r) => `${r.playerId}|${r.day}`))
+  for (const r of xp) {
+    if (best.has(`${r.playerId}|${r.day}`)) continue
+    const mostly = r.top && r.top.gained >= r.xp / 2
+    const detail = r.top ? `${mostly ? 'Mostly' : 'Led by'} ${r.top.name}, +${shortXp(r.top.gained)}` : ''
+    add(r.playerId, r.day, r.at, { type: 'xp_day', skill: '', value: dayNumber(r.day) }, `gained ${shortXp(r.xp)} XP`, detail, 'your XP day')
   }
 
   for (const r of bestDays) {

@@ -11,7 +11,7 @@ export const followsRouter = Router()
 const writeLimiter = rateLimit({ windowMs: 60_000, max: 60 })
 const feedLimiter = rateLimit({ windowMs: 60_000, max: 60 })
 const gzLimiter = rateLimit({ windowMs: 3_600_000, max: 60, message: 'That is a lot of congratulations, try again later.' })
-const GZ_TYPES = ['skill_level', 'skill_xp', 'total_level', 'total_xp', 'goal', 'boss_day', 'best_day']
+const GZ_TYPES = ['skill_level', 'skill_xp', 'total_level', 'total_xp', 'goal', 'boss_day', 'clue_day', 'xp_day', 'best_day']
 
 const handle = (fn) => async (req, res, next) => {
   try {

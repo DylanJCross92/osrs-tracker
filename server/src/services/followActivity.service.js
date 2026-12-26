@@ -4,8 +4,8 @@ import { recentBestDays } from './bestDays.service.js'
 import { achievementDefinitions, recordCheer } from './milestones.service.js'
 import { addNotification, ownerOfPlayer } from './inbox.service.js'
 import { followedIds } from './follows.service.js'
-import { ACTIVITY_DAYS, ACTIVITY_MAX, activityDays, bossDays, buildActivity, refKey } from '../utils/followActivity.js'
-import { localDay } from '../utils/dates.js'
+import { ACTIVITY_DAYS, ACTIVITY_MAX, activityDays, bossDays, buildActivity, clueDays, refKey, xpDays } from '../utils/followActivity.js'
+import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 
 const TITLES = new Map(achievementDefinitions().map((d) => [`${d.type}|${d.skill}|${d.value}`, d.title]))
 
@@ -17,7 +17,7 @@ async function activityFor(ids) {
   // A day more than the list shows: game days start at 6 AM, and anything older is dropped when it is built.
   const span = ACTIVITY_DAYS + 1
 
-  const [milestones, goals, activity] = await Promise.all([
+  const [milestones, goals, activity, readings] = await Promise.all([
     pool.query(
       `SELECT player_id, milestone_type, skill, value, occurred_at FROM player_milestones
        WHERE player_id = ANY($1::int[]) AND occurred_at IS NOT NULL AND occurred_at > now() - make_interval(days => $2)`,
@@ -42,10 +42,30 @@ async function activityFor(ids) {
        ORDER BY player_id, captured_at`,
       [ids, span],
     ),
+    // The last skills reading of each game day (6 AM to 6 AM) in the window, plus the one before it, so a day's XP is measured from the day before.
+    pool.query(
+      `WITH tracked AS (
+         SELECT s.player_id, s.captured_at, s.skills, to_char((s.captured_at AT TIME ZONE $3) - interval '6 hours', 'YYYY-MM-DD') AS day
+         FROM snapshots s JOIN players p ON p.id = s.player_id
+         WHERE s.player_id = ANY($1::int[]) AND s.captured_at > now() - make_interval(days => $2) AND s.captured_at >= p.created_at - interval '1 minute'
+       )
+       (SELECT DISTINCT ON (player_id, day) player_id, day, captured_at, skills FROM tracked ORDER BY player_id, day, captured_at DESC)
+       UNION ALL
+       SELECT b.player_id, NULL, b.captured_at, b.skills FROM unnest($1::int[]) AS i(id)
+         CROSS JOIN LATERAL (
+           SELECT player_id, captured_at, skills FROM snapshots
+           WHERE player_id = i.id AND captured_at <= now() - make_interval(days => $2)
+           ORDER BY captured_at DESC LIMIT 1
+         ) b
+       ORDER BY player_id, captured_at`,
+      [ids, span, APP_TIMEZONE],
+    ),
   ])
 
   // Only someone who gained this week can have just had their biggest day.
   const bestDays = await recentBestDays(players.filter((p) => p.gains?.week?.xp > 0).map((p) => p.id), today)
+
+  const activityRows = activity.rows.map((r) => ({ playerId: r.player_id, capturedAt: r.captured_at, activities: r.activities }))
 
   return buildActivity({
     players,
@@ -55,7 +75,9 @@ async function activityFor(ids) {
       return title ? [{ playerId: m.player_id, type: m.milestone_type, skill: m.skill, value: Number(m.value), title, at: m.occurred_at }] : []
     }),
     goals: goals.rows.map((g) => ({ playerId: g.player_id, id: g.id, skill: g.skill, targetType: g.target_type, target: Number(g.target_value), at: g.reached_at })),
-    bosses: bossDays(activity.rows.map((r) => ({ playerId: r.player_id, capturedAt: r.captured_at, activities: r.activities })), activityDays(today)),
+    bosses: bossDays(activityRows, activityDays(today)),
+    clues: clueDays(activityRows, activityDays(today)),
+    xp: xpDays(readings.rows.map((r) => ({ playerId: r.player_id, day: r.day, at: r.captured_at, skills: r.skills })), activityDays(today)),
     bestDays,
   })
 }

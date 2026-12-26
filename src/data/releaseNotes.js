@@ -16,6 +16,12 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-26',
+    items: [
+      { kind: 'improved', text: 'The Following card on your home page is livelier: it now shows how much XP each player gained in a day (100K or more) and the clue scrolls they completed, alongside their levels, goals and boss kills.', link: go('Home', '/') },
+    ],
+  },
+  {
     date: '2026-12-25',
     items: [
       { kind: 'improved', text: 'Bingos now show up on the Clans page with the other competitions: in Live, Upcoming, Completed and Mine, in Top competitions, and in the live count.', link: go('Clans', '/clans') },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityDays, bossDays, buildActivity, refKey } from '../../server/src/utils/followActivity.js'
+import { activityDays, bossDays, buildActivity, clueDays, refKey, xpDays } from '../../server/src/utils/followActivity.js'
 
 const TODAY = '2026-12-10'
 // 2 PM Eastern on a December day, well inside that game day.
@@ -58,5 +58,41 @@ describe('following activity', () => {
   it('words a biggest day', () => {
     const [item] = buildActivity({ players, today: TODAY, bestDays: [{ playerId: 1, day: TODAY, xp: 612_000, skill: 'Firemaking' }] })
     expect([item.text, item.detail]).toEqual(['had their biggest day yet', '+612K XP, mostly Firemaking'])
+  })
+
+  it('counts completed clue scrolls by tier, never counting the total twice', () => {
+    const row = (day, activities) => ({ playerId: 1, capturedAt: at(day), activities })
+    const days = clueDays(
+      [
+        row('2026-11-20', { 'Clue Scrolls (all)': [30, 1], 'Clue Scrolls (hard)': [20, 1], 'Clue Scrolls (elite)': [5, 1] }),
+        row(TODAY, { 'Clue Scrolls (all)': [35, 1], 'Clue Scrolls (hard)': [23, 1], 'Clue Scrolls (elite)': [7, 1], Zulrah: [9, 1] }),
+      ],
+      activityDays(TODAY),
+    )
+    const [item] = buildActivity({ players, today: TODAY, clues: days })
+    expect([item.text, item.detail]).toEqual(['completed 5 clue scrolls', '3 hard · 2 elite'])
+    expect(item.ref).toEqual({ type: 'clue_day', skill: '', value: 20261210 })
+  })
+
+  describe('a day of XP', () => {
+    const reading = (day, hour, skills) => ({ playerId: 1, day, at: `${day}T${hour}:00:00Z`, skills: Object.fromEntries(Object.entries(skills).map(([k, xp]) => [k, { xp }])) })
+    const yesterday = '2026-12-09'
+    it('is measured from the last reading of the day before and led by the skill that gained most', () => {
+      const days = xpDays([reading(yesterday, 22, { Overall: 5_000_000, Slayer: 2_000_000, Hitpoints: 1_000_000 }), reading(TODAY, 22, { Overall: 5_500_000, Slayer: 2_400_000, Hitpoints: 1_050_000 })], activityDays(TODAY))
+      expect(days).toHaveLength(1)
+      expect(days[0]).toMatchObject({ day: TODAY, xp: 450_000, top: { name: 'Slayer', gained: 400_000 } })
+      const [item] = buildActivity({ players, today: TODAY, xp: days })
+      expect([item.text, item.detail]).toEqual(['gained 450K XP', 'Mostly Slayer, +400K'])
+      expect(item.ref).toEqual({ type: 'xp_day', skill: '', value: 20261210 })
+    })
+    it('leaves out a quiet day, and a gain across a long gap that is really a whole break', () => {
+      expect(xpDays([reading(yesterday, 22, { Slayer: 1_000_000 }), reading(TODAY, 22, { Slayer: 1_050_000 })], activityDays(TODAY))).toEqual([])
+      expect(xpDays([reading('2026-12-01', 22, { Slayer: 1_000_000 }), reading(TODAY, 22, { Slayer: 3_000_000 })], activityDays(TODAY))).toEqual([])
+    })
+    it('says "led by" when no skill had half of it, and gives way to a biggest day', () => {
+      const days = xpDays([reading(yesterday, 22, { Mining: 0, Smithing: 0, Crafting: 0 }), reading(TODAY, 22, { Mining: 100_000, Smithing: 90_000, Crafting: 80_000 })], activityDays(TODAY))
+      expect(buildActivity({ players, today: TODAY, xp: days })[0].detail).toBe('Led by Mining, +100K')
+      expect(buildActivity({ players, today: TODAY, xp: days, bestDays: [{ playerId: 1, day: TODAY, xp: 270_000, skill: 'Mining' }] }).map((i) => i.ref.type)).toEqual(['best_day'])
+    })
   })
 })
