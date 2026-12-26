@@ -22,6 +22,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { BOT_NOTICE, useDiscordBotNotice } from '@/composables/useDiscordBotNotice'
+import { useResolutionsNotice } from '@/composables/useResolutionsNotice'
 import { DISCORD_BOT_URL } from '@/config'
 import { track } from '@/utils/analytics'
 
@@ -30,7 +31,9 @@ const QUIET = ['login', 'signup', 'forgotPassword', 'resetPassword', 'verifyEmai
 
 const route = useRoute()
 const { pending, dismiss } = useDiscordBotNotice()
-const show = computed(() => pending.value && !!route.name && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
+// The New Year resolutions note comes first; this one waits until it has been seen.
+const { pending: resolutionsFirst } = useResolutionsNotice()
+const show = computed(() => pending.value && !resolutionsFirst.value && !!route.name && !QUIET.includes(route.name) && !String(route.name).startsWith('admin'))
 
 const told = () => ({ notice: BOT_NOTICE.id, page: String(route.name), kind: 'discord_bot' })
 function follow() {

@@ -9,11 +9,12 @@ vi.mock('@/utils/analytics', () => ({ track: (...a) => track(...a) }))
 vi.mock('@/composables/useMyPlayer', () => ({ useMyPlayer: () => ({ ownName: { value: '' } }) }))
 
 // The note remembers what was seen as soon as it loads, so each test starts from a fresh copy of it.
-async function open({ name = 'discover', seen, now = '2026-12-23T12:00:00Z', component = 'DiscordBotNotice' } = {}) {
+async function open({ name = 'discover', seen, now = '2026-12-23T12:00:00Z', component = 'DiscordBotNotice', resolutionsSeen = true } = {}) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(now))
   vi.resetModules()
   localStorage.clear()
+  if (resolutionsSeen) localStorage.setItem('tickgains:resolutions-notice-seen', 'resolutions-2026-12')
   if (seen) localStorage.setItem('tickgains:discord-bot-notice-seen', seen)
   Object.assign(route, { name })
   const C = (await import(`../../src/components/${component}.vue`)).default
@@ -61,6 +62,14 @@ describe('the note about the Discord bot', () => {
     const twins = await open({ component: 'TwinNotice' })
     expect(twins.find('aside').exists()).toBe(false)
     const after = await open({ component: 'TwinNotice', seen: 'discord-bot-2026-12' })
+    expect(after.find('aside').exists()).toBe(true)
+  })
+
+  it('waits for the New Year resolutions note, which comes first', async () => {
+    // from the day that note starts
+    const waiting = await open({ now: '2026-12-27T12:00:00Z', resolutionsSeen: false })
+    expect(waiting.find('aside').exists()).toBe(false)
+    const after = await open({ now: '2026-12-27T12:00:00Z' })
     expect(after.find('aside').exists()).toBe(true)
   })
 })

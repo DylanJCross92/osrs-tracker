@@ -3,6 +3,7 @@
     <SiteHeader />
     <MyPlayerBar />
     <main class="app-main">
+      <ResolutionsNotice />
       <DiscordBotNotice />
       <TwinNotice />
       <FeatureNotice />
@@ -44,6 +45,7 @@ import ToastHost from '@/components/ToastHost.vue'
 import FeatureNotice from '@/components/FeatureNotice.vue'
 import TwinNotice from '@/components/TwinNotice.vue'
 import DiscordBotNotice from '@/components/DiscordBotNotice.vue'
+import ResolutionsNotice from '@/components/ResolutionsNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
 import AuthModal from '@/components/AuthModal.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'
