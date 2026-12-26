@@ -225,7 +225,7 @@ const dateAfter = (from, hours, hoursPerWeek) => new Date(from.getTime() + (hour
  * Returns { year, span, hoursPerWeek, items: [{ id, title, blurb, hours, done, finish, fits, perWeek }], together: { hours, finish, fits, perWeek, count } }.
  * `perWeek` is the hours a week it needs to be finished by 31 December; `finish` is the date at the chosen pace.
  */
-export function planResolutions(ids, { skills = null, doneQuests = null, hoursPerWeek = DEFAULT_HOURS_PER_WEEK, now = new Date() } = {}) {
+export function planResolutions(ids, { skills = null, doneQuests = null, hoursPerWeek = DEFAULT_HOURS_PER_WEEK, now = new Date(), ordered = false } = {}) {
   const year = resolutionYear(now)
   const span = yearSpan(year, now)
   const states = skillStates(skills)
@@ -282,6 +282,8 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     year,
     span,
     hoursPerWeek: hpw,
+    // true when the person chose the order to do them in (the order of `ids`), instead of the quickest first
+    ordered: !!ordered,
     doneQuests: doneSet,
     items,
     together: {
@@ -309,7 +311,7 @@ export function scheduleResolutions(result) {
   const total = span.end.getTime() - yearStart
   const frac = (d) => Math.min(Math.max((d.getTime() - yearStart) / total, 0), 1)
   const training = result.items.filter((i) => !i.done && i.kind !== 'item')
-  const order = [...training].sort((a, b) => (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline && b.deadline ? a.deadline - b.deadline : a.hours - b.hours))
+  const order = result.ordered ? training : [...training].sort((a, b) => (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline && b.deadline ? a.deadline - b.deadline : a.hours - b.hours))
   const hoursOfList = (list) => trainingHours(list, result.doneQuests)
   let before = 0
   const segments = order.map((item, k) => {
@@ -486,21 +488,22 @@ const tokenOf = (id) => {
 }
 
 /** The query that carries a set of resolutions: ?u=name&r=max-cape,s-slayer&h=15. Nothing else is in it. */
-export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HOURS_PER_WEEK } = {}) {
+export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HOURS_PER_WEEK, ordered = false } = {}) {
   const q = {}
   if (name) q.u = name
   const tokens = ids.map(tokenOf).filter((t) => tokenId(t))
   if (tokens.length) q.r = tokens.join(',')
   if (Number(hoursPerWeek) && Number(hoursPerWeek) !== DEFAULT_HOURS_PER_WEEK) q.h = String(Math.round(Number(hoursPerWeek)))
+  if (ordered) q.o = '1'
   return q
 }
 
-/** The other way: { name, ids, hoursPerWeek } from a query, ignoring anything that is not one of ours. */
+/** The other way: { name, ids, hoursPerWeek, ordered? } from a query, ignoring anything that is not one of ours. */
 export function parseResolutionQuery(query = {}) {
   const one = (v) => (Array.isArray(v) ? v[0] : v)
   const name = String(one(query.u) || '').trim()
   const ids = onePerSkill([...new Set(String(one(query.r) || '').split(',').map(tokenId).filter(Boolean))]).slice(0, 12)
   const h = Math.round(Number(one(query.h)))
   const hoursPerWeek = h >= MIN_HOURS_PER_WEEK && h <= MAX_HOURS_PER_WEEK ? h : DEFAULT_HOURS_PER_WEEK
-  return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek }
+  return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek, ...(one(query.o) === '1' ? { ordered: true } : {}) }
 }

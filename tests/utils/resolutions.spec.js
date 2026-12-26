@@ -466,3 +466,28 @@ describe('the picture says what the timeline says', () => {
   })
 })
 
+describe('choosing the order', () => {
+  const ids = ['skill:Runecraft', 'skill:Mining', 'skill:Fishing']
+  it('does the quickest first until an order is chosen, then follows the list', () => {
+    const quick = scheduleResolutions(planResolutions(ids, { skills: at(70), hoursPerWeek: 40, now: DEC }))
+    const hours = quick.segments.map((s) => s.hours)
+    expect(hours).toEqual([...hours].sort((a, b) => a - b))
+    const chosen = scheduleResolutions(planResolutions(ids, { skills: at(70), hoursPerWeek: 40, now: DEC, ordered: true }))
+    expect(chosen.segments.map((s) => s.id)).toEqual(ids)
+    expect(chosen.segments.map((s) => s.id)).not.toEqual(quick.segments.map((s) => s.id))
+    // each starts where the one before was played to, so the first one chosen starts the year
+    expect(chosen.segments[0].start.getTime()).toBeLessThan(chosen.segments[1].start.getTime())
+  })
+  it('puts the picture in the chosen order too', () => {
+    const r = planResolutions(ids, { skills: at(70), hoursPerWeek: 40, now: DEC, ordered: true })
+    expect(cardModel(r).rows.map((x) => x.id)).toEqual(ids)
+  })
+  it('keeps the chosen order in the link, and reads it back', () => {
+    const q = resolutionQuery({ name: 'Zezima', ids, ordered: true })
+    expect(q.o).toBe('1')
+    expect(parseResolutionQuery(q).ordered).toBe(true)
+    expect(resolutionQuery({ name: 'Zezima', ids }).o).toBeUndefined()
+    expect(parseResolutionQuery(resolutionQuery({ ids })).ordered).toBeUndefined()
+  })
+})
+

@@ -16,7 +16,7 @@ import ResolutionsView from '@/views/ResolutionsView.vue'
 const mountView = () => mount(ResolutionsView, { global: { stubs: { RouterLink: RouterLinkStub, PlannerPlayerBox: true, CopyButton: true, ShareIcon: true } } })
 
 const shown = (w, id) => !(w.find(`#${id}`).attributes('style') || '').includes('display: none')
-const pick = (w, skill) => w.findAll('.rsl-skill').find((b) => b.text() === skill).trigger('click')
+const pick = (w, skill) => w.findAll('.rsl-skill').find((b) => b.find('span').text() === skill).trigger('click')
 
 describe('the resolutions page', () => {
   beforeEach(() => {
@@ -147,6 +147,79 @@ describe('the resolutions page', () => {
     await w.find('.rsl-pop').trigger('submit')
     const own = w.findAll('.rsl-chip.is-on').map((c) => c.find('b').text()).filter((t) => /Mining|Cooking/.test(t))
     expect(own).toEqual(['95 Mining', '80 Cooking'])
+  })
+
+  it('marks the skills that already have a goal in the plan, with what the goal is', async () => {
+    const w = mountView()
+    const tile = (skill) => w.findAll('.rsl-skill').find((b) => b.text().startsWith(skill))
+    expect(w.findAll('.rsl-planned')).toHaveLength(0)
+    await pick(w, 'Mining')
+    await w.find('.rsl-own-input').setValue('90')
+    await w.find('.rsl-pop').trigger('submit')
+    expect(tile('Mining').classes()).toContain('is-picked')
+    expect(tile('Mining').find('.rsl-planned').text()).toBe('90 ✓')
+    expect(tile('Cooking').find('.rsl-planned').exists()).toBe(false)
+    await pick(w, 'Slayer')
+    await w.findAll('.rsl-unit button')[1].trigger('click')
+    await w.find('.rsl-own-input').setValue('13m')
+    await w.find('.rsl-pop').trigger('submit')
+    expect(tile('Slayer').find('.rsl-planned').text()).toBe('13M XP ✓')
+    // taking the goal off the list takes the mark off the tile
+    await w.findAll('.rsl-chip.is-on').find((c) => c.text().includes('90 Mining')).trigger('click')
+    expect(tile('Mining').classes()).not.toContain('is-picked')
+  })
+
+  it('lets you move a goal earlier or later on the timeline', async () => {
+    const w = mountView()
+    for (const [skill, level] of [['Mining', '90'], ['Slayer', '90']]) {
+      await pick(w, skill)
+      await w.find('.rsl-own-input').setValue(level)
+      await w.find('.rsl-pop').trigger('submit')
+    }
+    const names = () => w.findAll('.rsl-gantt-row:not(.is-rolling) .rsl-gantt-label b').map((b) => b.text())
+    const before = names()
+    expect(before.length).toBeGreaterThan(1)
+    const last = before.length - 1
+    expect(w.text()).toContain('Quickest first')
+    // the first goal cannot go earlier, the last cannot go later
+    expect(w.findAll('.rsl-move')[0].findAll('button')[0].attributes('disabled')).toBeDefined()
+    expect(w.findAll('.rsl-move')[last].findAll('button')[1].attributes('disabled')).toBeDefined()
+    await w.findAll('.rsl-move')[last].findAll('button')[0].trigger('click')
+    const swapped = [...before]
+    ;[swapped[last - 1], swapped[last]] = [swapped[last], swapped[last - 1]]
+    expect(names()).toEqual(swapped)
+    expect(w.text()).toContain('In the order you chose')
+    await w.find('.rsl-order-note .btn-text').trigger('click')
+    expect(names()).toEqual(before)
+  })
+
+  it('lets you drag a goal to a new place on the timeline', async () => {
+    const w = mountView()
+    for (const [skill, level] of [['Mining', '90'], ['Slayer', '90']]) {
+      await pick(w, skill)
+      await w.find('.rsl-own-input').setValue(level)
+      await w.find('.rsl-pop').trigger('submit')
+    }
+    const rows = () => w.findAll('.rsl-gantt-row:not(.is-rolling):not(.is-done)')
+    const names = () => rows().map((r) => r.find('b').text())
+    const before = names()
+    const last = before.length - 1
+    expect(rows()[0].attributes('draggable')).toBe('true')
+    const dataTransfer = { setData() {}, effectAllowed: '' }
+    // drag the last goal onto the upper half of the first: it goes first
+    await rows()[last].trigger('dragstart', { dataTransfer })
+    await rows()[0].trigger('dragover', { dataTransfer, clientY: -1 })
+    expect(rows()[0].classes()).toContain('drop-before')
+    await rows()[0].trigger('drop', { dataTransfer })
+    expect(names()).toEqual([before[last], ...before.slice(0, last)])
+    expect(w.text()).toContain('In the order you chose')
+    // dropping it on the lower half of the last row puts it last again
+    await rows()[0].trigger('dragstart', { dataTransfer })
+    await rows()[last].trigger('dragover', { dataTransfer, clientY: 100000 })
+    expect(rows()[last].classes()).toContain('drop-after')
+    await rows()[last].trigger('drop', { dataTransfer })
+    expect(names()).toEqual(before)
+    expect(w.findAll('.is-dragging')).toHaveLength(0)
   })
 
   it('says what is wrong with a goal that cannot be used, and adds nothing', async () => {

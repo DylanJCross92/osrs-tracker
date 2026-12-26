@@ -224,7 +224,7 @@ input.rsl-hours:focus-visible { outline: none; border-bottom-style: solid; borde
 
 /* The year as a schedule: a label on the left, a track of twelve months on the right, and the goals end to end */
 .rsl-gantt { margin-top: 14px; }
-.rsl-gantt-months, .rsl-row.rsl-gantt-row, .rsl-gantt-finish { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 4px 14px; align-items: center; list-style: none; }
+.rsl-gantt-months, .rsl-row.rsl-gantt-row, .rsl-gantt-finish { display: grid; grid-template-columns: 244px minmax(0, 1fr); gap: 4px 14px; align-items: center; list-style: none; }
 .rsl-gantt-finish.is-fits .rsl-gantt-label b { color: var(--xp-green); }
 .rsl-gantt-finish.is-short .rsl-gantt-label b { color: #e0a04a; }
 .rsl-gantt-months .rsl-months { margin: 0; }
@@ -283,3 +283,22 @@ input.rsl-hours:focus-visible { outline: none; border-bottom-style: solid; borde
 }
 @media (prefers-reduced-motion: reduce) { .rsl-more-tile, .rsl-more-chev { transition: none; } }
 
+
+/* a skill that already has a goal in the plan */
+.rsl-skill.is-picked { border-color: rgba(var(--gold-rgb), 0.7); background: rgba(var(--gold-rgb), 0.08); }
+.rsl-skill .rsl-planned { flex: none; margin-left: auto; color: var(--gold-bright); font-size: 0.76rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+
+/* choosing the order on the timeline */
+.rsl-move { flex: none; display: inline-flex; flex-direction: column; gap: 2px; margin-left: auto; }
+.rsl-move button { display: flex; align-items: center; justify-content: center; width: 22px; height: 18px; padding: 0; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.rsl-move button:hover:not(:disabled), .rsl-move button:focus-visible { color: var(--gold-bright); border-color: rgba(var(--gold-rgb), 0.6); }
+.rsl-move button:disabled { opacity: 0.25; cursor: default; }
+.rsl-order-note { margin: 10px 0 0; }
+
+/* dragging a goal to a new place on the timeline */
+.rsl-gantt-row.is-movable { cursor: grab; }
+.rsl-gantt-row.is-movable:active { cursor: grabbing; }
+.rsl-gantt-row.is-dragging { opacity: 0.45; }
+.rsl-gantt-row.drop-before { box-shadow: 0 -2px 0 0 var(--gold-bright); }
+.rsl-gantt-row.drop-after { box-shadow: 0 2px 0 0 var(--gold-bright); }
+.rsl-gantt-row img { -webkit-user-drag: none; user-select: none; }

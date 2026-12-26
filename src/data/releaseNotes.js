@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-26',
     items: [
+      { kind: 'new', text: 'On your New Year resolutions timeline you can now choose what to do first: drag a goal to a new place or use its arrows, and the dates and the picture you post follow. Skills that are already in your plan are marked on the skill list too.', link: go('Resolutions', '/resolutions') },
       { kind: 'fixed', text: 'The picture you post from New Year resolutions now shows the same dates as the timeline, one goal after another, instead of dating every goal from 1 January.', link: go('Resolutions', '/resolutions') },
       { kind: 'fixed', text: 'New Year resolutions: a Farming goal now counts the days the crops take to grow, so it no longer says January when the plants cannot be ready by then. Each skill also has just one goal, so picking another target for it replaces the first.', link: go('Resolutions', '/resolutions') },
       { kind: 'new', text: 'Items on your New Year resolutions: pick a Twisted bow, a Scythe, a Fire cape or any other drop from the item goals list, say how many raids or kills a week you will do, and see the chance of getting it in 2027. They show in the picture you post too, which is now bigger and easier to read. Your goals now sit on a timeline of the year, one after another, so you can see what you would be doing in March, with a star where it all finishes.', link: go('Resolutions', '/resolutions') },

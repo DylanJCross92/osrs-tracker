@@ -90,9 +90,10 @@
       <div v-show="ownPanel === 'skills'" id="rsl-own-skills" class="rsl-own" role="group" aria-label="Add your own goal">
         <div ref="skillsWrap" class="rsl-skills-wrap">
           <div class="rsl-skills" role="group" aria-label="Skills">
-            <button v-for="skill in SKILL_NAMES" :key="skill" type="button" class="rsl-skill" :class="{ 'is-on': ownSkill === skill }" :aria-pressed="ownSkill === skill" :aria-expanded="ownSkill === skill" @click="pickSkill(skill, $event)">
+            <button v-for="skill in SKILL_NAMES" :key="skill" type="button" class="rsl-skill" :class="{ 'is-on': ownSkill === skill, 'is-picked': !!planned.get(skill) }" :title="planned.get(skill) ? `In your plan: ${planned.get(skill)}. Tap to change it.` : null" :aria-pressed="ownSkill === skill" :aria-expanded="ownSkill === skill" @click="pickSkill(skill, $event)">
               <img :src="skillIconSrc(skill)" alt="" width="24" height="24" loading="lazy" />
               <span>{{ skill }}</span>
+              <em v-if="planned.get(skill)" class="rsl-planned" aria-label="In your plan">{{ planned.get(skill) }} ✓</em>
             </button>
           </div>
           <!-- A small popup beside the skill: the level or XP to reach, and a date to hit it by -->
@@ -205,12 +206,16 @@
         <!-- The year as a schedule: one goal after another, each starting where the last ended -->
         <ul class="rsl-gantt rsl-rows" :aria-label="`Your ${year} schedule`">
           <li class="rsl-gantt-months" aria-hidden="true"><span /><div class="rsl-months"><span v-for="m in MONTHS" :key="m">{{ m }}</span></div></li>
-          <li v-for="s in schedule.segments" :key="s.id" class="rsl-row rsl-gantt-row" :class="`is-${s.tone}`">
+          <li v-for="(s, k) in schedule.segments" :key="s.id" class="rsl-row rsl-gantt-row" :class="[`is-${s.tone}`, { 'is-movable': schedule.segments.length > 1, 'is-dragging': dragId === s.id, 'drop-before': dragId && overId === s.id && dragId !== s.id, 'drop-after': dragId && overEnd && k === schedule.segments.length - 1 }]" :draggable="schedule.segments.length > 1" @dragstart="dragStart(s.id, $event)" @dragover="dragOver(s.id, k, $event)" @drop="dropRow($event)" @dragend="dragEnd">
             <div class="rsl-row-main rsl-gantt-label">
               <img v-if="s.skill" :src="skillIconSrc(s.skill)" alt="" width="24" height="24" />
               <img v-else-if="s.cape" :src="capeImage(s.cape)" alt="" width="24" height="24" />
               <i v-else class="rsl-gantt-dot" aria-hidden="true" />
               <span><b>{{ s.title }}</b><small>{{ rangeText(s) }}</small></span>
+              <span v-if="schedule.segments.length > 1" class="rsl-move" role="group" :aria-label="`Move ${s.title}`">
+                <button type="button" :disabled="k === 0" :aria-label="`Do ${s.title} earlier`" @click="move(s.id, -1)"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+                <button type="button" :disabled="k === schedule.segments.length - 1" :aria-label="`Do ${s.title} later`" @click="move(s.id, 1)"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+              </span>
             </div>
             <div class="rsl-gantt-track" aria-hidden="true">
               <i class="rsl-gbar" :class="{ 'is-over': s.tone === 'short' }" :style="{ left: pct(s.left), width: pct(s.width) }"><em v-if="s.width > 0.1">{{ formatHours(s.hours) }}</em></i>
@@ -238,6 +243,10 @@
             <div class="rsl-gantt-track" aria-hidden="true"><i class="rsl-gstar" :style="{ left: pct(finishAt) }" /></div>
           </li>
         </ul>
+        <p v-if="schedule.segments.length > 1" class="rsl-own-hint rsl-order-note">
+          <template v-if="ordered">In the order you chose. <button type="button" class="btn-text" @click="quickestFirst">Back to quickest first</button></template>
+          <template v-else>Quickest first. Drag a goal, or use its arrows, to choose what you do first.</template>
+        </p>
         <!-- Make them real: the planner gets a goal for each skill, from the player's own XP -->
         <div v-if="plannable.length" class="rsl-plan">
           <button type="button" class="btn btn-primary" :disabled="!player" @click="toPlanner(plannableGoals, 'all')">Set {{ plannable.length > 1 ? 'these' : 'this' }} as goals in the planner →</button>
@@ -358,8 +367,12 @@ const doneQuests = useDoneQuests()
 // What was asked for in the link, if anything.
 const asked = parseResolutionQuery(route.query)
 const chosen = ref(asked.ids.length ? asked.ids : ['max-cape'])
+// The order to do them in: the quickest first until the arrows are used, and after that the order of the list.
+const ordered = ref(!!asked.ordered)
 const hoursPerWeek = ref(asked.hoursPerWeek)
 // The goals in one skill (99, or the person's own level or XP) are shown as chips of their own, after the presets.
+// The skills that already have a goal on the list above, and what the goal is ("99", "13M XP"), shown on their tiles.
+const planned = computed(() => new Map(chosen.value.map(describeResolution).filter((g) => g?.skill).map((g) => [g.skill, g.title.replace(`${g.skill} to `, '').replace(` ${g.skill}`, '')])))
 const ownGoals = computed(() => chosen.value.map(describeResolution).filter((g) => g?.skill || g?.item))
 // How far along the slider the handle is, so the track can be filled up to it.
 const fill = computed(() => `${((Math.min(hoursPerWeek.value, SLIDER_MAX_HOURS) - MIN_HOURS_PER_WEEK) / (SLIDER_MAX_HOURS - MIN_HOURS_PER_WEEK)) * 100}%`)
@@ -385,6 +398,63 @@ const countdown = computed(() => countdownText(year, now.value))
 const pct = (f) => `${Math.round(f * 1000) / 10}%`
 // The year as a schedule: the goals end to end (utils/resolutions.js scheduleResolutions), each with the verdict the lanes used to show.
 const schedule = computed(() => scheduleResolutions(result.value))
+// Move a goal one place earlier or later on the timeline. The first move fixes the order as it is on screen, and the goal then swaps places with its neighbor.
+function move(id, step) {
+  const ids = schedule.value.segments.map((s) => s.id)
+  const at = ids.indexOf(id)
+  const other = ids[at + step]
+  if (at < 0 || !other) return
+  moveBefore(id, step < 0 ? other : ids[at + step + 1] || null, 'arrow')
+}
+// Put a goal in front of another one (or last when `beforeId` is null). Used by the arrows and by dragging, and the first move fixes the order as it is on screen.
+function moveBefore(id, beforeId, how) {
+  const shown = schedule.value.segments.map((s) => s.id)
+  if (!shown.includes(id) || id === beforeId || (beforeId && !shown.includes(beforeId))) return
+  const base = ordered.value ? chosen.value : [...shown, ...chosen.value.filter((x) => !shown.includes(x))]
+  // work on the goals on the timeline, and keep the ones that are not on it (items, done) where they are in the list
+  const line = base.filter((x) => shown.includes(x)).filter((x) => x !== id)
+  line.splice(beforeId ? line.indexOf(beforeId) : line.length, 0, id)
+  let n = 0
+  const next = base.map((x) => (shown.includes(x) ? line[n++] : x))
+  if (next.join() === base.join() && ordered.value) return
+  ordered.value = true
+  chosen.value = next
+  track('resolutions_reorder', { how })
+}
+// Dragging a row: the row being dragged, and the row it is over (the line shows above it, or under the last one).
+const dragId = ref(null)
+const overId = ref(null)
+const overEnd = ref(false)
+function dragStart(id, e) {
+  dragId.value = id
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', id)
+  }
+}
+function dragOver(id, k, e) {
+  if (!dragId.value) return
+  e.preventDefault()
+  const box = e.currentTarget.getBoundingClientRect()
+  const lower = e.clientY > box.top + box.height / 2
+  const last = k === schedule.value.segments.length - 1
+  overEnd.value = lower && last
+  overId.value = overEnd.value ? null : lower ? schedule.value.segments[k + 1].id : id
+}
+function dropRow(e) {
+  if (!dragId.value) return
+  e.preventDefault()
+  moveBefore(dragId.value, overEnd.value ? null : overId.value, 'drag')
+  dragEnd()
+}
+function dragEnd() {
+  dragId.value = null
+  overId.value = null
+  overEnd.value = false
+}
+function quickestFirst() {
+  ordered.value = false
+}
 const shortDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() > year ? { year: 'numeric' } : {}) })
 const rangeText = (s) => `${shortDay(s.start)} to ${shortDay(s.finish)} · ${formatHours(s.hours)}${s.item?.waitDays ? ' · crops growing' : ''}${s.late ? ` · after your ${shortDay(s.deadline)} date` : s.over ? ` · past ${year}` : ''}`
 const finishAt = computed(() => Math.min(Math.max((schedule.value.finish.getTime() - new Date(year, 0, 1).getTime()) / (result.value.span.end.getTime() - new Date(year, 0, 1).getTime()), 0), 1))
@@ -455,7 +525,7 @@ onMounted(() => {
 // The answer. Without a player it is for the sample account, said so on the page, and nothing can be shared.
 const sampleSkills = Object.fromEntries(SKILL_NAMES.map((s) => [s, { xp: xpAtLevel(SAMPLE_LEVELS[s] || (s === 'Hitpoints' ? 10 : 1)) }]))
 const skillsNow = computed(() => player.value?.latest?.skills || sampleSkills)
-const result = computed(() => planResolutions(chosen.value, { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value }))
+const result = computed(() => planResolutions(chosen.value, { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value }))
 const verdicts = computed(() => result.value.items.map((it) => verdict(it, year, hoursPerWeek.value)))
 const together = computed(() => verdict({ ...result.value.together, done: false }, year, hoursPerWeek.value))
 
@@ -677,7 +747,7 @@ function addOwn() {
 }
 
 // The link keeps the page in step with what is chosen, so copying the address bar shares the same answer.
-const query = computed(() => resolutionQuery({ name: player.value?.displayName || '', ids: chosen.value, hoursPerWeek: hoursPerWeek.value }))
+const query = computed(() => resolutionQuery({ name: player.value?.displayName || '', ids: chosen.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value }))
 let queryTimer = null
 watch(
   query,
