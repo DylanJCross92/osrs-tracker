@@ -163,7 +163,7 @@ export function buildActivity({ players, milestones = [], goals = [], bosses = [
     if (best.has(`${r.playerId}|${r.day}`)) continue
     const mostly = r.top && r.top.gained >= r.xp / 2
     const detail = r.top ? `${mostly ? 'Mostly' : 'Led by'} ${r.top.name}, +${shortXp(r.top.gained)}` : ''
-    add(r.playerId, r.day, r.at, { type: 'xp_day', skill: '', value: dayNumber(r.day) }, `gained ${shortXp(r.xp)} XP`, detail, 'your XP day')
+    add(r.playerId, r.day, r.at, { type: 'xp_day', skill: '', value: dayNumber(r.day) }, `gained +${shortXp(r.xp)} XP`, detail, 'your XP day')
   }
 
   for (const r of bestDays) {

@@ -82,7 +82,7 @@ describe('following activity', () => {
       expect(days).toHaveLength(1)
       expect(days[0]).toMatchObject({ day: TODAY, xp: 450_000, top: { name: 'Slayer', gained: 400_000 } })
       const [item] = buildActivity({ players, today: TODAY, xp: days })
-      expect([item.text, item.detail]).toEqual(['gained 450K XP', 'Mostly Slayer, +400K'])
+      expect([item.text, item.detail]).toEqual(['gained +450K XP', 'Mostly Slayer, +400K'])
       expect(item.ref).toEqual({ type: 'xp_day', skill: '', value: 20261210 })
     })
     it('leaves out a quiet day, and a gain across a long gap that is really a whole break', () => {

@@ -25,8 +25,8 @@
               <ThemedAvatar frame="fol-avatar" :name="item.username" />
             </RouterLink>
             <div class="fol-main">
-              <RouterLink class="fol-line" :to="{ name: 'playerDetail', params: { username: item.username } }"><b>{{ item.displayName }}</b> {{ item.text }}</RouterLink>
-              <small v-if="subline(item)" class="fol-sub">{{ subline(item) }}</small>
+              <RouterLink class="fol-line" :to="{ name: 'playerDetail', params: { username: item.username } }"><b>{{ item.displayName }}</b> <template v-for="(part, i) in gains(item.text)" :key="i"><span v-if="part.up" class="fol-up">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></RouterLink>
+              <small v-if="subline(item)" class="fol-sub"><template v-for="(part, i) in gains(subline(item))" :key="i"><span v-if="part.up" class="fol-up">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></small>
             </div>
             <button type="button" class="fol-gz" :aria-pressed="item.cheered" :aria-label="cheerLabel(item)" :title="item.cheered ? 'You celebrated this' : 'Celebrate'" @click="celebrate(item)">
               <span aria-hidden="true">🎉</span><span v-if="item.cheers" class="fol-count">{{ item.cheers }}</span>
@@ -105,6 +105,10 @@ const dayGroups = computed(() => {
   }
   return groups
 })
+// XP gained is always green with a + before it: the "+273.5K XP" in a line, or the "+150.6K" after "Mostly Farming,".
+function gains(text) {
+  return String(text || '').split(/(\+[\d.,]+[KMB]?(?: XP)?)/).filter(Boolean).map((t) => ({ text: t, up: t.startsWith('+') }))
+}
 const lineKey = (item) => `${item.username}|${item.ref.type}|${item.ref.skill}|${item.ref.value}`
 // The line's own detail, or for something from today with none, how long ago.
 function subline(item) {

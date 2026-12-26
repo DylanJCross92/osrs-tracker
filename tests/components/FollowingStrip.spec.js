@@ -46,6 +46,14 @@ describe('Following list', () => {
     w.unmount()
   })
 
+  it('shows XP gained in green with its plus, in the line and in the detail', async () => {
+    const w = await open([player('mo', 5)], [line('mo', { text: 'gained +273.5K XP', detail: 'Mostly Farming, +150.6K' }), line('jake', { text: 'reached 70 Crafting' })])
+    expect(w.findAll('.fol-up').map((u) => u.text())).toEqual(['+273.5K XP', '+150.6K'])
+    expect(w.findAll('.fol-line')[0].text()).toBe('mo gained +273.5K XP')
+    expect(w.findAll('.fol-line')[1].find('.fol-up').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('adds a second line only for a milestone of the last couple of days', async () => {
     const w = await open([
       player('fresh', 2, { latest: { title: '70 Crafting', at: daysAgo(0) } }),
