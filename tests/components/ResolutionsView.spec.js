@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 
@@ -8,12 +8,21 @@ const push = vi.fn()
 const player = ref(null)
 vi.mock('vue-router', () => ({ useRoute: () => ({ query }), useRouter: () => ({ replace, push }) }))
 vi.mock('@/composables/useTrackerPlayer', () => ({ useTrackerPlayer: () => ({ player, loading: ref(false), error: ref(''), load: vi.fn(), clear: vi.fn() }) }))
+const loggedIn = ref(false)
+vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ loggedIn }) }))
 vi.mock('@/composables/useDoneQuests', () => ({ useDoneQuests: () => ref([]) }))
 vi.mock('@/utils/resolutionImage', () => ({ drawResolutionImage: vi.fn(), resolutionFileName: () => 'x.png' }))
 
 import ResolutionsView from '@/views/ResolutionsView.vue'
 
-const mountView = () => mount(ResolutionsView, { global: { stubs: { RouterLink: RouterLinkStub, PlannerPlayerBox: true, CopyButton: true, ShareIcon: true } } })
+// Every page mounted is taken down after its test, so a save that was waiting for its moment never lands in the next test.
+const mounted = []
+const mountView = () => {
+  const w = mount(ResolutionsView, { global: { stubs: { RouterLink: RouterLinkStub, PlannerPlayerBox: true, CopyButton: true, ShareIcon: true } } })
+  mounted.push(w)
+  return w
+}
+afterEach(() => mounted.splice(0).forEach((w) => w.unmount()))
 
 const shown = (w, id) => !(w.find(`#${id}`).attributes('style') || '').includes('display: none')
 const pick = (w, skill) => w.findAll('.rsl-skill').find((b) => b.find('span').text() === skill).trigger('click')
@@ -24,6 +33,7 @@ describe('the resolutions page', () => {
     replace.mockClear()
     push.mockClear()
     player.value = null
+    loggedIn.value = false
     localStorage.clear()
   })
 
@@ -548,6 +558,45 @@ describe('the resolutions page', () => {
       expect(w.findAll('.rsl-row.is-done')).toHaveLength(2)
       expect(w.findAll('.rsl-row .rsl-gbar')).toHaveLength(0)
       expect(w.find('.rsl-row.is-done').text()).toContain('Already done')
+    })
+  })
+
+  describe('keeping them', () => {
+    const savedNow = () => JSON.parse(localStorage.getItem('tickgains-resolutions-v1') || 'null')
+
+    it('saves what was picked, the hours a week and the style, after a change', async () => {
+      vi.useFakeTimers()
+      const w = mountView()
+      await w.findAll('.rsl-chip').find((c) => c.find('b').text() === 'Quest cape').trigger('click')
+      await vi.advanceTimersByTimeAsync(700)
+      vi.useRealTimers()
+      expect(savedNow()).toMatchObject({ ids: ['max-cape', 'quest-cape'], hoursPerWeek: 10, strategy: 'fast', discord: true })
+      expect(savedNow().query).toContain('r=max-cape,quest-cape')
+    })
+
+    it('opens on what was saved, with its hours, when the link names no goals', () => {
+      localStorage.setItem('tickgains-resolutions-v1', JSON.stringify({ ids: ['all-90', 'skill:Slayer'], hoursPerWeek: 22, ordered: true, strategy: 'cheap' }))
+      const w = mountView()
+      expect(w.findAll('.rsl-chip.is-on').map((c) => c.find('b').text())).toEqual(['Every skill to 90', '99 Slayer'])
+    })
+
+    it('does not save over your own when you only opened somebody else\'s link', async () => {
+      localStorage.setItem('tickgains-resolutions-v1', JSON.stringify({ ids: ['all-90'], hoursPerWeek: 22 }))
+      query = { r: 'quest-cape', h: '5' }
+      vi.useFakeTimers()
+      const w = mountView()
+      expect(w.findAll('.rsl-chip.is-on').map((c) => c.find('b').text())).toEqual(['Quest cape'])
+      await vi.advanceTimersByTimeAsync(2000)
+      vi.useRealTimers()
+      expect(savedNow().ids).toEqual(['all-90'])
+    })
+
+    it('tells a signed-in person it is on their account, with the Discord choice, and a signed-out one to sign in', () => {
+      expect(mountView().find('.rsl-saved').text()).toContain('Sign in to keep these')
+      loggedIn.value = true
+      const w = mountView()
+      expect(w.find('.rsl-saved').text()).toContain('Saved to your account')
+      expect(w.find('.rsl-saved input[type="checkbox"]').element.checked).toBe(true)
     })
   })
 })

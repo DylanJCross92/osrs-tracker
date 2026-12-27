@@ -12,6 +12,7 @@ import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsRepl
 import { loadMembers } from './clans.service.js'
 import { recordPlayerLookup } from './discordUsage.service.js'
 import { getBingo, listClanBingo } from './bingo.service.js'
+import { savedResolutionsFor } from './savedResolutions.service.js'
 import { getCompetition, listClanCompetitions } from './competitions.service.js'
 import { clanBingoReply, clanCompetitionReply, clanInfoReply, clanTopReply } from '../utils/clanDiscord.js'
 import { questPages } from '../utils/questBook.js'
@@ -125,7 +126,9 @@ const handlers = {
   async resolutions({ options }, userId) {
     // Without a name or a link it still answers: the page, to type a name in there.
     const player = options.player ? await playerFor(options.player, userId) : counted(await linkedPlayer(userId))
-    return resolutionsReply(player)
+    // Your own player (none typed): the goals you set up on the site, when you have claimed that player and left them on for Discord.
+    const saved = player && !options.player ? await savedResolutionsFor(player.id).catch(() => null) : null
+    return resolutionsReply(player, { saved })
   },
 
   async price({ options }) {

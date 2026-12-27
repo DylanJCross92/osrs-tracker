@@ -2,13 +2,16 @@ import { pool } from '../db.js'
 import { TIME_CAP_MS } from '../utils/accountUsage.js'
 import { INTERACTION_EVENT, SESSION_GAP_MINUTES } from '../utils/journeys.js'
 import { SHARE_EVENT_NAMES, summarizeDrivers } from '../utils/shareDrivers.js'
-import { SQL_STATS_TODAY, sqlStatsDay } from '../utils/statsDay.js'
-import { SQL_HOUR_START, isHourly, sqlSince } from '../utils/statsRange.js'
+import { SQL_STATS_TODAY, sqlStatsDay, statsDay } from '../utils/statsDay.js'
+import { SQL_HOUR_START, bucketLabels, isHourly, sqlBucket, sqlSince } from '../utils/statsRange.js'
 
 // A person is an account, or a browser that has never signed in, as on the Visitors report.
 const PERSON = `COALESCE('a:' || e.account_id, 'a:' || vl.account_id, 'v:' || e.visitor_id)`
-const FROM = 'FROM events e LEFT JOIN visitor_links vl ON vl.visitor_id = e.visitor_id'
-const KNOWN = 'e.at IS NOT NULL AND (e.account_id IS NOT NULL OR e.visitor_id IS NOT NULL)'
+// The site's own people (owner and admin accounts, and the browsers that signed in as them) are not counted: this is about everyone else.
+const FROM = `FROM events e LEFT JOIN visitor_links vl ON vl.visitor_id = e.visitor_id
+  LEFT JOIN users su ON su.id = COALESCE(e.account_id, vl.account_id)`
+const NOT_STAFF = `NOT COALESCE(su.roles && ARRAY['owner', 'admin']::text[], false)`
+const KNOWN = `e.at IS NOT NULL AND (e.account_id IS NOT NULL OR e.visitor_id IS NOT NULL) AND ${NOT_STAFF}`
 
 // One row per person who first came in the range or opened a shared link in it, with what they did from that moment on. The database does the adding up.
 const peopleSql = (days) => `
@@ -30,7 +33,7 @@ const peopleSql = (days) => `
            min(ev.at) FILTER (WHERE ev.name = $2 AND jsonb_typeof(ev.props->'secs') = 'number') OVER (PARTITION BY ev.pk) AS hb_from
     FROM ev JOIN who w ON w.pk = ev.pk AND ev.at >= w.since
   )
-  SELECT w.pk, w.kind,
+  SELECT w.pk, w.kind, ${sqlBucket(days, 'w.since')} AS bucket,
          w.first_at >= w.since - interval '5 minutes' AS fresh,
          min(s.at) AS first, max(s.at) AS last,
          bool_or(s.name = $2) AS interacted,
@@ -54,9 +57,9 @@ export async function shareDrivers(days) {
   const [{ rows: people }, { rows: shareEvents }, { rows: shareRows }, { rows: info }] = await Promise.all([
     pool.query(peopleSql(days), [days, INTERACTION_EVENT, TIME_CAP_MS, SESSION_GAP_MINUTES, SHARE_EVENT_NAMES]),
     pool.query(
-      `SELECT ${PERSON} AS pk, e.name, e.props->>'method' AS method, count(*)::int AS n
-       ${FROM} WHERE e.name = ANY($2::text[]) AND ${sqlSince(days, 'e.at', 'e.day')}
-       GROUP BY 1, 2, 3`,
+      `SELECT ${PERSON} AS pk, e.name, e.props->>'method' AS method, ${sqlBucket(days, 'e.at', 'e.day')} AS bucket, count(*)::int AS n
+       ${FROM} WHERE e.name = ANY($2::text[]) AND ${NOT_STAFF} AND ${sqlSince(days, 'e.at', 'e.day')}
+       GROUP BY 1, 2, 3, 4`,
       [days, SHARE_EVENT_NAMES],
     ),
     pool.query(
@@ -76,5 +79,5 @@ export async function shareDrivers(days) {
         [days, sharers],
       )
     : { rows: [] }
-  return { days, ...summarizeDrivers({ people, shareEvents, shareRows, activeDays: new Map(active.map((r) => [r.pk, r.days])), shipAt: info[0]?.at || null }) }
+  return { days, ...summarizeDrivers({ people, shareEvents, shareRows, activeDays: new Map(active.map((r) => [r.pk, r.days])), shipAt: info[0]?.at || null, labels: bucketLabels(days, statsDay()) }) }
 }

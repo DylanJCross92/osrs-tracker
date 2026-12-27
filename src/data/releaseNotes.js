@@ -16,6 +16,13 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-27',
+    items: [
+      { kind: 'new', text: 'Your New Year resolutions are now saved for you: your goals, hours a week and how you train are kept, and when you are signed in they follow you to your other devices.', link: go('Resolutions', '/resolutions') },
+      { kind: 'new', text: 'In Discord, /resolutions now brings in the resolutions you saved, with when each one would be done. You need to have linked your player with /me set and claimed it, and you can turn it off on the resolutions page.', link: go('Resolutions', '/resolutions') },
+    ],
+  },
+  {
     date: '2026-12-26',
     items: [
       { kind: 'improved', text: 'Importing a clan from Wise Old Man now brings more over: the clan\'s links and the date it was founded, and for each member their exact rank, the day they joined, their account type (ironman and so on), and their EHP and EHB.', link: go('Clans', '/clans') },

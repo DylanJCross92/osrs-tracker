@@ -184,10 +184,11 @@ export function notice(text) {
 export const resolutionsYear = (now = new Date()) => now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)
 
 /** /resolutions: a link to the page, opened on the player when there is one. The hours are worked out on the page, from the planner. */
-export function resolutionsReply(player = null, { now = new Date() } = {}) {
+export function resolutionsReply(player = null, { now = new Date(), saved = null } = {}) {
   const year = resolutionsYear(now)
   const name = player?.displayName ? cleanPlayerName(player.displayName) : null
   const url = `${SITE()}/resolutions${name ? `?u=${encodeURIComponent(name)}` : ''}`
+  if (name && saved?.summary?.rows?.length) return savedResolutionsReply(name, saved, { year, fallbackUrl: url })
   const e = {
     color: GOLD,
     url,
@@ -198,6 +199,23 @@ export function resolutionsReply(player = null, { now = new Date() } = {}) {
       { name: 'Pick from', value: 'Max cape · Quest cape · Combat maxed · Every skill to 90 or 80 · 2,000 or 2,200 total · 99 in any one skill', inline: false },
       { name: 'You get', value: 'The hours each one takes from your real stats, the month you would finish, and the hours a week you would need to finish by 31 December.', inline: false },
     ],
+  }
+  return { embeds: [e] }
+}
+
+/** The resolutions someone saved on the site, as that page worded them when they were saved (the page itself always works the answer out fresh). */
+function savedResolutionsReply(name, saved, { year, fallbackUrl }) {
+  const url = saved.query ? `${SITE()}/resolutions?${saved.query}` : fallbackUrl
+  const { headline, pace, rows } = saved.summary
+  const mark = { done: '✅', short: '⚠️', goal: '🎯', fits: '✅' }
+  const lines = rows.slice(0, 12).map((r) => `${mark[r.tone] || '•'} **${escapeMd(r.title)}**${r.when ? ` · ${escapeMd(r.when)}` : ''}`)
+  const e = {
+    color: GOLD,
+    url,
+    footer,
+    title: `${escapeMd(name)}'s ${saved.year || year} OSRS resolutions`,
+    description: `${headline ? `${escapeMd(headline)}\n\n` : ''}${lines.join('\n')}\n\n[Open them on TickGains](${url})`.slice(0, 3800),
+    fields: [{ name: 'Saved with', value: `${pace || `${saved.hoursPerWeek} h a week`}. These are as they were when you last saved them on the site; open the link for the numbers from your stats today.`, inline: false }],
   }
   return { embeds: [e] }
 }

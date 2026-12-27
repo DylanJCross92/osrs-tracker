@@ -286,6 +286,46 @@ export function mergeTools(a, b, { preferB = false, now = Date.now() } = {}) {
   return cleanTools({ ...(preferB ? B : A), timers, recent, gone })
 }
 
+// The New Year's resolutions someone set up (src/utils/resolutions.js): the goals picked, the hours a week, and what the page said about them when they were
+// saved, so the Discord bot can show them without working it all out again. `ids` are the page's own goal ids, checked here by shape only.
+export const RESOLUTION_PRESETS = ['max-cape', 'quest-cape', 'combat-99', 'all-90', 'all-80', 'total-2000', 'total-2200']
+export const RESOLUTION_STRATEGIES = ['fast', 'cheap', 'balanced', 'afk']
+const RESOLUTION_ID = /^(?:skill:[A-Za-z]+|goal:[A-Za-z]+:\d{1,9}|item:[a-z0-9-]{1,60}(?::\d{1,4})?)(?:@\d{4}-\d{2}-\d{2})?$/
+const RESOLUTION_TONES = ['done', 'fits', 'short', 'goal']
+const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
+export function cleanResolutions(v) {
+  if (!isObj(v)) return null
+  const skills = new Set(SKILL_NAMES)
+  const ids = (Array.isArray(v.ids) ? v.ids : [])
+    .filter((id) => typeof id === 'string' && (RESOLUTION_PRESETS.includes(id) || (RESOLUTION_ID.test(id) && (!/^(?:skill|goal):/.test(id) || skills.has(id.split(/[:@]/)[1])))))
+    .slice(0, 12)
+  const hours = Math.round(Number(v.hoursPerWeek))
+  const year = Math.round(Number(v.year))
+  const out = {
+    ids: [...new Set(ids)],
+    hoursPerWeek: hours >= 1 && hours <= 168 ? hours : 10,
+    ordered: v.ordered === true,
+    strategy: RESOLUTION_STRATEGIES.includes(v.strategy) ? v.strategy : 'fast',
+    // Whether the Discord bot may bring these in for the player the account has claimed.
+    discord: v.discord !== false,
+  }
+  if (year >= 2000 && year <= 2100) out.year = year
+  // The page's address for these goals (?u=name&r=max-cape,s-slayer&h=15): letters, numbers and the few marks a query uses.
+  if (typeof v.query === 'string' && /^[A-Za-z0-9=&,._%+-]{1,300}$/.test(v.query)) out.query = v.query
+  const name = typeof v.name === 'string' && NAME_RE.test(v.name) ? v.name : ''
+  if (name) out.name = name
+  // What the page said when it was saved: a headline and a line for each goal.
+  if (isObj(v.summary)) {
+    const rows = (Array.isArray(v.summary.rows) ? v.summary.rows : [])
+      .filter(isObj)
+      .slice(0, 12)
+      .map((r) => ({ title: text(r.title, 60), when: text(r.when, 60), tone: RESOLUTION_TONES.includes(r.tone) ? r.tone : 'fits' }))
+      .filter((r) => r.title)
+    out.summary = { headline: text(v.summary.headline, 160), pace: text(v.summary.pace, 30), rows }
+  }
+  return out.ids.length ? out : null
+}
+
 /** Keeps the known keys with valid values. A key that is missing or invalid is left out (so a partial save never wipes the rest). */
 export function sanitizeUserData(input) {
   const out = {}
@@ -309,5 +349,6 @@ export function sanitizeUserData(input) {
   take('plannerProfile', cleanPlannerProfile)
   take('plannerPrefs', cleanPlannerPrefs)
   take('tools', cleanTools)
+  take('resolutions', cleanResolutions)
   return out
 }

@@ -262,6 +262,18 @@
       </template>
     </section>
 
+    <!-- Kept for you: saved with the account, and brought into Discord by /resolutions -->
+    <section v-if="chosen.length" class="rsl-sec rsl-saved" aria-label="Keep your resolutions">
+      <template v-if="loggedIn">
+        <p><b>Saved to your account.</b> They are here again on any device.</p>
+        <label class="rsl-saved-check">
+          <input v-model="discordOn" type="checkbox" />
+          <span>Bring them into Discord when I use <code>/resolutions</code> <small>(for the player you linked with <code>/me set</code>, once you have claimed it)</small></span>
+        </label>
+      </template>
+      <p v-else><RouterLink :to="{ name: 'login' }">Sign in</RouterLink> to keep these on your account and bring them into Discord with <code>/resolutions</code>.</p>
+    </section>
+
     <!-- 4. Share it -->
     <section v-if="player && result.items.length" class="rsl-sec rsl-share" aria-labelledby="rsl-share">
       <h2 id="rsl-share"><span class="rsl-n">4</span>Post it</h2>
@@ -300,6 +312,7 @@ import CopyButton from '@/components/CopyButton.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { playersApi } from '@/api/players'
+import { useAuth } from '@/composables/useAuth'
 import { useDoneQuests } from '@/composables/useDoneQuests'
 import { useToast } from '@/composables/useToast'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
@@ -311,6 +324,7 @@ import { addGoalsToPlan } from '@/utils/addGoalToPlan'
 import { setPageMeta } from '@/utils/pageMeta'
 import { AUTO_FAST, GLOBAL_STRATEGY, formatHours, xpAtLevel } from '@/utils/planner'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
+import { readSavedResolutions, writeSavedResolutions } from '@/utils/savedResolutions'
 import { saveRouteImage } from '@/utils/routeImage'
 import { ITEM_GROUPS } from '@/data/itemGoals'
 import { itemImage } from '@/utils/geFormat'
@@ -373,13 +387,17 @@ const doneQuests = useDoneQuests()
 
 // What was asked for in the link, if anything.
 const asked = parseResolutionQuery(route.query)
-const chosen = ref(asked.ids.length ? asked.ids : ['max-cape'])
+// With no goals in the link, the page opens on what this person set up before (kept in the browser, and on their account when signed in).
+const saved = asked.ids.length ? null : readSavedResolutions()
+const savedIds = (saved?.ids || []).filter((id) => describeResolution(id))
+const restored = !!savedIds.length
+const chosen = ref(asked.ids.length ? asked.ids : restored ? savedIds : ['max-cape'])
 // The order to do them in: the quickest first until the arrows are used, and after that the order of the list.
-const ordered = ref(!!asked.ordered)
+const ordered = ref(asked.ids.length ? !!asked.ordered : restored ? !!saved.ordered : false)
 // How to train: the quickest way by default, or the cheapest, a balance, or less focused play. It changes the hours.
-const strategy = ref(asked.strategy || AUTO_FAST)
+const strategy = ref(asked.strategy || (restored && STRATEGIES.some((s) => s.id === saved.strategy || s.token === saved.strategy) ? STRATEGIES.find((s) => s.id === saved.strategy || s.token === saved.strategy).id : AUTO_FAST))
 const strategyHint = computed(() => STRATEGIES.find((s) => s.id === strategy.value)?.hint || '')
-const hoursPerWeek = ref(asked.hoursPerWeek)
+const hoursPerWeek = ref(asked.ids.length || !restored ? asked.hoursPerWeek : Number(saved.hoursPerWeek) || asked.hoursPerWeek)
 // The goals in one skill (99, or the person's own level or XP) are shown as chips of their own, after the presets.
 // The skills that already have a goal on the list above, and what the goal is ("99", "13M XP"), shown on their tiles.
 const planned = computed(() => new Map(chosen.value.map(describeResolution).filter((g) => g?.skill).map((g) => [g.skill, g.title.replace(`${g.skill} to `, '').replace(` ${g.skill}`, '')])))
@@ -771,6 +789,38 @@ watch(
   { deep: true },
 )
 onBeforeUnmount(() => clearTimeout(queryTimer))
+
+// Keeping them: every change to the goals, the hours or the way to train is saved (the browser's copy goes up to the account when signed in). A link someone
+// opened is not saved over their own until they change something themselves.
+const { loggedIn } = useAuth()
+const discordOn = ref(saved ? saved.discord !== false : true)
+let touched = false
+watch([chosen, hoursPerWeek, ordered, strategy, discordOn], () => (touched = true), { deep: true })
+const saveKey = computed(() => {
+  const name = player.value?.displayName || ''
+  const model = player.value && result.value.items.length ? cardModel(result.value, { name }) : null
+  return JSON.stringify({
+    ids: chosen.value,
+    hoursPerWeek: hoursPerWeek.value,
+    ordered: ordered.value,
+    strategy: STRATEGIES.find((s) => s.id === strategy.value)?.token || 'fast',
+    discord: discordOn.value,
+    year,
+    // The link that opens the page on these goals (the bot links to it).
+    query: Object.entries(query.value).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`).join('&'),
+    ...(name ? { name } : {}),
+    // What the page says about them for this player, so the Discord bot can show it.
+    ...(model ? { summary: { headline: model.pictureHeadline || model.headline, pace: model.pace, rows: model.rows.map((r) => ({ title: r.title, when: r.when, tone: r.tone })) } } : {}),
+  })
+})
+let saveTimer = null
+watch(saveKey, (key) => {
+  clearTimeout(saveTimer)
+  if (!touched && !restored) return
+  if (!chosen.value.length) return
+  saveTimer = setTimeout(() => writeSavedResolutions(JSON.parse(key)), 600)
+})
+onBeforeUnmount(() => clearTimeout(saveTimer))
 
 // The picture: drawn here in the browser once there is a player, redrawn when the answer changes.
 const blob = ref(null)

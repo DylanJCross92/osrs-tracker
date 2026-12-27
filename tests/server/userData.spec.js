@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { sanitizeUserData, MAX_PLANS, MAX_SET, MAX_WATCH } from '../../server/src/utils/userData.js'
+import { sanitizeUserData, cleanResolutions, RESOLUTION_PRESETS, RESOLUTION_STRATEGIES, MAX_PLANS, MAX_SET, MAX_WATCH } from '../../server/src/utils/userData.js'
+import { PRESETS, STRATEGIES } from '../../src/utils/resolutions.js'
 
 const T = '2026-11-10T12:00:00.000Z'
 
@@ -189,5 +190,42 @@ describe('custom methods', () => {
     const many = Array.from({ length: 60 }, (_, i) => ({ id: `m${i}`, skill: 'Mining', name: `Spot ${i}`, xpPerHour: 1000 }))
     expect(sanitizeUserData({ customMethods: { value: many } }).customMethods.value).toHaveLength(MAX_CUSTOM_METHODS)
     expect(sanitizeUserData({ customMethods: { value: 'x' } }).customMethods).toBeUndefined()
+  })
+})
+
+describe('saved resolutions', () => {
+  it('knows the same presets and training styles as the page', () => {
+    expect(RESOLUTION_PRESETS).toEqual(PRESETS.map((p) => p.id))
+    expect(RESOLUTION_STRATEGIES).toEqual(STRATEGIES.map((s) => s.token))
+  })
+
+  it('keeps the goals, hours, style, link and what the page said, and drops what is not ours', () => {
+    const out = cleanResolutions({
+      ids: ['max-cape', 'skill:Slayer@2027-06-01', 'goal:Mining:13034431', 'item:twisted-bow:10', 'max-cape', 'skill:Nope', 'rm -rf', 'item:../x'],
+      hoursPerWeek: 15.4,
+      ordered: true,
+      strategy: 'cheap',
+      year: 2027,
+      name: 'Zezima',
+      query: 'u=Zezima&r=max-cape,s-slayer.20270601&h=15',
+      summary: { headline: 'All of it\n fits.', pace: '15 h a week', rows: [{ title: 'Max cape', when: 'By Mar 2027', tone: 'fits' }, { title: '', when: 'x' }, { title: 'Odd', when: 'y', tone: 'weird' }] },
+    })
+    expect(out.ids).toEqual(['max-cape', 'skill:Slayer@2027-06-01', 'goal:Mining:13034431', 'item:twisted-bow:10'])
+    expect(out).toMatchObject({ hoursPerWeek: 15, ordered: true, strategy: 'cheap', discord: true, year: 2027, name: 'Zezima', query: 'u=Zezima&r=max-cape,s-slayer.20270601&h=15' })
+    expect(out.summary.headline).toBe('All of it fits.')
+    expect(out.summary.rows).toEqual([{ title: 'Max cape', when: 'By Mar 2027', tone: 'fits' }, { title: 'Odd', when: 'y', tone: 'fits' }])
+  })
+
+  it('lets the owner turn Discord off, and falls back to safe defaults', () => {
+    expect(cleanResolutions({ ids: ['all-90'], discord: false }).discord).toBe(false)
+    expect(cleanResolutions({ ids: ['all-90'], hoursPerWeek: 9999, strategy: 'x', query: '<script>' })).toEqual({ ids: ['all-90'], hoursPerWeek: 10, ordered: false, strategy: 'fast', discord: true })
+  })
+
+  it('is nothing without a goal, and is taken from the account data under its own key', () => {
+    expect(cleanResolutions({ ids: ['nope'] })).toBeNull()
+    expect(cleanResolutions('x')).toBeNull()
+    const out = sanitizeUserData({ resolutions: { value: { ids: ['max-cape'] }, updatedAt: '2026-12-27T10:00:00Z' } })
+    expect(out.resolutions.value.ids).toEqual(['max-cape'])
+    expect(sanitizeUserData({ resolutions: { value: { ids: [] }, updatedAt: '2026-12-27T10:00:00Z' } })).toEqual({})
   })
 })

@@ -46,9 +46,11 @@ function activity(people) {
  * - shareEvents: [{ pk (null when the browser cannot be told apart), name, method, n }] within the range.
  * - shareRows: [{ kind, detail (link, image or social), n }], the site's own tally of shares within the range.
  * - activeDays: Map(pk -> different days on the site within the range), for the people who shared.
+ * - labels: the chart points of the range (days, or hours), oldest first. people and shareEvents carry the `bucket` they fall in, and the result's
+ *   `daily` has one point per label: how many people shared, how many opened a shared link and how many of those were new.
  * A person is credited to one kind only, the first shared link they opened, so the rows never count anyone twice.
  */
-export function summarizeDrivers({ people = [], shareEvents = [], shareRows = [], activeDays = new Map(), shipAt = null }) {
+export function summarizeDrivers({ people = [], shareEvents = [], shareRows = [], activeDays = new Map(), shipAt = null, labels = [] }) {
   const rows = new Map(KINDS.map((kind) => [kind, { kind, label: KIND_LABELS[kind], shares: 0, methods: { link: 0, image: 0, social: 0 }, who: new Set(), people: [] }]))
   for (const r of shareRows) {
     const row = rows.get(r.kind)
@@ -58,18 +60,29 @@ export function summarizeDrivers({ people = [], shareEvents = [], shareRows = []
     row.methods[r.detail] += n
   }
   const everySharer = new Set()
+  const sharersBy = new Map()
   for (const e of shareEvents) {
     const row = rows.get(sharedKindOf(e.name, e.method))
     if (!row || !e.pk) continue
     row.who.add(e.pk)
     everySharer.add(e.pk)
+    if (e.bucket) sharersBy.set(e.bucket, (sharersBy.get(e.bucket) || new Set()).add(e.pk))
   }
   const real = people.filter((p) => !silentVisitor({ interacted: p.interacted, first: p.first, last: p.last, shipAt, kind: p.pk.startsWith('a:') ? 'account' : 'visitor' }))
   const others = []
+  const arrivals = new Map()
   for (const p of real) {
     if (p.kind == null) {
       if (p.fresh) others.push(p)
-    } else rows.get(p.kind)?.people.push(p)
+    } else {
+      rows.get(p.kind)?.people.push(p)
+      if (p.bucket) {
+        const a = arrivals.get(p.bucket) || { visitors: 0, fresh: 0 }
+        a.visitors++
+        if (p.fresh) a.fresh++
+        arrivals.set(p.bucket, a)
+      }
+    }
   }
   const kinds = [...rows.values()]
     .filter((r) => r.shares || r.who.size || r.people.length)
@@ -85,9 +98,13 @@ export function summarizeDrivers({ people = [], shareEvents = [], shareRows = []
     })
     .sort((a, b) => b.fresh - a.fresh || b.visitors - a.visitors || b.shares - a.shares || a.label.localeCompare(b.label))
   const sum = (key) => kinds.reduce((n, k) => n + k[key], 0)
+  const viaShares = real.filter((p) => p.kind != null && rows.has(p.kind))
   return {
     totals: { sharers: everySharer.size, shares: sum('shares'), visitors: sum('visitors'), fresh: sum('fresh'), signups: sum('signups'), claimed: sum('claimed') },
     kinds,
+    // The new people who came through any shared link, to set beside the ones who did not (`others`).
+    all: activity(viaShares.filter((p) => p.fresh)),
     others: activity(others),
+    daily: labels.map((day) => ({ day, sharers: sharersBy.get(day)?.size || 0, visitors: arrivals.get(day)?.visitors || 0, fresh: arrivals.get(day)?.fresh || 0 })),
   }
 }

@@ -64,4 +64,31 @@ describe('which kinds of shared content bring people in', () => {
     expect(sharedKindOf('wrapped_share', 'opened')).toBe('')
     expect(sharedKindOf('spa_page_view', 'copy_link')).toBe('')
   })
+
+  it('counts people sharing and people arriving for each day of the range, each person once a day', () => {
+    const out = summarizeDrivers({
+      labels: ['2026-12-10', '2026-12-11', '2026-12-12'],
+      shareEvents: [
+        { pk: 'v:a', name: 'shared_plan_link_copied', method: 'x', n: 2, bucket: '2026-12-10' },
+        { pk: 'v:a', name: 'calc_share', method: 'x', n: 1, bucket: '2026-12-10' },
+        { pk: 'v:b', name: 'calc_share', method: 'x', n: 1, bucket: '2026-12-10' },
+        { pk: 'v:b', name: 'calc_share', method: 'x', n: 1, bucket: '2026-12-12' },
+        { pk: null, name: 'calc_share', method: 'x', n: 1, bucket: '2026-12-11' },
+      ],
+      people: [person('wrapped', { bucket: '2026-12-11' }), person('wrapped', { bucket: '2026-12-11', fresh: false }), person('record', { bucket: '2026-12-12' })],
+    })
+    expect(out.daily).toEqual([
+      { day: '2026-12-10', sharers: 2, visitors: 0, fresh: 0 },
+      { day: '2026-12-11', sharers: 0, visitors: 2, fresh: 1 },
+      { day: '2026-12-12', sharers: 1, visitors: 1, fresh: 1 },
+    ])
+  })
+
+  it('sums up everyone new who came through a shared link, apart from the ones who came some other way', () => {
+    const out = summarizeDrivers({ people: [person('wrapped', { signedUp: true }), person('record', { back: true }), person('record', { fresh: false }), person(null), person(null, { fresh: false })] })
+    expect(out.all).toMatchObject({ fresh: 2, signups: 1, cameBack: { n: 1, of: 2 } })
+    expect(out.others.fresh).toBe(1)
+    expect(out.daily).toEqual([])
+  })
 })
+

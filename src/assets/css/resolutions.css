@@ -141,6 +141,14 @@ input.rsl-hours:focus-visible { outline: none; border-bottom-style: solid; borde
 .rsl-together > div:first-child span { color: var(--muted); font-size: 0.82rem; }
 .rsl-together .rsl-row-when small { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 0.86rem; }
 
+/* Kept for you */
+.rsl-saved p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; max-width: 62ch; }
+.rsl-saved p b { color: var(--text); }
+.rsl-saved code { font-size: 0.9em; }
+.rsl-saved-check { display: flex; align-items: flex-start; gap: 10px; max-width: 62ch; color: var(--text); line-height: 1.45; cursor: pointer; }
+.rsl-saved-check input { margin-top: 4px; flex: none; }
+.rsl-saved-check small { display: block; color: var(--muted); font-size: 0.82rem; }
+
 /* Post it */
 .rsl-preview { display: block; width: 100%; max-width: 640px; padding: 0; margin: 4px 0 14px; background: none; border: 0; cursor: pointer; }
 .rsl-preview:disabled { cursor: default; }

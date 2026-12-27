@@ -25,6 +25,7 @@ export const KEYS = {
   tools: 'tickgains-quick-tools-v1',
   itemGoals: 'tickgains-item-goals-v1',
   customMethods: 'tickgains-custom-methods-v1',
+  resolutions: 'tickgains-resolutions-v1',
 }
 const NAMES = Object.keys(KEYS)
 const BY_STORAGE_KEY = Object.fromEntries(NAMES.map((n) => [KEYS[n], n]))
@@ -80,7 +81,7 @@ const isEmpty = (name, value) => {
   if (value == null) return true
   if (name === 'planner') return !Array.isArray(value.goals) || value.goals.length === 0
   if (name === 'requirements') return typeof value !== 'object' || Object.keys(value).length === 0
-  if (name === 'plannerProfile' || name === 'plannerPrefs' || name === 'tools') return typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length === 0
+  if (name === 'plannerProfile' || name === 'plannerPrefs' || name === 'tools' || name === 'resolutions') return typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length === 0
   return Array.isArray(value) && value.length === 0
 }
 
