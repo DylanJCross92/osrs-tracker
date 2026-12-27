@@ -69,6 +69,9 @@ function problemTotals(rows) {
   return { timed, sorries: sum('sorries'), errors: sum('errors'), slow: sum('slow'), avgMs: timed ? Math.round(sum('ms_total') / timed) : null }
 }
 
+// Players claimed by an owner or admin account: the owner's own use of the bot is not part of who uses it, so these stay out of the player lists and counts.
+const NOT_STAFF_PLAYER = (col) => `${col} NOT IN (SELECT pc.player_id FROM profile_claims pc JOIN users su ON su.id = pc.user_id WHERE pc.status = 'verified' AND su.roles && ARRAY['owner','admin']::text[])`
+
 /** The owner's view of the last `days` days: totals, uses a day, the commands, and each server (by id, with the clan connected from it if any). */
 export async function discordUsage(days) {
   const [totals, daily, commands, servers, clans, people] = await Promise.all([
@@ -109,14 +112,15 @@ export async function discordUsage(days) {
     pool.query(
       `SELECT p.username, p.display_name, sum(l.uses)::int AS uses, count(DISTINCT l.day)::int AS days
        FROM discord_player_lookups l JOIN players p ON p.id = l.player_id
-       WHERE l.day > ${SQL_STATS_TODAY} - $1::int GROUP BY p.id ORDER BY uses DESC, p.username LIMIT 15`,
+       WHERE l.day > ${SQL_STATS_TODAY} - $1::int AND ${NOT_STAFF_PLAYER('p.id')} GROUP BY p.id ORDER BY uses DESC, p.username LIMIT 15`,
       [days],
     ),
     // Players someone linked with /me set (not limited to the range): how many, how many are new in it, and how many have a TickGains account.
     pool.query(
       `SELECT count(*)::int AS total, count(*) FILTER (WHERE l.created_at > now() - ($1::int * interval '1 day'))::int AS recent,
               count(*) FILTER (WHERE c.player_id IS NOT NULL)::int AS claimed
-       FROM discord_links l LEFT JOIN (SELECT DISTINCT player_id FROM profile_claims WHERE status = 'verified') c ON c.player_id = l.player_id`,
+       FROM discord_links l LEFT JOIN (SELECT DISTINCT player_id FROM profile_claims WHERE status = 'verified') c ON c.player_id = l.player_id
+       WHERE ${NOT_STAFF_PLAYER('l.player_id')}`,
       [days],
     ),
     // Only the player and the day: never the Discord user.
@@ -124,6 +128,7 @@ export async function discordUsage(days) {
       `SELECT p.username, p.display_name, l.created_at, (c.player_id IS NOT NULL) AS claimed
        FROM discord_links l JOIN players p ON p.id = l.player_id
        LEFT JOIN (SELECT DISTINCT player_id FROM profile_claims WHERE status = 'verified') c ON c.player_id = l.player_id
+       WHERE ${NOT_STAFF_PLAYER('l.player_id')}
        ORDER BY l.created_at DESC, p.username LIMIT 100`,
     ),
   ])

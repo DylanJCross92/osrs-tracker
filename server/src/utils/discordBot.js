@@ -194,6 +194,7 @@ export function resolutionsReply(player = null, { now = new Date(), saved = null
     url,
     footer,
     title: name ? `${escapeMd(name)}'s ${year} OSRS resolutions` : `Your ${year} OSRS resolutions`,
+    image: { url: `${SITE()}/api/og/resolutions.png?v=${year}` },
     description: `Pick your goals, say how many hours a week you play, and see if they fit in ${year}. Free, no sign-up.\n\n[Work out my resolutions](${url})`,
     fields: [
       { name: 'Pick from', value: 'Max cape · Quest cape · Combat maxed · Every skill to 90 or 80 · 2,000 or 2,200 total · 99 in any one skill', inline: false },
@@ -201,6 +202,14 @@ export function resolutionsReply(player = null, { now = new Date(), saved = null
     ],
   }
   return { embeds: [e] }
+}
+
+/** The link's goals (and the player) as the picture's query, or '' when the link has no goals. */
+function pictureQuery(query, name) {
+  const p = new URLSearchParams(query || '')
+  const goals = p.get('r')
+  if (!goals) return ''
+  return `u=${encodeURIComponent(p.get('u') || name)}&r=${goals.split(',').map(encodeURIComponent).join(',')}`
 }
 
 /** The resolutions someone saved on the site, as that page worded them when they were saved (the page itself always works the answer out fresh). */
@@ -215,6 +224,8 @@ function savedResolutionsReply(name, saved, { year, fallbackUrl }) {
     url,
     footer,
     title: `${escapeMd(name)}'s ${goalYear} OSRS resolutions`,
+    // The picture people post: their goals with the skill icons, drawn from the same link.
+    ...(pictureQuery(saved.query, name) ? { image: { url: `${SITE()}/api/og/resolutions-me.png?${pictureQuery(saved.query, name)}` } } : {}),
     description: `${rows.length} ${rows.length === 1 ? 'resolution' : 'resolutions'} for ${goalYear}\n\n${lines.join('\n')}\n\n[See the hours and dates on TickGains](${url})`.slice(0, 3800),
   }
   return { embeds: [e] }

@@ -75,7 +75,7 @@ import { rateLimit } from './utils/rateLimit.js'
 import { imagesRouter } from './routes/images.routes.js'
 import { runeliteRouter } from './routes/runelite.routes.js'
 import { discordRouter } from './routes/discord.routes.js'
-import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard } from './utils/pageCards.js'
+import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard, resolutionsPersonalCard } from './utils/pageCards.js'
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 import { wornThemeOf } from './services/wornThemes.service.js'
@@ -387,7 +387,7 @@ app.get('/sitemap.xml', async (req, res) => {
 const pageCardLimiter = rateLimit({ windowMs: 60_000, max: 120 })
 const pageCardImage = (build) => async (req, res, next) => {
   try {
-    const spec = build(req.params)
+    const spec = build(req.params, req.query)
     if (!spec) return res.status(404).end()
     res.set('Content-Type', 'image/png')
     res.set('Cache-Control', 'public, max-age=86400')
@@ -408,6 +408,8 @@ app.get('/api/og/calculators/:slug.png', pageCardLimiter, pageCardImage(({ slug 
 // New year's resolutions are for next year from November on, this year before that (the same rule as the page).
 const resolutionsYear = () => { const d = new Date(); return d.getFullYear() + (d.getMonth() >= 10 ? 1 : 0) }
 app.get('/api/og/resolutions.png', pageCardLimiter, pageCardImage(() => resolutionsCard(resolutionsYear())))
+// One person's goals, from the page's own link (what the Discord bot shows under /resolutions).
+app.get('/api/og/resolutions-me.png', pageCardLimiter, pageCardImage((_params, q) => resolutionsPersonalCard({ u: String(q.u || ''), r: String(q.r || '').slice(0, 400), year: resolutionsYear() })))
 const pageCardUrl = (kind) => `${SITE_URL}/api/og/${kind}.png?v=${builtOn || '0'}`
 
 // In production this one service also serves the built frontend (`npm run

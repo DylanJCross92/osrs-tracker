@@ -1,4 +1,6 @@
 import { formatXp } from './format.js'
+import { levelAtXp, xpAtLevel } from './xp.js'
+import { SKILL_NAMES } from '../services/osrsHiscores.service.js'
 
 // What goes on the preview picture of a guide, method or calculator page (drawn by cardImage.service.js renderPageCardPng). Built only from the
 // pages the site computes at build time, so a picture can never say something the page does not.
@@ -33,6 +35,54 @@ export function resolutionsCard(year) {
       { label: 'Choose', value: 'How to train', tone: 'gold' },
       { label: 'See', value: `If it fits ${year}` },
     ],
+    footer: 'tickgains.com',
+  }
+}
+
+// The titles of the one-tap resolutions (src/utils/resolutions.js PRESETS; a test keeps the two alike).
+export const RESOLUTION_PRESET_TITLES = {
+  'max-cape': 'Max cape',
+  'quest-cape': 'Quest cape',
+  'combat-99': 'Combat maxed',
+  'all-90': 'Every skill to 90',
+  'all-80': 'Every skill to 80',
+  'total-2000': '2,000 total level',
+  'total-2200': '2,200 total level',
+}
+const titleCase = (slug) => slug.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+
+/**
+ * A goal from the page's link ("max-cape", "s-slayer", "g-mining-13034431", "i_twisted-bow_10", each with an optional ".20270601" date) as a chip for
+ * the picture: a skill goal gets the skill's own icon and the level, anything else its name. Null for anything that is not one of ours.
+ */
+export function resolutionChip(token) {
+  const [word] = String(token || '').toLowerCase().split('.')
+  if (RESOLUTION_PRESET_TITLES[word]) return { label: RESOLUTION_PRESET_TITLES[word] }
+  const skillOf = (s) => SKILL_NAMES.find((n) => n.toLowerCase() === s)
+  let m = /^s-([a-z]+)$/.exec(word)
+  if (m && skillOf(m[1])) return { skill: skillOf(m[1]), label: '99' }
+  m = /^g-([a-z]+)-(\d{1,9})$/.exec(word)
+  if (m && skillOf(m[1])) {
+    const xp = Number(m[2])
+    const level = levelAtXp(xp, true)
+    return { skill: skillOf(m[1]), label: xpAtLevel(level) === xp ? String(level) : formatXp(xp) }
+  }
+  m = /^i_([a-z0-9-]{1,40}?)(?:_\d{1,4})?$/.exec(word)
+  if (m) return { label: titleCase(m[1]) }
+  return null
+}
+
+/** The picture of one person's resolutions, built only from what is in the link (?u=name&r=max-cape,s-slayer&h=15), so it can say nothing the link does not. */
+export function resolutionsPersonalCard({ u = '', r = '', year }) {
+  const name = /^[A-Za-z0-9 _-]{1,12}$/.test(String(u)) ? String(u) : ''
+  const chips = String(r).split(',').slice(0, 12).map(resolutionChip).filter(Boolean)
+  if (!chips.length) return resolutionsCard(year)
+  return {
+    kicker: 'New year, new goals',
+    title: name ? `${name}'s ${year} OSRS resolutions` : `My ${year} OSRS resolutions`,
+    subtitle: `${chips.length} ${chips.length === 1 ? 'goal' : 'goals'} for the year. What are yours?`,
+    chips,
+    tiles: [{ label: 'Work out yours', value: 'tickgains.com/resolutions', tone: 'gold' }],
     footer: 'tickgains.com',
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard } from '../../server/src/utils/pageCards.js'
+import { PRESETS } from '../../src/utils/resolutions.js'
+import { RESOLUTION_PRESET_TITLES, calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionChip, resolutionsCard, resolutionsPersonalCard } from '../../server/src/utils/pageCards.js'
 
 describe('page cards', () => {
   it('plan guide: the page numbers, one chip per skill, how many are not shown', () => {
@@ -33,5 +34,32 @@ describe('page cards', () => {
     expect(card.title).toBe('Your 2027 OSRS resolutions')
     expect(card.tiles.map((t) => t.value)).toEqual(['Your goals', 'How to train', 'If it fits 2027'])
     expect(JSON.stringify(card)).not.toMatch(/hours|when you finish|january/i)
+  })
+
+  it('resolutions: the preset titles are the page\'s', () => {
+    expect(Object.entries(RESOLUTION_PRESET_TITLES)).toEqual(PRESETS.map((p) => [p.id, p.title]))
+  })
+
+  it('resolutions: a goal in the link becomes a chip, with the skill\'s icon for a skill', () => {
+    expect(resolutionChip('max-cape')).toEqual({ label: 'Max cape' })
+    expect(resolutionChip('s-slayer')).toEqual({ skill: 'Slayer', label: '99' })
+    expect(resolutionChip('s-slayer.20270601')).toEqual({ skill: 'Slayer', label: '99' })
+    expect(resolutionChip('g-mining-13034431')).toEqual({ skill: 'Mining', label: '99' })
+    expect(resolutionChip('g-mining-13000000')).toEqual({ skill: 'Mining', label: '13M' })
+    expect(resolutionChip('g-herblore-5346332')).toEqual({ skill: 'Herblore', label: '90' })
+    expect(resolutionChip('i_twisted-bow_10')).toEqual({ label: 'Twisted Bow' })
+    expect(resolutionChip('s-nothing')).toBeNull()
+    expect(resolutionChip('<script>')).toBeNull()
+  })
+
+  it('resolutions: one person\'s picture says only what the link says', () => {
+    const c = resolutionsPersonalCard({ u: 'Zezima', r: 'max-cape,s-slayer,i_twisted-bow,nope', year: 2027 })
+    expect(c.title).toBe("Zezima's 2027 OSRS resolutions")
+    expect(c.chips).toEqual([{ label: 'Max cape' }, { skill: 'Slayer', label: '99' }, { label: 'Twisted Bow' }])
+    expect(c.subtitle).toBe('3 goals for the year. What are yours?')
+    expect(JSON.stringify(c)).not.toMatch(/\d+ h|hours/)
+    // an odd name is dropped, and a link with no goals gets the plain picture
+    expect(resolutionsPersonalCard({ u: '<b>x</b>', r: 's-slayer', year: 2027 }).title).toBe('My 2027 OSRS resolutions')
+    expect(resolutionsPersonalCard({ u: 'Zezima', r: '', year: 2027 })).toEqual(resolutionsCard(2027))
   })
 })

@@ -2091,7 +2091,7 @@ export async function renderTwinPng(d, { shape = 'wide', firstPerson = true } = 
 export async function renderPageCardPng(spec) {
   const icon = spec.skill ? await skillIconDataUri(spec.skill) : null
   const chips = (spec.chips || []).slice(0, 12)
-  const chipIcons = await Promise.all(chips.map((c) => skillIconDataUri(c.skill)))
+  const chipIcons = await Promise.all(chips.map((c) => (c.skill ? skillIconDataUri(c.skill) : null)))
   const title = clip(spec.title, 70)
   const toneColor = (t) => (t === 'gain' ? COLORS.green : t === 'cost' ? '#e58a7c' : t === 'gold' ? COLORS.gold : COLORS.cream)
   const tile = (t) =>

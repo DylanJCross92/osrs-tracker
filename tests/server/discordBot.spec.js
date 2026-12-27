@@ -379,6 +379,9 @@ describe('/resolutions', () => {
     expect(e.url).toBe('https://tickgains.com/resolutions?u=Zezima')
     expect(e.description).toContain('https://tickgains.com/resolutions?u=Zezima')
   })
+  it('shows the page\'s own preview picture under the plain link', () => {
+    expect(resolutionsReply({ displayName: 'Zezima' }, { now: dec }).embeds[0].image.url).toBe('https://tickgains.com/api/og/resolutions.png?v=2027')
+  })
   it('still answers with no player', () => {
     const e = resolutionsReply(null, { now: dec }).embeds[0]
     expect(e.title).toBe('Your 2027 OSRS resolutions')
@@ -395,6 +398,7 @@ describe('/resolutions', () => {
     expect(e.description).toBe('3 resolutions for 2027\n\n• **Max cape**\n• **99 Mining**\n• **Twisted bow**\n\n[See the hours and dates on TickGains](https://tickgains.com/resolutions?u=Zezima&r=max-cape&h=15)')
     expect(e.description).not.toMatch(/✅|⚠️|Mar|fits/)
     expect(e.fields).toBeUndefined()
+    expect(e.image.url).toBe('https://tickgains.com/api/og/resolutions-me.png?u=Zezima&r=max-cape')
   })
   it('falls back to the plain link when what was saved has no summary yet, or there is no player', () => {
     const saved = { ids: ['max-cape'], hoursPerWeek: 10, discord: true }
