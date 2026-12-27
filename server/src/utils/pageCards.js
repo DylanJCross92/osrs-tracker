@@ -22,7 +22,7 @@ export function planGuideCard(page) {
   }
 }
 
-/** The preview picture of /resolutions. It makes no promises about numbers: it says what the page does. */
+/** The preview picture of /resolutions. It makes no promises about numbers, dates or hours (the picture people post has none either): it says what the page does. */
 export function resolutionsCard(year) {
   return {
     kicker: 'New year, new goals',
@@ -30,8 +30,8 @@ export function resolutionsCard(year) {
     subtitle: 'Max cape, quest cape, a 99 or two. Will it fit in the year?',
     tiles: [
       { label: 'Pick', value: 'Your goals' },
-      { label: 'Set', value: 'Hours a week', tone: 'gold' },
-      { label: 'See', value: 'When you finish' },
+      { label: 'Choose', value: 'How to train', tone: 'gold' },
+      { label: 'See', value: `If it fits ${year}` },
     ],
     footer: 'tickgains.com',
   }

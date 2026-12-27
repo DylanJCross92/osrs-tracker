@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard } from '../../server/src/utils/pageCards.js'
+import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard } from '../../server/src/utils/pageCards.js'
 
 describe('page cards', () => {
   it('plan guide: the page numbers, one chip per skill, how many are not shown', () => {
@@ -26,5 +26,12 @@ describe('page cards', () => {
     expect(goalCard(goal).tiles.map((t) => t.value)).toEqual(['12.9M', '14.5 h', '-70.4M'])
     expect(calculatorCard({ name: 'Ranged', slug: 'ranged', short: 's' }, goal).title).toBe('Ranged calculator')
     expect(calculatorCard({ name: 'Ranged', slug: 'ranged', short: 's' }, null).tiles).toEqual([])
+  })
+
+  it('says what the resolutions page does, with no dates or hours', () => {
+    const card = resolutionsCard(2027)
+    expect(card.title).toBe('Your 2027 OSRS resolutions')
+    expect(card.tiles.map((t) => t.value)).toEqual(['Your goals', 'How to train', 'If it fits 2027'])
+    expect(JSON.stringify(card)).not.toMatch(/hours|when you finish|january/i)
   })
 })
