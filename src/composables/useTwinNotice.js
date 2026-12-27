@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isRecent } from '@/composables/noticeLimit'
 
 // A one-time note about OSRS Twins, shown across the top of the site (components/TwinNotice.vue) until the visitor closes it, follows it or opens Twins on
 // their own. Remembered in this browser. It comes before the profile themes note (FeatureNotice), which waits until this one has been seen.
@@ -29,6 +30,6 @@ export function useTwinNotice() {
       /* storage unavailable: it shows again next visit */
     }
   }
-  const pending = computed(() => seen.value !== TWIN_NOTICE.id && Date.now() >= TWIN_NOTICE.from && Date.now() < TWIN_NOTICE.until)
+  const pending = computed(() => isRecent(TWIN_NOTICE.id) && seen.value !== TWIN_NOTICE.id && Date.now() >= TWIN_NOTICE.from && Date.now() < TWIN_NOTICE.until)
   return { pending, dismiss }
 }

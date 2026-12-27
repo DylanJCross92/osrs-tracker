@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isRecent } from '@/composables/noticeLimit'
 
 // A one-time note about the Discord bot, shown across the top of the site (components/DiscordBotNotice.vue) until the visitor closes it or follows it.
 // Remembered in this browser. It comes after the New Year resolutions note and before the others (OSRS Twins, profile themes), which wait until this one has been seen.
@@ -29,6 +30,6 @@ export function useDiscordBotNotice() {
       /* storage unavailable: it shows again next visit */
     }
   }
-  const pending = computed(() => seen.value !== BOT_NOTICE.id && Date.now() >= BOT_NOTICE.from && Date.now() < BOT_NOTICE.until)
+  const pending = computed(() => isRecent(BOT_NOTICE.id) && seen.value !== BOT_NOTICE.id && Date.now() >= BOT_NOTICE.from && Date.now() < BOT_NOTICE.until)
   return { pending, dismiss }
 }

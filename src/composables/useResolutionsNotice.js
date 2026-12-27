@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isRecent } from '@/composables/noticeLimit'
 
 // A one-time note about the New Year resolutions page, shown across the top of the site (components/ResolutionsNotice.vue) until the visitor closes it
 // or follows it. Remembered in this browser. It comes first: the other notes (Discord bot, OSRS Twins, profile themes) wait until this one has been seen.
@@ -29,6 +30,6 @@ export function useResolutionsNotice() {
       /* storage unavailable: it shows again next visit */
     }
   }
-  const pending = computed(() => seen.value !== RESOLUTIONS_NOTICE.id && Date.now() >= RESOLUTIONS_NOTICE.from && Date.now() < RESOLUTIONS_NOTICE.until)
+  const pending = computed(() => isRecent(RESOLUTIONS_NOTICE.id) && seen.value !== RESOLUTIONS_NOTICE.id && Date.now() >= RESOLUTIONS_NOTICE.from && Date.now() < RESOLUTIONS_NOTICE.until)
   return { pending, dismiss }
 }

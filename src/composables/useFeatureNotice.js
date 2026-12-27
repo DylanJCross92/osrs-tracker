@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { isRecent } from '@/composables/noticeLimit'
 
 // A one-time note about a new feature, shown across the top of the site (components/FeatureNotice.vue) until the visitor closes it, follows it or
 // finds the feature on their own. Remembered in this browser. For the next announcement, change the id, the words and the end date.
@@ -31,6 +32,6 @@ export function useFeatureNotice() {
       /* storage unavailable: it shows again next visit */
     }
   }
-  const pending = computed(() => seen.value !== NOTICE.id && Date.now() < NOTICE.until)
+  const pending = computed(() => isRecent(NOTICE.id) && seen.value !== NOTICE.id && Date.now() < NOTICE.until)
   return { pending, dismiss }
 }

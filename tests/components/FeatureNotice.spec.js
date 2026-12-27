@@ -10,6 +10,8 @@ const themes = vi.fn(async (name) => {
   if (!found) throw new Error('not tracked')
   return found
 })
+// The limit on how many banners show has its own test; here every banner may.
+vi.mock('@/composables/noticeLimit', () => ({ isRecent: () => true }))
 vi.mock('vue-router', () => ({ useRoute: () => route }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 vi.mock('@/api/profilePage', () => ({ profilePageApi: { themes: (name) => themes(name) } }))

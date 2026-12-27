@@ -6,6 +6,8 @@ import { ref } from 'vue'
 const route = { name: 'discover', params: {}, query: {} }
 const own = ref('')
 const track = vi.fn()
+// The limit on how many banners show has its own test; here every banner may.
+vi.mock('@/composables/noticeLimit', () => ({ isRecent: () => true }))
 vi.mock('vue-router', () => ({ useRoute: () => route }))
 vi.mock('@/utils/analytics', () => ({ track: (...a) => track(...a) }))
 vi.mock('@/composables/useMyPlayer', () => ({ useMyPlayer: () => ({ ownName: own }) }))
