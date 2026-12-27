@@ -492,7 +492,9 @@ a.mf-row:hover, a.mf-row:focus-visible { background: var(--panel-alt); text-deco
 .shp-lead { margin: 0 0 14px; max-width: 70ch; color: var(--text); line-height: 1.5; }
 .shp-headline { margin: 22px 0 0; font-size: 1.12rem; font-weight: 600; }
 .shp-top .st-tiles { padding-top: 14px; }
-.shp-facts { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 0; padding: 0 0 22px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+/* The facts under the tiles belong to them: one hairline under both, not one between. */
+.st.is-stats .shp-top .st-tiles:not(:last-child) { border-bottom: 0; padding-bottom: 6px; }
+.shp-facts { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 0; padding: 14px 0 22px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
 .shp-sort { width: fit-content; max-width: 100%; flex-wrap: wrap; margin-bottom: 10px; }
 .shp-view, .shp-period { width: fit-content; max-width: 100%; flex-wrap: wrap; }
 .shp-period { margin-bottom: 10px; }

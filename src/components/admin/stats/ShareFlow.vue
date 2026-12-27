@@ -54,12 +54,12 @@ const facts = computed(() => {
   const out = []
   if (t.value.sharers && t.value.fresh) {
     const v = t.value.fresh / t.value.sharers
-    out.push(`Each person sharing brought about ${v >= 10 ? fmt(Math.round(v)) : Math.round(v * 10) / 10} new ${Math.round(v * 10) / 10 === 1 ? 'visitor' : 'visitors'}.`)
+    out.push(`${v >= 10 ? fmt(Math.round(v)) : Math.round(v * 10) / 10} new ${Math.round(v * 10) / 10 === 1 ? 'visitor' : 'visitors'} for each person sharing`)
   }
   const s = props.shares?.totals
   if (s?.siteVisits && s.visits) {
     const p = (s.visits / s.siteVisits) * 100
-    out.push(`Shared links were ${p < 10 ? p.toFixed(1) : Math.round(p)}% of all visits (${fmt(s.visits)} of ${fmt(s.siteVisits)}).`)
+    out.push(`${p < 10 ? p.toFixed(1) : Math.round(p)}% of all visits came through shared links (${fmt(s.visits)} of ${fmt(s.siteVisits)})`)
   }
   return out
 })

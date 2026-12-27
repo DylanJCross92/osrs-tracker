@@ -119,8 +119,8 @@ describe('the sharing page, around people', () => {
     expect(top.text()).toContain('14 new')
     expect(top.text()).toContain('6 already knew the site')
     expect(top.text()).toContain('21% of the new ones')
-    expect(top.text()).toContain('Each person sharing brought about 2.8 new visitors.')
-    expect(top.text()).toContain('Shared links were 20% of all visits (20 of 100).')
+    expect(top.text()).toContain('2.8 new visitors for each person sharing')
+    expect(top.text()).toContain('20% of all visits came through shared links (20 of 100)')
   })
 
   it('says so plainly when nobody has shared and nothing was opened', async () => {
