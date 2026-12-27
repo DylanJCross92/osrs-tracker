@@ -75,7 +75,7 @@
               </tbody>
             </table>
           </div>
-          <p class="st-note">Every time a command is about a player, typed or from their link. Nothing says who asked. Players claimed by owner and admin accounts are left out.</p>
+          <p class="st-note">Every time a command is about a player, typed or from their link. Nothing says who asked.</p>
         </section>
         <section class="st-card" aria-labelledby="st-dc-linked">
           <div class="st-card-head"><h2 id="st-dc-linked" class="sec-title">Linked players</h2></div>
@@ -94,7 +94,6 @@
             </table>
           </div>
           <p v-if="stats.linked.total > stats.linked.list.length" class="st-note">The newest {{ stats.linked.list.length }} are shown.</p>
-          <p class="st-note">Players claimed by owner and admin accounts are left out.</p>
         </section>
       </div>
 
