@@ -59,8 +59,8 @@
     <h2>Discord bot</h2>
     <p>
       The TickGains Discord bot only answers slash commands. It cannot read messages in your server. When you use a command, Discord sends us the command, what you typed into it and your
-      Discord user id, which we use to reply and do not keep. We do keep a count of how the bot is used: which command, on which day, and from which server (or a direct message), plus a short one-way code for who used it so we can say how many different people there were. That code cannot be turned back into your Discord id. The one exception is <code>/me set</code>: it stores your Discord user id next to the player name you linked, so the other commands work
-      without typing it. <code>/me clear</code> removes it, and so does asking us on the contact page. A player name the bot has not seen before is added to the tracker, the same as searching for it on the site.
+      Discord user id, which we use to reply and do not keep. We do keep a count of how the bot is used: which command, on which day, and from which server (or a direct message), plus a short one-way code for who used it so we can say how many different people there were. That code cannot be turned back into your Discord id. We also count how many times each player name was asked about, and whether each command was answered, could not be answered or went wrong and how long it took, again with nothing that says who asked. The one exception is <code>/me set</code>: it stores your Discord user id next to the player name you linked, so the other commands work
+      without typing it. <code>/me clear</code> removes it, and so does asking us on the contact page. The owner's statistics list which players are linked and on what day, never the Discord user who linked them. A player name the bot has not seen before is added to the tracker, the same as searching for it on the site.
     </p>
     <h2>Usage analytics</h2>
     <p>

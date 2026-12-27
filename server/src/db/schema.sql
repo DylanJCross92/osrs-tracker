@@ -982,6 +982,20 @@ CREATE TABLE IF NOT EXISTS discord_usage_people (
   person TEXT NOT NULL,
   PRIMARY KEY (day, guild_id, person)
 );
+-- How each command went, added to the same daily tally: answered (timed counts those that finished), could not help (sorries: an unknown player, no numbers yet),
+-- went wrong on our side (errors), took longer than a few seconds (slow), and the time taken in total (ms_total) so an average can be shown.
+ALTER TABLE discord_usage ADD COLUMN IF NOT EXISTS timed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE discord_usage ADD COLUMN IF NOT EXISTS sorries INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE discord_usage ADD COLUMN IF NOT EXISTS errors INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE discord_usage ADD COLUMN IF NOT EXISTS slow INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE discord_usage ADD COLUMN IF NOT EXISTS ms_total BIGINT NOT NULL DEFAULT 0;
+-- Which players the bot was asked about, a tally a day per player. A player's name is public (it is on the hiscores); nothing says who asked.
+CREATE TABLE IF NOT EXISTS discord_player_lookups (
+  day DATE NOT NULL,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  uses INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, player_id)
+);
 
 -- Competitions can also be about a hiscores activity (a boss's kills, a clue tier, a minigame): the metric 'activity', with the activity's name in `skill`.
 ALTER TABLE competitions DROP CONSTRAINT IF EXISTS competitions_metric_check;

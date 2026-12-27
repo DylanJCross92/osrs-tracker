@@ -10,6 +10,7 @@ import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
 import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, resolutionsReply, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
 import { loadMembers } from './clans.service.js'
+import { recordPlayerLookup } from './discordUsage.service.js'
 import { getBingo, listClanBingo } from './bingo.service.js'
 import { getCompetition, listClanCompetitions } from './competitions.service.js'
 import { clanBingoReply, clanCompetitionReply, clanInfoReply, clanTopReply } from '../utils/clanDiscord.js'
@@ -70,12 +71,18 @@ async function linkedPlayer(discordUserId) {
   return rows[0] ? getPlayerByUsername(rows[0].username) : null
 }
 
+/** Counts that this player was asked about (for the owner's statistics, with nothing about who asked), and gives them back. */
+function counted(player) {
+  if (player) recordPlayerLookup(player.id)
+  return player
+}
+
 /** The player a command is about: the one typed, else the one this person linked. */
 async function playerFor(typed, discordUserId) {
-  if (typed != null && String(typed).trim() !== '') return playerNamed(typed)
+  if (typed != null && String(typed).trim() !== '') return counted(await playerNamed(typed))
   const mine = await linkedPlayer(discordUserId)
   if (!mine) throw new Sorry('Say which player, or link yours once with `/me set` and I will use it from then on.')
-  return mine
+  return counted(mine)
 }
 
 async function snapshotOf(player) {
@@ -117,7 +124,7 @@ const handlers = {
 
   async resolutions({ options }, userId) {
     // Without a name or a link it still answers: the page, to type a name in there.
-    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    const player = options.player ? await playerFor(options.player, userId) : counted(await linkedPlayer(userId))
     return resolutionsReply(player)
   },
 
@@ -136,7 +143,7 @@ const handlers = {
     if (!skill) throw new Sorry('Pick a skill from the list.')
     const level = Math.min(126, Math.max(2, Math.floor(Number(options.level) || 99)))
     // Without a name or a link it still answers: what the level takes in total.
-    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    const player = options.player ? await playerFor(options.player, userId) : counted(await linkedPlayer(userId))
     if (!player) return xpReply({ skill, level })
     const snap = await snapshotOf(player)
     const totalXp = snap.skills?.[skill]?.xp ?? 0
@@ -151,7 +158,7 @@ const handlers = {
     const page = findQuest(pages, options.quest)
     if (!page) throw new Sorry(`I could not find a quest called "${String(options.quest).slice(0, 60)}". Pick one from the list as you type.`)
     // A named player is checked against; otherwise the linked one, if any. With neither it just lists what the quest needs.
-    const player = options.player ? await playerFor(options.player, userId) : await linkedPlayer(userId)
+    const player = options.player ? await playerFor(options.player, userId) : counted(await linkedPlayer(userId))
     if (!player) return questReply(page)
     const snap = await snapshotOf(player)
     const levels = Object.fromEntries(Object.entries(snap.skills || {}).map(([skill, s]) => [skill, s?.level ?? 0]))
@@ -159,7 +166,7 @@ const handlers = {
   },
 
   async compare({ options }, userId) {
-    const [a, b] = [await playerFor(options.player, userId), await playerNamed(options.versus)]
+    const [a, b] = [await playerFor(options.player, userId), counted(await playerNamed(options.versus))]
     if (a.id === b.id) throw new Sorry('That is the same player twice. Pick someone to compare with.')
     const side = async (player) => ({ player, snap: await snapshotOf(player), week: (await getWeeklyCardData(player.id, 'Overall', 'week'))?.xpGained ?? null })
     return compareReply(await side(a), await side(b))
@@ -225,14 +232,31 @@ const handlers = {
 export const privateCommands = new Set(['me'])
 
 /** The reply to a slash command. Never throws: a failure is a short message. `userId` is the Discord user who used it. */
-export async function runCommand(data, userId, guildId = null) {
+export async function runCommand(data, userId, guildId = null, onOutcome = null) {
+  // `onOutcome('ok' | 'sorry' | 'error')` says how it ended, for the owner's statistics. It can never get in the way of the answer.
+  const done = (outcome) => {
+    try {
+      onOutcome?.(outcome)
+    } catch {
+      /* counting must not matter */
+    }
+  }
   const parsed = readInteraction(data)
   const handler = handlers[parsed.command]
-  if (!handler) return notice('I do not know that command.')
+  if (!handler) {
+    done('sorry')
+    return notice('I do not know that command.')
+  }
   try {
-    return await handler(parsed, userId, guildId)
+    const body = await handler(parsed, userId, guildId)
+    done('ok')
+    return body
   } catch (err) {
-    if (err instanceof Sorry) return notice(err.message)
+    if (err instanceof Sorry) {
+      done('sorry')
+      return notice(err.message)
+    }
+    done('error')
     console.error(`[discord] /${parsed.command} failed:`, err)
     return notice('Something went wrong on my side. Try again in a moment.')
   }
