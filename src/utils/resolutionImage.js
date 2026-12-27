@@ -11,7 +11,7 @@ const TOP = 396 // where the goals start
 const COLS = 4
 const COL_W = (RESOLUTION_IMAGE_WIDTH - PAD * 2) / COLS
 const ICON_BOX = 176 // the app-icon tile
-const BUBBLE_H = 322 // the tile and the small words under it
+const BUBBLE_H = 292 // the tile and the small words under it
 const BUBBLE_GAP = 14
 const FLOAT = 36 // every other column floats a little lower
 const TOGETHER_H = 104
@@ -184,7 +184,7 @@ export async function drawResolutionImage(model) {
 
   // What it all comes to, in a pill, and the pace
   ctx.font = `800 30px ${FAMILY}`
-  const line = fitText(ctx, model.headline, W - PAD * 2 - 56)
+  const line = fitText(ctx, model.pictureHeadline, W - PAD * 2 - 56)
   const pillW = ctx.measureText(line).width + 56
   ctx.fillStyle = 'rgba(240, 201, 118, 0.12)'
   roundRect(ctx, PAD, 262, pillW, 56, 28)
@@ -248,27 +248,19 @@ export async function drawResolutionImage(model) {
     }
     ctx.restore()
     sparkle(ctx, x + ICON_BOX - 2 + (i % 3) * 4, y + 6 - (i % 2) * 8, 9 + (i % 3) * 2, accent)
-    // The goal, and a little pill with when it lands
+    // The goal, and a little pill with the hours it takes (never a date: those are only estimates)
     ctx.textAlign = 'center'
     ctx.fillStyle = C.text
     ctx.font = `800 23px ${FAMILY}`
     ctx.fillText(fitText(ctx, r.title, COL_W - 16), cx, y + ICON_BOX + 40)
-    const cut = r.when.indexOf(' (')
-    const main = cut > 0 ? r.when.slice(0, cut) : r.when
-    const note = cut > 0 ? r.when.slice(cut + 2).replace(/\)$/, '') : ''
     ctx.font = `800 18px ${FAMILY}`
-    const when = fitText(ctx, main, COL_W - 48)
+    const when = fitText(ctx, r.tag, COL_W - 48)
     const pw = ctx.measureText(when).width + 28
     ctx.fillStyle = r.tone === 'short' ? 'rgba(224, 160, 74, 0.18)' : 'rgba(124, 184, 105, 0.16)'
     roundRect(ctx, cx - pw / 2, y + ICON_BOX + 54, pw, 32, 16)
     ctx.fill()
     ctx.fillStyle = tone
     ctx.fillText(when, cx, y + ICON_BOX + 77)
-    if (note) {
-      ctx.fillStyle = C.muted
-      ctx.font = `700 16px ${FAMILY}`
-      ctx.fillText(fitText(ctx, note, COL_W - 16), cx, y + ICON_BOX + 110)
-    }
     ctx.textAlign = 'left'
   })
 
@@ -296,7 +288,7 @@ export async function drawResolutionImage(model) {
     ctx.textAlign = 'right'
     ctx.fillStyle = toneColor(model.together.tone)
     ctx.font = `800 32px ${FAMILY}`
-    ctx.fillText(fitText(ctx, model.together.when, 440), W - PAD - 44, cy + 12)
+    ctx.fillText(fitText(ctx, model.together.tag, 440), W - PAD - 44, cy + 12)
     ctx.textAlign = 'left'
   }
 

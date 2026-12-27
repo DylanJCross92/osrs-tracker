@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-26',
     items: [
+      { kind: 'new', text: 'Choose how to train on your New Year resolutions: fastest, cheapest, balanced or low effort. The hours, the dates and the planner goals follow your choice. The picture you post no longer shows estimated dates, just the hours each goal takes, and the page now uses the full width.', link: go('Resolutions', '/resolutions') },
       { kind: 'new', text: 'On your New Year resolutions timeline you can now choose what to do first: drag a goal to a new place or use its arrows, and the dates and the picture you post follow. Skills that are already in your plan are marked on the skill list too.', link: go('Resolutions', '/resolutions') },
       { kind: 'fixed', text: 'The picture you post from New Year resolutions now shows the same dates as the timeline, one goal after another, instead of dating every goal from 1 January.', link: go('Resolutions', '/resolutions') },
       { kind: 'fixed', text: 'New Year resolutions: a Farming goal now counts the days the crops take to grow, so it no longer says January when the plants cannot be ready by then. Each skill also has just one goal, so picking another target for it replaces the first.', link: go('Resolutions', '/resolutions') },

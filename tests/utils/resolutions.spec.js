@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRESETS, onePerSkill, scheduleResolutions, chanceText, itemOfResolution, itemResolutionId, resolutionItems, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
+import { PRESETS, STRATEGIES, onePerSkill, scheduleResolutions, chanceText, itemOfResolution, itemResolutionId, resolutionItems, cardModel, deadlineDate, splitDeadline, withDeadline, timelineBar, describeResolution, goalFromInput, goalResolutionId, headline, mergeGoals, targetOfResolution, parseResolutionQuery, perWeekText, planResolutions, resolutionQuery, resolutionYear, verdict, yearSpan } from '@/utils/resolutions'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { xpAtLevel } from '@/utils/planner'
 
@@ -488,6 +488,45 @@ describe('choosing the order', () => {
     expect(parseResolutionQuery(q).ordered).toBe(true)
     expect(resolutionQuery({ name: 'Zezima', ids }).o).toBeUndefined()
     expect(parseResolutionQuery(resolutionQuery({ ids })).ordered).toBeUndefined()
+  })
+})
+
+describe('training style', () => {
+  const ids = ['skill:Fishing', 'skill:Mining']
+  const total = (strategy) => planResolutions(ids, { skills: at(60), hoursPerWeek: 40, now: DEC, strategy }).together.hours
+  it('changes the hours: the cheapest way is not faster than the fastest', () => {
+    const fast = total(STRATEGIES[0].id)
+    const cheap = total(STRATEGIES.find((x) => x.token === 'cheap').id)
+    expect(cheap).toBeGreaterThanOrEqual(fast)
+    expect(planResolutions(ids, { skills: at(60), hoursPerWeek: 40, now: DEC, strategy: STRATEGIES.find((x) => x.token === 'cheap').id }).strategy).toBe(STRATEGIES.find((x) => x.token === 'cheap').id)
+  })
+  it('is the fastest when nothing, or something unknown, is given', () => {
+    expect(planResolutions(ids, { skills: at(60), now: DEC }).strategy).toBe(STRATEGIES[0].id)
+    expect(planResolutions(ids, { skills: at(60), now: DEC, strategy: 'nonsense' }).strategy).toBe(STRATEGIES[0].id)
+    expect(total('nonsense')).toBe(total(STRATEGIES[0].id))
+  })
+  it('keeps the style in the link, and reads it back', () => {
+    const q = resolutionQuery({ ids, strategy: STRATEGIES.find((x) => x.token === 'afk').id })
+    expect(q.m).toBe('afk')
+    expect(parseResolutionQuery(q).strategy).toBe(STRATEGIES.find((x) => x.token === 'afk').id)
+    expect(resolutionQuery({ ids, strategy: STRATEGIES[0].id }).m).toBeUndefined()
+    expect(parseResolutionQuery({ r: 'max-cape', m: 'weird' }).strategy).toBeUndefined()
+  })
+})
+
+describe('the picture has no estimated dates', () => {
+  const r = planResolutions(['skill:Cooking', 'skill:Mining', 'item:twisted-bow:10'], { skills: at(70), hoursPerWeek: 40, now: DEC })
+  const card = cardModel(r)
+  const month = /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d|20)/
+  it('puts the hours on each goal, and the chance on an item', () => {
+    const skills = card.rows.filter((x) => x.skill)
+    skills.forEach((x) => expect(x.tag).toMatch(/\d h$|^\d+(\.\d)? h$|h$/))
+    expect(card.rows.find((x) => x.item).tag).toMatch(/%|challenge|chance/i)
+  })
+  it('says the set fits, with no month in it', () => {
+    expect(card.pictureHeadline).toMatch(/^2 resolutions, all fit in 2027$/)
+    expect(card.together.tag).toBe('Fits in 2027')
+    for (const text of [card.pictureHeadline, card.together.tag, ...card.rows.map((x) => x.tag)]) expect(text).not.toMatch(month)
   })
 })
 

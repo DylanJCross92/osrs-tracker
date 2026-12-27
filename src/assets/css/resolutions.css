@@ -1,5 +1,5 @@
 /* /resolutions: new year's resolutions. Flat: space and hairlines, no boxes around sections. */
-.rsl { max-width: 880px; margin: 0 auto; padding: 8px 0 56px; }
+.rsl { padding: 8px 0 56px; }
 .rsl h1, .rsl h2 { overflow-wrap: anywhere; }
 
 .rsl-hero { position: relative; padding: 28px 0 8px; }
@@ -302,3 +302,7 @@ input.rsl-hours:focus-visible { outline: none; border-bottom-style: solid; borde
 .rsl-gantt-row.drop-before { box-shadow: 0 -2px 0 0 var(--gold-bright); }
 .rsl-gantt-row.drop-after { box-shadow: 0 2px 0 0 var(--gold-bright); }
 .rsl-gantt-row img { -webkit-user-drag: none; user-select: none; }
+
+/* how to train */
+.rsl-style-h { margin: 22px 0 10px; font-size: 1rem; font-weight: 600; }
+.rsl-style { margin-top: 0; }

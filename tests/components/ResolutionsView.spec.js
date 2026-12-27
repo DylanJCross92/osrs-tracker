@@ -222,6 +222,17 @@ describe('the resolutions page', () => {
     expect(w.findAll('.is-dragging')).toHaveLength(0)
   })
 
+  it('lets you choose how to train, and the hours and the link follow', async () => {
+    const w = mountView()
+    const chips = () => w.findAll('.rsl-style .rsl-q')
+    expect(chips().map((c) => c.text())).toEqual(['Fastest', 'Cheapest', 'Balanced', 'Low effort'])
+    expect(chips()[0].attributes('aria-pressed')).toBe('true')
+    await chips()[1].trigger('click')
+    expect(chips()[1].attributes('aria-pressed')).toBe('true')
+    expect(chips()[0].attributes('aria-pressed')).toBe('false')
+    expect(w.text()).toContain('Spend as little gp as possible')
+  })
+
   it('says what is wrong with a goal that cannot be used, and adds nothing', async () => {
     const w = mountView()
     await pick(w, 'Slayer')

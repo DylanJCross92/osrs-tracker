@@ -3,7 +3,7 @@
 // is the one the planner gives; this file only adds the calendar. Pure functions (no storage, no network), so they are tested and the page stays thin.
 import { recommendedPlans, skillStates, withoutCoveredHitpoints } from '@/utils/recommendedPlans'
 import { planIdleDays } from '@/utils/farmingRuns'
-import { AUTO_FAST, DEFAULT_GP_VALUE, MAX_XP, formatHours, levelAtXp, planGoal, xpAtLevel } from '@/utils/planner'
+import { AUTO_AFK, AUTO_BALANCED, AUTO_CHEAP, AUTO_FAST, DEFAULT_GP_VALUE, GLOBAL_STRATEGY, MAX_XP, formatHours, isAuto, levelAtXp, planGoal, xpAtLevel } from '@/utils/planner'
 import { resolveGoal } from '@/utils/plannerTools'
 import { QUEST_CAPE, questMinutes } from '@/data/quests'
 import { SKILL_NAMES, formatXp } from '@/utils/osrsSkills'
@@ -143,9 +143,21 @@ const goalsFrom = (id, states, skills) => {
   return recommendedPlans(skills).find((p) => p.id === preset.plan)?.goals || []
 }
 
-const hoursOf = (goals) =>
+/** How the person wants to train: the planner's own ways of picking methods, with the word each has in a link. */
+export const STRATEGIES = [
+  { id: AUTO_FAST, token: 'fast', label: 'Fastest', hint: 'The quickest way to each goal' },
+  { id: AUTO_CHEAP, token: 'cheap', label: 'Cheapest', hint: 'Spend as little gp as possible, which can take longer' },
+  { id: AUTO_BALANCED, token: 'balanced', label: 'Balanced', hint: 'A mix of time and cost' },
+  { id: AUTO_AFK, token: 'afk', label: 'Low effort', hint: 'Less focused play, which can take longer' },
+]
+const STRATEGY_IDS = new Set(STRATEGIES.map((s) => s.id))
+export const cleanStrategy = (id) => (STRATEGY_IDS.has(id) ? id : AUTO_FAST)
+/** A goal planned the way the person chose: goals that follow the plan's style (or the default one) take it, goals with a method of their own keep it. */
+const planned = (g, strategy) => planGoal(resolveGoal({ ...g, methodId: g.methodId === GLOBAL_STRATEGY || isAuto(g.methodId) ? GLOBAL_STRATEGY : g.methodId }, strategy, DEFAULT_GP_VALUE))
+
+const hoursOf = (goals, strategy = AUTO_FAST) =>
   goals.reduce((sum, g) => {
-    const h = planGoal(resolveGoal(g, AUTO_FAST, DEFAULT_GP_VALUE)).hours
+    const h = planned(g, strategy).hours
     return sum + (Number.isFinite(h) ? h : 0)
   }, 0)
 
@@ -154,10 +166,10 @@ const hoursOf = (goals) =>
  * Farming by runs only takes minutes of play but a crop takes days to grow, and other skills carry on meanwhile, so it is the longest of the goals, each one
  * its own hours of play plus the days it waits (the same rule the planner uses for its finish date).
  */
-function calendarDays(goals, hoursPerWeek) {
+function calendarDays(goals, hoursPerWeek, strategy = AUTO_FAST) {
   const perDay = hoursPerWeek / 7
   return goals.reduce((most, g) => {
-    const plan = planGoal(resolveGoal(g, AUTO_FAST, DEFAULT_GP_VALUE))
+    const plan = planned(g, strategy)
     const h = Number.isFinite(plan.hours) ? plan.hours : 0
     return Math.max(most, h / perDay + planIdleDays(plan, perDay))
   }, 0)
@@ -175,9 +187,9 @@ const questHours = (done) => questMinutes([QUEST_CAPE], done instanceof Set ? do
 
 const isQuestRow = (i) => i.id === 'quest-cape'
 /** Hours of work in a set of resolutions: each skill once at its highest target, and the quest cape's quests once. */
-function trainingHours(list, done) {
+function trainingHours(list, done, strategy = AUTO_FAST) {
   const quests = list.some(isQuestRow)
-  return hoursOf(mergeGoals(list.filter((i) => !isQuestRow(i)).map((i) => i.goals))) + (quests ? questMinutes([QUEST_CAPE], done) / 60 : 0)
+  return hoursOf(mergeGoals(list.filter((i) => !isQuestRow(i)).map((i) => i.goals)), strategy) + (quests ? questMinutes([QUEST_CAPE], done) / 60 : 0)
 }
 
 /** A resolution's title and blurb, for any id (null when it is not one we know). */
@@ -225,11 +237,12 @@ const dateAfter = (from, hours, hoursPerWeek) => new Date(from.getTime() + (hour
  * Returns { year, span, hoursPerWeek, items: [{ id, title, blurb, hours, done, finish, fits, perWeek }], together: { hours, finish, fits, perWeek, count } }.
  * `perWeek` is the hours a week it needs to be finished by 31 December; `finish` is the date at the chosen pace.
  */
-export function planResolutions(ids, { skills = null, doneQuests = null, hoursPerWeek = DEFAULT_HOURS_PER_WEEK, now = new Date(), ordered = false } = {}) {
+export function planResolutions(ids, { skills = null, doneQuests = null, hoursPerWeek = DEFAULT_HOURS_PER_WEEK, now = new Date(), ordered = false, strategy = AUTO_FAST } = {}) {
   const year = resolutionYear(now)
   const span = yearSpan(year, now)
   const states = skillStates(skills)
   const doneSet = doneQuests instanceof Set ? doneQuests : new Set(doneQuests || [])
+  const strat = cleanStrategy(strategy)
   const hpw = Math.min(Math.max(Number(hoursPerWeek) || DEFAULT_HOURS_PER_WEEK, MIN_HOURS_PER_WEEK), MAX_HOURS_PER_WEEK)
   const known = [...new Set(ids)].filter((id) => describeResolution(id))
   // `days` is how long the goals wait on the calendar (crops growing), which can be longer than the hours of play they need.
@@ -242,9 +255,9 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     const ir = itemOfResolution(id)
     if (ir) return itemRow(id, ir, span)
     const goals = PRESET_BY_ID.get(id)?.quests ? [] : goalsFrom(id, states, skills)
-    const hours = PRESET_BY_ID.get(id)?.quests ? questHours(doneQuests) : hoursOf(goals)
+    const hours = PRESET_BY_ID.get(id)?.quests ? questHours(doneQuests) : hoursOf(goals, strat)
     const done = hours <= 0 && !goals.length
-    const days = hours > 0 ? calendarDays(goals, hpw) : 0
+    const days = hours > 0 ? calendarDays(goals, hpw, strat) : 0
     const t = timed(hours, days)
     // Days it waits on the calendar when that, and not the hours of play, is what holds it up (crops growing).
     const waitDays = days > (hours / hpw) * 7 + 0.5 ? Math.ceil(days) : 0
@@ -266,9 +279,9 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     }
   })
   const open = items.filter((i) => !i.done && i.kind !== 'item')
-  const hoursOfItems = (list) => trainingHours(list, doneSet)
+  const hoursOfItems = (list) => trainingHours(list, doneSet, strat)
   const togetherHours = hoursOfItems(open)
-  const t = timed(togetherHours, togetherHours > 0 ? calendarDays(mergeGoals(open.map((i) => i.goals)), hpw) : 0)
+  const t = timed(togetherHours, togetherHours > 0 ? calendarDays(mergeGoals(open.map((i) => i.goals)), hpw, strat) : 0)
   // With dates: do the ones due first, then the rest. Each date needs everything due by it to be finished by it, so the pace it takes is the largest of those.
   const dated = open.filter((i) => i.deadline).sort((a, b) => a.deadline - b.deadline)
   let datedNeed = 0
@@ -282,6 +295,7 @@ export function planResolutions(ids, { skills = null, doneQuests = null, hoursPe
     year,
     span,
     hoursPerWeek: hpw,
+    strategy: strat,
     // true when the person chose the order to do them in (the order of `ids`), instead of the quickest first
     ordered: !!ordered,
     doneQuests: doneSet,
@@ -312,7 +326,7 @@ export function scheduleResolutions(result) {
   const frac = (d) => Math.min(Math.max((d.getTime() - yearStart) / total, 0), 1)
   const training = result.items.filter((i) => !i.done && i.kind !== 'item')
   const order = result.ordered ? training : [...training].sort((a, b) => (a.deadline ? 0 : 1) - (b.deadline ? 0 : 1) || (a.deadline && b.deadline ? a.deadline - b.deadline : a.hours - b.hours))
-  const hoursOfList = (list) => trainingHours(list, result.doneQuests)
+  const hoursOfList = (list) => trainingHours(list, result.doneQuests, result.strategy)
   let before = 0
   const segments = order.map((item, k) => {
     const upTo = hoursOfList(order.slice(0, k + 1))
@@ -431,6 +445,14 @@ export function headline(result) {
 }
 
 /** The picture's content: everything it says, as plain text, so it can be tested and the drawing code only paints it. */
+/** The line on the picture: how many resolutions and that they fit, without saying which month they land in. */
+function pictureHeadline(result) {
+  const { together, items, year } = result
+  const open = items.filter((i) => !i.done && i.kind !== 'item')
+  if (open.length && together.fits) return open.length === 1 ? `${open[0].title} fits in ${year}` : `${open.length} resolutions, all fit in ${year}`
+  return headline(result)
+}
+
 export function cardModel(result, { name = '' } = {}) {
   const { year, hoursPerWeek, items, together } = result
   const who = String(name || '').trim()
@@ -444,17 +466,19 @@ export function cardModel(result, { name = '' } = {}) {
     year,
     owner: who ? `${who}'s` : 'My',
     headline: headline(result),
+    // What the picture says: no estimated dates, since those are guesses that change with how much you play.
+    pictureHeadline: pictureHeadline(result),
     pace: `${hoursPerWeek} h a week`,
     rows: inOrder.map((i) => {
       const v = verdict(i, year, hoursPerWeek)
-      if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null }
+      if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null, tag: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}` }
       const seg = segmentOf.get(i.id)
       const finish = seg?.finish || i.finish
       const tone = i.done ? 'done' : seg ? seg.tone : v.tone
       const when = i.done ? 'Already done' : tone !== 'short' ? `By ${monthYear(finish)}` : seg?.late ? `By ${monthYear(finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(finish)} (past ${year})`
-      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when, tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar({ ...i, finish }, result.span) }
+      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when, tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar({ ...i, finish }, result.span), tag: i.done ? 'Done' : formatHours(i.hours) }
     }),
-    together: items.filter((i) => !i.done && i.kind !== 'item').length > 1 ? { hours: formatHours(together.hours), when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
+    together: items.filter((i) => !i.done && i.kind !== 'item').length > 1 ? { hours: formatHours(together.hours), tag: together.fits ? `Fits in ${year}` : `Past ${year}`, when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
   }
 }
 
@@ -488,22 +512,24 @@ const tokenOf = (id) => {
 }
 
 /** The query that carries a set of resolutions: ?u=name&r=max-cape,s-slayer&h=15. Nothing else is in it. */
-export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HOURS_PER_WEEK, ordered = false } = {}) {
+export function resolutionQuery({ name = '', ids = [], hoursPerWeek = DEFAULT_HOURS_PER_WEEK, ordered = false, strategy = AUTO_FAST } = {}) {
   const q = {}
   if (name) q.u = name
   const tokens = ids.map(tokenOf).filter((t) => tokenId(t))
   if (tokens.length) q.r = tokens.join(',')
   if (Number(hoursPerWeek) && Number(hoursPerWeek) !== DEFAULT_HOURS_PER_WEEK) q.h = String(Math.round(Number(hoursPerWeek)))
   if (ordered) q.o = '1'
+  const way = STRATEGIES.find((s) => s.id === strategy)
+  if (way && way.id !== AUTO_FAST) q.m = way.token
   return q
 }
 
-/** The other way: { name, ids, hoursPerWeek, ordered? } from a query, ignoring anything that is not one of ours. */
+/** The other way: { name, ids, hoursPerWeek, ordered?, strategy? } from a query, ignoring anything that is not one of ours. */
 export function parseResolutionQuery(query = {}) {
   const one = (v) => (Array.isArray(v) ? v[0] : v)
   const name = String(one(query.u) || '').trim()
   const ids = onePerSkill([...new Set(String(one(query.r) || '').split(',').map(tokenId).filter(Boolean))]).slice(0, 12)
   const h = Math.round(Number(one(query.h)))
   const hoursPerWeek = h >= MIN_HOURS_PER_WEEK && h <= MAX_HOURS_PER_WEEK ? h : DEFAULT_HOURS_PER_WEEK
-  return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek, ...(one(query.o) === '1' ? { ordered: true } : {}) }
+  return { name: /^[A-Za-z0-9 _-]{1,12}$/.test(name) ? name : '', ids, hoursPerWeek, ...(one(query.o) === '1' ? { ordered: true } : {}), ...(STRATEGIES.find((s) => s.token === one(query.m)) ? { strategy: STRATEGIES.find((s) => s.token === one(query.m)).id } : {}) }
 }

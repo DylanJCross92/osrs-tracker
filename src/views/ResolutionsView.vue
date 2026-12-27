@@ -184,6 +184,12 @@
         <button v-for="h in QUICK" :key="h" type="button" class="rsl-q" :class="{ 'is-on': hoursPerWeek === h }" :aria-pressed="hoursPerWeek === h" @click="hoursPerWeek = h">{{ h }} h</button>
       </div>
       <p id="rsl-hours-hint" class="rsl-own-hint">Type any number, up to {{ MAX_HOURS_PER_WEEK }}: that is every hour in a week.</p>
+      <!-- How to train: the planner's own ways of picking methods -->
+      <h3 id="rsl-style" class="rsl-style-h">How do you want to train?</h3>
+      <div class="rsl-quick rsl-style" role="group" aria-labelledby="rsl-style">
+        <button v-for="s in STRATEGIES" :key="s.id" type="button" class="rsl-q" :class="{ 'is-on': strategy === s.id }" :aria-pressed="strategy === s.id" @click="strategy = s.id">{{ s.label }}</button>
+      </div>
+      <p class="rsl-own-hint">{{ strategyHint }}.</p>
     </section>
 
     <!-- 3. The answer -->
@@ -303,7 +309,7 @@ import { countdownText } from '@/utils/resolutionYear'
 import { capeImage } from '@/utils/capeImage'
 import { addGoalsToPlan } from '@/utils/addGoalToPlan'
 import { setPageMeta } from '@/utils/pageMeta'
-import { formatHours, xpAtLevel } from '@/utils/planner'
+import { AUTO_FAST, GLOBAL_STRATEGY, formatHours, xpAtLevel } from '@/utils/planner'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 import { saveRouteImage } from '@/utils/routeImage'
 import { ITEM_GROUPS } from '@/data/itemGoals'
@@ -314,6 +320,7 @@ import {
   MAX_HOURS_PER_WEEK,
   MIN_HOURS_PER_WEEK,
   PRESETS,
+  STRATEGIES,
   SLIDER_MAX_HOURS,
   cardModel,
   describeResolution,
@@ -369,6 +376,9 @@ const asked = parseResolutionQuery(route.query)
 const chosen = ref(asked.ids.length ? asked.ids : ['max-cape'])
 // The order to do them in: the quickest first until the arrows are used, and after that the order of the list.
 const ordered = ref(!!asked.ordered)
+// How to train: the quickest way by default, or the cheapest, a balance, or less focused play. It changes the hours.
+const strategy = ref(asked.strategy || AUTO_FAST)
+const strategyHint = computed(() => STRATEGIES.find((s) => s.id === strategy.value)?.hint || '')
 const hoursPerWeek = ref(asked.hoursPerWeek)
 // The goals in one skill (99, or the person's own level or XP) are shown as chips of their own, after the presets.
 // The skills that already have a goal on the list above, and what the goal is ("99", "13M XP"), shown on their tiles.
@@ -525,7 +535,7 @@ onMounted(() => {
 // The answer. Without a player it is for the sample account, said so on the page, and nothing can be shared.
 const sampleSkills = Object.fromEntries(SKILL_NAMES.map((s) => [s, { xp: xpAtLevel(SAMPLE_LEVELS[s] || (s === 'Hitpoints' ? 10 : 1)) }]))
 const skillsNow = computed(() => player.value?.latest?.skills || sampleSkills)
-const result = computed(() => planResolutions(chosen.value, { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value }))
+const result = computed(() => planResolutions(chosen.value, { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value, strategy: strategy.value }))
 const verdicts = computed(() => result.value.items.map((it) => verdict(it, year, hoursPerWeek.value)))
 const together = computed(() => verdict({ ...result.value.together, done: false }, year, hoursPerWeek.value))
 
@@ -536,7 +546,9 @@ const hasQuestCape = computed(() => result.value.items.some((i) => i.id === 'que
 function toPlanner(goals, from) {
   if (!player.value || !goals.length) return
   track('resolutions_to_planner', { from, goals: goals.length })
-  router.push(addGoalsToPlan({ goals, hoursPerDay: Math.max(0.5, Math.round((hoursPerWeek.value / 7) * 2) / 2), username: player.value.username }))
+  // A style other than the fastest goes with the goals, so the planner works them out the same way.
+  const styled = strategy.value === AUTO_FAST ? goals : goals.map((g) => (g.methodId === GLOBAL_STRATEGY ? { ...g, methodId: strategy.value } : g))
+  router.push(addGoalsToPlan({ goals: styled, hoursPerDay: Math.max(0.5, Math.round((hoursPerWeek.value / 7) * 2) / 2), username: player.value.username }))
 }
 // The one line above the rows, and a little celebration the moment everything comes to fit (a burst of confetti inside that line, never over the page).
 const openItems = computed(() => result.value.items.filter((i) => !i.done && i.kind !== 'item'))
@@ -723,7 +735,7 @@ const popId = computed(() => {
 })
 const popPreview = computed(() => {
   if (!popId.value) return null
-  const it = planResolutions([popId.value], { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value, now: now.value }).items[0]
+  const it = planResolutions([popId.value], { skills: skillsNow.value, doneQuests: doneQuests.value, hoursPerWeek: hoursPerWeek.value, now: now.value, strategy: strategy.value }).items[0]
   if (!it) return null
   const v = verdict(it, year, hoursPerWeek.value)
   return v.tone === 'done' ? { tone: 'done', headline: 'Already there.', detail: 'You are past this one, so it would add nothing.' } : v
@@ -747,7 +759,7 @@ function addOwn() {
 }
 
 // The link keeps the page in step with what is chosen, so copying the address bar shares the same answer.
-const query = computed(() => resolutionQuery({ name: player.value?.displayName || '', ids: chosen.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value }))
+const query = computed(() => resolutionQuery({ name: player.value?.displayName || '', ids: chosen.value, hoursPerWeek: hoursPerWeek.value, ordered: ordered.value, strategy: strategy.value }))
 let queryTimer = null
 watch(
   query,
