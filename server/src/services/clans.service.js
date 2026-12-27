@@ -18,7 +18,7 @@ export class ClanError extends Error {
 // What the owner sees of the clan's Discord connection. The webhook itself is never part of it.
 const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: r.discord_settings || { competitions: true, milestones: true, weekly: true }, error: r.discord_error || null })
 
-const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
+const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, foundedAt: r.founded_at || null, links: r.links || {}, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
 
 export async function clanBySlug(slug) {
   const { rows } = await pool.query('SELECT * FROM clans WHERE slug = $1', [String(slug || '').toLowerCase()])
@@ -54,7 +54,7 @@ export async function memberCount(clanId) {
 
 // --- creating and reading --------------------------------------------------------------------------------------------
 
-export async function createClan(user, body) {
+export async function createClan(user, body, extra = {}) {
   const parsed = cleanClanInput(body)
   if (!parsed.ok) throw new ClanError(parsed.error)
   const { rows: owned } = await pool.query('SELECT count(*)::int AS n FROM clans WHERE owner_user_id = $1', [user.id])
@@ -62,8 +62,8 @@ export async function createClan(user, body) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const { rows } = await pool.query(
-        `INSERT INTO clans (slug, name, description, clan_chat, homeworld, owner_user_id, invite_token, visibility) VALUES ($1, $2, $3, $4, $5, $6, $7, 'public') RETURNING *`,
-        [newSlug(parsed.value.name), parsed.value.name, parsed.value.description, parsed.value.clanChat, parsed.value.homeworld || null, user.id, newInviteToken()],
+        `INSERT INTO clans (slug, name, description, clan_chat, homeworld, owner_user_id, invite_token, visibility, founded_at, links) VALUES ($1, $2, $3, $4, $5, $6, $7, 'public', $8, $9::jsonb) RETURNING *`,
+        [newSlug(parsed.value.name), parsed.value.name, parsed.value.description, parsed.value.clanChat, parsed.value.homeworld || null, user.id, newInviteToken(), extra.foundedAt || null, JSON.stringify(extra.links || {})],
       )
       // The owner's own profile joins straight away, when they have one.
       const mine = await ownedPlayerIds(user.id)
@@ -81,7 +81,7 @@ export async function loadMembers(clan) {
   const clanId = clan.id
   const ownerPlayers = new Set(await ownedPlayerIds(clan.owner_user_id))
   const { rows } = await pool.query(
-    `SELECT p.id AS player_id, p.username, p.display_name, gm.role, (gm.user_id IS NOT NULL) AS verified, gm.joined_at, ls.overall_level, ls.overall_xp,
+    `SELECT p.id AS player_id, p.username, p.display_name, gm.role, (gm.user_id IS NOT NULL) AS verified, gm.joined_at, gm.rank_title, gm.ehp, gm.ehb, gm.account_type, gm.build, ls.overall_level, ls.overall_xp,
             COALESCE(ls.overall_xp - COALESCE(ws.overall_xp, fs.overall_xp), 0) AS week_gain
      FROM clan_members gm
      JOIN players p ON p.id = gm.player_id
@@ -99,6 +99,12 @@ export async function loadMembers(clan) {
     verified: r.verified,
     isOwner: ownerPlayers.has(r.player_id),
     joinedAt: r.joined_at,
+    // From a Wise Old Man import, as of the day of the import: the clan's own rank, the account type and build, and the efficiency hours.
+    rankTitle: r.rank_title || '',
+    accountType: r.account_type || '',
+    build: r.build || '',
+    ehp: r.ehp == null ? null : Number(r.ehp),
+    ehb: r.ehb == null ? null : Number(r.ehb),
     overallLevel: r.overall_level,
     overallXp: r.overall_xp == null ? null : Number(r.overall_xp),
     weekGain: Math.max(Number(r.week_gain) || 0, 0),
@@ -305,8 +311,13 @@ async function notifyAdded(clan, player, byUserId, approved = false) {
 }
 
 /** Puts a player in the clan (and in its competitions that have not finished). */
-export async function addMember(clan, player, verifiedBy, role = 'member') {
-  const { rowCount } = await pool.query('INSERT INTO clan_members (clan_id, player_id, user_id, role) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [clan.id, player.id, verifiedBy, role === 'mod' ? 'mod' : 'member'])
+export async function addMember(clan, player, verifiedBy, role = 'member', extra = {}) {
+  // `extra` is what a Wise Old Man import knows about the person: their rank there, the day they joined, efficiency hours, account type and build.
+  const { rowCount } = await pool.query(
+    `INSERT INTO clan_members (clan_id, player_id, user_id, role, joined_at, rank_title, ehp, ehb, account_type, build, wom_at)
+     VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6, $7, $8, $9, $10, CASE WHEN $11 THEN now() END) ON CONFLICT DO NOTHING`,
+    [clan.id, player.id, verifiedBy, role === 'mod' ? 'mod' : 'member', extra.joinedAt || null, extra.rankTitle || '', extra.ehp ?? null, extra.ehb ?? null, extra.accountType || '', extra.build || '', Boolean(extra.fromWom)],
+  )
   if (rowCount) await addEntrantToOpenCompetitions(clan.id, player).catch((err) => console.error('[clans] could not add the new member to competitions:', err.message))
   return rowCount > 0
 }

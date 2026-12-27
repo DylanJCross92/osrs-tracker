@@ -35,6 +35,8 @@ export async function previewWomGroup(input) {
     description: group.description,
     clanChat: group.clanChat,
     homeworld: group.homeworld,
+    links: Object.keys(group.links),
+    foundedAt: group.foundedAt,
     memberCount: group.members.length,
     moderators: group.members.filter((m) => m.role === 'mod').length,
     skipped: group.skipped.length,
@@ -47,7 +49,7 @@ export async function startWomImport(user, input) {
   if (recent[0].n >= IMPORTS_PER_HOUR) throw new ClanError('You imported a group a moment ago. Try again in an hour.', 429)
   const { id, group } = await loadGroup(input)
   if (!group.members.length) throw new ClanError('That group has no members to import.')
-  const clan = await createClan(user, { name: group.name, description: group.description, clanChat: group.clanChat, homeworld: group.homeworld })
+  const clan = await createClan(user, { name: group.name, description: group.description, clanChat: group.clanChat, homeworld: group.homeworld }, { links: group.links, foundedAt: group.foundedAt })
   const row = await clanBySlug(clan.slug)
   await pool.query(
     `INSERT INTO clan_imports (clan_id, user_id, wom_group_id, total, pending, skipped) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)`,
@@ -87,7 +89,7 @@ async function importOne(clan, item) {
       await sleep(BETWEEN_NEW_NAMES_MS)
     }
     if ((await memberCount(clan.id)) >= MAX_MEMBERS) return { skip: `The clan is full (${MAX_MEMBERS} members)` }
-    await addMember(clan, player, null, item.role)
+    await addMember(clan, player, null, item.role, { ...item, fromWom: true })
     return { added: true }
   } catch (err) {
     if (err instanceof ClanError && err.status === 404) return { skip: 'Not found on the OSRS hiscores (renamed, banned or never ranked)' }

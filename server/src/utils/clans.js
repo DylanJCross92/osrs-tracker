@@ -26,8 +26,9 @@ export function cleanClanChat(value) {
   return chat.length <= CHAT_MAX && RSN_RE.test(chat) ? chat : null
 }
 
-/** A world number (301 to 999) from a number or a string of digits, or null. Empty gives 0, meaning none. */
+/** A world number (301 to 999) from a number or a string of digits, or null. Empty or 0 gives 0, meaning none. */
 export function cleanWorld(value) {
+  if (value === 0) return 0 // a group with no homeworld arrives from an import as 0
   const text = typeof value === 'number' ? String(value) : plain(value, 10)
   if (!text) return 0
   if (!/^\d{3}$/.test(text)) return null

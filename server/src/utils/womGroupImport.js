@@ -12,13 +12,74 @@ export function parseGroupRef(text) {
   return m ? Number(m[1]) : null
 }
 
+// --- what else comes with a group -------------------------------------------------------------------------------------------------
+
+const MAX_LINK = 200
+// Each link has to be on the site it is for (the website can be anywhere). All are https, with no sign-in part, and shown as plain links.
+const LINK_HOSTS = {
+  website: null,
+  discord: ['discord.gg', 'discord.com', 'discordapp.com'],
+  twitter: ['twitter.com', 'x.com'],
+  youtube: ['youtube.com', 'youtu.be'],
+  twitch: ['twitch.tv'],
+}
+const hostIn = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`))
+
+/** A link as a clean https address for one kind of link, or '' when it is not one. */
+export function cleanLink(kind, value) {
+  if (typeof value !== 'string' || !(kind in LINK_HOSTS)) return ''
+  const text = value.trim()
+  if (!text || text.length > MAX_LINK || /[\u0000-\u001f\u007f\s]/.test(text)) return ''
+  let url
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`)
+  } catch {
+    return ''
+  }
+  const host = url.hostname.toLowerCase()
+  if (url.protocol !== 'https:' || url.username || url.password || !host.includes('.') || /^[\d.]+$/.test(host) || url.port) return ''
+  if (LINK_HOSTS[kind] && !hostIn(host, LINK_HOSTS[kind])) return ''
+  return url.href.length <= MAX_LINK ? url.href : ''
+}
+
+/** { website, discord, twitter, youtube, twitch } from a group's social links, with only the valid ones. */
+export function cleanLinks(social) {
+  const out = {}
+  for (const kind of Object.keys(LINK_HOSTS)) {
+    const link = cleanLink(kind, social?.[kind])
+    if (link) out[kind] = link
+  }
+  return out
+}
+
+const OSRS_START = Date.UTC(2013, 1, 22)
+/** An ISO date from Wise Old Man as one that can be stored: a real one, after the game began and not in the future. Else null. */
+export function cleanDate(value, now = Date.now()) {
+  if (typeof value !== 'string') return null
+  const t = Date.parse(value)
+  return Number.isFinite(t) && t >= OSRS_START && t <= now + 86_400_000 ? new Date(t).toISOString() : null
+}
+
+/** A rank like "deputy_owner" as "Deputy owner". Plain members have none; anything that is not a rank name is left out. */
+export function rankTitle(role) {
+  const text = String(role ?? '').trim().toLowerCase()
+  if (!text || text === 'member' || !/^[a-z][a-z_ -]{0,29}$/.test(text)) return ''
+  const spaced = text.replace(/[_-]+/g, ' ').trim()
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+const ACCOUNT_TYPES = new Set(['regular', 'ironman', 'hardcore', 'ultimate', 'fresh_start'])
+const BUILDS = new Set(['main', 'f2p', 'f2p_lvl3', 'lvl3', 'zerker', 'def1', 'hp10'])
+/** An efficiency figure (hours) rounded to one decimal, or null when it is missing or not sensible. */
+const hours = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1_000_000 ? Math.round(v * 10) / 10 : null)
+
 const MOD_ROLES = new Set(['leader', 'administrator', 'moderator', 'owner', 'deputy_owner', 'admin', 'mod'])
 
 /** Leaders, administrators and moderators become moderators here (the person importing is the owner); everyone else is a member. */
 export const mapRole = (role) => (MOD_ROLES.has(String(role || '').toLowerCase()) ? 'mod' : 'member')
 
 /**
- * { name, description, clanChat, homeworld, members: [{ rsn, role }], skipped: [{ name, reason }], total } from a group as Wise Old Man returns it.
+ * { name, description, clanChat, homeworld, links, foundedAt, members: [{ rsn, role, rankTitle, joinedAt, ehp, ehb, accountType, build }], skipped: [{ name, reason }], total } from a group as Wise Old Man returns it.
  * Moderators come first, so they are the ones kept if the group is bigger than a clan may be. A name that is not a valid RSN, or is
  * listed twice, is skipped with a reason.
  */
@@ -52,12 +113,22 @@ export function cleanGroup(group) {
       continue
     }
     seen.add(key)
-    members.push({ rsn, role: mapRole(m?.role) })
+    const p = m?.player || {}
+    members.push({
+      rsn,
+      role: mapRole(m?.role),
+      rankTitle: rankTitle(m?.role),
+      joinedAt: cleanDate(m?.createdAt),
+      ehp: hours(p.ehp),
+      ehb: hours(p.ehb),
+      accountType: ACCOUNT_TYPES.has(p.type) ? p.type : '',
+      build: BUILDS.has(p.build) ? p.build : '',
+    })
   }
   members.sort((a, b) => Number(b.role === 'mod') - Number(a.role === 'mod'))
   if (members.length > MAX_MEMBERS) {
     for (const m of members.splice(MAX_MEMBERS)) skipped.push({ name: m.rsn, reason: `Over the ${MAX_MEMBERS} member limit` })
   }
   // Wise Old Man's clan chat and homeworld come along when they are valid here; a bad one is simply left out.
-  return { name, description, clanChat: cleanClanChat(group?.clanChat) || '', homeworld: cleanWorld(group?.homeworld) || 0, members, skipped, total: memberships.length }
+  return { name, description, clanChat: cleanClanChat(group?.clanChat) || '', homeworld: cleanWorld(group?.homeworld) || 0, links: cleanLinks(group?.socialLinks), foundedAt: cleanDate(group?.createdAt), members, skipped, total: memberships.length }
 }

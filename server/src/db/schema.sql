@@ -488,6 +488,10 @@ UPDATE clans SET visibility = 'public' WHERE visibility <> 'public';
 -- The in-game clan chat channel (up to 12 characters) and the world the clan meets on, both optional.
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS clan_chat TEXT NOT NULL DEFAULT '';
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS homeworld INTEGER;
+-- From a Wise Old Man import: when the group was founded there, and its links (website, discord, twitter, youtube, twitch), each already checked to be an https link
+-- to the right site.
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS founded_at TIMESTAMPTZ;
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '{}';
 
 -- Members are players (RSNs). user_id is set when the account that owns that RSN (a verified claim) joined, which is what the
 -- verified tick on the clan page means.
@@ -500,6 +504,14 @@ CREATE TABLE IF NOT EXISTS clan_members (
   PRIMARY KEY (clan_id, player_id)
 );
 CREATE INDEX IF NOT EXISTS clan_members_player_idx ON clan_members (player_id);
+-- From a Wise Old Man import, as it was on the day of the import (not kept up to date): the clan's own rank name, the efficiency figures (EHP: hours of
+-- efficient training, EHB: hours of efficient bossing), and the account type and build. joined_at is the date they joined the group there.
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS rank_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS ehp REAL;
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS ehb REAL;
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS account_type TEXT NOT NULL DEFAULT '';
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS build TEXT NOT NULL DEFAULT '';
+ALTER TABLE clan_members ADD COLUMN IF NOT EXISTS wom_at TIMESTAMPTZ;
 
 -- Someone who opened the invite link and asked to join. Only waiting requests are kept: approving one makes the player a member
 -- and declining one removes it. user_id is the account that asked, when signed in (it earns the verified tick if it owns the RSN).

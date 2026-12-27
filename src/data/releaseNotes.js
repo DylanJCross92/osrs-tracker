@@ -18,6 +18,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-26',
     items: [
+      { kind: 'improved', text: 'Importing a clan from Wise Old Man now brings more over: the clan\'s links and the date it was founded, and for each member their exact rank, the day they joined, their account type (ironman and so on), and their EHP and EHB.', link: go('Clans', '/clans') },
+      { kind: 'fixed', text: 'Importing a Wise Old Man group that has no homeworld set no longer stops with an error about the world number.', link: go('Clans', '/clans') },
       { kind: 'improved', text: 'Each skill on the New Year resolutions picture now shows the climb, like "66 → 99 Smithing", so you can see the level you are starting from.', link: go('Resolutions', '/resolutions') },
       { kind: 'improved', text: 'The New Year resolutions picture is simpler: no hours, just your goals. And the quick goals on each skill are now the three people aim for: 80, 90 and 99, or 13M, 50M and 200M XP.', link: go('Resolutions', '/resolutions') },
       { kind: 'new', text: 'Choose how to train on your New Year resolutions: fastest, cheapest, balanced or low effort. The hours, the dates and the planner goals follow your choice. The picture you post no longer shows estimated dates, just the hours each goal takes, and the page now uses the full width.', link: go('Resolutions', '/resolutions') },

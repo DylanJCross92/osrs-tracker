@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanGroup, mapRole, parseGroupRef } from '../../server/src/utils/womGroupImport.js'
+import { cleanDate, cleanGroup, cleanLink, cleanLinks, mapRole, parseGroupRef, rankTitle } from '../../server/src/utils/womGroupImport.js'
 import { WOM_LIMITS, createWomBudget } from '../../server/src/utils/womBudget.js'
 import { MAX_MEMBERS } from '../../server/src/utils/clans.js'
 
@@ -29,7 +29,7 @@ describe('cleaning a group', () => {
     const g = cleanGroup({ name: 'The Iron  Clan', description: 'Weekly races', memberships: [member('Zezima'), member('Woox', 'leader'), member('Lynx Titan', 'moderator')] })
     expect(g.name).toBe('The Iron Clan')
     expect(g.description).toBe('Weekly races')
-    expect(g.members).toEqual([{ rsn: 'Woox', role: 'mod' }, { rsn: 'Lynx Titan', role: 'mod' }, { rsn: 'Zezima', role: 'member' }])
+    expect(g.members.map((m) => ({ rsn: m.rsn, role: m.role }))).toEqual([{ rsn: 'Woox', role: 'mod' }, { rsn: 'Lynx Titan', role: 'mod' }, { rsn: 'Zezima', role: 'member' }])
     expect(g.total).toBe(3)
   })
   it('prefers the display name and falls back to the username', () => {
@@ -111,3 +111,79 @@ describe('clan chat and homeworld from Wise Old Man', () => {
   })
 })
 
+describe('the links, dates and member details that come with a group', () => {
+  it('keeps a link only when it is https and on the right site', () => {
+    expect(cleanLink('discord', 'https://discord.gg/abc123')).toBe('https://discord.gg/abc123')
+    expect(cleanLink('discord', 'discord.gg/abc123')).toBe('https://discord.gg/abc123')
+    expect(cleanLink('twitter', 'https://x.com/clan')).toBe('https://x.com/clan')
+    expect(cleanLink('youtube', 'https://www.youtube.com/@clan')).toBe('https://www.youtube.com/@clan')
+    expect(cleanLink('twitch', 'https://twitch.tv/clan')).toBe('https://twitch.tv/clan')
+    expect(cleanLink('website', 'https://example.org/clan')).toBe('https://example.org/clan')
+    // another site, a plain http link, a script, a sign-in part, an address of numbers and a port are all refused
+    expect(cleanLink('discord', 'https://evil.example/discord.gg')).toBe('')
+    expect(cleanLink('discord', 'https://notdiscord.gg/abc')).toBe('')
+    expect(cleanLink('website', 'http://example.org')).toBe('')
+    expect(cleanLink('website', 'javascript:alert(1)')).toBe('')
+    expect(cleanLink('website', 'https://user:pass@example.org')).toBe('')
+    expect(cleanLink('website', 'https://127.0.0.1/x')).toBe('')
+    expect(cleanLink('website', 'https://example.org:8443/x')).toBe('')
+    expect(cleanLink('website', 'https://example.org/a b')).toBe('')
+    expect(cleanLink('website', `https://example.org/${'a'.repeat(300)}`)).toBe('')
+    expect(cleanLink('website', null)).toBe('')
+    expect(cleanLink('nope', 'https://example.org')).toBe('')
+  })
+  it('gives only the valid links of a group', () => {
+    expect(cleanLinks({ website: null, discord: 'https://discord.gg/x', twitter: 'https://example.org', youtube: '', twitch: undefined })).toEqual({ discord: 'https://discord.gg/x' })
+    expect(cleanLinks(null)).toEqual({})
+  })
+  it('accepts real dates and rejects the rest', () => {
+    const now = Date.UTC(2026, 11, 27)
+    expect(cleanDate('2021-06-30T22:11:59.862Z', now)).toBe('2021-06-30T22:11:59.862Z')
+    expect(cleanDate('2030-01-01T00:00:00Z', now)).toBeNull()
+    expect(cleanDate('1999-01-01T00:00:00Z', now)).toBeNull()
+    expect(cleanDate('not a date', now)).toBeNull()
+    expect(cleanDate(null, now)).toBeNull()
+  })
+  it('writes a rank as words, and leaves plain members without one', () => {
+    expect(rankTitle('deputy_owner')).toBe('Deputy owner')
+    expect(rankTitle('Captain')).toBe('Captain')
+    expect(rankTitle('member')).toBe('')
+    expect(rankTitle('')).toBe('')
+    expect(rankTitle('<script>')).toBe('')
+  })
+  it("carries the links, the founded date and each member's details through", () => {
+    const group = cleanGroup({
+      name: 'Grass Punks',
+      createdAt: '2021-06-30T22:11:59.862Z',
+      socialLinks: { discord: 'https://discord.gg/abc', website: 'javascript:alert(1)' },
+      memberships: [
+        { role: 'leader', createdAt: '2021-06-30T22:12:00.112Z', player: { username: 'andoiii', displayName: 'Andoiii', type: 'ironman', build: 'f2p', ehp: 1195.81034, ehb: 397.66338 } },
+        { role: 'captain', createdAt: 'nonsense', player: { username: 'zed', displayName: 'Zed', type: 'weird', build: 'weird', ehp: -5, ehb: 'lots' } },
+        { role: 'member', player: { username: 'plain', displayName: 'Plain', type: 'regular', build: 'main', ehp: 0, ehb: 0 } },
+      ],
+    })
+    expect(group.links).toEqual({ discord: 'https://discord.gg/abc' })
+    expect(group.foundedAt).toBe('2021-06-30T22:11:59.862Z')
+    const by = Object.fromEntries(group.members.map((m) => [m.rsn, m]))
+    expect(by.Andoiii).toMatchObject({ role: 'mod', rankTitle: 'Leader', joinedAt: '2021-06-30T22:12:00.112Z', ehp: 1195.8, ehb: 397.7, accountType: 'ironman', build: 'f2p' })
+    // a rank that is not a moderator still shows as its own name; bad values are left out
+    expect(by.Zed).toMatchObject({ role: 'member', rankTitle: 'Captain', joinedAt: null, ehp: null, ehb: null, accountType: '', build: '' })
+    expect(by.Plain).toMatchObject({ rankTitle: '', accountType: 'regular', build: 'main', ehp: 0 })
+  })
+  it('copes with a group that has none of it', () => {
+    const group = cleanGroup({ name: 'Plain clan', memberships: [member('Someone')] })
+    expect(group.links).toEqual({})
+    expect(group.foundedAt).toBeNull()
+    expect(group.members[0]).toMatchObject({ rankTitle: '', joinedAt: null, ehp: null, accountType: '' })
+  })
+})
+
+describe('a group with no homeworld', () => {
+  it('can still become a clan', async () => {
+    const { cleanClanInput, cleanWorld } = await import('../../server/src/utils/clans.js')
+    const g = cleanGroup({ name: 'No world clan', homeworld: null, memberships: [member('Someone')] })
+    expect(g.homeworld).toBe(0)
+    expect(cleanWorld(0)).toBe(0)
+    expect(cleanClanInput({ name: g.name, description: '', clanChat: '', homeworld: g.homeworld }).ok).toBe(true)
+  })
+})

@@ -47,12 +47,13 @@
             <div v-if="preview" class="cimp-preview" role="status">
               <b>{{ preview.name }}</b>
               <span v-if="preview.clanChat || preview.homeworld">{{ [preview.clanChat && `Clan chat ${preview.clanChat}`, preview.homeworld && `World ${preview.homeworld}`].filter(Boolean).join(' · ') }}</span>
+              <span v-if="preview.links?.length || preview.foundedAt">{{ [preview.foundedAt && `Founded ${new Date(preview.foundedAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, preview.links?.length && `Links: ${preview.links.map((k) => k[0].toUpperCase() + k.slice(1)).join(', ')}`].filter(Boolean).join(' · ') }}</span>
               <span>{{ preview.memberCount }} {{ preview.memberCount === 1 ? 'member' : 'members' }}<template v-if="preview.moderators">, {{ preview.moderators }} will be {{ preview.moderators === 1 ? 'a moderator' : 'moderators' }}</template></span>
               <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
             </div>
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
           </div>
-          <p class="clan-note cc-note">Members are added in the background, a few a minute, so a big clan takes a while; you can use the clan straight away. Wise Old Man's own ranks beyond moderator, and its past competitions, do not come over.</p>
+          <p class="clan-note cc-note">Members are added in the background, a few a minute, so a big clan takes a while; you can use the clan straight away. Each member keeps their rank, the day they joined, their account type and their EHP and EHB as they are today, and the group's links come over too. Its past competitions do not.</p>
         </template>
 
         <div class="save-plan-actions">
