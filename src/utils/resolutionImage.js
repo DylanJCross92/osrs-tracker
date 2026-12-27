@@ -11,7 +11,8 @@ const TOP = 396 // where the goals start
 const COLS = 4
 const COL_W = (RESOLUTION_IMAGE_WIDTH - PAD * 2) / COLS
 const ICON_BOX = 176 // the app-icon tile
-const BUBBLE_H = 292 // the tile and the small words under it
+const BUBBLE_H = 250 // the tile and the goal under it
+const BUBBLE_H_CHANCE = 292 // with a pill for the chance of an item under it too
 const BUBBLE_GAP = 14
 const FLOAT = 36 // every other column floats a little lower
 const TOGETHER_H = 104
@@ -130,7 +131,9 @@ const toneColor = (tone) => (tone === 'short' ? C.amber : C.green)
 
 /** The height the picture will have for a model, so a preview can reserve the room. */
 const bubbleRows = (model) => Math.ceil(model.rows.length / COLS)
-export const resolutionImageHeight = (model) => TOP + bubbleRows(model) * (BUBBLE_H + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + (model.together ? TOGETHER_H + 30 : 10) + 84
+// No hours or dates on the picture: only an item goal has a small pill, with its chance.
+const bubbleH = (model) => (model.rows.some((r) => r.item) ? BUBBLE_H_CHANCE : BUBBLE_H)
+export const resolutionImageHeight = (model) => TOP + bubbleRows(model) * (bubbleH(model) + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + (model.together ? TOGETHER_H + 30 : 10) + 84
 
 /** Paints the picture for a cardModel() and resolves to a PNG Blob. */
 export async function drawResolutionImage(model) {
@@ -201,7 +204,7 @@ export async function drawResolutionImage(model) {
 
   // Each resolution is an app icon: a big picture tile with the goal and when it lands in small words under it. Four across, every other one a little lower.
   const bubbleX = (i) => PAD + (i % COLS) * COL_W + COL_W / 2
-  const bubbleY = (i) => TOP + Math.floor(i / COLS) * (BUBBLE_H + BUBBLE_GAP) + (i % 2 === 1 ? FLOAT : 0)
+  const bubbleY = (i) => TOP + Math.floor(i / COLS) * (bubbleH(model) + BUBBLE_GAP) + (i % 2 === 1 ? FLOAT : 0)
   const ACCENTS = ['#f0c976', '#7cb869', '#6fb7d9', '#e8806a', '#b58ae0']
   model.rows.forEach((r, i) => {
     const cx = bubbleX(i)
@@ -253,20 +256,22 @@ export async function drawResolutionImage(model) {
     ctx.fillStyle = C.text
     ctx.font = `800 23px ${FAMILY}`
     ctx.fillText(fitText(ctx, r.title, COL_W - 16), cx, y + ICON_BOX + 40)
-    ctx.font = `800 18px ${FAMILY}`
-    const when = fitText(ctx, r.tag, COL_W - 48)
-    const pw = ctx.measureText(when).width + 28
-    ctx.fillStyle = r.tone === 'short' ? 'rgba(224, 160, 74, 0.18)' : 'rgba(124, 184, 105, 0.16)'
-    roundRect(ctx, cx - pw / 2, y + ICON_BOX + 54, pw, 32, 16)
-    ctx.fill()
-    ctx.fillStyle = tone
-    ctx.fillText(when, cx, y + ICON_BOX + 77)
+    if (r.item) {
+      ctx.font = `800 18px ${FAMILY}`
+      const when = fitText(ctx, r.tag, COL_W - 48)
+      const pw = ctx.measureText(when).width + 28
+      ctx.fillStyle = r.tone === 'short' ? 'rgba(224, 160, 74, 0.18)' : 'rgba(124, 184, 105, 0.16)'
+      roundRect(ctx, cx - pw / 2, y + ICON_BOX + 54, pw, 32, 16)
+      ctx.fill()
+      ctx.fillStyle = tone
+      ctx.fillText(when, cx, y + ICON_BOX + 77)
+    }
     ctx.textAlign = 'left'
   })
 
   // The finish line: all of them together (a skill two of them share is counted once)
   if (model.together) {
-    const y = TOP + bubbleRows(model) * (BUBBLE_H + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + 4
+    const y = TOP + bubbleRows(model) * (bubbleH(model) + BUBBLE_GAP) + (model.rows.length > 1 ? FLOAT : 0) + 4
     const cy = y + TOGETHER_H / 2
     const gold = ctx.createLinearGradient(PAD, y, W - PAD, y)
     gold.addColorStop(0, 'rgba(240, 201, 118, 0.18)')
@@ -284,12 +289,8 @@ export async function drawResolutionImage(model) {
     ctx.fillText('ALL TOGETHER', PAD + 110, cy - 14)
     ctx.fillStyle = C.text
     ctx.font = `800 36px ${FAMILY}`
-    ctx.fillText(fitText(ctx, `${model.together.hours} of training`, 520), PAD + 110, cy + 26)
-    ctx.textAlign = 'right'
     ctx.fillStyle = toneColor(model.together.tone)
-    ctx.font = `800 32px ${FAMILY}`
-    ctx.fillText(fitText(ctx, model.together.tag, 440), W - PAD - 44, cy + 12)
-    ctx.textAlign = 'left'
+    ctx.fillText(fitText(ctx, model.together.tag, W - PAD * 2 - 160), PAD + 110, cy + 26)
   }
 
   // Foot
@@ -297,7 +298,7 @@ export async function drawResolutionImage(model) {
   ctx.fillRect(PAD, H - 64, W - PAD * 2, 2)
   ctx.fillStyle = C.muted
   ctx.font = `500 20px ${FAMILY}`
-  ctx.fillText('Hours are estimates from the planner. Work out yours free.', PAD, H - 26)
+  ctx.fillText('Worked out from real stats. Work out yours free.', PAD, H - 26)
   ctx.textAlign = 'right'
   ctx.fillText('TickGains.com/resolutions', W - PAD, H - 26)
   ctx.textAlign = 'left'

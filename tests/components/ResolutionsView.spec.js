@@ -233,6 +233,15 @@ describe('the resolutions page', () => {
     expect(w.text()).toContain('Spend as little gp as possible')
   })
 
+  it('offers just three levels and three amounts of XP as quick goals', async () => {
+    const w = mountView()
+    await pick(w, 'Mining')
+    const quick = () => w.findAll('.rsl-pop .rsl-quick-goals')[0].findAll('.rsl-q').map((b) => b.text())
+    expect(quick()).toEqual(['80', '90', '99'])
+    await w.findAll('.rsl-unit button')[1].trigger('click')
+    expect(quick()).toEqual(['13M XP', '50M XP', '200M XP'])
+  })
+
   it('says what is wrong with a goal that cannot be used, and adds nothing', async () => {
     const w = mountView()
     await pick(w, 'Slayer')

@@ -598,8 +598,9 @@ function setUnit(unit) {
   ownUnit.value = unit
   ownError.value = ''
 }
-const QUICK_LEVELS = [50, 70, 80, 85, 90, 92, 95, 99]
-const QUICK_XP = [['1M', '1m'], ['5M', '5m'], ['13M', '13m'], ['50M', '50m'], ['100M', '100m'], ['200M', '200m']]
+// Just the three that people aim for: the other levels and amounts can still be typed.
+const QUICK_LEVELS = [80, 90, 99]
+const QUICK_XP = [['13M', '13m'], ['50M', '50m'], ['200M', '200m']]
 const quickTargets = computed(() => (ownUnit.value === 'level' ? QUICK_LEVELS.map((n) => ({ text: String(n), label: String(n) })) : QUICK_XP.map(([label, text]) => ({ text, label: `${label} XP` }))))
 // The popup sits under the tile that was tapped, as far left as keeps it on the page, with its little arrow pointing at the tile.
 function pickSkill(skill, event) {
