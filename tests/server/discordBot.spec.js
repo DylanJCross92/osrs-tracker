@@ -387,15 +387,14 @@ describe('/resolutions', () => {
   it('never puts an odd name in the link', () => {
     expect(resolutionsReply({ displayName: 'a&b=c#' }, { now: dec }).embeds[0].url).toBe('https://tickgains.com/resolutions')
   })
-  it('brings in the goals saved on the site, as they were worded then, with the link that reopens them', () => {
-    const saved = { ids: ['max-cape'], hoursPerWeek: 15, year: 2027, query: 'u=Zezima&r=max-cape&h=15', summary: { headline: 'All of it fits in 2027.', pace: '15 h a week', rows: [{ title: 'Max cape', when: 'By Mar 2027', tone: 'fits' }, { title: 'Twisted bow', when: 'About 3 in 10 in 2027', tone: 'short' }] } }
+  it('brings in the goals saved on the site as a plain overview: no months, no ticks, with the link that reopens them', () => {
+    const saved = { ids: ['max-cape'], hoursPerWeek: 15, year: 2027, query: 'u=Zezima&r=max-cape&h=15', summary: { headline: 'All of it fits in 2027.', pace: '15 h a week', rows: [{ title: 'Max cape', when: 'By Mar 2027', tone: 'fits' }, { title: '99 Mining', when: 'Already done', tone: 'done' }, { title: 'Twisted bow', when: 'About 3 in 10 in 2027', tone: 'short' }] } }
     const e = resolutionsReply({ displayName: 'Zezima' }, { now: dec, saved }).embeds[0]
     expect(e.title).toBe("Zezima's 2027 OSRS resolutions")
     expect(e.url).toBe('https://tickgains.com/resolutions?u=Zezima&r=max-cape&h=15')
-    expect(e.description).toContain('All of it fits in 2027.')
-    expect(e.description).toContain('**Max cape** · By Mar 2027')
-    expect(e.description).toContain('**Twisted bow** · About 3 in 10 in 2027')
-    expect(e.fields[0].value).toContain('15 h a week')
+    expect(e.description).toBe('3 resolutions for 2027\n\n• **Max cape**\n• **99 Mining**\n• **Twisted bow**\n\n[See the hours and dates on TickGains](https://tickgains.com/resolutions?u=Zezima&r=max-cape&h=15)')
+    expect(e.description).not.toMatch(/✅|⚠️|Mar|fits/)
+    expect(e.fields).toBeUndefined()
   })
   it('falls back to the plain link when what was saved has no summary yet, or there is no player', () => {
     const saved = { ids: ['max-cape'], hoursPerWeek: 10, discord: true }

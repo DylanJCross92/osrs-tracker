@@ -206,16 +206,16 @@ export function resolutionsReply(player = null, { now = new Date(), saved = null
 /** The resolutions someone saved on the site, as that page worded them when they were saved (the page itself always works the answer out fresh). */
 function savedResolutionsReply(name, saved, { year, fallbackUrl }) {
   const url = saved.query ? `${SITE()}/resolutions?${saved.query}` : fallbackUrl
-  const { headline, pace, rows } = saved.summary
-  const mark = { done: '✅', short: '⚠️', goal: '🎯', fits: '✅' }
-  const lines = rows.slice(0, 12).map((r) => `${mark[r.tone] || '•'} **${escapeMd(r.title)}**${r.when ? ` · ${escapeMd(r.when)}` : ''}`)
+  const rows = saved.summary.rows
+  const goalYear = saved.year || year
+  // What the person wants to achieve, and nothing about dates or whether it fits (that is on the page, worked out fresh from their stats).
+  const lines = rows.slice(0, 12).map((r) => `• **${escapeMd(r.title)}**`)
   const e = {
     color: GOLD,
     url,
     footer,
-    title: `${escapeMd(name)}'s ${saved.year || year} OSRS resolutions`,
-    description: `${headline ? `${escapeMd(headline)}\n\n` : ''}${lines.join('\n')}\n\n[Open them on TickGains](${url})`.slice(0, 3800),
-    fields: [{ name: 'Saved with', value: `${pace || `${saved.hoursPerWeek} h a week`}. These are as they were when you last saved them on the site; open the link for the numbers from your stats today.`, inline: false }],
+    title: `${escapeMd(name)}'s ${goalYear} OSRS resolutions`,
+    description: `${rows.length} ${rows.length === 1 ? 'resolution' : 'resolutions'} for ${goalYear}\n\n${lines.join('\n')}\n\n[See the hours and dates on TickGains](${url})`.slice(0, 3800),
   }
   return { embeds: [e] }
 }
