@@ -530,3 +530,20 @@ describe('the picture has no estimated dates', () => {
   })
 })
 
+describe('the level a goal starts from, on the picture', () => {
+  it('gives the current level for a goal in one skill, and nothing for a group or a goal already met', () => {
+    const r = planResolutions(['skill:Cooking', 'all-90'], { skills: at(70), hoursPerWeek: 40, now: DEC })
+    const rows = cardModel(r).rows
+    expect(rows.find((x) => x.id === 'skill:Cooking').from).toBe(70)
+    expect(rows.find((x) => x.id === 'skill:Cooking').heading).toBe('70 → 99 Cooking')
+    expect(rows.find((x) => x.id === 'all-90').heading).toBe('Every skill to 90')
+    const xp = cardModel(planResolutions(['goal:Mining:13034431'], { skills: at(70), hoursPerWeek: 40, now: DEC })).rows[0]
+    expect(xp.heading).toMatch(/^70 → .+ Mining$/)
+    const item = cardModel(planResolutions(['item:twisted-bow:10'], { skills: at(70), hoursPerWeek: 40, now: DEC })).rows[0]
+    expect(item.heading).toBe(item.title)
+    expect(rows.find((x) => x.id === 'all-90').from).toBeNull()
+    const done = planResolutions(['skill:Cooking'], { skills: at(99), hoursPerWeek: 40, now: DEC })
+    expect(cardModel(done).rows[0].from).toBeNull()
+  })
+})
+

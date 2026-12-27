@@ -453,6 +453,14 @@ function pictureHeadline(result) {
   return headline(result)
 }
 
+/** The goal as a climb: "61 → 99 Mining", or "61 → 50M XP Mining". Goals that are not one skill keep their name. */
+function climbTitle(i) {
+  if (!i.skill || i.done || i.goals?.length !== 1) return i.title
+  const from = levelAtXp(i.goals[0].currentXp)
+  const toXp = i.title.match(/^(.+) to (.+ XP)$/)
+  return toXp ? `${from} → ${toXp[2]} ${toXp[1]}` : `${from} → ${i.title}`
+}
+
 export function cardModel(result, { name = '' } = {}) {
   const { year, hoursPerWeek, items, together } = result
   const who = String(name || '').trim()
@@ -471,12 +479,12 @@ export function cardModel(result, { name = '' } = {}) {
     pace: `${hoursPerWeek} h a week`,
     rows: inOrder.map((i) => {
       const v = verdict(i, year, hoursPerWeek)
-      if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null, tag: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}` }
+      if (i.kind === 'item') return { id: i.id, title: i.title, sub: i.blurb, hours: '', when: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}`, tone: v.tone, skill: null, cape: null, item: { name: i.item.name, icon: i.item.icon || null }, meter: i.chance, bar: null, heading: i.title, tag: i.chance == null ? v.headline : `${chanceText(i.chance)} in ${year}` }
       const seg = segmentOf.get(i.id)
       const finish = seg?.finish || i.finish
       const tone = i.done ? 'done' : seg ? seg.tone : v.tone
       const when = i.done ? 'Already done' : tone !== 'short' ? `By ${monthYear(finish)}` : seg?.late ? `By ${monthYear(finish)} (after ${shortDate(i.deadline)})` : `By ${monthYear(finish)} (past ${year})`
-      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when, tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar({ ...i, finish }, result.span), tag: i.done ? 'Done' : formatHours(i.hours) }
+      return { id: i.id, sub: i.done ? 'Nothing left to train' : `${formatHours(i.hours)} of training`, title: i.title, hours: i.done ? 'Done' : formatHours(i.hours), when, tone, skill: i.skill || null, cape: i.cape || null, bar: timelineBar({ ...i, finish }, result.span), tag: i.done ? 'Done' : formatHours(i.hours), from: i.skill && !i.done && i.goals?.length === 1 ? levelAtXp(i.goals[0].currentXp) : null, heading: climbTitle(i) }
     }),
     together: items.filter((i) => !i.done && i.kind !== 'item').length > 1 ? { hours: formatHours(together.hours), tag: together.fits ? `Fits in ${year}` : `Past ${year}`, when: together.finish ? `By ${dayMonth(together.finish)}` : '', tone: together.fits ? 'fits' : 'short', bar: timelineBar({ ...together, done: false }, result.span) } : null,
   }

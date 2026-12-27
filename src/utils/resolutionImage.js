@@ -255,7 +255,7 @@ export async function drawResolutionImage(model) {
     ctx.textAlign = 'center'
     ctx.fillStyle = C.text
     ctx.font = `800 23px ${FAMILY}`
-    ctx.fillText(fitText(ctx, r.title, COL_W - 16), cx, y + ICON_BOX + 40)
+    ctx.fillText(fitText(ctx, r.heading, COL_W - 8), cx, y + ICON_BOX + 40)
     if (r.item) {
       ctx.font = `800 18px ${FAMILY}`
       const when = fitText(ctx, r.tag, COL_W - 48)
