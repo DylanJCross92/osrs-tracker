@@ -33,6 +33,7 @@
       </div>
 
       <JourneyFlow :flow="data.flow" :total-people="data.cohort" @open="(key) => $emit('go', 'visitors', key)" />
+      <PageFlow :days="range" :segment="segment" />
     </template>
   </div>
 </template>
@@ -44,6 +45,7 @@ import FunnelBars from './FunnelBars.vue'
 import TrainingBreakdown from './TrainingBreakdown.vue'
 import FunnelInsights from './FunnelInsights.vue'
 import JourneyFlow from './JourneyFlow.vue'
+import PageFlow from './PageFlow.vue'
 import { fmt } from './statsFormat'
 import { useStatsLoad } from './useStatsLoad'
 import { rangeText } from './statsFormat'

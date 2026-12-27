@@ -9,6 +9,7 @@
 // never confused: independent counts can be larger than the sequential one, and the difference is `bypassed`.
 
 import { statsDay } from './statsDay.js'
+import { routeOf } from './knownRoutes.js'
 
 const MINUTE = 60_000
 const DAY = 86_400_000
@@ -411,3 +412,81 @@ export function buildAnalysis(allPeople, segmentKey = 'all') {
 }
 
 export const DAY_MS = DAY
+
+// --- where people went after a page ------------------------------------------------------------------------------------------------
+
+/** Two page views further apart than this are not one visit: the person is counted as having left after the first. */
+export const VISIT_GAP_MS = 30 * 60_000
+export const OTHER_PAGES = '(other pages)'
+export const LEFT = '(left the site)'
+const PAGE_CHOICES = 80
+
+/** The page a view is: the route it matches (so every player profile is "/player/:username"), or the path itself for an address the app does not list. */
+export const pageOfPath = (path) => routeOf(path) || pathOnly(path)
+
+/** One person's page views in order, with a reload of the same address counted once: [{ page, raw, at }]. */
+export function pageViews(person) {
+  const out = []
+  for (const e of person.events) {
+    if (e.name !== 'spa_page_view') continue
+    const raw = pathOnly(e.path)
+    if (out.length && out[out.length - 1].raw === raw) continue
+    out.push({ page: pageOfPath(raw), raw, at: e.at })
+  }
+  return out
+}
+
+/**
+ * Where people went after a page. `page` is a route ("/planner/:id"), `then` the pages followed after it, one by one (so the numbers can be
+ * followed a step at a time). Every time a person was on that run of pages counts as a visit; the next page is the one opened within half
+ * an hour, otherwise they left. Returns the pages to pick from (most viewed first) and, for the chosen one, how many visits and people,
+ * and the pages that came next with their share and the typical time between.
+ */
+export function buildPageFlow(people, { page = '', then = [], limit = 14 } = {}) {
+  const chain = [page, ...then].filter(Boolean)
+  const seen = new Map()
+  const next = new Map()
+  const visitors = new Set()
+  let visits = 0
+  const addNext = (key, person, gap) => {
+    if (!next.has(key)) next.set(key, { page: key, visits: 0, people: new Set(), gaps: [] })
+    const n = next.get(key)
+    n.visits++
+    n.people.add(person.key)
+    if (gap != null) n.gaps.push(gap)
+  }
+  for (const person of people) {
+    const views = pageViews(person)
+    const here = new Set()
+    views.forEach((v) => {
+      if (!seen.has(v.page)) seen.set(v.page, { page: v.page, views: 0, people: new Set() })
+      const s = seen.get(v.page)
+      s.views++
+      s.people.add(person.key)
+      here.add(v.page)
+    })
+    if (!chain.length) continue
+    for (let i = 0; i + chain.length <= views.length; i++) {
+      // The run has to be unbroken: each page opened within half an hour of the one before.
+      let ok = true
+      for (let k = 0; k < chain.length && ok; k++) ok = views[i + k].page === chain[k] && (k === 0 || views[i + k].at - views[i + k - 1].at <= VISIT_GAP_MS)
+      if (!ok) continue
+      const end = views[i + chain.length - 1]
+      const after = views[i + chain.length]
+      visits++
+      visitors.add(person.key)
+      if (after && after.at - end.at <= VISIT_GAP_MS) addNext(after.page, person, after.at - end.at)
+      else addNext(LEFT, person, null)
+    }
+  }
+  const pages = [...seen.values()].sort((a, b) => b.views - a.views).slice(0, PAGE_CHOICES).map((s) => ({ page: s.page, views: s.views, people: s.people.size }))
+  const rows = [...next.values()].sort((a, b) => b.visits - a.visits)
+  const stay = rows.find((r) => r.page === LEFT)
+  const moves = rows.filter((r) => r.page !== LEFT)
+  const shown = moves.slice(0, limit)
+  const rest = moves.slice(limit)
+  const toRow = (r) => ({ page: r.page, visits: r.visits, people: r.people.size, pct: pct(r.visits, visits), medianMs: median(r.gaps), medianLabel: spanLabel(median(r.gaps)) })
+  const out = shown.map(toRow)
+  if (rest.length) out.push({ page: OTHER_PAGES, visits: rest.reduce((n, r) => n + r.visits, 0), people: new Set(rest.flatMap((r) => [...r.people])).size, pct: pct(rest.reduce((n, r) => n + r.visits, 0), visits), medianMs: null, medianLabel: '', rolled: rest.length })
+  return { chain, pages, visits, people: visitors.size, next: out, left: stay ? toRow(stay) : null }
+}

@@ -92,3 +92,13 @@ function toPattern(route) {
 const PATTERNS = KNOWN_ROUTES.map(toPattern)
 
 export const isKnownRoute = (pathname) => PATTERNS.some((re) => re.test(pathname))
+
+// How specific a route is: the more fixed words and the fewer open parts, the better a match ("/clans/mine" over "/clans/:slug").
+const specificity = (route) => route.split('/').filter(Boolean).reduce((n, seg) => n + (seg.startsWith(':') ? (seg.endsWith('?') ? 0 : 1) : 10), 0)
+const BY_SPECIFIC = KNOWN_ROUTES.map((route, i) => ({ route, re: PATTERNS[i], score: specificity(route) })).sort((a, b) => b.score - a.score)
+
+/** The page a path is, as the route it matches: "/player/zezima/records/xp" is "/player/:username/records/:key?". Null when no page of the app answers to it. */
+export function routeOf(pathname) {
+  const path = String(pathname || '/').split(/[?#]/)[0] || '/'
+  return BY_SPECIFIC.find((r) => r.re.test(path))?.route ?? null
+}

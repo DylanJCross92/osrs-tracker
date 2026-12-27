@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { FUNNELS, SEGMENTS, areaOf, buildAnalysis, buildFlow, buildFunnel, buildInsights, median, pathOf, reachOf, spanLabel, withFirst } from '../../server/src/utils/funnels.js'
+import { FUNNELS, LEFT, OTHER_PAGES, SEGMENTS, VISIT_GAP_MS, areaOf, buildAnalysis, buildFlow, buildPageFlow, pageOfPath, pageViews, buildFunnel, buildInsights, median, pathOf, reachOf, spanLabel, withFirst } from '../../server/src/utils/funnels.js'
 
 const T0 = Date.UTC(2026, 10, 1)
 const min = (n) => T0 + n * 60_000
@@ -182,3 +182,68 @@ describe('people who cannot be followed', () => {
     expect(parsePersonKey('n:other')).toBeNull()
   })
 })
+
+describe('where people went after a page', () => {
+  const view = (at, path) => ev('spa_page_view', at, path)
+  it('names a page by its route, so every profile is one page', () => {
+    expect(pageOfPath('/player/zezima?tab=goals')).toBe('/player/:username')
+    expect(pageOfPath('/player/zezima/records/xp')).toBe('/player/:username/records/:key?')
+    expect(pageOfPath('/clans/mine')).toBe('/clans/mine')
+    expect(pageOfPath('/clans/rng-helpdesk')).toBe('/clans/:slug')
+    expect(pageOfPath('/')).toBe('/')
+    expect(pageOfPath('/not-a-page')).toBe('/not-a-page')
+  })
+  it('counts a reload once', () => {
+    const p = person([view(0, '/planner'), view(1, '/planner'), view(2, '/plans')])
+    expect(pageViews(p).map((v) => v.page)).toEqual(['/planner', '/plans'])
+  })
+  it('counts where people went next, and who left', () => {
+    const list = prep([
+      person([view(0, '/planner'), view(1, '/plans')]),
+      person([view(0, '/planner'), view(3, '/plans')]),
+      person([view(0, '/planner'), view(1, '/player/zezima')]),
+      person([view(0, '/planner')]),
+      person([view(0, '/planner'), view(0 + VISIT_GAP_MS / 60_000 + 5, '/plans')]),
+    ])
+    const out = buildPageFlow(list, { page: '/planner' })
+    expect(out.visits).toBe(5)
+    expect(out.people).toBe(5)
+    expect(out.next.map((r) => [r.page, r.visits])).toEqual([['/plans', 2], ['/player/:username', 1]])
+    expect(out.next[0].pct).toBe(40)
+    expect(out.next[0].medianLabel).toBeTruthy()
+    // the one who waited too long, and the one who did nothing more, are counted as having left
+    expect(out.left).toMatchObject({ page: LEFT, visits: 2 })
+    expect(out.pages[0]).toMatchObject({ page: '/planner', views: 5 })
+  })
+  it('follows a page a step further', () => {
+    const list = prep([
+      person([view(0, '/planner'), view(1, '/plans'), view(2, '/plan/abc')]),
+      person([view(0, '/planner'), view(1, '/plans'), view(2, '/planner')]),
+      person([view(0, '/planner'), view(1, '/plans')]),
+      person([view(0, '/discover'), view(1, '/plans'), view(2, '/plan/abc')]),
+    ])
+    const out = buildPageFlow(list, { page: '/planner', then: ['/plans'] })
+    expect(out.chain).toEqual(['/planner', '/plans'])
+    expect(out.visits).toBe(3)
+    expect(out.next.map((r) => [r.page, r.visits])).toEqual([['/plan/:slug', 1], ['/planner', 1]])
+    expect(out.left.visits).toBe(1)
+  })
+  it('counts every visit, but each person once in people', () => {
+    const list = prep([person([view(0, '/planner'), view(1, '/plans'), view(5, '/planner'), view(6, '/discover')])])
+    const out = buildPageFlow(list, { page: '/planner' })
+    expect(out.visits).toBe(2)
+    expect(out.people).toBe(1)
+  })
+  it('rolls the rarer next pages into one row', () => {
+    const list = prep(['/a1', '/a2', '/a3', '/a4', '/a5'].map((p) => person([view(0, '/planner'), view(1, p)])))
+    const out = buildPageFlow(list, { page: '/planner', limit: 2 })
+    expect(out.next).toHaveLength(3)
+    expect(out.next[2]).toMatchObject({ page: OTHER_PAGES, visits: 3, rolled: 3 })
+  })
+  it('lists the pages to pick from when none is chosen', () => {
+    const out = buildPageFlow(prep([person([view(0, '/planner'), view(1, '/plans')])]), {})
+    expect(out.visits).toBe(0)
+    expect(out.pages.map((p) => p.page).sort()).toEqual(['/planner', '/plans'])
+  })
+})
+

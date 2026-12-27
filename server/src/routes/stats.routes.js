@@ -14,7 +14,7 @@ import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
 import { USAGE_WHO, accountUsage, siteUsage } from '../services/accountUsage.service.js'
-import { funnelsOverview } from '../services/funnels.service.js'
+import { funnelsOverview, pageFlowOverview } from '../services/funnels.service.js'
 import { mostFollowed } from '../services/follows.service.js'
 import { SEGMENTS } from '../utils/funnels.js'
 import { AuthError, adminDeleteAccount } from '../services/auth.service.js'
@@ -216,6 +216,20 @@ statsRouter.get('/admin/stats/funnels', ...adminOnly, async (req, res, next) => 
     const days = DAY_CHOICES.includes(Number(req.query.days)) ? Number(req.query.days) : null
     const segment = SEGMENTS.some((s) => s.key === req.query.segment) ? req.query.segment : 'all'
     res.json(await funnelsOverview({ days, segment }))
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: where people went after one page. `page` is a route like /planner/:id, `then` the pages followed after it
+// (comma separated, at most 4); `days` and `segment` are as for the funnels.
+statsRouter.get('/admin/stats/page-flow', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    const days = DAY_CHOICES.includes(Number(req.query.days)) ? Number(req.query.days) : null
+    const segment = SEGMENTS.some((s) => s.key === req.query.segment) ? req.query.segment : 'all'
+    const clean = (v) => (typeof v === 'string' ? v.slice(0, 120) : '')
+    const then = clean(req.query.then).split(',').map((p) => p.trim()).filter(Boolean).slice(0, 4)
+    res.json(await pageFlowOverview({ days, segment, page: clean(req.query.page).trim(), then }))
   } catch (err) {
     next(err)
   }

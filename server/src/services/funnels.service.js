@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { DAY_MS, FUNNELS, SEGMENTS, buildAnalysis, withFirst } from '../utils/funnels.js'
+import { DAY_MS, FUNNELS, SEGMENTS, buildAnalysis, buildPageFlow, withFirst } from '../utils/funnels.js'
 import { personLabel, visitorName } from '../utils/personLabel.js'
 
 const MAX_EVENTS = 400_000
@@ -23,6 +23,18 @@ const iso = (d) => (d ? new Date(d).getTime() : null)
  * one, otherwise a browser id; admins and owners are never counted, and accounts are included even when no event was recorded.
  */
 export async function funnelsOverview({ days = null, segment = 'all' } = {}) {
+  const { cohort, capped } = await loadPeople(days)
+  return { days, capped, ...buildAnalysis(cohort, SEGMENTS.some((s) => s.key === segment) ? segment : 'all'), funnelKeys: FUNNELS.map((f) => f.key) }
+}
+
+/** Where people went after one page (see buildPageFlow in utils/funnels.js), for the same people the funnels look at. */
+export async function pageFlowOverview({ days = null, segment = 'all', page = '', then = [] } = {}) {
+  const { cohort, capped } = await loadPeople(days)
+  const group = SEGMENTS.find((s) => s.key === segment) || SEGMENTS[0]
+  return { days, capped, segment: group.key, cohort: cohort.filter(group.test).length, ...buildPageFlow(cohort.filter(group.test), { page, then }) }
+}
+
+async function loadPeople(days) {
   const [{ rows: events }, { rows: users }] = await Promise.all([
     pool.query(
       `SELECT COALESCE(e.account_id, l.account_id) AS aid, e.visitor_id AS vid, e.name, e.at, e.props->>'page_path' AS path,
@@ -63,5 +75,5 @@ export async function funnelsOverview({ days = null, segment = 'all' } = {}) {
   }
   const since = days ? Date.now() - days * DAY_MS : null
   const cohort = withFirst([...byKey.values()]).filter((p) => since == null || p.first >= since)
-  return { days, capped: events.length >= MAX_EVENTS, ...buildAnalysis(cohort, SEGMENTS.some((s) => s.key === segment) ? segment : 'all'), funnelKeys: FUNNELS.map((f) => f.key) }
+  return { cohort, capped: events.length >= MAX_EVENTS }
 }

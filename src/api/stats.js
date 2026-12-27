@@ -62,6 +62,9 @@ export const statsApi = {
   searchVisitors: (days, q) => api.get(`/admin/stats/visitor-search?days=${days}&q=${encodeURIComponent(q)}`),
   // Site owner only: the funnels, the paths people take and the insights. days is 7, 30, 90 or 0 for all time.
   funnels: (days = 0, segment = 'all') => api.get(`/admin/stats/funnels?days=${days || 'all'}&segment=${segment}`),
+  // Site owner only: where people went after one page: { pages (to pick from), chain, visits, people, next: [{ page, visits, people, pct, medianLabel }], left }.
+  // `page` is a route such as /planner/:id and `then` the pages followed after it.
+  pageFlow: (days = 0, segment = 'all', page = '', then = []) => api.get(`/admin/stats/page-flow?days=${days || 'all'}&segment=${segment}&page=${encodeURIComponent(page)}&then=${encodeURIComponent(then.join(','))}`),
   // Site owner only: { days, total, accounts: [{ id, email, createdAt, verifiedAt, lastSeen, players, pending, steps, activeDays, team }] }.
   accounts: (days = 30) => api.get(`/admin/stats/accounts?days=${days}`),
   // Site owner only: email one account the claim reminder (confirmed, no claimed player). { ok, email, sentAt }.
