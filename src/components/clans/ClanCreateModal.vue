@@ -52,7 +52,7 @@
               <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
               <small v-if="preview.importAs" class="cimp-ok">You can import this as {{ preview.importAs }}.</small>
             </div>
-            <p v-if="preview?.blocked" class="auth-error cimp-blocked" role="alert">{{ preview.blocked.message }}<template v-if="preview.blocked.reason === 'claim'">{{ ' ' }}<RouterLink to="/" @click="close">Claim your player</RouterLink></template></p>
+            <ClanImportBlocked v-if="preview?.blocked" :blocked="preview.blocked" @close="preview = null; groupInput?.focus()" @leave="close" />
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
           </div>
           <p class="clan-note cc-note">Members, ranks, join dates and links come over. Members are added a few a minute, and you can use the clan meanwhile. Past competitions stay on Wise Old Man.</p>
@@ -73,6 +73,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
+import ClanImportBlocked from '@/components/clans/ClanImportBlocked.vue'
 import { track } from '@/utils/analytics'
 
 // Starting a clan, in a window on the Clans page. The new clan's own page opens when it is made.

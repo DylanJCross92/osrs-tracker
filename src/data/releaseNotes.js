@@ -16,6 +16,12 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-28',
+    items: [
+      { kind: 'improved', text: 'When you cannot import a clan from Wise Old Man, a clear message now opens over the page. It says why (you have not claimed a player yet, or you are not a leader of that group), lists who can import it, and has a button to claim your player.', link: go('Clan Wrapped', '/clan-wrapped') },
+    ],
+  },
+  {
     date: '2026-12-27',
     items: [
       { kind: 'new', text: 'Clan Wrapped: every clan now has a year in review made for clans of any size. It has a podium of top gainers, awards for things like the longest streak and the biggest day, clan achievements that unlock in tiers, a calendar of the whole year, the most trained skills and biggest bosses, and a box to find yourself among everyone, plus a picture to share. Not on TickGains yet? Paste your Wise Old Man group on the new Clan Wrapped page to import your clan and see its year.', link: go('Clan Wrapped', '/clan-wrapped') },

@@ -95,10 +95,21 @@ describe('the clan Wrapped front door', () => {
     await w.find('input[name="wom-group"]').setValue('12')
     await w.find('form').trigger('submit')
     await flushPromises()
-    expect(w.find('.cwl-blocked').text()).toContain('Only a leader or moderator')
-    expect(w.find('.cwl-blocked a').text()).toBe('Claim your player')
+    // The reason opens in a dialog over the page, so it cannot be missed.
+    const dlg = document.body.querySelector('.cib[role="alertdialog"]')
+    expect(dlg).toBeTruthy()
+    expect(dlg.querySelector('.cib-title').textContent).toBe("Only this group's leaders can import it")
+    expect(dlg.querySelector('.cib-why').textContent).toContain('Claim your RuneScape name')
+    expect(dlg.querySelector('a').textContent).toBe('Claim your player')
+    expect([...dlg.querySelectorAll('.cib-names li')].map((l) => l.textContent)).toEqual(['Boss'])
     expect(w.find('.cwl-preview-actions .btn-primary').exists()).toBe(false)
     expect(clansApi.importStart).not.toHaveBeenCalled()
+    // Closing it takes you back to the group box, ready for another group.
+    ;[...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Use a different group').click()
+    await flushPromises()
+    expect(document.body.querySelector('.cib')).toBeNull()
+    expect(w.find('.cwl-preview').exists()).toBe(false)
+    w.unmount()
   })
 
   it('shows who they will import as when they are a leader', async () => {

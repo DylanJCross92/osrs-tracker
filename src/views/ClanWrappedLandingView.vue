@@ -22,7 +22,7 @@
             <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
             <small v-if="preview.importAs" class="cwl-ok">You can import this as {{ preview.importAs }}.</small>
             <small v-else-if="!preview.blocked">You become the owner of this clan on TickGains. Your Wise Old Man group is only read.</small>
-            <p v-if="preview.blocked" class="auth-error cwl-blocked" role="alert">{{ preview.blocked.message }}<template v-if="preview.blocked.reason === 'claim'">{{ ' ' }}<RouterLink to="/">Claim your player</RouterLink></template></p>
+            <ClanImportBlocked v-if="preview.blocked" :blocked="preview.blocked" @close="changeGroup" />
             <span class="cwl-preview-actions">
               <button v-if="!preview.blocked" class="btn btn-primary" type="button" :disabled="busy" @click="start">{{ busy ? 'Importing…' : `Import ${preview.memberCount} ${preview.memberCount === 1 ? 'member' : 'members'} and see the year` }}</button>
               <button class="btn btn-ghost" type="button" :disabled="busy" @click="changeGroup">Use a different group</button>
@@ -104,6 +104,7 @@ import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { askSignIn } from '@/composables/useSignInPrompt'
+import ClanImportBlocked from '@/components/clans/ClanImportBlocked.vue'
 import ClanWrappedExample from '@/components/clans/ClanWrappedExample.vue'
 import ClanWrappedIcon from '@/components/clans/ClanWrappedIcon.vue'
 import { CLAN_WRAPPED_PAGE } from '@/data/clanWrappedPage'
