@@ -60,8 +60,47 @@ export function discordBotEmail({ unsubscribeUrl = '' } = {}) {
   }
 }
 
+export const CLAN_WRAPPED_KEY = 'clan-wrapped-2026-12'
+export const CLAN_WRAPPED_SUBJECT = 'Your clan\'s year, wrapped: Clan Wrapped is here'
+
+/** { subject, html, text } for one person. The email never includes their address or name. */
+export function clanWrappedEmail({ unsubscribeUrl = '' } = {}) {
+  const page = `${SITE()}/clan-wrapped`
+  const pic = (name, alt) => ({ src: `${SITE()}/email/clan-wrapped-${name}.jpg`, alt, wide: true })
+  return {
+    subject: CLAN_WRAPPED_SUBJECT,
+    ...renderEmail({
+      preheader: 'A podium, awards, achievements and a calendar of every day. Your clan\'s 2026, in one page to share.',
+      title: 'Your clan\'s year, wrapped',
+      paragraphs: ['Clan Wrapped turns a whole year of your clan\'s XP into one page you can post in your Discord. Here is what it looks like. The pictures show an example clan with made-up names.'],
+      picture: { src: `${SITE()}/email/clan-wrapped-hero.jpg`, alt: 'Clan Wrapped 2026: 2.84B XP gained together, with the awards, the podium and the achievements', url: page },
+      features: [
+        { title: 'The podium', text: 'The top gainers of the year, and what the whole clan gained together.', image: pic('podium', 'The clan\'s total XP for the year and its top three gainers on a podium') },
+        { title: '14 awards', text: 'Iron will, the big day, boss hunter, weekend warrior and more.', image: pic('awards', 'Awards such as Iron will, The big day, Boss hunter and Rising star, each with the member who won it') },
+        { title: '11 clan achievements', text: 'Five tiers each, from Bronze to Legendary, unlocked by the whole clan.', image: pic('achievements', 'Clan achievements with their tier and progress to the next one') },
+        { title: 'Every day of the year', text: 'A calendar of the clan\'s XP, and the day of the week it was busiest.', image: pic('year', 'A calendar of every day of the year shaded by XP gained, and XP by day of the week') },
+      ],
+      afterFeatures: [
+        { text: 'To get yours, paste your Wise Old Man group on the Clan Wrapped page, log in and import it. Only a group\'s leaders, administrators and moderators can import it, using a RuneScape name they have claimed on TickGains. Everyone else can look at it once it is imported, so send this to your leader.', strong: 'To get yours' },
+      ],
+      rows: [
+        { label: 'Clan size', value: 'Up to 500 members' },
+        { label: 'Limits', value: '1 import an hour, 3 clans per account' },
+        { label: 'Speed', value: 'Members are added a few a minute' },
+        { label: 'Shows up', value: 'After a few weeks of gains' },
+        { label: 'Cost', value: 'Free' },
+      ],
+      button: { label: 'See my clan\'s year', url: page },
+      note: 'You are getting this because you have a TickGains account or asked to hear about new features, and this is a one-off announcement.',
+      unsubscribeUrl,
+      unsubscribeLabel: 'Unsubscribe from news emails',
+    }),
+  }
+}
+
 /** The announcements the owner can preview, by key. */
 export const ANNOUNCEMENTS = {
   [THEMES_KEY]: { build: themesEmail },
   [DISCORD_BOT_KEY]: { build: discordBotEmail },
+  [CLAN_WRAPPED_KEY]: { build: clanWrappedEmail },
 }

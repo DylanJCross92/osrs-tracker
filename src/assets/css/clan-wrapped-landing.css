@@ -88,13 +88,13 @@
 .cwl-example { display: grid; gap: 10px; justify-items: start; }
 .cwl-example .cwx { width: 100%; margin-top: 14px; }
 .cwl-again { justify-self: center; margin-top: 8px; }
-.cwx { position: relative; display: grid; gap: 40px; padding: 28px 32px 32px; border: 1px solid var(--border-strong); border-radius: 22px; background: radial-gradient(circle at 85% 0%, rgba(var(--gold-rgb), 0.1), transparent 50%), rgba(var(--bg-edge-rgb), 0.5); box-sizing: border-box; min-width: 0; }
+.cwx { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px 32px 32px; border: 1px solid var(--border-strong); border-radius: 22px; background: radial-gradient(circle at 85% 0%, rgba(var(--gold-rgb), 0.1), transparent 50%), rgba(var(--bg-edge-rgb), 0.5); box-sizing: border-box; min-width: 0; }
 .cwx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: 0.9rem; }
 .cwx-head b { color: var(--text); }
 .cwx-tag { padding: 2px 10px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-bright); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .cwx-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 28px 48px; align-items: end; min-width: 0; }
 .cwx-podium { margin: 0; max-width: none; }
-.cwx-sec { display: grid; gap: 14px; min-width: 0; }
+.cwx-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .cwx-sec .sec-title { margin: 0; }
 .cwx-initial { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 1rem; font-weight: 800; color: #fff; background: hsl(var(--h) 45% 32%); }
 .cwy-face.big .cwx-initial { font-size: 1.7rem; }
