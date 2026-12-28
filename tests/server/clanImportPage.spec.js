@@ -23,6 +23,15 @@ describe('the clan import page for search', () => {
     expect(limits).toContain(`up to ${MAX_CLANS_PER_USER} clans`)
   })
 
+  it('says who can import, and tells people about join requirements and Clan Wrapped', () => {
+    const q = (t) => CLAN_IMPORT.faq.find((f) => f.q === t)
+    expect(q('Who can import a clan?').a).toContain('leader, administrator or moderator')
+    expect(q('Can I choose who joins my clan?').a).toContain('requirements')
+    expect(q('What is Clan Wrapped?').a).toContain('achievements')
+    const names = CLAN_IMPORT.gets.items.map((i) => i.name)
+    expect(names).toEqual(expect.arrayContaining(['Clan Wrapped', 'Choose who can join', 'Look after your members']))
+  })
+
   it('is a known page, and its button opens the import window', () => {
     expect(CLAN_IMPORT.path).toBe('/wise-old-man-clan-import')
     expect(KNOWN_ROUTES).toContain(CLAN_IMPORT.path)

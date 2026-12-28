@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-28',
     items: [
+      { kind: 'improved', text: 'The Import a clan page now shows more of what a clan gets: choosing who can join with requirements, Clan Wrapped (a clan achievements page and year in review), a member report, invite links and the clan\'s details. It also says who can import a clan.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'improved', text: 'The Clans menu at the top now has Clan Wrapped and Import a clan, so both are one click away.', link: go('Clan Wrapped', '/clan-wrapped') },
       { kind: 'improved', text: 'When you cannot import a clan from Wise Old Man, a clear message now opens over the page. It says why (you have not claimed a player yet, or you are not a leader of that group), lists who can import it, and has a button to claim your player.', link: go('Clan Wrapped', '/clan-wrapped') },
     ],

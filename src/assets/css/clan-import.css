@@ -109,6 +109,24 @@
 .cip-bingo-tick { position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; fill: none; stroke: var(--xp-green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .cip-bingo .cip-art-note { text-align: center; }
 
+/* Clan Wrapped: achievements in five tiers */
+.cip-wrapped ul, .cip-reqs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cip-wrapped li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) auto; gap: 10px; align-items: center; font-size: 0.86rem; }
+.cip-ach-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cip-ach-tiers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.cip-ach-tiers i { height: 6px; border-radius: 3px; background: rgba(var(--gold-rgb), 0.16); }
+.cip-ach-tiers i.on { background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.cip-wrapped small { color: var(--muted); font-size: 0.74rem; white-space: nowrap; }
+.cip-wrapped .cip-art-note, .cip-reqs .cip-art-note { text-align: center; }
+
+/* Join requirements: what someone sees before they ask */
+.cip-reqs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 0.86rem; }
+.cip-req-mark { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cip-reqs li.is-met .cip-req-mark { stroke: var(--xp-green); }
+.cip-req-name { font-weight: 700; overflow-wrap: anywhere; }
+.cip-reqs small { color: var(--muted); font-size: 0.74rem; text-align: right; }
+.cip-reqs li:not(.is-met) small { color: var(--gold-bright); }
+
 .cip-dc-msg { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
 .cip-dc-avatar { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--gold); flex: none; }
 .cip-dc-avatar svg { width: 20px; height: 20px; fill: none; stroke: #1a1408; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -172,5 +190,9 @@
   .cip-to { padding: 14px; }
   .cip-race li { grid-template-columns: minmax(0, 1fr) auto; }
   .cip-race-bar { grid-column: 1 / -1; grid-row: 2; }
+  .cip-wrapped li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cip-ach-tiers { grid-column: 1 / -1; grid-row: 2; }
+  .cip-reqs li { grid-template-columns: auto minmax(0, 1fr); }
+  .cip-reqs small { grid-column: 2; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .cip-faq summary::after { transition: none; } }

@@ -3,7 +3,7 @@
     <!-- Top: a centered pitch, then the move itself (group in, clan out), then jump links into the features -->
     <header class="cip-hero">
       <div class="cip-hero-text">
-        <p class="cip-kicker">Competitions · Bingo · Discord · Free</p>
+        <p class="cip-kicker">Competitions · Bingo · Clan Wrapped · Discord · Free</p>
         <h1>{{ page.h1 }}</h1>
         <p class="cip-lead">{{ page.lead }}</p>
         <div class="cip-cta">
@@ -86,6 +86,32 @@
             </li>
           </ol>
           <p class="cip-art-note">Teams or solo. Tiles tick themselves from the hiscores.</p>
+        </div>
+
+        <div v-else-if="f.kind === 'wrapped'" class="cip-art cip-wrapped" aria-hidden="true">
+          <span class="cip-demo-tag">Example</span>
+          <p class="cip-art-title">Clan achievements · 2026</p>
+          <ul>
+            <li v-for="a in DEMO_ACHIEVEMENTS" :key="a.name">
+              <span class="cip-ach-name">{{ a.name }}</span>
+              <span class="cip-ach-tiers"><i v-for="n in 5" :key="n" :class="{ on: n <= a.tier }" /></span>
+              <small>Tier {{ a.tier }} of 5</small>
+            </li>
+          </ul>
+          <p class="cip-art-note">Plus a podium, awards and a calendar of every day.</p>
+        </div>
+
+        <div v-else-if="f.kind === 'requirements'" class="cip-art cip-reqs" aria-hidden="true">
+          <span class="cip-demo-tag">Example</span>
+          <p class="cip-art-title">To join Sample Clan</p>
+          <ul>
+            <li v-for="r in DEMO_REQS" :key="r.name" :class="{ 'is-met': r.met }">
+              <svg viewBox="0 0 24 24" class="cip-req-mark"><path :d="r.met ? 'M5 12l5 5 9-10' : 'M6 6l12 12M18 6L6 18'" /></svg>
+              <span class="cip-req-name">{{ r.name }}</span>
+              <small>{{ r.you }}</small>
+            </li>
+          </ul>
+          <p class="cip-art-note">People see how they measure up before they ask.</p>
         </div>
 
         <div v-else class="cip-art cip-discord" aria-hidden="true">
@@ -205,12 +231,14 @@ const ICONS = {
 const STEP_ICONS = ['link', 'eye', 'play', 'people']
 const BRING_ICONS = { 'Every member': 'people', Ranks: 'shield', 'Join dates': 'calendar', 'Account type and build': 'user', 'EHP and EHB': 'gauge', 'Clan details': 'info' }
 const STAY_ICONS = ['minus', 'slash', 'lock']
-const GET_ICONS = { 'Follow the activity': 'pulse', 'Take part in the weekly race': 'trophy', 'Be found': 'globe' }
+const GET_ICONS = { 'Follow the activity': 'pulse', 'Take part in the weekly race': 'trophy', 'Be found': 'globe', 'Look after your members': 'people', 'Invite with a link': 'link', 'Make it yours': 'info' }
 
-// The three with a picture; the others follow as short tiles.
+// The five with a picture; the others follow as short tiles.
 const FEATURED_KINDS = {
   'Run competitions': { kind: 'race', chip: 'run competitions', more: null },
   'Run a bingo': { kind: 'bingo', chip: 'run a bingo', more: { label: 'See how bingo works', to: { name: 'osrsBingo' } } },
+  'Clan Wrapped': { kind: 'wrapped', chip: 'get a year in review', more: { label: 'See an example', to: { name: 'clanWrappedLanding' } } },
+  'Choose who can join': { kind: 'requirements', chip: 'choose who can join', more: null },
   'Post to Discord': { kind: 'discord', chip: 'post to Discord', more: null },
 }
 const featured = computed(() => page.gets.items.filter((i) => FEATURED_KINDS[i.name]).map((i, n) => ({ ...i, ...FEATURED_KINDS[i.name], flip: n % 2 === 1 })))
@@ -234,6 +262,17 @@ const DEMO_RACE = [
   { name: 'Zulrah_Fan', gain: '+1.8M', pct: 86 },
   { name: 'Mossy', gain: '+1.2M', pct: 57 },
   { name: 'Gnome Child', gain: '+640K', pct: 30 },
+]
+const DEMO_ACHIEVEMENTS = [
+  { name: 'XP hoard', tier: 4 },
+  { name: 'Boss squad', tier: 3 },
+  { name: '99 club', tier: 3 },
+  { name: 'Clue hunters', tier: 2 },
+]
+const DEMO_REQS = [
+  { name: 'Total level 1,500 or more', you: 'You: 1,742', met: true },
+  { name: 'Zulrah 100 kills or more', you: 'You: 64, 36 to go', met: false },
+  { name: 'Not an ironman', you: 'You: main', met: true },
 ]
 const DEMO_BINGO = [
   { kind: 'activity', name: 'Zulrah', done: true },
