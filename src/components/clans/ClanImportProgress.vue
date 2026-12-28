@@ -1,13 +1,13 @@
 <template>
   <!-- Shown to the owner and moderators of a clan that was imported: how many members are in, and what could not be added -->
-  <section v-if="info && (info.status === 'running' || info.skippedCount || info.historyFilling)" class="cimp-strip" aria-live="polite" aria-label="Import from Wise Old Man">
+  <section v-if="info && (info.status === 'running' || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': info.status !== 'running' }" aria-live="polite" aria-label="Import from Wise Old Man">
     <template v-if="info.status === 'running'">
       <b>Adding your members from Wise Old Man</b>
       <span>{{ done }} of {{ info.total }} done. You can use the clan while this finishes, and new people appear here as they are added.</span>
       <span class="cimp-bar" aria-hidden="true"><i :style="{ width: `${percent}%` }" /></span>
     </template>
     <template v-else>
-      <b>{{ info.status === 'failed' ? 'Some members could not be added in time' : 'Your clan is imported' }}</b>
+      <b>{{ info.status === 'failed' ? 'Some members could not be added in time' : 'Imported from Wise Old Man' }}</b>
       <span v-if="info.historyFilling">{{ info.historyFilling }} {{ info.historyFilling === 1 ? 'member is' : 'members are' }} still getting their past progress from Wise Old Man, so weekly gains fill in over the next while.</span>
     </template>
     <div v-if="info.skippedCount" class="cimp-skipped">

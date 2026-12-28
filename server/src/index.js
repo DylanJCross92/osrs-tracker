@@ -26,6 +26,8 @@ import { goalsRouter } from './routes/goals.routes.js'
 import { plansRouter } from './routes/plans.routes.js'
 import { clansRouter } from './routes/clans.routes.js'
 import { getClanSeo, getInviteCardData, listClansForSitemap } from './services/clans.service.js'
+import { clanWrappedYear, getClanWrapped } from './services/clanWrapped.service.js'
+import { clanWrappedLine } from './utils/clanWrapped.js'
 import { describeInvite } from './utils/clans.js'
 import { statsRouter } from './routes/stats.routes.js'
 import { geRouter } from './routes/ge.routes.js'
@@ -274,6 +276,8 @@ const wrappedAlternatives = readBuilt('wrapped-alternatives.json', null)
 const osrsBingo = readBuilt('osrs-bingo.json', null)
 // The clan import page (/wise-old-man-clan-import), written at build time from src/data/clanImport.js.
 const clanImportPage = readBuilt('clan-import.json', null)
+// The clan Wrapped front door (/clan-wrapped), written at build time from src/data/clanWrappedPage.js.
+const clanWrappedPage = readBuilt('clan-wrapped-page.json', null)
 // Both are written with `{year}` where the Wrapped season's year goes.
 const fillYear = (value, year) => JSON.parse(JSON.stringify(value).replaceAll('{year}', String(year)))
 const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })
@@ -359,6 +363,7 @@ app.get('/sitemap.xml', async (req, res) => {
     ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     ...(osrsBingo ? [{ path: osrsBingo.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
     ...(clanImportPage ? [{ path: clanImportPage.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
+    ...(clanWrappedPage ? [{ path: clanWrappedPage.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
     { path: '/quests', changefreq: 'monthly', priority: '0.5' },
     ...(questContent
@@ -820,6 +825,7 @@ if (distExists) {
     ['/osrs-wrapped-alternatives', 'OSRS Wrapped alternatives'],
     ['/osrs-bingo', 'OSRS bingo maker'],
     ['/wise-old-man-clan-import', 'Import a clan from Wise Old Man'],
+    ['/clan-wrapped', 'Clan Wrapped'],
   ]
   const pageBody = (h1, paragraphs, skip = '', faq = []) =>
     `<main><h1>${escapeHtml(h1)}</h1>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${faq.length ? `<h2>Questions</h2>${faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}` : ''}<nav>${OTHER_PAGES.filter(([href]) => href !== skip)
@@ -975,6 +981,24 @@ if (distExists) {
           pageUrl,
           jsonLd: [faqLd(page.faq)],
           bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>How to import your clan</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>${escapeHtml(page.brings.heading)}</h2><p>${escapeHtml(page.brings.lead)}</p>${list(page.brings.items.map((i) => `${i.name}: ${i.text}`))}<h2>${escapeHtml(page.stays.heading)}</h2>${list(page.stays.points)}<h2>${escapeHtml(page.gets.heading)}</h2><p>${escapeHtml(page.gets.lead)}</p>${list(page.gets.items.map((i) => `${i.name}: ${i.text}`))}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
+            .map(([href, label]) => `<a href="${href}">${label}</a>`)
+            .join(' ')}</nav></main>`,
+        }),
+      )
+    })
+  }
+  if (clanWrappedPage) {
+    app.get(clanWrappedPage.path, (req, res) => {
+      const page = clanWrappedPage
+      const list = (items) => `<ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}${page.path}`,
+          jsonLd: [faqLd(page.faq)],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>How to get your clan's Wrapped</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>${escapeHtml(page.shows.heading)}</h2><p>${escapeHtml(page.shows.lead)}</p>${list(page.shows.items.map((i) => `${i.name}: ${i.text}`))}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
             .map(([href, label]) => `<a href="${href}">${label}</a>`)
             .join(' ')}</nav></main>`,
         }),
@@ -1824,6 +1848,28 @@ if (distExists) {
             crumbs,
           ],
           bodyHtml: body,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // A clan's year in review, with its picture baked into the HTML so the link unfurls in Discord, X and Reddit. Not indexed: it is for sharing.
+  app.get('/clans/:slug/wrapped', async (req, res, next) => {
+    try {
+      const clan = await getClanSeo(req.params.slug)
+      if (!clan) return res.sendFile(path.join(distPath, 'index.html'))
+      const year = clanWrappedYear(req.query.year)
+      const wrapped = await getClanWrapped({ id: clan.id, slug: clan.slug, name: clan.name }, year)
+      const slug = encodeURIComponent(clan.slug)
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `${clan.name} Clan Wrapped ${year} | TickGains`,
+          description: wrapped ? `${clanWrappedLine(wrapped)} See the top gainers, most trained skills and biggest bosses.` : `${clan.name}'s ${year} on TickGains.`,
+          imageUrl: wrapped ? `${SITE_URL}/api/clans/${slug}/wrapped/image.png?year=${year}&v=${Math.round(wrapped.totalXp / 1e5)}` : `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/clans/${slug}/wrapped?year=${year}`,
+          noindex: true,
         }),
       )
     } catch (err) {

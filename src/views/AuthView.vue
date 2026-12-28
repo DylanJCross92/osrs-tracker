@@ -7,6 +7,7 @@
       </div>
       <h1 v-else>{{ heading }}</h1>
       <p class="auth-sub">{{ subheading }}</p>
+      <p v-if="why && (mode === 'login' || mode === 'signup') && !pending" class="auth-why" role="note">{{ why }}</p>
 
       <!-- Opening the link from the confirmation email. -->
       <template v-if="mode === 'verify'">
@@ -89,7 +90,7 @@ import { track } from '@/utils/analytics'
 
 // `modal`: shown in the log in window over whatever page the visitor is on (components/AuthModal.vue) instead of as a page of its own. It then stays on
 // that page after signing in, unless `next` names a page that needed the account.
-const props = defineProps({ mode: { type: String, required: true }, modal: { type: Boolean, default: false }, next: { type: String, default: '' } })
+const props = defineProps({ mode: { type: String, required: true }, modal: { type: Boolean, default: false }, next: { type: String, default: '' }, reason: { type: String, default: '' } })
 const emit = defineEmits(['close', 'switch'])
 const route = useRoute()
 const router = useRouter()
@@ -133,6 +134,8 @@ const canSubmit = computed(() => {
   return false
 })
 
+// Why an account is needed, when a page or an action sent the visitor here (a page opened from a link says it in general words).
+const why = computed(() => props.reason || (!props.modal && String(route.query.next || '').startsWith('/') ? 'You need to be logged in to open that page.' : ''))
 const heading = computed(() => (pending.value ? 'Check your email' : copy.value.title))
 const subheading = computed(() => (pending.value ? 'One more step before your account is ready.' : copy.value.sub))
 

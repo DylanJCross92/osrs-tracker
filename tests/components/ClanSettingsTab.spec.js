@@ -16,7 +16,7 @@ const clanFor = (viewer, extra = {}) => ({
 
 async function open(data, query = '') {
   clansApi.get.mockResolvedValue(data)
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/clans/:slug', name: 'clan', component: ClanView }, { path: '/clans/:slug/start', name: 'clanStart', component: { template: '<i />' } }, { path: '/clans', name: 'clans', component: { template: '<i />' } }, { path: '/player/:username', name: 'playerDetail', component: { template: '<i />' } }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/clans/:slug', name: 'clan', component: ClanView }, { path: '/clans/:slug/wrapped', name: 'clanWrapped', component: ClanView }, { path: '/clans/:slug/start', name: 'clanStart', component: { template: '<i />' } }, { path: '/clans', name: 'clans', component: { template: '<i />' } }, { path: '/player/:username', name: 'playerDetail', component: { template: '<i />' } }] })
   router.push(`/clans/c${query}`)
   await router.isReady()
   const w = mount(ClanView, { global: { plugins: [createPinia(), router], stubs: { ThemedAvatar: true, OverallLevel: true, CopyButton: true, ClanInviteModal: true, ClanAskToJoin: true, ClanImportProgress: true, ClanDiscordSettings: true } } })
@@ -31,7 +31,7 @@ describe('clan settings tab', () => {
     const owner = { role: 'owner', canManage: true, canInvite: true, inviteToken: 'tok' }
     const w = await open(clanFor(owner, { discord: { connected: false } }))
     expect(w.find('.clan-side').exists()).toBe(false)
-    expect(w.findAll('.cbn-actions .btn')).toHaveLength(1)
+    expect(w.findAll('.cbn-actions .btn')).toHaveLength(2) // Clan Wrapped, and Invite people or Copy page link
     await w.find('.cbn-invite').trigger('click')
     expect(w.findComponent({ name: 'ClanInviteModal' }).exists()).toBe(true)
     expect(w.find('.clan-invite-card').exists()).toBe(false)
@@ -54,7 +54,7 @@ describe('clan settings tab', () => {
   it('shows visitors the join box in the side column and no settings tab', async () => {
     const w = await open(clanFor({ role: null, canManage: false, canInvite: false, inviteToken: null }), '?tab=settings')
     expect(w.find('.clan-side #join').exists()).toBe(true)
-    expect(w.findAll('.cbn-actions .btn')).toHaveLength(1)
+    expect(w.findAll('.cbn-actions .btn')).toHaveLength(2) // Clan Wrapped, and Invite people or Copy page link
     expect(w.findAll('.cbn-tab').map((t) => t.text())).not.toContain('Settings')
     expect(w.find('.clan-invite-card').exists()).toBe(false)
   })

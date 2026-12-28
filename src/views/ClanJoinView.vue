@@ -42,6 +42,11 @@
           <span>Your RuneScape name</span>
           <input v-model="rsn" v-tab-complete="matches" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. Zezima" data-1p-ignore :disabled="busy" />
         </label>
+        <div v-if="preview.requirements?.items.length" class="cj-reqs">
+          <p class="cj-reqs-title">To join, this clan asks for</p>
+          <RequirementChecks :checks="preview.requirements.items.map((r) => ({ ...r, have: null, met: null }))" plain label="What the clan asks for" />
+          <p v-if="preview.requirements.enforce" class="cj-reqs-note">It only takes requests from players who meet these.</p>
+        </div>
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
         <button class="btn btn-primary clan-submit" type="submit" :disabled="busy || !rsn.trim()">{{ busy ? 'Sending…' : 'Request to join' }}</button>
       </form>
@@ -52,6 +57,7 @@
 
 <script setup>
 import '@/assets/css/clan-join.css'
+import RequirementChecks from '@/components/clans/RequirementChecks.vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'

@@ -1180,6 +1180,81 @@ export async function renderClanInviteCardPng(data) {
 }
 
 
+// --- Clan Wrapped card (a clan's year in review, shared as a picture) ----------------------------------------------------------
+
+async function buildClanWrappedTree(w) {
+  const AV = 46
+  const skill = w.skills[0]
+  const icon = skill ? await skillIconDataUri(skill.name).catch(() => null) : null
+  // The picture has room for five, however many the page lists.
+  const gainers = w.topGainers.slice(0, 5)
+  const top = Math.max(...gainers.map((g) => g.xp), 1)
+  const BAR = 250
+  const nameSize = w.clan.name.length <= 20 ? 58 : w.clan.name.length <= 32 ? 46 : 38
+  const dayText = w.busiestDay ? new Date(`${w.busiestDay.day}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' }) : ''
+
+  const row = (g, i) =>
+    node('div', { display: 'flex', alignItems: 'center', gap: 16 }, [
+      node('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: 20, flexShrink: 0, fontSize: 22, fontWeight: 800, color: i === 0 ? '#1a1407' : COLORS.cream, backgroundColor: i === 0 ? COLORS.gold : '#2c2517' }, String(i + 1)),
+      node('div', { display: 'flex', width: AV, height: AV, borderRadius: 12, overflow: 'hidden', border: `2px solid ${COLORS.border}`, flexShrink: 0 }, [pixelAvatar(g.username, AV - 4)]),
+      node('div', { display: 'flex', flexDirection: 'column', flex: 1, gap: 6 }, [
+        node('div', { display: 'flex', fontSize: 27, fontWeight: 800, color: i === 0 ? COLORS.gold : COLORS.cream }, clip(g.displayName, 16)),
+        node('div', { display: 'flex', width: BAR, height: 8, borderRadius: 4, backgroundColor: '#2c2517' }, [
+          node('div', { display: 'flex', width: Math.max(Math.round((g.xp / top) * BAR), 10), height: 8, borderRadius: 4, backgroundColor: i === 0 ? COLORS.gold : COLORS.green }, ''),
+        ]),
+      ]),
+      node('div', { display: 'flex', fontSize: 30, fontWeight: 800, color: COLORS.green }, `+${formatXp(g.xp)}`),
+    ])
+
+  return node(
+    'div',
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      boxSizing: 'border-box',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      padding: '40px 56px',
+      backgroundColor: '#16130e',
+      backgroundImage: 'radial-gradient(circle at 15% 30%, #3a2e14 0%, #1d1810 45%, #0e0c09 100%)',
+      fontFamily: 'Plus Jakarta Sans',
+      color: COLORS.cream,
+    },
+    [
+      node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+        node('div', { display: 'flex', fontSize: 22, fontWeight: 800, color: COLORS.gold, letterSpacing: '0.14em', textTransform: 'uppercase' }, `Clan Wrapped ${w.year}`),
+        brandBadge(),
+      ]),
+      node('div', { display: 'flex', gap: 44, alignItems: 'stretch' }, [
+        node('div', { display: 'flex', flexDirection: 'column', width: 470, justifyContent: 'center', gap: 16, flexShrink: 0 }, [
+          node('div', { display: 'flex', fontSize: nameSize, fontWeight: 800, color: COLORS.cream, lineHeight: 1.05 }, clip(w.clan.name, 40)),
+          node('div', { display: 'flex', fontSize: 84, fontWeight: 800, color: COLORS.gold, lineHeight: 1 }, formatXp(w.totalXp)),
+          node('div', { display: 'flex', fontSize: 28, fontWeight: 700, color: '#d8ccae' }, 'XP gained as a clan'),
+          node('div', { display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4 }, [
+            chip([node('div', { display: 'flex', fontWeight: 800 }, String(w.activeMembers)), node('div', { display: 'flex', color: COLORS.muted }, w.activeMembers === 1 ? 'active member' : 'active members')]),
+            ...(w.ninetyNines.count ? [chip([node('div', { display: 'flex', fontWeight: 800 }, String(w.ninetyNines.count)), node('div', { display: 'flex', color: COLORS.muted }, w.ninetyNines.count === 1 ? 'level 99' : 'level 99s')])] : []),
+            ...(skill ? [chip([...(icon ? [image(icon, 26, 26)] : []), node('div', { display: 'flex', fontWeight: 800 }, skill.name), node('div', { display: 'flex', color: COLORS.muted }, 'most trained')])] : []),
+          ]),
+        ]),
+        node('div', { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, padding: '22px 28px', borderRadius: 26, backgroundColor: COLORS.panel, border: `1px solid ${COLORS.border}`, gap: 13 }, [
+          node('div', { display: 'flex', fontSize: 20, fontWeight: 800, color: COLORS.muted, letterSpacing: '0.12em', textTransform: 'uppercase' }, 'Top gainers of the year'),
+          ...gainers.map(row),
+        ]),
+      ]),
+      node('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+        node('div', { display: 'flex', fontSize: 26, fontWeight: 800, color: COLORS.gold }, w.busiestDay ? `Busiest day: ${dayText}, +${formatXp(w.busiestDay.xp)}` : 'See the clan\'s whole year'),
+        node('div', { display: 'flex', fontSize: 24, color: '#d8ccae', fontWeight: 700 }, 'tickgains.com'),
+      ]),
+    ],
+  )
+}
+
+/** getClanWrapped(...) -> PNG Buffer. */
+export async function renderClanWrappedCardPng(w) {
+  return renderPng(await buildClanWrappedTree(w))
+}
+
 // --- Competition card (what a competition link unfurls into, and what is shared as a picture) ------------------------------
 
 async function buildCompetitionCardTree(d) {

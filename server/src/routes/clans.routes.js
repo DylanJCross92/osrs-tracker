@@ -1,7 +1,10 @@
 import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
-import { renderClanInviteCardPng, renderCompetitionCardPng } from '../services/cardImage.service.js'
+import { renderClanInviteCardPng, renderClanWrappedCardPng, renderCompetitionCardPng } from '../services/cardImage.service.js'
+import { setRequirements, checkPlayer } from '../services/clanRequirements.service.js'
+import { clanReport } from '../services/clanReport.service.js'
+import { clanWrappedYear, clanWrappedYears, getClanWrapped, historyFilling } from '../services/clanWrapped.service.js'
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, updateClanDetails, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
 import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
@@ -16,6 +19,7 @@ export const clansRouter = Router()
 const createLimiter = rateLimit({ windowMs: 3_600_000, max: 10, message: 'Too many clans created, please try again later.' })
 // Joining may add a player and ask the hiscores about them, so it is limited per address.
 const joinLimiter = rateLimit({ windowMs: 3_600_000, max: 30, message: 'Too many join attempts, please try again later.' })
+const checkLimiter = rateLimit({ windowMs: 3_600_000, max: 200, message: 'Too many checks, please try again later.' })
 const manageLimiter = rateLimit({ windowMs: 3_600_000, max: 120, message: 'Too many changes, please try again later.' })
 
 const handle = (fn) => async (req, res, next) => {
@@ -152,6 +156,50 @@ clansRouter.post('/clans/:slug/details', attachUser, requireUser, manageLimiter,
   if (!clan) return
   res.json({ clan: await updateClanDetails(clan, req.body) })
 }))
+
+// What the clan asks of people who want to join: the owner sets it, and anyone can see how a player measures up to it before asking.
+clansRouter.post('/clans/:slug/requirements', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { owner: true })
+  if (!clan) return
+  res.json({ requirements: await setRequirements(clan, req.body, ClanError) })
+}))
+
+clansRouter.get('/clans/:slug/requirements/check/:username', checkLimiter, handle(async (req, res) => {
+  const clan = await clanBySlug(req.params.slug)
+  if (!clan) return res.status(404).json({ error: 'That clan does not exist.' })
+  res.json(await checkPlayer(clan, req.params.username))
+}))
+
+// The member report (who has gone quiet, who is new, who has been around a while) for the owner and moderators.
+clansRouter.get('/clans/:slug/report', attachUser, requireUser, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await clanReport(clan))
+}))
+
+// A clan's year in review. Public, like the clan page; the picture is what a shared link unfurls into.
+clansRouter.get('/clans/:slug/wrapped', handle(async (req, res) => {
+  const clan = await clanBySlug(req.params.slug)
+  if (!clan) return res.status(404).json({ error: 'That clan does not exist.' })
+  const year = clanWrappedYear(req.query.year)
+  const [wrapped, filling, years] = await Promise.all([getClanWrapped(clan, year), historyFilling(clan.id), clanWrappedYears(clan, year)])
+  // `filling` is what an import from Wise Old Man is still bringing in; the page says the year is not complete until it is done.
+  res.json({ year, years, wrapped, filling })
+}))
+
+clansRouter.get('/clans/:slug/wrapped/image.png', imageLimiter, async (req, res, next) => {
+  try {
+    const clan = await clanBySlug(req.params.slug)
+    const year = clanWrappedYear(req.query.year)
+    const wrapped = clan ? await getClanWrapped(clan, year) : null
+    if (!wrapped) return res.status(404).end()
+    const png = await renderClanWrappedCardPng(wrapped)
+    res.set({ 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=600' })
+    res.send(png)
+  } catch (err) {
+    next(err)
+  }
+})
 
 clansRouter.post('/clans/:slug/requests/accepting', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
   const clan = await clanAs(req, res, { owner: true })

@@ -1,0 +1,69 @@
+/* Used by: views/ClanWrappedLandingView.vue. The front door for a clan's year in review: a pitch with the group box, an example, what is in it, how, questions. */
+.cwl { display: grid; gap: 68px; width: min(100%, 1040px); margin: 0 auto; padding: 8px 0 56px; }
+.cwl h2 { margin: 0; font-size: clamp(1.3rem, 2.6vw, 1.7rem); }
+.cwl-sub { margin: 8px 0 0; color: var(--muted); }
+
+.cwl-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 36px 56px; align-items: center; padding-top: 16px; }
+.cwl-text { display: grid; gap: 16px; min-width: 0; }
+.cwl-kicker { margin: 0; color: var(--gold-bright); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.cwl-text h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; }
+.cwl-lead { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+
+.cwl-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.cwl-field { flex: 1 1 240px; min-width: 0; }
+.cwl-field input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 12px; background: rgba(var(--bg-edge-rgb), 0.6); color: var(--text); font: inherit; }
+.cwl-field input:focus { outline: none; border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
+.cwl-form > .btn { height: 48px; }
+.cwl-preview { display: grid; gap: 6px; width: 100%; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cwl-preview b { font-size: 1.2rem; }
+.cwl-preview span, .cwl-preview small { color: var(--muted); }
+.cwl-preview-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cwl-error { margin: 0; }
+.cwl-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 0.88rem; }
+.cwl-ticks li::before { content: '✓'; margin-right: 6px; color: var(--gold-bright); }
+.cwl-mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+.cwl-mine a { color: var(--gold-bright); font-weight: 700; }
+
+/* The example picture: a few lines of what a clan gets, faint and plainly marked */
+.cwl-art { position: relative; display: grid; gap: 4px; padding: 26px 28px 24px; border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(circle at 15% 20%, rgba(var(--gold-rgb), 0.12), transparent 60%); min-width: 0; }
+.cwl-tag { position: absolute; top: 12px; right: 14px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.cwl-art-kicker { margin: 0; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.cwl-art-num { color: var(--gold-bright); font-size: clamp(2.6rem, 6vw, 3.6rem); line-height: 1; font-weight: 800; }
+.cwl-art-unit { color: var(--muted); font-size: 0.92rem; }
+.cwl-art-podium { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.cwl-art-podium li { display: grid; justify-items: center; gap: 3px; padding: 10px 4px 0; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.16), rgba(var(--gold-rgb), 0.02)); text-align: center; }
+.cwl-art-podium li.p1 { padding-top: 22px; }
+.cwl-art-podium li.p3 { padding-top: 4px; }
+.cwl-art-podium i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold-bright); color: #1a1407; font-size: 0.78rem; font-weight: 800; font-style: normal; }
+.cwl-art-podium .p2 i { background: #c9ced6; }
+.cwl-art-podium .p3 i { background: #c98a55; }
+.cwl-art-podium span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 700; }
+.cwl-art-podium b { color: var(--xp-green); font-size: 0.86rem; padding-bottom: 8px; }
+.cwl-art-chips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cwl-art-chips li { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.78rem; }
+
+.cwl-tiles { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 40px; }
+.cwl-tiles li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.cwl-tiles span { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+
+.cwl-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.cwl-steps li { display: grid; gap: 8px; align-content: start; }
+.cwl-steps i { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); font-style: normal; font-weight: 800; }
+.cwl-steps h3 { margin: 0; font-size: 1.05rem; }
+.cwl-steps p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+
+.cwl-faq details { padding: 14px 0; border-bottom: 1px solid var(--border); }
+.cwl-faq summary { cursor: pointer; font-weight: 700; }
+.cwl-faq details p { margin: 10px 0 0; color: var(--muted); line-height: 1.55; }
+
+.cwl-end { display: grid; justify-items: center; gap: 14px; text-align: center; }
+
+@media (max-width: 860px) {
+  .cwl { gap: 52px; }
+  .cwl-hero { grid-template-columns: minmax(0, 1fr); }
+  .cwl-steps { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 480px) {
+  .cwl-form > .btn, .cwl-preview-actions .btn { width: 100%; }
+  .cwl-art { padding: 22px 16px 18px; }
+}

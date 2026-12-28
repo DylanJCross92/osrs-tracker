@@ -6,6 +6,8 @@ import { addEntrantToOpenCompetitions, getCompetition, listClanCompetitions, rem
 import { MAX_CLANS_PER_USER, MAX_MEMBERS, MAX_PENDING_REQUESTS, cleanClanInput, cleanRsn, newInviteToken, newSlug, summarizeClans } from '../utils/clans.js'
 import { metricLabel } from '../utils/competitions.js'
 import { APP_TIMEZONE } from '../utils/dates.js'
+import { evaluateRequirements, shapeRequirements, unmetOf } from '../utils/joinRequirements.js'
+import { checksForPlayers, statsForPlayers } from './clanRequirements.service.js'
 
 /** An error that is safe to show as-is. */
 export class ClanError extends Error {
@@ -18,7 +20,7 @@ export class ClanError extends Error {
 // What the owner sees of the clan's Discord connection. The webhook itself is never part of it.
 const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: r.discord_settings || { competitions: true, milestones: true, weekly: true }, error: r.discord_error || null })
 
-const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, foundedAt: r.founded_at || null, links: r.links || {}, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official) })
+const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, foundedAt: r.founded_at || null, links: r.links || {}, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official), requirements: shapeRequirements(r.join_requirements) })
 
 export async function clanBySlug(slug) {
   const { rows } = await pool.query('SELECT * FROM clans WHERE slug = $1', [String(slug || '').toLowerCase()])
@@ -26,7 +28,7 @@ export async function clanBySlug(slug) {
 }
 
 /** The profiles (players) an account owns: its verified claims. */
-async function ownedPlayerIds(userId) {
+export async function ownedPlayerIds(userId) {
   if (!userId) return []
   const { rows } = await pool.query(`SELECT player_id FROM profile_claims WHERE user_id = $1 AND status = 'verified'`, [userId])
   return rows.map((r) => r.player_id)
@@ -120,7 +122,7 @@ export async function getClanView(slug, user) {
     clan: shapeClan(clan, members.length),
     members,
     competitions,
-    requests: canManage(role) ? await listJoinRequests(clan.id) : [],
+    requests: canManage(role) ? await listJoinRequests(clan) : [],
     viewer: { role, canManage: canManage(role), canInvite: Boolean(role), inviteToken: role ? clan.invite_token : null },
     discord: role === 'owner' ? shapeDiscord(clan) : null,
   }
@@ -273,6 +275,13 @@ async function requestJoin(clan, name, user) {
   }
 
   if (clan.accepting_requests === false) throw new ClanError('This clan is not taking new join requests right now.', 403)
+  // A clan that asks for a minimum turns away anyone who does not reach it (a player with nothing tracked yet is let through, and the leaders see that).
+  const asked = shapeRequirements(clan.join_requirements)
+  if (asked.enforce) {
+    const stats = (await statsForPlayers([player.id])).get(player.id)
+    const unmet = unmetOf(evaluateRequirements(asked.items, stats))
+    if (unmet.length) throw new ClanError(`${clan.name} asks for ${unmet.map((c) => c.text).join(', ')}. This player does not have that yet.`, 403)
+  }
   // A clan that lets everyone in (the weekly race) adds them now, and they are in its competitions straight away.
   if (clan.open_join) {
     await addMember(clan, player, verifiedBy)
@@ -339,17 +348,18 @@ export async function setAcceptingRequests(clan, accepting) {
   return Boolean(accepting)
 }
 
-/** The requests waiting in a clan, oldest first, for its owner and moderators. */
-export async function listJoinRequests(clanId) {
+/** The requests waiting in a clan, oldest first, for its owner and moderators. Each carries how that player measures up to what the clan asks (null when nothing is asked or the player is not tracked yet). */
+export async function listJoinRequests(clan) {
   const { rows } = await pool.query(
-    `SELECT p.username, p.display_name, r.created_at, r.user_id, ls.overall_level
+    `SELECT p.id AS player_id, p.username, p.display_name, r.created_at, r.user_id, ls.overall_level
      FROM clan_join_requests r
      JOIN players p ON p.id = r.player_id
      LEFT JOIN LATERAL (SELECT overall_level FROM snapshots WHERE player_id = p.id ORDER BY captured_at DESC LIMIT 1) ls ON true
      WHERE r.clan_id = $1 ORDER BY r.created_at`,
-    [clanId],
+    [clan.id],
   )
-  return rows.map((r) => ({ username: r.username, displayName: r.display_name, requestedAt: r.created_at, overallLevel: r.overall_level, signedIn: r.user_id != null }))
+  const checks = await checksForPlayers(clan, rows.map((r) => r.player_id))
+  return rows.map((r) => ({ username: r.username, displayName: r.display_name, requestedAt: r.created_at, overallLevel: r.overall_level, signedIn: r.user_id != null, checks: checks.get(r.player_id) || null }))
 }
 
 async function requestFor(clan, username) {
@@ -497,7 +507,7 @@ export async function getClanSeo(slug) {
     `SELECT p.display_name FROM clan_members m JOIN players p ON p.id = m.player_id WHERE m.clan_id = $1 ORDER BY m.joined_at LIMIT 3`,
     [clan.id],
   )
-  return { slug: clan.slug, name: clan.name, description: clan.description, memberCount: await memberCount(clan.id), members: rows.map((r) => r.display_name) }
+  return { id: clan.id, slug: clan.slug, name: clan.name, description: clan.description, memberCount: await memberCount(clan.id), members: rows.map((r) => r.display_name) }
 }
 
 // --- the Clans page ---------------------------------------------------------------------------------------------------

@@ -125,6 +125,7 @@ const footerCols = computed(() => [
       { label: 'Clans', to: { name: 'clans' } },
       { label: 'OSRS bingo maker', to: { name: 'osrsBingo' } },
       { label: 'Import a clan', to: { name: 'clanImport' } },
+      { label: 'Clan Wrapped', to: { name: 'clanWrappedLanding' } },
       { label: 'Grand Exchange prices', to: { name: 'items' } },
     ],
   },

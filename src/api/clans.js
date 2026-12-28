@@ -63,6 +63,16 @@ export const clansApi = {
   // Owner or moderator: let a waiting player in, or turn the request down.
   approveRequest: (slug, username) => api.post(`/clans/${enc(slug)}/requests/${enc(username)}/approve`),
   declineRequest: (slug, username) => api.post(`/clans/${enc(slug)}/requests/${enc(username)}/decline`),
+  // Owner only: what the clan asks of people who want to join. { items: [{ kind: 'total_level' | 'combat_level' | 'skill_level' | 'activity', name?, target }], enforce }.
+  setRequirements: (slug, body) => api.post(`/clans/${enc(slug)}/requirements`, body),
+  // Public: the clan's requirements and how this player measures up. { requirements, checks: [{ kind, name?, target, text, have, met }] | null }.
+  requirementCheck: (slug, rsn) => api.get(`/clans/${enc(slug)}/requirements/check/${enc(rsn)}`),
+  // Owner or moderator: { members: [{ username, displayName, role, isOwner, rankTitle, joinedAt, daysInClan, overallLevel, ehp, lastGainAt, quietDays, quietAtLeast }], summary, windowDays }.
+  report: (slug) => api.get(`/clans/${enc(slug)}/report`),
+  // Public: { year, wrapped } where wrapped is the clan's year in numbers, or null when there is not a year to show yet.
+  wrapped: (slug, year) => api.get(`/clans/${enc(slug)}/wrapped${year ? `?year=${year}` : ''}`),
+  wrappedImageUrl: (slug, year) => `${BASE_URL}/clans/${enc(slug)}/wrapped/image.png${year ? `?year=${year}` : ''}`,
+  wrappedPageUrl: (slug, year) => `${window.location.origin}/clans/${enc(slug)}/wrapped${year ? `?year=${year}` : ''}`,
   resetInvite: (slug) => api.post(`/clans/${enc(slug)}/invite/reset`),
   // Owner or moderator: add a player straight away, by name. A player the site does not track yet is added first.
   // { player: { username, displayName }, alreadyMember }

@@ -1,0 +1,30 @@
+/* Used by: components/clans/ClanReport.vue */
+.crp { display: grid; gap: 36px; }
+.crp-sum { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; }
+.crp-stat { display: grid; gap: 2px; padding: 14px 0; border-top: 1px solid var(--border); }
+.crp-stat dd { margin: 0; order: -1; font-size: 1.9rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.crp-stat dt { color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; }
+.crp-stat.is-warn dd { color: #e8a44c; }
+.crp .cl-sec-head { flex-wrap: wrap; gap: 8px 14px; }
+.crp-days { margin-left: auto; }
+.crp-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.crp-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 14px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+.crp-row:last-child { border-bottom: 1px solid var(--border); }
+.crp-name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.crp-rank { color: var(--muted); font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crp-fact { font-variant-numeric: tabular-nums; }
+.crp-fact.is-warn { color: #e8a44c; font-weight: 700; }
+.crp-meta { color: var(--muted); font-size: 0.84rem; text-align: right; }
+.crp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; }
+.crp-note { flex: 1 1 260px; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.crp-rule { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-bottom: 14px; }
+.crp-rule .clan-field { flex: 0 1 190px; }
+.crp-rule input[type='text'] { width: 100%; box-sizing: border-box; }
+.crp-check { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; font-size: 0.9rem; }
+
+@media (max-width: 720px) {
+  .crp-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crp-days { margin-left: 0; flex-basis: 100%; overflow-x: auto; }
+  .crp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .crp-meta { text-align: left; }
+}

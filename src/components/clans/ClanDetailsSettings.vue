@@ -1,7 +1,10 @@
 <template>
   <!-- Owner only: the clan's name, description, in-game clan chat and homeworld -->
   <section class="cl-sec cdt" aria-labelledby="cdt-h">
-    <header class="cl-sec-head"><h2 id="cdt-h" class="sec-title">Clan details</h2></header>
+    <header class="cl-sec-head">
+      <h2 id="cdt-h" class="sec-title">Clan details</h2>
+      <p class="cl-sec-blurb">The name and description people see, and where the clan meets in game.</p>
+    </header>
     <div class="cl-panel cl-panel-pad">
       <form class="cdt-form" novalidate @submit.prevent="save">
         <label class="clan-field">

@@ -1,0 +1,62 @@
+/* Used by: components/clans/ClanRequirements.vue, components/clans/RequirementChecks.vue */
+.cj-reqs { display: grid; gap: 8px; margin: 4px 0 2px; padding: 10px 0 2px; border-top: 1px solid var(--border); }
+.cj-reqs-title { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; }
+.cj-reqs-note { margin: 0; color: #e8a44c; font-size: 0.84rem; line-height: 1.4; max-width: none; }
+.crq-form { display: grid; gap: 18px; }
+/* The same four columns on the header line and on every row, with hairlines between rows instead of boxes */
+.crq-table { display: grid; }
+.crq-cols, .crq-row { display: grid; grid-template-columns: 180px minmax(0, 1fr) 150px 34px; align-items: center; gap: 12px; }
+.crq-cols { padding: 0 0 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.crq-rows { list-style: none; margin: 0; padding: 0; }
+.crq-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.crq-kind, .crq-name, .crq-amount { min-width: 0; }
+/* The site's own dropdown and the boss picker, as tall as the number box so a row reads as one line */
+.crq-row .ssel { display: block; }
+.crq-row .ssel-btn { width: 100%; max-width: none; height: 44px; justify-content: space-between; padding: 0 14px; border-radius: 10px; background: rgba(var(--bg-edge-rgb), 0.6); font-size: 0.95rem; }
+.crq-row .ssel-label { flex: 1 1 auto; text-align: left; }
+.crq-row .ssel-menu { left: 0; right: auto; min-width: 100%; }
+.crq-row .cap { margin: 0; }
+.crq-row .cap-label { display: none; }
+.crq-row .cap-trigger { height: 44px; padding-top: 0; padding-bottom: 0; }
+.crq-range { display: flex; align-items: center; height: 44px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 10px; background: rgba(var(--bg-edge-rgb), 0.6); }
+.crq-range:focus-within { border-color: var(--gold-bright); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.2); }
+.crq-target, .crq-max { flex: 1 1 0; min-width: 0; }
+.crq-range input { width: 100%; box-sizing: border-box; height: 40px; padding: 0 4px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 0.95rem; text-align: center; font-variant-numeric: tabular-nums; }
+.crq-range input:focus { outline: none; }
+.crq-range input::placeholder { color: var(--muted); }
+.crq-to { flex: none; padding: 0 2px; color: var(--muted); font-size: 0.82rem; }
+.crq-empty { margin: 0 0 -6px; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.crq-adds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.crq-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--muted); font-size: 0.86rem; }
+.crq-chipbtn { padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.crq-chipbtn:hover:not(:disabled) { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.08); }
+.crq-chipbtn:disabled { opacity: 0.45; cursor: default; }
+.crq-hint { color: var(--muted); font-size: 0.92rem; }
+.crq-remove { width: 34px; height: 34px; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--muted); font-size: 0.9rem; cursor: pointer; }
+.crq-remove:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+.crq-add { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 2px; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.crq-add svg { flex: none; color: var(--gold); transition: color 0.15s; }
+.crq-add:hover:not(:disabled) svg { color: var(--gold-bright); }
+.crq-strict { margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* One line per requirement: a tick, a cross or a dash, the words, and what the player has when it falls short */
+.crq-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.crq-chip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: 0.9rem; }
+.crq-chip svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.crq-chip small { color: var(--muted); font-size: 0.78rem; }
+.crq-chip.is-met { color: var(--xp-green); }
+.crq-chip.is-met span:not(.sr-only) { color: var(--text); }
+.crq-chip.is-short { color: #e8a44c; }
+.crq-chip.is-short span:not(.sr-only) { color: var(--text); }
+.crq-chip.is-unknown { color: var(--muted); }
+.crq-checks.is-compact { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.crq-checks.is-compact .crq-chip { font-size: 0.8rem; }
+
+@media (max-width: 700px) {
+  .crq-cols { display: none; }
+  .crq-row { grid-template-columns: minmax(0, 1fr) 34px; gap: 8px; }
+  .crq-kind { grid-column: 1; }
+  .crq-row .crq-remove { grid-row: 1; grid-column: 2; }
+  .crq-name, .crq-amount { grid-column: 1 / -1; }
+  .crq-name:empty, .crq-amount:empty { display: none; }
+}

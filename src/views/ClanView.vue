@@ -18,23 +18,30 @@
         <div class="cd-title">
           <h1>{{ view.clan.name }}</h1>
           <div class="cbn-actions">
+            <RouterLink class="btn btn-ghost" :to="{ name: 'clanWrapped', params: { slug: view.clan.slug } }">Clan Wrapped {{ wrappedYear }}</RouterLink>
             <button v-if="view.viewer.inviteToken" class="btn btn-primary cd-copy cbn-invite" type="button" @click="inviteOpen = true"><ShareIcon name="share" />Invite people</button>
             <CopyButton v-else class="btn btn-ghost cd-copy" :action="() => copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</CopyButton>
           </div>
         </div>
         <p v-if="view.clan.description" class="cd-desc">{{ view.clan.description }}</p>
         <p class="cd-meta">
-          <span>Created {{ createdText }}</span>
           <span v-if="foundedText" class="cd-staff" title="The date the group was started on Wise Old Man">Founded <b>{{ foundedText }}</b></span>
+          <span v-else>Created {{ createdText }}</span>
           <span v-if="view.clan.clanChat" class="cd-staff">Clan chat <b>{{ view.clan.clanChat }}</b></span>
           <span v-if="view.clan.homeworld" class="cd-staff">Homeworld <b>{{ view.clan.homeworld }}</b></span>
           <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
-          <span v-if="mods.length" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
+          <span v-if="mods.length && mods.length <= MODS_INLINE" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
             <template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template>
+          </span>
+          <span v-else-if="mods.length" class="cd-staff">
+            <button type="button" class="btn-text cd-mods-toggle" :aria-expanded="modsOpen" aria-controls="cd-mods" @click="modsOpen = !modsOpen"><b>{{ mods.length }}</b> moderators <span aria-hidden="true">{{ modsOpen ? '↑' : '↓' }}</span></button>
           </span>
           <span v-if="links.length" class="cd-staff cd-links">
             <template v-for="(l, i) in links" :key="l.kind"><template v-if="i"> · </template><a :href="l.href" target="_blank" rel="noopener noreferrer nofollow ugc">{{ l.label }}</a></template>
           </span>
+        </p>
+        <p v-if="modsOpen && mods.length > MODS_INLINE" id="cd-mods" class="cd-mods">
+          <template v-for="(m, i) in mods" :key="m.username"><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink><template v-if="i < mods.length - 1"> · </template></template>
         </p>
         <dl class="cbn-stats">
           <div><dt>Members</dt><dd>{{ view.members.length }}</dd></div>
@@ -60,6 +67,7 @@
                 <div class="clan-who">
                   <span class="clan-name"><RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink></span>
                   <small><OverallLevel :level="r.overallLevel" empty="Not synced yet" /> · asked {{ agoText(r.requestedAt) }}</small>
+                  <RequirementChecks v-if="r.checks" :checks="r.checks" compact :label="`How ${r.displayName} measures up`" />
                 </div>
                 <span class="clan-req-actions">
                   <button class="btn btn-primary clan-req-yes" type="button" :disabled="busy" @click="answer(r, true)">Approve</button>
@@ -136,13 +144,17 @@
           <!-- Records and what happened lately -->
           <ClanActivity v-else-if="tab === 'activity'" :slug="view.clan.slug" />
 
+          <ClanReport v-else-if="tab === 'report' && view.viewer.canManage" :slug="view.clan.slug" />
+
           <!-- Invite link, Discord and the owner's controls, kept off the main pages -->
           <div v-else-if="tab === 'settings' && view.viewer.role" class="cbn-settings">
-            <div class="cbn-set-col">
+          <ClanDetailsSettings v-if="view.viewer.role === 'owner'" :clan="view.clan" @saved="onDetailsSaved" />
           <section v-if="view.viewer.inviteToken" class="cl-sec" aria-labelledby="clan-invite-h">
-            <header class="cl-sec-head"><h2 id="clan-invite-h" class="sec-title">Invite people</h2></header>
+            <header class="cl-sec-head">
+              <h2 id="clan-invite-h" class="sec-title">Invite people</h2>
+              <p class="cl-sec-blurb">Anyone can ask to join with their RuneScape name, no account needed. You approve each request.</p>
+            </header>
             <div class="cl-panel cl-panel-pad">
-            <p class="clan-note">Send the link, or share the card below. Anyone can ask to join with their RuneScape name, no account needed, and you approve each request here.</p>
             <button class="clan-invite-card" type="button" aria-label="Open the invite card to share" @click="inviteOpen = true">
               <img :src="clansApi.inviteImageUrl(view.viewer.inviteToken)" :alt="`Invite card for ${view.clan.name}`" loading="lazy" />
             </button>
@@ -155,13 +167,14 @@
             </div>
           </section>
 
-            </div>
-            <div class="cbn-set-col">
-          <ClanDetailsSettings v-if="view.viewer.role === 'owner'" :clan="view.clan" @saved="onDetailsSaved" />
+          <ClanRequirements v-if="view.viewer.role === 'owner'" :clan="view.clan" @saved="onRequirementsSaved" />
           <ClanDiscordSettings v-if="view.viewer.role === 'owner' && view.discord" :slug="view.clan.slug" :discord="view.discord" />
 
           <section v-if="view.viewer.role === 'owner'" class="cl-sec clan-danger">
-            <header class="cl-sec-head"><h2 class="sec-title">Owner</h2></header>
+            <header class="cl-sec-head">
+              <h2 class="sec-title">Owner</h2>
+              <p class="cl-sec-blurb">Who can ask to join, and removing the clan.</p>
+            </header>
             <div class="cl-panel cl-panel-pad">
             <div class="clan-switch-block">
               <div class="clan-switch-row">
@@ -185,7 +198,6 @@
             </form>
             </div>
           </section>
-            </div>
           </div>
 
           <section v-else class="cl-sec" aria-labelledby="clan-members-h">
@@ -226,7 +238,7 @@
           <section id="join" class="cl-sec">
             <header class="cl-sec-head"><h2 class="sec-title">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
             <div class="cl-panel cl-panel-pad">
-              <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
+              <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" :requirements="view.clan.requirements" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
               <p v-else class="clan-note">This clan is not taking new join requests right now.</p>
             </div>
           </section>
@@ -250,6 +262,9 @@ import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
 import ClanCompetitionList from '@/components/clans/ClanCompetitionList.vue'
 import ClanActivity from '@/components/clans/ClanActivity.vue'
 import ClanDetailsSettings from '@/components/clans/ClanDetailsSettings.vue'
+import ClanRequirements from '@/components/clans/ClanRequirements.vue'
+import ClanReport from '@/components/clans/ClanReport.vue'
+import RequirementChecks from '@/components/clans/RequirementChecks.vue'
 import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
 import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
@@ -264,7 +279,9 @@ import { track } from '@/utils/analytics'
 import { formatXp } from '@/utils/osrsSkills'
 import { clanLinks, importedFacts } from '@/utils/clanMember'
 import { setPageMeta } from '@/utils/pageMeta'
+import { wrappedSeason } from '@/utils/wrapped'
 
+const wrappedYear = wrappedSeason().year
 const route = useRoute()
 const router = useRouter()
 const { showToast } = useToast()
@@ -319,6 +336,9 @@ watch(() => route.params.slug, () => {
 
 // Who runs the clan, from its members: the owner's own profile (when they have joined with one) and any moderators.
 const owner = computed(() => view.value?.members.find((m) => m.isOwner) || null)
+// More moderators than this are tucked behind a "N moderators" button, so a clan with a big staff keeps a tidy header.
+const MODS_INLINE = 3
+const modsOpen = ref(false)
 const mods = computed(() => (view.value?.members || []).filter((m) => m.role === 'mod' && !m.isOwner))
 const roleLabel = computed(() => ({ owner: 'Owner', mod: 'Moderator', member: 'Member' })[view.value?.viewer.role] || '')
 const foundedText = computed(() => (view.value.clan.foundedAt ? new Date(view.value.clan.foundedAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : ''))
@@ -379,6 +399,12 @@ async function remove(m) {
   if (ok) await load()
 }
 // The owner saved new details: show them at once and keep the tab title in step.
+// The owner saved what the clan asks for: the requests waiting are measured again next time the page loads.
+async function onRequirementsSaved(requirements) {
+  view.value.clan.requirements = requirements
+  showToast(requirements.items.length ? 'Join requirements saved.' : 'Join requirements removed.')
+  if (view.value.requests.length) await load()
+}
 function onDetailsSaved(clan) {
   Object.assign(view.value.clan, { name: clan.name, description: clan.description, clanChat: clan.clanChat, homeworld: clan.homeworld })
   setPageMeta({ title: clan.name, description: `${clan.name}, a clan on TickGains.`, path: `/clans/${clan.slug}` })
@@ -498,10 +524,11 @@ const hiddenPast = computed(() => matching.value.length - shownEntries.value.len
 const TABS = computed(() => {
   const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }, { key: 'activity', label: 'Activity' }]
   const role = view.value?.viewer.role
+  if (role === 'owner' || role === 'mod') list.push({ key: 'report', label: 'Member report' })
   if (role) list.push({ key: 'settings', label: role === 'owner' ? 'Settings' : 'Invite' })
   return list
 })
-const tab = ref(['overview', 'members', 'competitions', 'activity', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
+const tab = ref(['overview', 'members', 'competitions', 'activity', 'report', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
 function setTab(key) {
   tab.value = key
   router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })

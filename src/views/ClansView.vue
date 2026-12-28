@@ -71,7 +71,7 @@
         <ol>
           <li><b>Start a clan</b><span>Sign in, name it and send the invite link, or <RouterLink :to="{ name: 'clanImport' }">bring your whole clan over from Wise Old Man</RouterLink> in one go. Anyone can ask to join with their RuneScape name, and you approve each request.</span></li>
           <li><b>Run a competition</b><span>Pick a skill or overall XP and a start and end date. Everyone's gain is measured from the start, and anyone who joins late keeps the XP TickGains saw them gain since.</span></li>
-          <li><b>See who wins</b><span>A live leaderboard while it runs, and a result when it ends. Connect a Discord channel to have it posted for you.</span></li>
+          <li><b>See who wins</b><span>A live leaderboard while it runs, and a result when it ends. Connect a Discord channel to have it posted for you. At the end of the year, <RouterLink :to="{ name: 'clanWrappedLanding' }">see your clan's year in review</RouterLink>.</span></li>
         </ol>
       </section>
     </template>
@@ -93,8 +93,10 @@ import ClanWeekly from '@/components/clans/ClanWeekly.vue'
 import ClanCreateModal from '@/components/clans/ClanCreateModal.vue'
 import { clansApi, competitionsApi } from '@/api/clans'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
+import { askSignIn } from '@/composables/useSignInPrompt'
 import { useCountUp } from '@/composables/useCountUp'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
+import { track } from '@/utils/analytics'
 import { formatXp } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 
@@ -110,7 +112,16 @@ const importFirst = ref(false)
 function startClan(importing = false) {
   importFirst.value = importing === true
   if (loggedIn.value) createOpen.value = true
-  else router.push({ name: 'login', query: { next: importFirst.value ? '/clans?import=1' : '/clans?new=1' } })
+  else {
+    // Say why before asking: a clan belongs to an account.
+    askSignIn({
+      title: importFirst.value ? 'Log in to import your clan' : 'Log in to start a clan',
+      text: importFirst.value ? 'Your clan is kept on your TickGains account, with you as its owner, so you need to be logged in to bring it over.' : 'A clan is kept on your TickGains account, with you as its owner, so you need to be logged in to start one. It is free.',
+      points: ['Run competitions and bingo for your clan', 'Approve who joins and make moderators', 'Post updates to your clan\'s Discord'],
+      next: importFirst.value ? '/clans?import=1' : '/clans?new=1',
+    })
+    track('clan_start_needs_account', { import: importFirst.value })
+  }
 }
 const data = ref(null)
 const weekly = ref(null)

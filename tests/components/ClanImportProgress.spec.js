@@ -44,7 +44,7 @@ describe('the import progress strip', () => {
     expect(w.emitted('progress')).toHaveLength(1)
     clansApi.importProgress.mockResolvedValue(progress({ status: 'done', added: 9, remaining: 0, skipped: [{ name: 'Old Name', reason: 'Not found on the OSRS hiscores' }], skippedCount: 1 }))
     await vi.advanceTimersByTimeAsync(8_500)
-    expect(w.text()).toContain('Your clan is imported')
+    expect(w.text()).toContain('Imported from Wise Old Man')
     expect(w.emitted('progress')).toHaveLength(2)
     const calls = clansApi.importProgress.mock.calls.length
     await vi.advanceTimersByTimeAsync(60_000)

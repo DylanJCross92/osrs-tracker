@@ -492,6 +492,9 @@ ALTER TABLE clans ADD COLUMN IF NOT EXISTS homeworld INTEGER;
 -- to the right site.
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS founded_at TIMESTAMPTZ;
 ALTER TABLE clans ADD COLUMN IF NOT EXISTS links JSONB NOT NULL DEFAULT '{}';
+-- What the clan asks of people who want to join: { items: [{ kind, name?, target }], enforce }. When `enforce` is on, a request from someone who does not
+-- meet every item is turned away; otherwise the owner and moderators just see how each person measures up. See utils/joinRequirements.js.
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS join_requirements JSONB NOT NULL DEFAULT '{"items":[],"enforce":false}';
 
 -- Members are players (RSNs). user_id is set when the account that owns that RSN (a verified claim) joined, which is what the
 -- verified tick on the clan page means.

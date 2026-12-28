@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createRouter, createMemoryHistory } from 'vue-router'
+import ClanWrappedLandingView from '@/views/ClanWrappedLandingView.vue'
+import { clansApi } from '@/api/clans'
+import { askSignIn } from '@/composables/useSignInPrompt'
+import { ApiError } from '@/api/client'
+
+const loggedIn = ref(false)
+vi.mock('@/api/clans', () => ({ clansApi: { importPreview: vi.fn(), importStart: vi.fn(), mine: vi.fn() } }))
+vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ loggedIn }), waitForAuth: () => Promise.resolve() }))
+vi.mock('@/composables/useSignInPrompt', () => ({ askSignIn: vi.fn() }))
+vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
+vi.mock('@/utils/pageMeta', () => ({ setPageMeta: vi.fn() }))
+
+const preview = { groupId: 12, name: 'Gielinor Legends', memberCount: 48, moderators: 3, skipped: 1, foundedAt: '2024-02-11T00:00:00Z' }
+
+async function open(path = '/clan-wrapped') {
+  const stub = { template: '<i />' }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/clan-wrapped', name: 'clanWrappedLanding', component: ClanWrappedLandingView },
+      { path: '/clans/:slug/wrapped', name: 'clanWrapped', component: stub },
+    ],
+  })
+  router.push(path)
+  await router.isReady()
+  const w = mount(ClanWrappedLandingView, { global: { plugins: [router] } })
+  await flushPromises()
+  return { w, router }
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  loggedIn.value = false
+  clansApi.mine.mockResolvedValue({ clans: [] })
+})
+
+describe('the clan Wrapped front door', () => {
+  it('has one h1, an example marked as one, the steps and the questions', async () => {
+    const { w } = await open()
+    expect(w.findAll('h1')).toHaveLength(1)
+    expect(w.find('.cwl-tag').text()).toBe('Example')
+    expect(w.findAll('.cwl-steps li')).toHaveLength(3)
+    expect(w.findAll('.cwl-faq details').length).toBeGreaterThan(5)
+  })
+
+  it('asks a signed out visitor to log in first, and brings the group back with them', async () => {
+    const { w } = await open()
+    await w.find('input[name="wom-group"]').setValue('wiseoldman.net/groups/12')
+    await w.find('form').trigger('submit')
+    expect(askSignIn).toHaveBeenCalledTimes(1)
+    const prompt = askSignIn.mock.calls[0][0]
+    expect(prompt.title).toContain('Log in')
+    expect(prompt.next).toBe('/clan-wrapped?group=wiseoldman.net%2Fgroups%2F12&go=1')
+    expect(clansApi.importPreview).not.toHaveBeenCalled()
+  })
+
+  it('checks the group when signed in, shows what comes over, then imports and opens the clan\'s Wrapped', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockResolvedValue(preview)
+    clansApi.importStart.mockResolvedValue({ slug: 'gielinor-legends', name: 'Gielinor Legends', memberCount: 48 })
+    const { w, router } = await open()
+    await w.find('input[name="wom-group"]').setValue('12')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(clansApi.importPreview).toHaveBeenCalledWith('12')
+    expect(clansApi.importStart).not.toHaveBeenCalled()
+    expect(w.find('.cwl-preview').text()).toContain('Gielinor Legends')
+    expect(w.find('.cwl-preview').text()).toContain('48 members')
+    expect(w.find('.cwl-preview').text()).toContain('1 name cannot be used')
+    await w.find('.cwl-preview-actions .btn-primary').trigger('click')
+    await flushPromises()
+    expect(clansApi.importStart).toHaveBeenCalledWith('12')
+    expect(router.currentRoute.value.path).toBe('/clans/gielinor-legends/wrapped')
+  })
+
+  it('lets them pick a different group after the check', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockResolvedValue(preview)
+    const { w } = await open()
+    await w.find('input[name="wom-group"]').setValue('12')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    await w.find('.cwl-preview-actions .btn-ghost').trigger('click')
+    expect(w.find('.cwl-preview').exists()).toBe(false)
+    expect(w.find('input[name="wom-group"]').element.value).toBe('12')
+  })
+
+  it('checks the group straight away on coming back from logging in, and clears the address', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockResolvedValue(preview)
+    const { w, router } = await open('/clan-wrapped?group=12&go=1')
+    expect(clansApi.importPreview).toHaveBeenCalledWith('12')
+    expect(w.find('.cwl-preview').exists()).toBe(true)
+    expect(clansApi.importStart).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('shows the reason when the group cannot be used or an import was just made', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockRejectedValue(new ApiError('That group has no members to import.', 400))
+    const { w } = await open()
+    await w.find('input[name="wom-group"]').setValue('9')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toBe('That group has no members to import.')
+    expect(w.find('.cwl-preview').exists()).toBe(false)
+
+    clansApi.importPreview.mockResolvedValue(preview)
+    clansApi.importStart.mockRejectedValue(new ApiError('You imported a group a moment ago. Try again in an hour.', 429))
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    await w.find('.cwl-preview-actions .btn-primary').trigger('click')
+    await flushPromises()
+    expect(w.find('[role="alert"]').text()).toContain('Try again in an hour')
+  })
+
+  it('points a signed in visitor with clans to their clans\' Wrapped', async () => {
+    loggedIn.value = true
+    clansApi.mine.mockResolvedValue({ clans: [{ slug: 'tkc', name: 'The Killer Clan' }] })
+    const { w } = await open()
+    const link = w.find('.cwl-mine a')
+    expect(link.text()).toBe("The Killer Clan's year")
+    expect(link.attributes('href')).toBe('/clans/tkc/wrapped')
+  })
+})

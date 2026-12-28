@@ -100,16 +100,17 @@ const routes = [
   // Clans: a clan or friends running XP competitions. The Clans page is open to everyone; making one needs an account, and viewing a clan and joining
   // through an invite link does not.
   { path: '/clans', name: 'clans', component: () => import('@/views/ClansView.vue') },
-  { path: '/clans/mine', name: 'myClans', component: () => import('@/views/MyClansView.vue'), meta: { requiresAuth: true } },
+  { path: '/clans/mine', name: 'myClans', component: () => import('@/views/MyClansView.vue'), meta: { requiresAuth: true, authReason: 'Log in to see the clans you own or belong to.' } },
   // Starting a clan is a window on the Clans page now; the old address opens it.
   { path: '/clans/new', name: 'clanNew', redirect: { name: 'clans', query: { new: '1' } } },
   { path: '/clans/:slug', name: 'clan', component: () => import('@/views/ClanView.vue') },
+  { path: '/clans/:slug/wrapped', name: 'clanWrapped', component: () => import('@/views/ClanWrappedView.vue') },
   { path: '/clans/:slug/bingo/:id', name: 'clanBingo', component: () => import('@/views/ClanBingoView.vue') },
   // Starting a competition or a bingo, on a page of its own.
-  { path: '/clans/:slug/start', name: 'clanStart', component: () => import('@/views/ClanStartView.vue'), meta: { requiresAuth: true } },
+  { path: '/clans/:slug/start', name: 'clanStart', component: () => import('@/views/ClanStartView.vue'), meta: { requiresAuth: true, authReason: 'Log in to set up your clan.' } },
   { path: '/competitions/:id', name: 'competition', component: () => import('@/views/CompetitionView.vue') },
   { path: '/join/:token', name: 'clanJoin', component: () => import('@/views/ClanJoinView.vue') },
-  { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: { requiresAuth: true } },
+  { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: { requiresAuth: true, authReason: 'Log in to open your account.' } },
   { path: '/compare/:a?/:b?', name: 'compare', component: () => import('@/views/CompareView.vue') },
   // The planner: /planner is the overview of your plans (or the way to start one), /planner/new starts one, and each saved plan
   // has its own address: /planner/<id>, /planner/<id>/edit, and /planner/<id>/<skill> (a skill's route opened) or
@@ -143,6 +144,8 @@ const routes = [
   // The OSRS bingo maker: what clan bingo is and how to run one, for people searching for it.
   { path: '/osrs-bingo', name: 'osrsBingo', component: () => import('@/views/OsrsBingoView.vue') },
   { path: '/wise-old-man-clan-import', name: 'clanImport', component: () => import('@/views/ClanImportView.vue') },
+  // The front door for a clan's year in review: paste a Wise Old Man group, log in, import, and land on the clan's Wrapped.
+  { path: '/clan-wrapped', name: 'clanWrappedLanding', component: () => import('@/views/ClanWrappedLandingView.vue') },
   { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },
   // A shared "days as top gainer" link: the server gives it a link preview, then it lands on the profile.
   { path: '/player/:username/top-gainer', redirect: (to) => ({ name: 'playerDetail', params: { username: to.params.username } }) },
@@ -216,7 +219,7 @@ export function createAppRouter() {
     const inApp = from !== START_LOCATION && !!from.name && !AUTH_PAGES.includes(from.name)
     if (to.meta.requiresAuth && !loggedIn.value) {
       if (inApp) {
-        openAuthModal('login', to.fullPath)
+        openAuthModal('login', to.fullPath, to.meta.authReason || 'You need to be logged in to open that page.')
         return false
       }
       return { name: 'login', query: { next: to.fullPath } }

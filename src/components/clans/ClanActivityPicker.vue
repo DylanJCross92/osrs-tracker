@@ -1,10 +1,10 @@
 <template>
   <div ref="root" class="cap">
-    <span class="cap-label" id="cap-label">{{ bossesOnly ? 'Any boss' : 'Boss or activity' }}</span>
+    <span class="cap-label" :id="`cap-label-${uid}`">{{ bossesOnly ? 'Any boss' : 'Boss or activity' }}</span>
     <div class="cap-box">
-      <button type="button" class="cap-trigger" :class="{ open }" aria-haspopup="listbox" :aria-expanded="open" aria-labelledby="cap-label cap-value" @click="toggle">
+      <button type="button" class="cap-trigger" :class="{ open }" aria-haspopup="listbox" :aria-expanded="open" :aria-labelledby="`cap-label-${uid} cap-value-${uid}`" @click="toggle">
         <img v-if="current?.icon" :src="current.icon" alt="" width="22" height="22" />
-        <span id="cap-value" class="cap-value" :class="{ placeholder: !current }">{{ current ? current.label : (bossesOnly ? 'Choose a boss' : 'Choose a boss or activity') }}</span>
+        <span :id="`cap-value-${uid}`" class="cap-value" :class="{ placeholder: !current }">{{ current ? current.label : (bossesOnly ? 'Choose a boss' : 'Choose a boss or activity') }}</span>
         <svg class="cap-caret" viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
 
@@ -25,16 +25,17 @@
         </ul>
       </div>
     </div>
-    <p class="cap-note">Everyone is counted from their score at the start, so kills before it do not count.</p>
+    <p v-if="!hideNote" class="cap-note">Everyone is counted from their score at the start, so kills before it do not count.</p>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { playersApi } from '@/api/players'
 import { activityIcon, activityLabel, isBoss, isClue, isRaceable } from '@/utils/hiscoreActivities'
 
-const props = defineProps({ modelValue: { type: String, default: '' }, bossesOnly: { type: Boolean, default: false } })
+const props = defineProps({ modelValue: { type: String, default: '' }, bossesOnly: { type: Boolean, default: false }, hideNote: { type: Boolean, default: false } })
+const uid = useId()
 const emit = defineEmits(['update:modelValue'])
 
 const loading = ref(true)

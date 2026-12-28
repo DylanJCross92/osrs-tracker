@@ -1,14 +1,17 @@
 <template>
   <!-- Owner only: where the clan's updates go in Discord. The webhook address is pasted once and is never shown again -->
   <section class="cl-sec cdsc" aria-labelledby="cdsc-h">
-    <header class="cl-sec-head"><h2 id="cdsc-h" class="sec-title">Discord</h2></header>
+    <header class="cl-sec-head">
+      <h2 id="cdsc-h" class="sec-title">Discord</h2>
+      <p class="cl-sec-blurb">Competitions, 99s and a weekly recap, posted to a channel of yours.</p>
+    </header>
     <div class="cl-panel cl-panel-pad">
       <template v-if="!state.connected">
         <p class="clan-note">Post this clan's competitions, 99s and a weekly recap into a Discord channel. In Discord, open the channel's settings, then Integrations, then Webhooks, make one and copy its URL.</p>
         <form class="cdsc-form" novalidate @submit.prevent="connect">
           <label class="clan-field">
             <span>Webhook URL</span>
-            <input v-model="url" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" data-1p-ignore :disabled="busy" />
+            <input v-model="url" type="text" name="discord-webhook" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" data-1p-ignore data-lpignore="true" data-form-type="other" :disabled="busy" />
           </label>
           <button class="btn btn-primary" type="submit" :disabled="busy || !url.trim()">{{ busy ? 'Connecting…' : 'Connect' }}</button>
         </form>
