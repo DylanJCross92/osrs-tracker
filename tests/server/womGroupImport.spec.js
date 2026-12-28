@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanDate, cleanGroup, cleanLink, cleanLinks, mapRole, parseGroupRef, rankTitle } from '../../server/src/utils/womGroupImport.js'
+import { cleanDate, cleanGroup, importPermission, cleanLink, cleanLinks, mapRole, parseGroupRef, rankTitle } from '../../server/src/utils/womGroupImport.js'
 import { WOM_LIMITS, createWomBudget } from '../../server/src/utils/womBudget.js'
 import { MAX_MEMBERS } from '../../server/src/utils/clans.js'
 
@@ -185,5 +185,32 @@ describe('a group with no homeworld', () => {
     expect(g.homeworld).toBe(0)
     expect(cleanWorld(0)).toBe(0)
     expect(cleanClanInput({ name: g.name, description: '', clanChat: '', homeworld: g.homeworld }).ok).toBe(true)
+  })
+})
+
+describe('who may import a group', () => {
+  const group = cleanGroup({
+    name: 'Test clan',
+    memberships: [member('Boss Man', 'owner'), member('Deputy_Dee', 'deputy_owner'), member('Mod Max', 'moderator'), member('Captain Cat', 'captain'), member('Plain Pete', 'member')],
+  })
+  const claimed = (...names) => names.map((n) => ({ username: n.toLowerCase(), displayName: n }))
+
+  it('lets a claimed owner, deputy owner, administrator or moderator in, whatever the spelling', () => {
+    expect(importPermission(group, claimed('boss man'))).toMatchObject({ allowed: true, as: 'Boss Man' })
+    expect(importPermission(group, claimed('deputy dee'))).toMatchObject({ allowed: true, as: 'Deputy_Dee' })
+    expect(importPermission(group, claimed('Mod-Max'))).toMatchObject({ allowed: true, as: 'Mod Max' })
+  })
+
+  it('turns away someone with no claimed player, and says to claim one', () => {
+    expect(importPermission(group, [])).toMatchObject({ allowed: false, reason: 'claim', leaders: ['Boss Man', 'Deputy_Dee', 'Mod Max'] })
+  })
+
+  it('turns away a claimed player that is only an ordinary or cosmetic rank, and names them', () => {
+    expect(importPermission(group, claimed('Plain Pete'))).toMatchObject({ allowed: false, reason: 'role', memberOf: ['Plain Pete'] })
+    expect(importPermission(group, claimed('Captain Cat'))).toMatchObject({ allowed: false, reason: 'role', memberOf: ['Captain Cat'] })
+  })
+
+  it('turns away someone whose claimed players are not in the group at all', () => {
+    expect(importPermission(group, claimed('Somebody Else'))).toMatchObject({ allowed: false, reason: 'role', memberOf: [] })
   })
 })

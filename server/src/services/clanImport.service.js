@@ -3,7 +3,7 @@ import { fetchWomGroup } from './wiseOldMan.service.js'
 import { ClanError, addMember, clanBySlug, createClan, memberCount, resolvePlayer } from './clans.service.js'
 import { getPlayerByUsername } from './players.service.js'
 import { MAX_MEMBERS } from '../utils/clans.js'
-import { cleanGroup, parseGroupRef } from '../utils/womGroupImport.js'
+import { cleanGroup, importPermission, parseGroupRef } from '../utils/womGroupImport.js'
 
 // Turning a Wise Old Man group into a clan. The clan is made at once, with the people still to add kept in `clan_imports`; a job (jobs/clanImport.js)
 // adds them in the background, because every name TickGains has not seen needs a hiscores check. Each member added also starts the same Wise Old
@@ -25,11 +25,35 @@ async function loadGroup(input) {
   return { id, group: cleanGroup(found.group) }
 }
 
-/** What importing this group would do, without doing it: the clan's name and description, how many members, how many are moderators. */
-export async function previewWomGroup(input) {
+// Only a leader, administrator or moderator of the group on Wise Old Man may bring it over, and TickGains has to know who they are: one of the players
+// their account has claimed (verified in game, not the short hand-granted kind) has to hold that rank in the group. Site admins may import any group.
+async function permissionFor(user, group) {
+  if (user?.roles?.some((r) => r === 'admin' || r === 'owner')) return { allowed: true, reason: null, as: null, memberOf: [], leaders: [] }
+  const { rows } = await pool.query(
+    `SELECT p.username, p.display_name AS "displayName" FROM profile_claims pc JOIN players p ON p.id = pc.player_id
+      WHERE pc.user_id = $1 AND pc.status = 'verified' AND pc.provisional_until IS NULL`,
+    [user.id],
+  )
+  return importPermission(group, rows)
+}
+
+/** Why an import is refused, in words for the person who asked. */
+function refusal(perm) {
+  const who = perm.leaders.length ? ` Its leaders and moderators include ${perm.leaders.join(', ')}.` : ''
+  if (perm.reason === 'claim') return `Only a leader or moderator of this group can import it, and TickGains has to know which player is yours. Claim your RuneScape name on TickGains first, then come back.${who}`
+  const only = perm.memberOf.length ? ` ${perm.memberOf.join(', ')} ${perm.memberOf.length === 1 ? 'is' : 'are'} only a regular member of it.` : ' None of the players you have claimed is in the group.'
+  return `Only a leader, administrator or moderator of this group on Wise Old Man can import it.${only}${who} Ask one of them to import it, or have your rank changed on Wise Old Man.`
+}
+
+/** What importing this group would do, without doing it: the clan's name and description, how many members, how many are moderators, and whether this account may. */
+export async function previewWomGroup(input, user) {
   const { id, group } = await loadGroup(input)
   if (!group.members.length) throw new ClanError('That group has no members to import.')
+  const perm = await permissionFor(user, group)
   return {
+    canImport: perm.allowed,
+    importAs: perm.as,
+    blocked: perm.allowed ? null : { reason: perm.reason, message: refusal(perm), leaders: perm.leaders, memberOf: perm.memberOf },
     groupId: id,
     name: group.name,
     description: group.description,
@@ -49,6 +73,9 @@ export async function startWomImport(user, input) {
   if (recent[0].n >= IMPORTS_PER_HOUR) throw new ClanError('You imported a group a moment ago. Try again in an hour.', 429)
   const { id, group } = await loadGroup(input)
   if (!group.members.length) throw new ClanError('That group has no members to import.')
+  // Nothing is made, queued or looked up until the person asking holds a leader rank in the group.
+  const perm = await permissionFor(user, group)
+  if (!perm.allowed) throw new ClanError(refusal(perm), 403)
   const clan = await createClan(user, { name: group.name, description: group.description, clanChat: group.clanChat, homeworld: group.homeworld }, { links: group.links, foundedAt: group.foundedAt })
   const row = await clanBySlug(clan.slug)
   await pool.query(

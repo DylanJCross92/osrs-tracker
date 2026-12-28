@@ -20,9 +20,11 @@
             <b>{{ preview.name }}</b>
             <span>{{ preview.memberCount }} {{ preview.memberCount === 1 ? 'member' : 'members' }}<template v-if="preview.foundedAt"> · founded {{ foundedText }}</template><template v-if="preview.moderators">, {{ preview.moderators }} will be {{ preview.moderators === 1 ? 'a moderator' : 'moderators' }}</template></span>
             <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
-            <small>You become the owner of this clan on TickGains. Your Wise Old Man group is only read.</small>
+            <small v-if="preview.importAs" class="cwl-ok">You can import this as {{ preview.importAs }}.</small>
+            <small v-else-if="!preview.blocked">You become the owner of this clan on TickGains. Your Wise Old Man group is only read.</small>
+            <p v-if="preview.blocked" class="auth-error cwl-blocked" role="alert">{{ preview.blocked.message }}<template v-if="preview.blocked.reason === 'claim'">{{ ' ' }}<RouterLink to="/">Claim your player</RouterLink></template></p>
             <span class="cwl-preview-actions">
-              <button class="btn btn-primary" type="button" :disabled="busy" @click="start">{{ busy ? 'Importing…' : `Import ${preview.memberCount} ${preview.memberCount === 1 ? 'member' : 'members'} and see the year` }}</button>
+              <button v-if="!preview.blocked" class="btn btn-primary" type="button" :disabled="busy" @click="start">{{ busy ? 'Importing…' : `Import ${preview.memberCount} ${preview.memberCount === 1 ? 'member' : 'members'} and see the year` }}</button>
               <button class="btn btn-ghost" type="button" :disabled="busy" @click="changeGroup">Use a different group</button>
             </span>
           </div>
@@ -155,7 +157,7 @@ async function submit() {
     askSignIn({
       title: 'Log in to see your clan\'s year',
       text: 'Your clan is kept on your TickGains account, with you as its owner, so you need to be logged in to bring it over and see its year.',
-      points: ['Your Wise Old Man group is only read, never changed', 'See the podium, awards and achievements of your clan', 'Run competitions and bingo for the clan afterwards'],
+      points: ['Only a leader or moderator of the group can import it, using a player you have claimed', 'Your Wise Old Man group is only read, never changed', 'See the podium, awards and achievements of your clan'],
       next: `${page.path}?group=${encodeURIComponent(input)}&go=1`,
     })
     track('clan_wrapped_needs_account')

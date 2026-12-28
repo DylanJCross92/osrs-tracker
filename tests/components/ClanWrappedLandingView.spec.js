@@ -88,6 +88,30 @@ describe('the clan Wrapped front door', () => {
     expect(router.currentRoute.value.path).toBe('/clans/gielinor-legends/wrapped')
   })
 
+  it('does not offer the import when the account is not a leader of the group, and says why', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockResolvedValue({ ...preview, canImport: false, blocked: { reason: 'claim', message: 'Only a leader or moderator of this group can import it.', leaders: ['Boss'], memberOf: [] } })
+    const { w } = await open()
+    await w.find('input[name="wom-group"]').setValue('12')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('.cwl-blocked').text()).toContain('Only a leader or moderator')
+    expect(w.find('.cwl-blocked a').text()).toBe('Claim your player')
+    expect(w.find('.cwl-preview-actions .btn-primary').exists()).toBe(false)
+    expect(clansApi.importStart).not.toHaveBeenCalled()
+  })
+
+  it('shows who they will import as when they are a leader', async () => {
+    loggedIn.value = true
+    clansApi.importPreview.mockResolvedValue({ ...preview, canImport: true, importAs: 'Boss Man', blocked: null })
+    const { w } = await open()
+    await w.find('input[name="wom-group"]').setValue('12')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('.cwl-ok').text()).toBe('You can import this as Boss Man.')
+    expect(w.find('.cwl-preview-actions .btn-primary').exists()).toBe(true)
+  })
+
   it('lets them pick a different group after the check', async () => {
     loggedIn.value = true
     clansApi.importPreview.mockResolvedValue(preview)

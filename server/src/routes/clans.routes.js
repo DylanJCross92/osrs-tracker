@@ -85,7 +85,7 @@ clansRouter.get('/clans/invite/:token/image.png', imageLimiter, async (req, res,
 // Importing a Wise Old Man group as a clan: a preview of what would come over, then the import itself (the members are added in the background).
 const importLimiter = rateLimit({ windowMs: 3_600_000, max: 20, message: 'Too many imports, please try again later.' })
 clansRouter.post('/clans/import/wom/preview', attachUser, requireUser, importLimiter, handle(async (req, res) => {
-  res.json(await previewWomGroup(req.body?.group))
+  res.json(await previewWomGroup(req.body?.group, req.user))
 }))
 clansRouter.post('/clans/import/wom', attachUser, requireUser, importLimiter, handle(async (req, res) => {
   res.status(201).json(await startWomImport(req.user, req.body?.group))

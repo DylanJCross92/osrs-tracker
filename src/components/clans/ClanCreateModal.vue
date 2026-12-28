@@ -38,7 +38,7 @@
         </template>
 
         <template v-else>
-          <p class="clan-desc cc-lead">Paste your Wise Old Man group link. You become the owner and its leaders become moderators.</p>
+          <p class="clan-desc cc-lead">Paste your Wise Old Man group link. Only a leader or moderator of the group can import it, using a player you have claimed here. You become the owner and its leaders become moderators.</p>
           <div class="clan-form cc-form">
             <label class="clan-field">
               <span>Wise Old Man group link or number</span>
@@ -50,7 +50,9 @@
               <span v-if="preview.links?.length || preview.foundedAt">{{ [preview.foundedAt && `Founded ${new Date(preview.foundedAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`, preview.links?.length && `Links: ${preview.links.map((k) => k[0].toUpperCase() + k.slice(1)).join(', ')}`].filter(Boolean).join(' · ') }}</span>
               <span>{{ preview.memberCount }} {{ preview.memberCount === 1 ? 'member' : 'members' }}<template v-if="preview.moderators">, {{ preview.moderators }} will be {{ preview.moderators === 1 ? 'a moderator' : 'moderators' }}</template></span>
               <small v-if="preview.skipped">{{ preview.skipped }} {{ preview.skipped === 1 ? 'name' : 'names' }} cannot be used and will be left out.</small>
+              <small v-if="preview.importAs" class="cimp-ok">You can import this as {{ preview.importAs }}.</small>
             </div>
+            <p v-if="preview?.blocked" class="auth-error cimp-blocked" role="alert">{{ preview.blocked.message }}<template v-if="preview.blocked.reason === 'claim'">{{ ' ' }}<RouterLink to="/" @click="close">Claim your player</RouterLink></template></p>
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
           </div>
           <p class="clan-note cc-note">Members, ranks, join dates and links come over. Members are added a few a minute, and you can use the clan meanwhile. Past competitions stay on Wise Old Man.</p>
@@ -59,7 +61,7 @@
         <div class="save-plan-actions">
           <button class="btn btn-ghost" type="button" :disabled="busy" @click="close">Cancel</button>
           <button v-if="!importing" class="btn btn-primary" type="submit" :disabled="busy || name.trim().length < 3">{{ busy ? 'Creating…' : 'Create clan' }}</button>
-          <button v-else class="btn btn-primary" type="submit" :disabled="busy || !group.trim()">{{ busy ? (preview ? 'Importing…' : 'Checking…') : preview ? `Import ${preview.memberCount} members` : 'Check the group' }}</button>
+          <button v-else class="btn btn-primary" type="submit" :disabled="busy || !group.trim() || !!preview?.blocked">{{ busy ? (preview ? 'Importing…' : 'Checking…') : preview ? `Import ${preview.memberCount} members` : 'Check the group' }}</button>
         </div>
       </form>
     </div>

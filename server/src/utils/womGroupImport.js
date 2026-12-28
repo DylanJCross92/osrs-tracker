@@ -78,6 +78,25 @@ const MOD_ROLES = new Set(['leader', 'administrator', 'moderator', 'owner', 'dep
 /** Leaders, administrators and moderators become moderators here (the person importing is the owner); everyone else is a member. */
 export const mapRole = (role) => (MOD_ROLES.has(String(role || '').toLowerCase()) ? 'mod' : 'member')
 
+// A name as the group and the players table might each spell it: case, spaces, underscores and hyphens all mean the same RSN.
+const nameKey = (n) => String(n ?? '').toLowerCase().replace(/[_\-\s]+/g, ' ').trim()
+
+/**
+ * Whether the person importing may import this group: one of the players their account has claimed has to be a leader, administrator or moderator
+ * of it on Wise Old Man. `claimed` is [{ username, displayName }]; `group` is the cleaned group. Returns
+ * { allowed, reason: null | 'claim' | 'role', as: the group member they import as, memberOf: names of theirs that are only ordinary members, leaders: up to 8 leader names }.
+ */
+export function importPermission(group, claimed) {
+  const leaders = group.members.filter((m) => m.role === 'mod')
+  const leaderNames = leaders.slice(0, 8).map((m) => m.rsn)
+  if (!claimed.length) return { allowed: false, reason: 'claim', as: null, memberOf: [], leaders: leaderNames }
+  const keys = new Set(claimed.flatMap((c) => [nameKey(c.username), nameKey(c.displayName)]).filter(Boolean))
+  const as = leaders.find((m) => keys.has(nameKey(m.rsn)))
+  if (as) return { allowed: true, reason: null, as: as.rsn, memberOf: [], leaders: leaderNames }
+  const memberOf = group.members.filter((m) => keys.has(nameKey(m.rsn))).map((m) => m.rsn)
+  return { allowed: false, reason: 'role', as: null, memberOf, leaders: leaderNames }
+}
+
 /**
  * { name, description, clanChat, homeworld, links, foundedAt, members: [{ rsn, role, rankTitle, joinedAt, ehp, ehb, accountType, build }], skipped: [{ name, reason }], total } from a group as Wise Old Man returns it.
  * Moderators come first, so they are the ones kept if the group is bigger than a clan may be. A name that is not a valid RSN, or is

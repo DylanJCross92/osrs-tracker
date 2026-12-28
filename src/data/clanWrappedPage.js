@@ -8,7 +8,7 @@ export const CLAN_WRAPPED_PAGE = {
   lead: 'Paste your Wise Old Man group and get your clan\'s Wrapped: who gained the most, the awards, the achievements you unlocked together and every day of the year on one calendar.',
   steps: [
     { title: 'Paste your group', text: 'Copy the link of your group on Wise Old Man (wiseoldman.net/groups/…), or just its number, into the box above.' },
-    { title: 'Log in and import', text: 'Your clan is kept on your TickGains account, so you log in or sign up, check what will come over and press import. You become its owner.' },
+    { title: 'Log in and import', text: 'Your clan is kept on your TickGains account, so you log in or sign up, check what will come over and press import. Only a leader, administrator or moderator of the group on Wise Old Man can import it, using a RuneScape name you have claimed on TickGains. You become its owner.' },
     { title: 'See your year', text: 'Your clan\'s Wrapped opens straight away. Members\' past XP arrives in the background, and the page fills in by itself as it does.' },
   ],
   shows: {
@@ -25,6 +25,7 @@ export const CLAN_WRAPPED_PAGE = {
   },
   faq: [
     { q: 'How do I get my clan\'s Wrapped?', a: 'Paste your Wise Old Man group\'s link or number on this page, log in or sign up, and import it. Your clan\'s Wrapped opens as soon as the clan is made.' },
+    { q: 'Who can import a clan?', a: 'Only someone who is a leader, administrator or moderator of the group on Wise Old Man, and who has claimed that RuneScape name on TickGains. Nothing is imported until that checks out, so nobody can set up a clan that is not theirs.' },
     { q: 'Is it free?', a: 'Yes. Importing a clan and its year in review are free.' },
     { q: 'Do I need a Wise Old Man group?', a: 'No. You can start a clan from scratch on TickGains and invite people, but its year only counts from when TickGains started tracking its members. Importing a group brings each member\'s past XP from Wise Old Man, so the year is full.' },
     { q: 'How long does it take?', a: 'The clan is made straight away. Each member is added and their past progress is fetched in the background, a few a minute, so a big clan can take a while. The Wrapped page says so while it is filling in and updates by itself.' },
