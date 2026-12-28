@@ -48,6 +48,16 @@ describe('the clan Wrapped front door', () => {
     expect(w.findAll('.cwl-faq details').length).toBeGreaterThan(5)
   })
 
+  it('shows a whole example clan year, with made-up names, built from the real Wrapped pieces', async () => {
+    const { w } = await open()
+    expect(w.find('.cwl-fan').exists()).toBe(true)
+    expect(w.findAll('.cwx .cwy-podium li')).toHaveLength(3)
+    expect(w.findAll('.cwx .cwy-award')).toHaveLength(6)
+    expect(w.findAll('.cwx .cwy-ach-item')).toHaveLength(6)
+    expect(w.find('.cwx .cwy-heat').exists()).toBe(true)
+    expect(w.find('.cwx .cwx-tag').text()).toBe('Example')
+  })
+
   it('asks a signed out visitor to log in first, and brings the group back with them', async () => {
     const { w } = await open()
     await w.find('input[name="wom-group"]').setValue('wiseoldman.net/groups/12')

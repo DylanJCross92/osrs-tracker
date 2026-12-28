@@ -3,8 +3,8 @@
 .cwl h2 { margin: 0; font-size: clamp(1.3rem, 2.6vw, 1.7rem); }
 .cwl-sub { margin: 8px 0 0; color: var(--muted); }
 
-.cwl-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 36px 56px; align-items: center; padding-top: 16px; }
-.cwl-text { display: grid; gap: 16px; min-width: 0; }
+.cwl-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 24px; align-items: center; padding: 34px 40px; border: 1px solid var(--border); border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 78% 30%, rgba(var(--gold-rgb), 0.16), transparent 55%), radial-gradient(circle at 8% 90%, rgba(var(--gold-rgb), 0.08), transparent 50%); }
+.cwl-text { position: relative; z-index: 1; display: grid; gap: 16px; min-width: 0; }
 .cwl-kicker { margin: 0; color: var(--gold-bright); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
 .cwl-text h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; }
 .cwl-lead { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
@@ -23,28 +23,6 @@
 .cwl-ticks li::before { content: '✓'; margin-right: 6px; color: var(--gold-bright); }
 .cwl-mine { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
 .cwl-mine a { color: var(--gold-bright); font-weight: 700; }
-
-/* The example picture: a few lines of what a clan gets, faint and plainly marked */
-.cwl-art { position: relative; display: grid; gap: 4px; padding: 26px 28px 24px; border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(circle at 15% 20%, rgba(var(--gold-rgb), 0.12), transparent 60%); min-width: 0; }
-.cwl-tag { position: absolute; top: 12px; right: 14px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-.cwl-art-kicker { margin: 0; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.cwl-art-num { color: var(--gold-bright); font-size: clamp(2.6rem, 6vw, 3.6rem); line-height: 1; font-weight: 800; }
-.cwl-art-unit { color: var(--muted); font-size: 0.92rem; }
-.cwl-art-podium { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
-.cwl-art-podium li { display: grid; justify-items: center; gap: 3px; padding: 10px 4px 0; border-radius: 10px 10px 0 0; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.16), rgba(var(--gold-rgb), 0.02)); text-align: center; }
-.cwl-art-podium li.p1 { padding-top: 22px; }
-.cwl-art-podium li.p3 { padding-top: 4px; }
-.cwl-art-podium i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold-bright); color: #1a1407; font-size: 0.78rem; font-weight: 800; font-style: normal; }
-.cwl-art-podium .p2 i { background: #c9ced6; }
-.cwl-art-podium .p3 i { background: #c98a55; }
-.cwl-art-podium span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 700; }
-.cwl-art-podium b { color: var(--xp-green); font-size: 0.86rem; padding-bottom: 8px; }
-.cwl-art-chips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.cwl-art-chips li { padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 0.78rem; }
-
-.cwl-tiles { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 40px; }
-.cwl-tiles li { display: grid; gap: 4px; padding: 16px 0; border-bottom: 1px solid var(--border); }
-.cwl-tiles span { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
 
 .cwl-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 .cwl-steps li { display: grid; gap: 8px; align-content: start; }
@@ -66,4 +44,65 @@
 @media (max-width: 480px) {
   .cwl-form > .btn, .cwl-preview-actions .btn { width: 100%; }
   .cwl-art { padding: 22px 16px 18px; }
+}
+
+.cwl-shine { background: linear-gradient(100deg, #b98a2e 0%, #f0c976 30%, #fff1c4 50%, #f0c976 70%, #b98a2e 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--gold-bright); animation: cwl-shine 6s ease-in-out infinite; }
+@keyframes cwl-shine { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+.cwl-twink { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 14px 4px rgba(var(--gold-bright-rgb), 0.6); opacity: 0; animation: cwl-twinkle 4s ease-in-out infinite; pointer-events: none; }
+.cwl-twink.is-a { top: 14%; left: 48%; animation-delay: 0.2s; }
+.cwl-twink.is-b { top: 74%; left: 54%; animation-delay: 1.4s; width: 4px; height: 4px; }
+.cwl-twink.is-c { top: 18%; right: 6%; animation-delay: 2.2s; }
+.cwl-twink.is-d { bottom: 12%; right: 22%; animation-delay: 0.9s; width: 4px; height: 4px; }
+@keyframes cwl-twinkle { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 0.9; transform: scale(1); } }
+
+/* Three little cards, tilted like cards on a table, drawn from the same made-up clan as the example */
+.cwl-fan { position: relative; z-index: 1; height: 330px; min-width: 0; }
+.cwl-card { position: absolute; top: 34px; width: 152px; display: grid; gap: 8px; align-content: start; padding: 16px 14px; border: 1px solid var(--border-strong); border-radius: 16px; background: linear-gradient(180deg, rgba(var(--bg-edge-rgb), 0.96), rgba(var(--bg-edge-rgb), 0.88)); box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6); animation: cwl-bob 6s ease-in-out infinite; }
+.cwl-card.is-1 { left: -4px; transform: rotate(-7deg); z-index: 1; }
+.cwl-card.is-2 { left: 50%; top: 0; width: 200px; margin-left: -100px; z-index: 3; border-color: var(--gold); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7), 0 0 60px rgba(var(--gold-bright-rgb), 0.25); animation-delay: 1s; }
+.cwl-card.is-3 { right: -4px; transform: rotate(7deg); z-index: 2; animation-delay: 2s; }
+@keyframes cwl-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+.cwl-card-k { margin: 0; color: var(--gold-bright); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.cwl-card-num { color: var(--gold-bright); font-size: 2.7rem; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.cwl-card-unit { color: var(--muted); font-size: 0.8rem; }
+.cwl-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cwl-card li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; }
+.cwl-card li > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.cwl-card li b { font-size: 0.82rem; }
+.cwl-card li small { color: var(--muted); font-size: 0.74rem; }
+.cwl-ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.14); }
+.cwl-ico .cwy-ico { width: 16px; height: 16px; }
+.cwl-card .cwy-pips i { height: 5px; max-width: 24px; }
+.cwl-tag { position: absolute; top: -11px; right: 14px; padding: 1px 9px; background: var(--bg, #14110a); border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-bright); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.cwl-mini-podium { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.cwl-mini-podium li { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; padding: 8px 2px 0; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.18), rgba(var(--gold-rgb), 0.02)); text-align: center; }
+.cwl-mini-podium li.p1 { padding-top: 20px; }
+.cwl-mini-podium li.p3 { padding-top: 2px; }
+.cwl-mini-podium i { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gold-bright); color: #1a1407; font-size: 0.7rem; font-weight: 800; font-style: normal; }
+.cwl-mini-podium .p2 i { background: #c9ced6; }
+.cwl-mini-podium .p3 i { background: #c98a55; }
+.cwl-mini-podium span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.72rem; font-weight: 700; }
+.cwl-mini-podium b { padding-bottom: 6px; color: var(--xp-green); font-size: 0.72rem; }
+
+/* The whole example: a made-up clan's Wrapped, framed and plainly marked, shown with the real page's own pieces */
+.cwl-example { display: grid; gap: 10px; justify-items: start; }
+.cwl-example .cwx { width: 100%; margin-top: 14px; }
+.cwl-again { justify-self: center; margin-top: 8px; }
+.cwx { position: relative; display: grid; gap: 40px; padding: 28px 32px 32px; border: 1px solid var(--border-strong); border-radius: 22px; background: radial-gradient(circle at 85% 0%, rgba(var(--gold-rgb), 0.1), transparent 50%), rgba(var(--bg-edge-rgb), 0.5); box-sizing: border-box; min-width: 0; }
+.cwx-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: 0.9rem; }
+.cwx-head b { color: var(--text); }
+.cwx-tag { padding: 2px 10px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-bright); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.cwx-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 28px 48px; align-items: end; min-width: 0; }
+.cwx-podium { margin: 0; max-width: none; }
+.cwx-sec { display: grid; gap: 14px; min-width: 0; }
+.cwx-sec .sec-title { margin: 0; }
+.cwx-initial { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: 1rem; font-weight: 800; color: #fff; background: hsl(var(--h) 45% 32%); }
+.cwy-face.big .cwx-initial { font-size: 1.7rem; }
+
+@media (prefers-reduced-motion: reduce) { .cwl-shine, .cwl-card, .cwl-twink { animation: none; } .cwl-twink { opacity: 0.6; } }
+@media (max-width: 860px) {
+  .cwl-hero { padding: 24px 18px; }
+  .cwl-fan { display: none; }
+  .cwx { padding: 20px 16px 24px; gap: 32px; }
+  .cwx-hero { grid-template-columns: minmax(0, 1fr); }
 }

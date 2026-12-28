@@ -1,9 +1,10 @@
 <template>
   <article class="cwl">
     <header class="cwl-hero">
+      <span class="cwl-twink is-a" aria-hidden="true" /><span class="cwl-twink is-b" aria-hidden="true" /><span class="cwl-twink is-c" aria-hidden="true" /><span class="cwl-twink is-d" aria-hidden="true" />
       <div class="cwl-text">
         <p class="cwl-kicker">Clan Wrapped {{ season }} · Free</p>
-        <h1>{{ page.h1 }}</h1>
+        <h1>See your clan's <span class="cwl-shine">year in review</span></h1>
         <p class="cwl-lead">{{ page.lead }}</p>
 
         <form class="cwl-form" novalidate @submit.prevent="submit">
@@ -39,30 +40,37 @@
         </div>
       </div>
 
-      <div class="cwl-art" aria-hidden="true">
-        <span class="cwl-tag">Example</span>
-        <p class="cwl-art-kicker">Clan Wrapped {{ season }}</p>
-        <b class="cwl-art-num">2.62B</b>
-        <span class="cwl-art-unit">XP together as a clan</span>
-        <ol class="cwl-art-podium">
-          <li class="p2"><i>2</i><span>Slay king</span><b>+80.9M</b></li>
-          <li class="p1"><i>1</i><span>Slayboy</span><b>+105.8M</b></li>
-          <li class="p3"><i>3</i><span>Ghost king</span><b>+75M</b></li>
-        </ol>
-        <ul class="cwl-art-chips">
-          <li>Iron will · 193 days</li>
-          <li>Boss hunter · 33,915 kills</li>
-          <li>39 of 55 tiers</li>
-        </ul>
+      <div class="cwl-fan" aria-hidden="true">
+        <div class="cwl-card is-1">
+          <p class="cwl-card-k">The awards</p>
+          <ul>
+            <li v-for="a in awardPeek" :key="a.title"><span class="cwl-ico"><ClanWrappedIcon :name="a.icon" /></span><span><b>{{ a.title }}</b><small>{{ a.who }}</small></span></li>
+          </ul>
+        </div>
+        <div class="cwl-card is-2">
+          <span class="cwl-tag">Example</span>
+          <p class="cwl-card-k">Clan Wrapped {{ season }}</p>
+          <b class="cwl-card-num">{{ bigXp }}</b>
+          <span class="cwl-card-unit">XP together as a clan</span>
+          <ol class="cwl-mini-podium">
+            <li v-for="g in miniPodium" :key="g.place" :class="`p${g.place}`"><i>{{ g.place }}</i><span>{{ g.name }}</span><b>{{ g.xp }}</b></li>
+          </ol>
+        </div>
+        <div class="cwl-card is-3">
+          <p class="cwl-card-k">Achievements</p>
+          <ul>
+            <li v-for="a in achPeek" :key="a.title"><span class="cwl-ico"><ClanWrappedIcon :name="a.icon" /></span><span><b>{{ a.title }}</b><span class="cwy-pips"><i v-for="n in 5" :key="n" :class="{ on: n <= a.level }" /></span></span></li>
+          </ul>
+        </div>
       </div>
     </header>
 
-    <section aria-labelledby="cwl-shows-h">
-      <h2 id="cwl-shows-h">{{ page.shows.heading }}</h2>
-      <p class="cwl-sub">{{ page.shows.lead }}</p>
-      <ul class="cwl-tiles">
-        <li v-for="i in page.shows.items" :key="i.name"><b>{{ i.name }}</b><span>{{ i.text }}</span></li>
-      </ul>
+    <section class="cwl-example" aria-labelledby="cwl-shows-h">
+      <p class="cwl-kicker">What you get</p>
+      <h2 id="cwl-shows-h">A year of your clan, as a page you can share</h2>
+      <p class="cwl-sub">{{ page.shows.lead }} This is a made-up clan, drawn exactly like yours will be.</p>
+      <ClanWrappedExample />
+      <button class="btn btn-primary cwl-again" type="button" @click="focusForm">{{ page.cta.label }} <span aria-hidden="true">→</span></button>
     </section>
 
     <section aria-labelledby="cwl-how-h">
@@ -94,7 +102,11 @@ import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import { useAuth, waitForAuth } from '@/composables/useAuth'
 import { askSignIn } from '@/composables/useSignInPrompt'
+import ClanWrappedExample from '@/components/clans/ClanWrappedExample.vue'
+import ClanWrappedIcon from '@/components/clans/ClanWrappedIcon.vue'
 import { CLAN_WRAPPED_PAGE } from '@/data/clanWrappedPage'
+import { EXAMPLE_CLAN } from '@/data/clanWrappedExample'
+import { formatXp } from '@/utils/osrsSkills'
 import { track } from '@/utils/analytics'
 import { setPageMeta } from '@/utils/pageMeta'
 import { wrappedSeason } from '@/utils/wrapped'
@@ -109,6 +121,12 @@ const route = useRoute()
 const router = useRouter()
 const { loggedIn } = useAuth()
 const season = wrappedSeason().year
+
+// The three little cards beside the box are drawn from the same made-up clan as the example below.
+const bigXp = formatXp(EXAMPLE_CLAN.totalXp)
+const miniPodium = [EXAMPLE_CLAN.podium[1], EXAMPLE_CLAN.podium[0], EXAMPLE_CLAN.podium[2]]
+const awardPeek = EXAMPLE_CLAN.awards.slice(0, 3)
+const achPeek = EXAMPLE_CLAN.achievements.slice(0, 3)
 
 const group = ref('')
 const preview = ref(null)
