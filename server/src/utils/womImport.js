@@ -18,11 +18,13 @@ export function newRows(page, beforeMs, seen) {
 /**
  * Runs jobs one after another, however many are asked for at once. A job that throws does not stop the ones behind it. A job added with
  * `priority` goes ahead of every waiting job that is not (the one already running is never interrupted), and behind earlier priority jobs.
+ * `meta` is anything the caller wants to read back from `items()` (who the job is for), kept by reference so the job can update it.
  */
 export function serialQueue() {
   const urgent = []
   const normal = []
   let running = false
+  let current = null
   async function drain() {
     if (running) return
     running = true
@@ -30,6 +32,7 @@ export function serialQueue() {
       for (;;) {
         const next = urgent.shift() ?? normal.shift()
         if (!next) break
+        current = next
         try {
           next.resolve(await next.job())
         } catch (err) {
@@ -38,13 +41,18 @@ export function serialQueue() {
       }
     } finally {
       running = false
+      current = null
     }
   }
   return {
-    add(job, { priority = false } = {}) {
-      const done = new Promise((resolve, reject) => (priority ? urgent : normal).push({ job, resolve, reject }))
+    add(job, { priority = false, meta = null } = {}) {
+      const done = new Promise((resolve, reject) => (priority ? urgent : normal).push({ job, resolve, reject, meta, priority }))
       drain() // starts at once when idle, so a job already running is never passed by one added right after it
       return done
+    },
+    /** The jobs not finished yet in the order they will run: [{ meta, priority, running }], the running one first. */
+    items() {
+      return [...(current ? [current] : []), ...urgent, ...normal].map((j) => ({ meta: j.meta, priority: j.priority, running: j === current }))
     },
     /** Jobs not finished yet, the running one included. */
     get waiting() {

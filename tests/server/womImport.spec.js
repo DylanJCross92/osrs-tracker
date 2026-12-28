@@ -51,6 +51,19 @@ describe('serialQueue', () => {
     ])
     expect(log).toEqual(['start clan-1', 'start person-1', 'start person-2', 'start clan-2', 'start clan-3'])
   })
+  it('lists the unfinished jobs in the order they will run, with what each was added with', async () => {
+    const q = serialQueue()
+    const gate = []
+    const hold = () => new Promise((r) => gate.push(r))
+    const first = q.add(hold, { meta: { who: 'clan-1' } })
+    q.add(async () => {}, { meta: { who: 'clan-2' } })
+    q.add(async () => {}, { priority: true, meta: { who: 'person-1' } })
+    expect(q.items().map((i) => [i.meta.who, i.running, i.priority])).toEqual([['clan-1', true, false], ['person-1', false, true], ['clan-2', false, false]])
+    gate[0]()
+    await first
+    await Promise.resolve()
+    expect(q.items().some((i) => i.meta.who === 'clan-1')).toBe(false)
+  })
   it('counts waiting jobs, the running one included', async () => {
     const q = serialQueue()
     const a = q.add(() => new Promise((r) => setTimeout(r, 5)))

@@ -553,26 +553,28 @@ const WOM_BUSY_RETRY_MS = 60_000
 function runWomImportInBackground(playerId, username, liveCapturedAt, { background = false } = {}) {
   if (queuedImports.has(playerId)) return
   queuedImports.add(playerId)
+  const meta = { playerId, username, background, queuedAt: Date.now(), startedAt: null, snapshots: 0 }
   womQueue.add(async () => {
     let ran = false
+    meta.startedAt = Date.now()
     try {
-      ran = await withAdvisoryLock(pool, WOM_LOCK_SPACE, playerId, () => runWomImport(playerId, username, liveCapturedAt))
+      ran = await withAdvisoryLock(pool, WOM_LOCK_SPACE, playerId, () => runWomImport(playerId, username, liveCapturedAt, meta))
     } catch (err) {
       console.error(`[wom] could not start the import for "${username}": ${err.message}`)
     } finally {
       queuedImports.delete(playerId)
     }
     if (!ran) setTimeout(() => runWomImportInBackground(playerId, username, liveCapturedAt, { background }), WOM_BUSY_RETRY_MS).unref()
-  }, { priority: !background })
+  }, { priority: !background, meta })
 }
 
-async function runWomImport(playerId, username, liveCapturedAt) {
+async function runWomImport(playerId, username, liveCapturedAt, meta) {
   try {
     // Another server may have finished it while it waited here.
     const { rows } = await pool.query('SELECT wom_import_status FROM players WHERE id = $1', [playerId])
     if (!['pending', 'running'].includes(rows[0]?.wom_import_status)) return await updatePlayerInList(playerId)
     await pool.query("UPDATE players SET wom_import_status = 'running' WHERE id = $1", [playerId])
-    const count = await importWomHistory(playerId, username, liveCapturedAt)
+    const count = await importWomHistory(playerId, username, liveCapturedAt, meta)
     await pool.query("UPDATE players SET wom_import_status = 'done', wom_imported_count = $2 WHERE id = $1", [
       playerId,
       count,
@@ -586,6 +588,11 @@ async function runWomImport(playerId, username, liveCapturedAt) {
       .catch(() => {})
   }
   await updatePlayerInList(playerId)
+}
+
+/** The history imports waiting or running on this server, in the order they will run: [{ playerId, username, background, queuedAt, startedAt, snapshots, running }]. */
+export function womQueueItems() {
+  return womQueue.items().map((i) => ({ ...i.meta, running: i.running }))
 }
 
 /**
@@ -611,7 +618,7 @@ export async function resumeWomImports() {
 // instead of starting from a blank slate. WOM's depth varies a lot per
 // player, this is a best-effort import, not guaranteed full history.
 // Saved a page at a time, so memory stays small however deep the history is.
-async function importWomHistory(playerId, username, beforeDate) {
+async function importWomHistory(playerId, username, beforeDate, meta) {
   // Excludes timestamps we already have for this player, not just
   // duplicates within this WOM fetch, matters for the manual "Check Wise
   // Old Man" button, which can run against a player who (for whatever
@@ -637,6 +644,7 @@ async function importWomHistory(playerId, username, beforeDate) {
       ],
     )
     saved += rows.length
+    if (meta) meta.snapshots = saved
   })
   return saved
 }

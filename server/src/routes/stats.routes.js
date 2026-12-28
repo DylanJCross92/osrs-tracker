@@ -10,6 +10,7 @@ import { homeSharers, homeVisitors, statsHome } from '../services/statsHome.serv
 import { siteOverview } from '../services/siteOverview.service.js'
 import { themeStats } from '../services/themeStats.service.js'
 import { discordUsage } from '../services/discordUsage.service.js'
+import { womImportsOverview } from '../services/womImports.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
@@ -192,6 +193,8 @@ const ownerStats = (path, answer) =>
     }
   })
 ownerStats('/admin/stats/home', () => statsHome())
+// Everything being brought in from Wise Old Man right now: clan imports, the history queue and the allowance used (the Imports report).
+ownerStats('/admin/stats/imports', () => womImportsOverview())
 // How the Discord bot is used: commands, servers (by id) and how many different people.
 ownerStats('/admin/stats/discord', (req) => discordUsage(askedDays(req)))
 // Which kinds of shared content bring people in, and how active those people are (the top of the Sharing report).

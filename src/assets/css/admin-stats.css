@@ -547,3 +547,15 @@ button.pgf-row:hover, button.pgf-row:focus-visible { background: rgba(224, 180, 
   .pgf-bar { grid-column: 1 / -1; grid-row: 2; }
   .pgf-time { display: none; }
 }
+
+/* The Imports report: the bar on each clan import, its state, and the small "of" after a count. */
+.sti-of { color: var(--muted); font-size: 0.9rem; font-weight: 400; }
+.sti-bar { display: inline-block; vertical-align: middle; width: 64px; height: 8px; margin-right: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.sti-bar i { display: block; height: 100%; border-radius: 4px; background: rgba(224, 180, 85, 0.75); }
+.sti-order { display: inline-block; min-width: 3.2em; margin-right: 6px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sti-state { font-weight: 600; }
+.sti-state.is-running { color: var(--xp-green); }
+.sti-state.is-failed { color: var(--gold-bright); }
+.sti-state.is-done { color: var(--muted); }
+.st-table tr.is-running th, .st-table tr.is-running td { color: var(--xp-green); }
+.st-tile-num.is-warn { color: var(--gold-bright); }

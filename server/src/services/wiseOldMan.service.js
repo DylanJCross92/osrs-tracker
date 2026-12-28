@@ -30,6 +30,11 @@ const apiKey = () => (process.env.WOM_API_KEY || '').trim()
 const budget = createWomBudget(apiKey() ? WOM_LIMITS.keyed : WOM_LIMITS.keyless)
 const womHeaders = () => ({ 'User-Agent': 'TickGains (https://tickgains.com)', Accept: 'application/json', ...(apiKey() ? { 'x-api-key': apiKey() } : {}) })
 
+/** How much of Wise Old Man's allowance has been used lately, for the admin imports page: { keyed, minute, hour, day, limits }. */
+export function womAllowance() {
+  return { keyed: Boolean(apiKey()), ...budget.usage() }
+}
+
 /**
  * One GET to Wise Old Man within the shared allowance. Waits for room (a background import may wait a long time; a call someone is waiting
  * for passes `priority` and `maxWaitMs`, and gives up with null instead of making them wait). Returns the Response, or null when it

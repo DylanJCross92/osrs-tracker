@@ -10,7 +10,7 @@
           <div v-if="group.tabs.length > 1" class="st-range" role="group" :aria-label="`${group.label} views`">
             <button v-for="t in group.tabs" :key="t.key" type="button" class="st-range-btn" :class="{ on: tab === t.key }" :aria-pressed="tab === t.key" @click="setTab(t.key)">{{ t.label }}</button>
           </div>
-          <div v-if="tab !== 'conversion'" class="st-range" role="group" aria-label="Time range">
+          <div v-if="tab !== 'conversion' && tab !== 'imports'" class="st-range" role="group" aria-label="Time range">
             <button v-for="d in RANGES" :key="d" type="button" class="st-range-btn" :class="{ on: days === d }" :aria-pressed="days === d" @click="days = d">{{ rangeText(d) }}</button>
           </div>
         </div>
@@ -31,6 +31,7 @@
       <StatsFollowers v-else-if="tab === 'followers'" :days="days" />
       <StatsThemes v-else-if="tab === 'themes'" :days="days" />
       <StatsDiscord v-else-if="tab === 'discord'" :days="days" />
+      <StatsImports v-else-if="tab === 'imports'" />
       <StatsSharing v-else :days="days" />
     </template>
   </div>
@@ -56,6 +57,7 @@ import StatsOverview from '@/components/admin/stats/StatsOverview.vue'
 import StatsSharing from '@/components/admin/stats/StatsSharing.vue'
 import StatsThemes from '@/components/admin/stats/StatsThemes.vue'
 import StatsDiscord from '@/components/admin/stats/StatsDiscord.vue'
+import StatsImports from '@/components/admin/stats/StatsImports.vue'
 import StatsAudience from '@/components/admin/stats/StatsAudience.vue'
 import { setPageMeta } from '@/utils/pageMeta'
 import { rangeText } from '@/components/admin/stats/statsFormat'
@@ -72,6 +74,7 @@ const GROUPS = [
   { label: 'Funnels', tabs: [{ key: 'conversion' }] },
   { label: 'Sharing', tabs: [{ key: 'sharing' }] },
   { label: 'Discord bot', tabs: [{ key: 'discord' }] },
+  { label: 'Imports', tabs: [{ key: 'imports' }] },
   { label: 'Growth', tabs: [{ key: 'overview', label: 'Site growth' }, { key: 'followers', label: 'Most followed' }] },
 ]
 const route = useRoute()

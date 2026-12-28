@@ -27,6 +27,11 @@ export function createWomBudget(limits) {
       }
       return Math.max(wait, 0)
     },
+    /** How many calls were made in the last minute, hour and day, with the limits they count against. */
+    usage(now = Date.now()) {
+      const within = (span) => calls.filter((t) => now - t < span).length
+      return { minute: within(MINUTE), hour: within(HOUR), day: within(DAY), limits: { minute: limits.perMinute, hour: Number.isFinite(limits.perHour) ? limits.perHour : null, day: limits.perDay } }
+    },
     /** Notes that a call was made. */
     record(now = Date.now()) {
       calls.push(now)

@@ -31,6 +31,8 @@ export const statsApi = {
   themes: (days = 30) => api.get(`/admin/stats/themes?days=${days}`),
   // Site owner only: how the Discord bot is used. { days, uses, dmUses, servers, people, dmPeople, daily: [{ day, uses }], commands: [{ command, uses }], serverList: [{ guildId, uses, people, lastDay, topCommand, clan }] }.
   discord: (days = 30) => api.get(`/admin/stats/discord?days=${days}`),
+  // Site owner only: what is being brought in from Wise Old Man now. { at, allowance: { keyed, minute, hour, day, limits }, history: { running, waiting: [{ playerId, username, displayName, lane, queuedAt, startedAt, snapshots }], waitingTotal, waitingForPeople, waitingForClans, unfinished, failed }, clanImports: [{ id, status, total, added, remaining, skipped, startedAt, finishedAt, groupId, name, slug, historyFilling }] }.
+  imports: () => api.get('/admin/stats/imports'),
   events: (days = 30) => api.get(`/admin/stats/events?days=${days}`),
   // Site owner only: { days, labels: ['YYYY-MM-DD'], features: [{ key, total, daily }] }: page views per part of the site (key is the first part of the page address, '' as 'home'), per day.
   features: (days = 90) => api.get(`/admin/stats/features?days=${days}`),

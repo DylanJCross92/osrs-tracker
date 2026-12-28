@@ -90,6 +90,15 @@ describe('the Wise Old Man call budget', () => {
     for (let i = 0; i < 80; i++) keyed.record(i)
     expect(keyed.waitMs(100)).toBe(0)
   })
+  it('counts the calls made in the last minute, hour and day, and says the limits', () => {
+    const b = createWomBudget({ perMinute: 18, perHour: 440, perDay: 2800 })
+    b.record(0)
+    b.record(30 * 60_000)
+    b.record(30 * 60_000 + 50_000)
+    expect(b.usage(30 * 60_000 + 55_000)).toEqual({ minute: 2, hour: 3, day: 3, limits: { minute: 18, hour: 440, day: 2800 } })
+    expect(b.usage(2 * 3_600_000).hour).toBe(0)
+    expect(createWomBudget(WOM_LIMITS.keyed).usage().limits.hour).toBeNull()
+  })
   it('forgets calls older than a day', () => {
     const b = createWomBudget({ perMinute: 100, perHour: 100, perDay: 2 })
     b.record(0)
