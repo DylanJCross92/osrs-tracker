@@ -62,12 +62,14 @@ export const MENUS = [
     to: { name: 'clans' },
     icon: ICONS.banner,
     blurb: 'Train with others, race them and settle it on the board.',
-    routes: ['clans', 'clan', 'myClans', 'clanNew', 'clanJoin', 'competition'],
+    routes: ['clans', 'clan', 'myClans', 'clanNew', 'clanJoin', 'competition', 'clanWrapped', 'clanWrappedLanding', 'clanImport'],
     pages: [
       { name: 'All clans', note: 'Browse them and ask to join', icon: ICONS.banner, to: { name: 'clans' } },
       { name: 'Weekly race', note: 'Open to anyone, new each Monday', icon: ICONS.timer, to: { name: 'clan', params: { slug: 'tickgains-weekly' } } },
+      { name: 'Clan Wrapped', note: 'Your clan\'s year in one story', icon: ICONS.gift, to: { name: 'clanWrappedLanding' } },
       { name: 'My clans', note: 'Members, requests and boards', icon: ICONS.star, to: { name: 'myClans' } },
       { name: 'Start a clan', note: 'Invite your friends', icon: ICONS.plus, to: { name: 'clans', query: { new: '1' } } },
+      { name: 'Import a clan', note: 'Bring it over from Wise Old Man', icon: ICONS.scroll, to: { name: 'clanImport' } },
     ],
   },
   {
