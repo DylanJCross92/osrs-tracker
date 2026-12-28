@@ -30,7 +30,7 @@
     <p v-else-if="!data.pages.length" class="st-empty">{{ q.trim() ? 'No page matches that.' : 'No page views recorded in this time yet.' }}</p>
     <template v-else>
       <p class="stp-sum"><b>{{ fmt(data.views) }}</b> {{ data.views === 1 ? 'view' : 'views' }} across <b>{{ fmt(data.count) }}</b> {{ data.count === 1 ? 'page' : 'pages' }}</p>
-      <table class="st-table stp-table">
+      <div class="st-table-wrap"><table class="st-table stp-table">
         <thead>
           <tr>
             <th>Page</th>
@@ -93,7 +93,7 @@
             </tr>
           </template>
         </tbody>
-      </table>
+      </table></div>
       <button v-if="shown.length < sorted.length" type="button" class="btn btn-ghost stp-more" @click="limit += STEP">Show more</button>
       <p v-else-if="data.count > data.pages.length" class="st-note">The {{ data.pages.length }} most viewed are listed. Search to find any other.</p>
     </template>

@@ -86,7 +86,7 @@
 .au-actions td.is-better { color: var(--xp-green); font-weight: 700; }
 .au-under { display: none; }
 .au-weeks th, .au-weeks td, .au-starts th, .au-starts td { padding-left: 8px; padding-right: 8px; }
-.au-starts th[scope="row"] { white-space: normal; }
+.au-starts th[scope="row"] { white-space: normal; overflow-wrap: anywhere; }
 .au-take { margin: 0 0 14px; max-width: 70ch; font-size: 1rem; line-height: 1.5; }
 .au-more { margin-top: 10px; font-size: 0.85rem; }
 .au-from .stt .st-card-head h3 { margin: 0; }

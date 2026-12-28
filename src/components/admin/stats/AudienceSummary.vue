@@ -58,12 +58,14 @@
             <p v-if="data.origins.sources.length && data.origins.unknown" class="st-note">{{ fmt(data.origins.unknown) }} new people arrived before their source was kept.</p>
             <template v-if="data.origins.sites.length">
               <h3 class="au-next">Other sites by name</h3>
-              <table class="st-table au-starts">
-                <thead><tr><th scope="col">Site</th><th scope="col">New people</th><th scope="col">Came back</th></tr></thead>
-                <tbody>
-                  <tr v-for="s in data.origins.sites" :key="s.site"><th scope="row">{{ s.site }}</th><td>{{ fmt(s.people) }}</td><td>{{ back(s) }}</td></tr>
-                </tbody>
-              </table>
+              <div class="st-table-wrap">
+                <table class="st-table au-starts">
+                  <thead><tr><th scope="col">Site</th><th scope="col">New people</th><th scope="col">Came back</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in data.origins.sites" :key="s.site"><th scope="row">{{ s.site }}</th><td>{{ fmt(s.people) }}</td><td>{{ back(s) }}</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </template>
           </div>
           <div>
@@ -198,12 +200,12 @@
             </ul>
             <template v-if="data.landings.length">
               <h3 class="au-next">Where new people start, and who returns</h3>
-              <table class="st-table au-starts">
+              <div class="st-table-wrap"><table class="st-table au-starts">
                 <thead><tr><th scope="col">First page</th><th scope="col">New</th><th scope="col">Came back</th></tr></thead>
                 <tbody>
                   <tr v-for="l in data.landings.slice(0, 8)" :key="l.area"><th scope="row">{{ areaLabel(l.area) }}</th><td>{{ fmt(l.people) }}</td><td>{{ l.people >= ENOUGH ? percent(l.back, l.people) : 'too few' }}</td></tr>
                 </tbody>
-              </table>
+              </table></div>
             </template>
           </div>
         </div>
