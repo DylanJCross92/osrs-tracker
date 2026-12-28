@@ -76,6 +76,8 @@ function calculatorMeta() {
         writeFileSync(`${dir}/wrapped-alternatives.json`, JSON.stringify(alternatives.WRAPPED_ALTERNATIVES))
         const bingoPage = await loader.ssrLoadModule('/src/data/osrsBingo.js')
         writeFileSync(`${dir}/osrs-bingo.json`, JSON.stringify(bingoPage.OSRS_BINGO))
+        const clanImportPage = await loader.ssrLoadModule('/src/data/clanImport.js')
+        writeFileSync(`${dir}/clan-import.json`, JSON.stringify(clanImportPage.CLAN_IMPORT))
         const table = await loader.ssrLoadModule('/src/data/xpTable.js')
         writeFileSync(`${dir}/xp-table.json`, JSON.stringify(table.buildXpTable()))
       } finally {
