@@ -194,11 +194,11 @@ async function addMyStandings(clans, ownedIds) {
 // --- joining and leaving ---------------------------------------------------------------------------------------------
 
 /** The tracked player with this name; one not tracked yet is added from the OSRS hiscores first. */
-export async function resolvePlayer(name) {
+export async function resolvePlayer(name, { background = false } = {}) {
   let player = await getPlayerByUsername(name)
   if (!player) {
     try {
-      await addPlayer(name)
+      await addPlayer(name, { background })
     } catch (err) {
       if (err instanceof PlayerNotFoundError) throw new ClanError(`"${name}" was not found on the OSRS hiscores. Check the spelling.`, 404)
       if (err instanceof HiscoresUnavailableError) throw new ClanError('The OSRS hiscores are not answering right now. Please try again in a minute.', 503)

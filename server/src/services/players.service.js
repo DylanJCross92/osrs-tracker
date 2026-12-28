@@ -410,7 +410,8 @@ export async function recordSnapshot(playerId, stats) {
   return { saved: true }
 }
 
-export async function addPlayer(rawUsername) {
+// `background` is for a name added in bulk (a clan being imported): its history waits behind anything a person asked for.
+export async function addPlayer(rawUsername, { background = false } = {}) {
   const username = (rawUsername || '').trim()
   if (!username) {
     const err = new Error('An RSN is required.')
@@ -498,7 +499,7 @@ export async function addPlayer(rawUsername) {
   // player is already saved above. The UI polls wom_import_status to show
   // progress. Deliberately not awaited.
   if (mode === 'main') {
-    runWomImportInBackground(playerId, username, liveCapturedAt)
+    runWomImportInBackground(playerId, username, liveCapturedAt, { background })
     // Look for a Hardcore Worlds character under the same name, in the background.
     ensureHardcoreRow(playerId).catch((err) => console.error(`[hardcore] lookup failed for "${username}":`, err.message))
   }
@@ -547,7 +548,9 @@ const queuedImports = new Set()
 const WOM_LOCK_SPACE = 872_431_200
 const WOM_BUSY_RETRY_MS = 60_000
 
-function runWomImportInBackground(playerId, username, liveCapturedAt) {
+// A person who added their own player, or asked for the history, goes ahead of the members of a clan being imported (`background`), so
+// 500 clan members do not make them wait hours. Members resumed after a restart are all treated as background: it is not saved which they were.
+function runWomImportInBackground(playerId, username, liveCapturedAt, { background = false } = {}) {
   if (queuedImports.has(playerId)) return
   queuedImports.add(playerId)
   womQueue.add(async () => {
@@ -559,8 +562,8 @@ function runWomImportInBackground(playerId, username, liveCapturedAt) {
     } finally {
       queuedImports.delete(playerId)
     }
-    if (!ran) setTimeout(() => runWomImportInBackground(playerId, username, liveCapturedAt), WOM_BUSY_RETRY_MS).unref()
-  })
+    if (!ran) setTimeout(() => runWomImportInBackground(playerId, username, liveCapturedAt, { background }), WOM_BUSY_RETRY_MS).unref()
+  }, { priority: !background })
 }
 
 async function runWomImport(playerId, username, liveCapturedAt) {
@@ -598,7 +601,7 @@ export async function resumeWomImports() {
      ORDER BY p.id
      LIMIT 5000`,
   )
-  for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date())
+  for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date(), { background: true })
   if (rows.length) console.log(`[wom] resuming ${rows.length} unfinished history import(s)`)
   return rows.length
 }

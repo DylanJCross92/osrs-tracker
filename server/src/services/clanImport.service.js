@@ -112,7 +112,7 @@ async function importOne(clan, item) {
   try {
     let player = await getPlayerByUsername(item.rsn)
     if (!player) {
-      player = await resolvePlayer(item.rsn)
+      player = await resolvePlayer(item.rsn, { background: true })
       await sleep(BETWEEN_NEW_NAMES_MS)
     }
     if ((await memberCount(clan.id)) >= MAX_MEMBERS) return { skip: `The clan is full (${MAX_MEMBERS} members)` }

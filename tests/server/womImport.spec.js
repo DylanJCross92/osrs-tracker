@@ -35,6 +35,30 @@ describe('serialQueue', () => {
     expect(most).toBe(1)
     expect(log).toEqual(['start a', 'end a', 'start b', 'end b', 'start c', 'end c'])
   })
+  it('lets a priority job pass the ones waiting, but never interrupts the running one or an earlier priority job', async () => {
+    const q = serialQueue()
+    const log = []
+    const job = (name, ms = 1) => async () => {
+      log.push(`start ${name}`)
+      await new Promise((r) => setTimeout(r, ms))
+    }
+    await Promise.all([
+      q.add(job('clan-1', 20)),
+      q.add(job('clan-2')),
+      q.add(job('clan-3')),
+      q.add(job('person-1'), { priority: true }),
+      q.add(job('person-2'), { priority: true }),
+    ])
+    expect(log).toEqual(['start clan-1', 'start person-1', 'start person-2', 'start clan-2', 'start clan-3'])
+  })
+  it('counts waiting jobs, the running one included', async () => {
+    const q = serialQueue()
+    const a = q.add(() => new Promise((r) => setTimeout(r, 5)))
+    const b = q.add(async () => {}, { priority: true })
+    expect(q.waiting).toBe(2)
+    await Promise.all([a, b])
+    expect(q.waiting).toBe(0)
+  })
   it('carries on after a job fails', async () => {
     const q = serialQueue()
     const bad = q.add(async () => {

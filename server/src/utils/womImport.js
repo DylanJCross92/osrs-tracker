@@ -15,21 +15,40 @@ export function newRows(page, beforeMs, seen) {
   return out
 }
 
-/** Runs jobs one after another, however many are asked for at once. A job that throws does not stop the ones behind it. */
+/**
+ * Runs jobs one after another, however many are asked for at once. A job that throws does not stop the ones behind it. A job added with
+ * `priority` goes ahead of every waiting job that is not (the one already running is never interrupted), and behind earlier priority jobs.
+ */
 export function serialQueue() {
-  let tail = Promise.resolve()
-  let waiting = 0
+  const urgent = []
+  const normal = []
+  let running = false
+  async function drain() {
+    if (running) return
+    running = true
+    try {
+      for (;;) {
+        const next = urgent.shift() ?? normal.shift()
+        if (!next) break
+        try {
+          next.resolve(await next.job())
+        } catch (err) {
+          next.reject(err)
+        }
+      }
+    } finally {
+      running = false
+    }
+  }
   return {
-    add(job) {
-      waiting++
-      const run = tail.then(() => job()).finally(() => {
-        waiting--
-      })
-      tail = run.catch(() => {})
-      return run
+    add(job, { priority = false } = {}) {
+      const done = new Promise((resolve, reject) => (priority ? urgent : normal).push({ job, resolve, reject }))
+      drain() // starts at once when idle, so a job already running is never passed by one added right after it
+      return done
     },
+    /** Jobs not finished yet, the running one included. */
     get waiting() {
-      return waiting
+      return urgent.length + normal.length + (running ? 1 : 0)
     },
   }
 }
