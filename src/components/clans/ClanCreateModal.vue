@@ -38,7 +38,7 @@
         </template>
 
         <template v-else>
-          <p class="clan-desc cc-lead">Bring your whole clan over in one go. Paste the link to your group on Wise Old Man and we add everyone, with your leaders and moderators as moderators. You become the owner.</p>
+          <p class="clan-desc cc-lead">Paste your Wise Old Man group link. You become the owner and its leaders become moderators.</p>
           <div class="clan-form cc-form">
             <label class="clan-field">
               <span>Wise Old Man group link or number</span>
@@ -53,7 +53,7 @@
             </div>
             <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
           </div>
-          <p class="clan-note cc-note">Members are added in the background, a few a minute, so a big clan takes a while; you can use the clan straight away. Each member keeps their rank, the day they joined, their account type and their EHP and EHB as they are today, and the group's links come over too. Its past competitions do not.</p>
+          <p class="clan-note cc-note">Members, ranks, join dates and links come over. Members are added a few a minute, and you can use the clan meanwhile. Past competitions stay on Wise Old Man.</p>
         </template>
 
         <div class="save-plan-actions">
@@ -74,6 +74,7 @@ import { clansApi } from '@/api/clans'
 import { track } from '@/utils/analytics'
 
 // Starting a clan, in a window on the Clans page. The new clan's own page opens when it is made.
+const props = defineProps({ importFirst: { type: Boolean, default: false } })
 const emit = defineEmits(['close'])
 const router = useRouter()
 const name = ref('')
@@ -85,7 +86,7 @@ const busy = ref(false)
 const nameInput = ref(null)
 const groupInput = ref(null)
 // Importing a Wise Old Man group instead of starting fresh: the pasted link, and what it would bring once checked.
-const importing = ref(false)
+const importing = ref(props.importFirst)
 const group = ref('')
 const preview = ref(null)
 
@@ -137,7 +138,7 @@ async function create() {
 const onKey = (e) => e.key === 'Escape' && close()
 onMounted(() => {
   document.addEventListener('keydown', onKey)
-  nameInput.value?.focus()
+  ;(props.importFirst ? groupInput : nameInput).value?.focus()
 })
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>

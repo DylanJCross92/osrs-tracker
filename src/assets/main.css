@@ -891,7 +891,6 @@ b, strong, th, h1, h2, h3, h4, h5, h6, dt, optgroup { font-weight: 500; }
 .app-footer { max-width: 1180px; margin: 40px auto 0; padding: 24px 20px 40px; border-top: 1px solid var(--border); }
 .app-footer-brand { color: var(--gold-bright); }
 .app-footer-brand small { color: var(--muted); }
-.app-footer-snow { margin: 14px 0 0; font-size: 0.78rem; }
 .app-footer-note { margin: 14px 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; opacity: 0.85; }
 .info-page { max-width: 760px; margin: 0 auto; line-height: 1.65; }
 .info-page h1 { margin-top: 0; }

@@ -142,6 +142,7 @@ const routes = [
   { path: '/osrs-wrapped-alternatives', name: 'wrappedAlternatives', component: () => import('@/views/WrappedAlternativesView.vue') },
   // The OSRS bingo maker: what clan bingo is and how to run one, for people searching for it.
   { path: '/osrs-bingo', name: 'osrsBingo', component: () => import('@/views/OsrsBingoView.vue') },
+  { path: '/wise-old-man-clan-import', name: 'clanImport', component: () => import('@/views/ClanImportView.vue') },
   { path: '/player/:username/wrapped', name: 'wrapped', component: () => import('@/views/WrappedView.vue') },
   // A shared "days as top gainer" link: the server gives it a link preview, then it lands on the profile.
   { path: '/player/:username/top-gainer', redirect: (to) => ({ name: 'playerDetail', params: { username: to.params.username } }) },

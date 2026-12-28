@@ -69,14 +69,14 @@
       <section class="cn-how" aria-labelledby="cn-how-h">
         <h2 id="cn-how-h" class="sec-title">How clans work</h2>
         <ol>
-          <li><b>Start a clan</b><span>Sign in, name it and send the invite link, or bring your whole clan over from Wise Old Man in one go. Anyone can ask to join with their RuneScape name, and you approve each request.</span></li>
+          <li><b>Start a clan</b><span>Sign in, name it and send the invite link, or <RouterLink :to="{ name: 'clanImport' }">bring your whole clan over from Wise Old Man</RouterLink> in one go. Anyone can ask to join with their RuneScape name, and you approve each request.</span></li>
           <li><b>Run a competition</b><span>Pick a skill or overall XP and a start and end date. Everyone's gain is measured from the start, and anyone who joins late keeps the XP TickGains saw them gain since.</span></li>
           <li><b>See who wins</b><span>A live leaderboard while it runs, and a result when it ends. Connect a Discord channel to have it posted for you.</span></li>
         </ol>
       </section>
     </template>
 
-    <ClanCreateModal v-if="createOpen" @close="createOpen = false" />
+    <ClanCreateModal v-if="createOpen" :import-first="importFirst" @close="createOpen = false" />
   </div>
 </template>
 
@@ -104,10 +104,13 @@ const { loggedIn } = useAuth()
 const route = useRoute()
 const router = useRouter()
 const createOpen = ref(false)
+// The window opens on Import from Wise Old Man when it was asked for that way (the import page's button).
+const importFirst = ref(false)
 // Starting a clan needs an account: signed out, sign in first and come back to this window.
-function startClan() {
+function startClan(importing = false) {
+  importFirst.value = importing === true
   if (loggedIn.value) createOpen.value = true
-  else router.push({ name: 'login', query: { next: '/clans?new=1' } })
+  else router.push({ name: 'login', query: { next: importFirst.value ? '/clans?import=1' : '/clans?new=1' } })
 }
 const data = ref(null)
 const weekly = ref(null)
@@ -159,10 +162,11 @@ const racing = ref(false)
 
 onMounted(async () => {
   // /clans?new=1 (and the old /clans/new address) opens the Start a clan window.
-  if (route.query.new) {
+  if (route.query.new || route.query.import) {
+    const importing = !!route.query.import
     await waitForAuth()
     router.replace({ name: 'clans' })
-    startClan()
+    startClan(importing)
   }
   const found = competitionsApi.explore().then((f) => (explore.value = { live: f.live || [], upcoming: f.upcoming || [], completed: f.completed || [] })).catch(() => {})
   await reload()

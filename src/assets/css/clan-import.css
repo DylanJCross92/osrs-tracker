@@ -1,0 +1,176 @@
+/* Used by: views/ClanImportView.vue */
+.cip { display: grid; gap: 72px; width: min(100%, 1040px); margin: 0 auto; padding: 8px 0 56px; }
+.cip h1, .cip h2, .cip h3, .cip p { margin: 0; overflow-wrap: break-word; }
+.cip h1 { font-size: clamp(2rem, 5.4vw, 3.3rem); line-height: 1.06; letter-spacing: -0.025em; }
+.cip h2 { font-size: clamp(1.5rem, 3.2vw, 2.05rem); line-height: 1.15; }
+.cip h3 { font-size: 1.05rem; }
+.cip section { display: grid; gap: 22px; min-width: 0; }
+.cip-sub { max-width: 64ch; color: var(--muted); line-height: 1.6; }
+.cip-link { color: var(--gold-bright); font-weight: 700; text-decoration: none; }
+.cip-link:hover { color: var(--gold); text-decoration: none; }
+.cip-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.cip-cta .btn { text-decoration: none; }
+.cip-ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Top: a centered pitch, then the move itself */
+.cip-hero { display: grid; justify-items: center; gap: 40px; padding-top: 16px; text-align: center; }
+.cip-hero-text { display: grid; justify-items: center; gap: 20px; min-width: 0; }
+.cip-hero h1 { max-width: 20ch; text-wrap: balance; }
+.cip-kicker { color: var(--gold-bright); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.cip-lead { max-width: 48ch; color: var(--muted); font-size: 1.15rem; line-height: 1.55; }
+.cip-hero .cip-cta { justify-content: center; }
+.cip-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; color: var(--muted); font-size: 0.9rem; }
+.cip-ticks li { position: relative; padding-left: 20px; }
+.cip-ticks li::before { content: ''; position: absolute; left: 2px; top: 0.35em; width: 5px; height: 9px; border: solid var(--xp-green); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+
+/* The move: a plain list of names on the left, the finished clan on the right, dots flowing between */
+.cip-bridge, .cip-art { position: relative; min-width: 0; border: 1px solid var(--border-strong); border-radius: 20px; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.07), rgba(var(--gold-rgb), 0.015)); }
+.cip-bridge { display: grid; grid-template-columns: minmax(0, 0.8fr) 120px minmax(0, 1.5fr); gap: 0 8px; align-items: center; width: min(100%, 880px); padding: 34px 28px 28px; text-align: left; }
+.cip-art { display: grid; gap: 12px; padding: 22px 20px 20px; border-radius: 18px; }
+.cip-demo-tag { position: absolute; top: 9px; right: 16px; color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.cip-side-label { margin-bottom: 10px; color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.cip-side-label.is-gold { color: var(--gold-bright); }
+.cip-from ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.cip-from li { padding: 9px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.86rem; }
+.cip-from li.is-more { font-style: italic; opacity: 0.8; }
+.cip-to { display: grid; gap: 10px; min-width: 0; padding: 16px 18px 14px; border: 1px solid var(--gold); border-radius: 14px; background: rgba(var(--gold-rgb), 0.07); box-shadow: 0 0 40px rgba(var(--gold-rgb), 0.12); }
+.cip-to .cip-side-label { margin: 0; }
+.cip-to small { color: var(--muted); font-size: 0.76rem; }
+.cip-stream { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; min-height: 80px; }
+.cip-stream-line { position: absolute; top: 50%; left: 8px; right: 8px; border-top: 2px dashed var(--border-strong); }
+.cip-stream i { position: absolute; top: 50%; left: 8px; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: var(--gold-bright); opacity: 0; animation: cip-flow 2.4s ease-in-out infinite; }
+.cip-stream i:nth-of-type(2) { animation-delay: 0.8s; }
+.cip-stream i:nth-of-type(3) { animation-delay: 1.6s; }
+.cip-stream small { position: relative; margin-top: 34px; padding: 0 6px; color: var(--muted); font-size: 0.7rem; }
+.cip-demo-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.cip-demo-rows li { display: grid; grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.84rem; }
+.cip-demo-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cip-demo-rank { justify-self: start; padding: 1px 9px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
+.cip-demo-rank.is-mod { border-color: var(--gold); color: var(--gold-bright); }
+.cip-demo-meta { color: var(--muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cip-demo-bar { height: 5px; border-radius: 3px; background: rgba(var(--gold-rgb), 0.16); overflow: hidden; }
+.cip-demo-bar i { display: block; width: 64%; height: 100%; border-radius: 3px; background: var(--gold); animation: cip-fill 3.2s ease-out 0.4s both; }
+
+/* Jump links: the way down into the features */
+.cip-jump { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 10px; }
+.cip-jump span { color: var(--muted); font-size: 0.95rem; }
+.cip-jump button { padding: 7px 16px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--gold-bright); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.cip-jump button:hover { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.12); }
+.cip-jump-down { flex-basis: 100%; width: 24px; height: 24px; margin: 6px auto 0; fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cip-bob 2s ease-in-out infinite; }
+
+/* How: four steps in a row, joined by a line */
+.cip-flow { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; counter-reset: none; }
+.cip-flow li { position: relative; display: grid; align-content: start; gap: 8px; }
+.cip-flow li:not(:last-child)::after { content: ''; position: absolute; top: 28px; left: 68px; right: -14px; border-top: 1px dashed var(--border-strong); }
+.cip-flow p { color: var(--muted); line-height: 1.55; font-size: 0.94rem; }
+.cip-flow h3 { margin-top: 6px; }
+.cip-flow-ico { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border: 1px solid var(--gold); border-radius: 50%; color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.1); }
+.cip-flow-ico .cip-ico { width: 24px; height: 24px; }
+.cip-flow-ico i { position: absolute; top: -4px; right: -4px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #1a1408; font-size: 0.74rem; font-weight: 800; font-style: normal; }
+
+/* Icon rows: what comes over, and the smaller things a clan can do */
+.cip-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; }
+.cip-tiles li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start; padding: 20px 0; border-top: 1px solid var(--border); }
+.cip-tiles b { display: block; margin-bottom: 4px; font-size: 1rem; color: var(--text); }
+.cip-tiles span { color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
+.cip-tile-ico, .cip-stay-ico { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.12); }
+.cip-tiles.is-small { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+
+/* What does not come over */
+.cip-stays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 36px; }
+.cip-stays li { display: grid; gap: 12px; align-content: start; }
+.cip-stays p { color: var(--muted); line-height: 1.6; }
+.cip-stay-ico { color: var(--muted); background: rgba(255, 255, 255, 0.05); }
+
+/* A feature with a picture beside it */
+.cip-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 28px 56px; align-items: center; padding: 28px 0; border-top: 1px solid var(--border); }
+.cip-feature.is-flip .cip-feature-text { order: 2; }
+.cip-center { justify-self: center; text-align: center; }
+.cip-sub + .cip-feature { padding-top: 6px; border-top: 0; }
+.cip-feature-text { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.cip-feature-text h3 { font-size: 1.3rem; }
+.cip-feature-text p { max-width: 46ch; color: var(--muted); line-height: 1.6; }
+.cip-art-title { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.cip-art-title img { image-rendering: pixelated; }
+.cip-art-note { color: var(--muted); font-size: 0.78rem; }
+
+.cip-race ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cip-race li { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: center; font-size: 0.86rem; }
+.cip-race-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cip-race-bar { height: 8px; border-radius: 4px; background: rgba(var(--gold-rgb), 0.14); overflow: hidden; }
+.cip-race-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.cip-race b { color: var(--xp-green); font-variant-numeric: tabular-nums; }
+
+.cip-bingo-grid { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(100%, 220px); }
+.cip-bingo-grid li { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px solid var(--border-strong); border-radius: 10px; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.cip-bingo-grid li img { image-rendering: pixelated; }
+.cip-bingo-grid li.is-done { border-color: rgba(124, 184, 105, 0.7); background: rgba(124, 184, 105, 0.14); }
+.cip-bingo-grid li.is-free { border-color: var(--gold); color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.14); }
+.cip-bingo-tick { position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; fill: none; stroke: var(--xp-green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cip-bingo .cip-art-note { text-align: center; }
+
+.cip-dc-msg { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.cip-dc-avatar { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: var(--gold); flex: none; }
+.cip-dc-avatar svg { width: 20px; height: 20px; fill: none; stroke: #1a1408; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cip-dc-msg > div { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.cip-dc-name { font-weight: 800; font-size: 0.9rem; }
+.cip-dc-name small { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.04em; vertical-align: middle; }
+.cip-dc-embed { display: grid; gap: 4px; padding: 10px 14px; border-left: 4px solid var(--gold); border-radius: 4px; background: rgba(255, 255, 255, 0.045); font-size: 0.84rem; min-width: 0; }
+.cip-dc-embed b { color: var(--gold-bright); }
+.cip-dc-embed span { color: var(--muted); }
+
+/* Questions */
+.cip-faq h2 { margin-bottom: 8px; }
+.cip-faq details { border-top: 1px solid var(--border); }
+.cip-faq details:last-of-type { border-bottom: 1px solid var(--border); }
+.cip-faq summary { position: relative; padding: 18px 36px 18px 0; font-weight: 700; cursor: pointer; list-style: none; }
+.cip-faq summary::-webkit-details-marker { display: none; }
+.cip-faq summary::after { content: '+'; position: absolute; right: 4px; top: 50%; margin-top: -14px; color: var(--gold-bright); font-size: 1.5rem; font-weight: 400; transition: transform 0.2s; }
+.cip-faq details[open] summary::after { transform: rotate(45deg); }
+.cip-faq details p { margin: 0 0 18px; max-width: 70ch; color: var(--muted); line-height: 1.6; }
+
+.cip-end { justify-items: start; padding: 36px 0 4px; border-top: 1px solid var(--border); }
+
+/* The import "happening": members arrive one by one and the bar fills */
+@keyframes cip-fill { from { width: 4%; } to { width: 64%; } }
+@keyframes cip-flow { 0% { left: 8px; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 17px); opacity: 0; } }
+@keyframes cip-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@keyframes cip-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cip-demo-rows li { animation: cip-in 0.5s ease-out both; }
+.cip-demo-rows li:nth-child(1) { animation-delay: 0.3s; }
+.cip-demo-rows li:nth-child(2) { animation-delay: 0.9s; }
+.cip-demo-rows li:nth-child(3) { animation-delay: 1.5s; }
+.cip-demo-rows li:nth-child(4) { animation-delay: 2.1s; }
+.cip-feature .cip-art { animation: cip-in 0.6s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .cip-demo-bar i, .cip-demo-rows li, .cip-feature .cip-art, .cip-stream i, .cip-jump-down { animation: none; } .cip-stream i { opacity: 0.8; left: 50%; } }
+
+@media (max-width: 900px) {
+  .cip { gap: 56px; }
+  .cip-bridge { grid-template-columns: minmax(0, 0.8fr) 80px minmax(0, 1.5fr); padding-inline: 18px; }
+  .cip-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }
+  .cip-flow li::after { display: none; }
+  .cip-tiles, .cip-tiles.is-small, .cip-stays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cip-feature { grid-template-columns: minmax(0, 1fr); }
+  .cip-feature.is-flip .cip-feature-text { order: 0; }
+}
+@media (max-width: 600px) {
+  .cip { gap: 44px; }
+  .cip-flow, .cip-tiles, .cip-tiles.is-small, .cip-stays { grid-template-columns: minmax(0, 1fr); }
+  .cip-flow li { grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; }
+  .cip-flow li > .cip-flow-ico { grid-row: span 2; }
+  .cip-flow h3 { margin-top: 0; align-self: end; }
+  .cip-art { padding: 20px 14px 16px; border-radius: 14px; }
+  .cip-bridge { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 30px 14px 18px; }
+  .cip-from ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  .cip-stream { min-height: 54px; }
+  .cip-stream-line { display: none; }
+  .cip-stream small::before { content: '↓ '; color: var(--gold); font-size: 0.9rem; }
+  .cip-stream i { display: none; }
+  .cip-stream small { margin-top: 0; }
+  .cip-demo-rows li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cip-demo-rows li .cip-demo-meta { display: none; }
+  .cip-to { padding: 14px; }
+  .cip-race li { grid-template-columns: minmax(0, 1fr) auto; }
+  .cip-race-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .cip-faq summary::after { transition: none; } }

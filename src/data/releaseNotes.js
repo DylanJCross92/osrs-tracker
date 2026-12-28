@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-27',
     items: [
+      { kind: 'new', text: 'Moving your clan from Wise Old Man is now easier to find: a page that shows how to import it, what comes over (members, ranks, join dates, links) and what your clan can do here. The Import button opens straight on the import window.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'new', text: 'Your New Year resolutions are now saved for you: your goals, hours a week and how you train are kept, and when you are signed in they follow you to your other devices.', link: go('Resolutions', '/resolutions') },
       { kind: 'new', text: 'In Discord, /resolutions now brings in the resolutions you saved, as a short list of what you want to achieve. You need to have linked your player with /me set and claimed it, and you can turn it off on the resolutions page.', link: go('Resolutions', '/resolutions') },
     ],
