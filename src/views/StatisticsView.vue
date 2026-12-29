@@ -5,7 +5,7 @@
         <h1>Statistics</h1>
         <p class="sv2-sub">How the site is used, and by whom.<template v-if="loadedAt"> As of {{ asOf }}.</template> <button type="button" class="sv2-refresh" @click="round++">Refresh</button></p>
       </div>
-      <div v-if="section !== 'imports'" class="sv2-range" role="group" aria-label="Time range">
+      <div v-if="section !== 'imports' && section !== 'live'" class="sv2-range" role="group" aria-label="Time range">
         <button v-for="d in RANGES" :key="d" type="button" :class="{ on: days === d }" :aria-pressed="days === d" @click="setDays(d)">{{ RANGE_SHORT[d] }}</button>
       </div>
     </header>
@@ -13,6 +13,7 @@
     <StatsV2Nav :section="section" />
     <main class="sv2-main">
       <StatsV2Overview v-if="section === 'overview'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Live v-else-if="section === 'live'" :round="round" @loaded="loadedAt = $event" />
       <StatsV2Visitors v-else-if="section === 'visitors'" :days="days" :round="round" @loaded="loadedAt = $event" />
       <StatsV2TrafficPage v-else-if="section === 'traffic'" :days="days" :round="round" @loaded="loadedAt = $event" />
       <StatsV2Funnels v-else-if="section === 'funnels'" :days="days" :round="round" @loaded="loadedAt = $event" />
@@ -37,6 +38,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatsV2Nav from '@/components/admin/statsv2/StatsV2Nav.vue'
 import StatsV2Overview from '@/components/admin/statsv2/StatsV2Overview.vue'
+import StatsV2Live from '@/components/admin/statsv2/StatsV2Live.vue'
 import StatsV2Visitors from '@/components/admin/statsv2/StatsV2Visitors.vue'
 import StatsV2TrafficPage from '@/components/admin/statsv2/StatsV2TrafficPage.vue'
 import StatsV2Funnels from '@/components/admin/statsv2/StatsV2Funnels.vue'

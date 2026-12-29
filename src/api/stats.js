@@ -12,6 +12,8 @@ export const statsApi = {
   overview: (days = 30) => api.get(`/admin/stats/overview?days=${days}`),
   // Site owner only: { generatedAt, online, windows: [{ key, label, people, signedIn, visitors, newAccounts, logins, events, untracked }], hourly: [{ at, people }], areas: [{ route, people, views }] }.
   active: () => api.get('/admin/stats/active'),
+  // Site owner only: { generatedAt, counts: { m1, m5, m15, m30 }, minutes: [{ at, people }], people: [{ key, kind, label, sub, signedIn, first, last, page, events, recent }], pages: [{ page, people }], feed: [{ at, name, props, key, label }], untracked }.
+  live: () => api.get('/admin/stats/live'),
   // Site owner only, the front of the statistics page: the figures for today and the week, the features and what brings people back.
   home: () => api.get('/admin/stats/home'),
   // { total, scanners, visitors: [{ key, label, sub, last, returning, areas, did, ... }] } for today (1) or 7 days; q searches what they did.

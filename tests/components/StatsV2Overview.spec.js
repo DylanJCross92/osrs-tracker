@@ -67,9 +67,10 @@ describe('the new statistics page', () => {
     const w = mount(StatsV2Nav, { props: { section: 'overview' }, global: { stubs: { RouterLink: RouterLinkStub } } })
     const links = w.findAllComponents(RouterLinkStub)
     expect(links[0].props('to')).toEqual({ query: { range: '30' } })
-    expect(links[1].props('to')).toEqual({ query: { range: '30', s: 'visitors' } })
-    expect(links[2].props('to')).toEqual({ query: { range: '30', s: 'traffic' } })
-    expect(links[4].props('to')).toEqual({ query: { range: '30', s: 'usage' } })
+    expect(links[1].props('to')).toEqual({ query: { range: '30', s: 'live' } })
+    expect(links[2].props('to')).toEqual({ query: { range: '30', s: 'visitors' } })
+    expect(links[3].props('to')).toEqual({ query: { range: '30', s: 'traffic' } })
+    expect(links[5].props('to')).toEqual({ query: { range: '30', s: 'usage' } })
     expect(w.find('.sv2-nav-link.on').text()).toBe('Overview')
   })
 

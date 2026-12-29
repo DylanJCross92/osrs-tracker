@@ -2,7 +2,7 @@
   <header class="sv2-pghead">
     <div class="sv2-sec-head">
       <h2 class="sv2-h">{{ title }}</h2>
-      <span v-if="aside">{{ aside }}</span>
+      <span v-if="aside || $slots.aside"><slot name="aside">{{ aside }}</slot></span>
     </div>
     <p v-if="parts.length" class="sv2-headline">
       <template v-for="(p, i) in parts" :key="i"><b v-if="p.tone !== undefined" class="sv2-ln" :class="p.tone ? `is-${p.tone}` : ''">{{ p.t }}</b><template v-else>{{ p }}</template></template>

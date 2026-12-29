@@ -13,6 +13,7 @@ import { discordUsage } from '../services/discordUsage.service.js'
 import { womImportsOverview } from '../services/womImports.service.js'
 import { announcementStatus, sendAnnouncementTest, startAnnouncement } from '../services/announcements.service.js'
 import { activePeople } from '../services/activePeople.service.js'
+import { liveActivity } from '../services/liveActivity.service.js'
 import { accountsOverview } from '../services/accounts.service.js'
 import { USAGE_WHO, accountUsage, siteUsage } from '../services/accountUsage.service.js'
 import { funnelsOverview, pageFlowOverview } from '../services/funnels.service.js'
@@ -124,6 +125,15 @@ statsRouter.get('/admin/stats/active', ...adminOnly, async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await activePeople())
+  } catch (err) {
+    next(err)
+  }
+})
+// For the site owner: who is on the site right now and what they have just done (the last 30 minutes). The page asks every few seconds.
+statsRouter.get('/admin/stats/live', ...adminOnly, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await liveActivity())
   } catch (err) {
     next(err)
   }

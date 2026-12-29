@@ -4,6 +4,7 @@ export const SECTIONS = [
   {
     label: 'Audience',
     items: [
+      { key: 'live', icon: 'M3 12h4l3-8 4 16 3-8h4', label: 'Live activity' },
       { key: 'visitors', icon: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.3M15.5 4.2a3.5 3.5 0 0 1 0 6.6', label: 'Visitors' },
       { key: 'traffic', icon: 'M4 19V5M4 19h16M8 15l3-4 3 2 5-6', label: 'Traffic and pages' },
       { key: 'funnels', icon: 'M4 5h16l-6 7v6l-4-2v-4z', label: 'Funnels' },
