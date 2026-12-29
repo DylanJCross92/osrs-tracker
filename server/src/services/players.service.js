@@ -3,7 +3,7 @@ import { fetchHiscores, cleanMode, PlayerNotFoundError } from './osrsHiscores.se
 import { fetchPlayerHiscores } from './playerHiscores.service.js'
 import { detectLifeChange } from '../utils/hardcore.js'
 import { startNewLife, markHardcoreJoined } from './hardcore.service.js'
-import { streamWomHistory } from './wiseOldMan.service.js'
+import { streamWomHistory, womHistoryConcurrency } from './wiseOldMan.service.js'
 import { queueMilestonesSafe } from './clanEvents.service.js'
 import { newRows, serialQueue, withAdvisoryLock } from '../utils/womImport.js'
 import { listCache } from '../utils/listCache.js'
@@ -463,8 +463,8 @@ export async function addPlayer(rawUsername, { background = false } = {}) {
   try {
     await client.query('BEGIN')
     const inserted = await client.query(
-      "INSERT INTO players (username, display_name, wom_import_status, last_checked_at, last_xp_gain_at, mode, hardcore_status) VALUES ($1, $2, $3, now(), now(), $4, $5) RETURNING id",
-      [username, username, mode === 'hardcore' ? 'done' : 'pending', mode, mode === 'hardcore' ? 'active' : null],
+      "INSERT INTO players (username, display_name, wom_import_status, last_checked_at, last_xp_gain_at, mode, hardcore_status, wom_import_background) VALUES ($1, $2, $3, now(), now(), $4, $5, $6) RETURNING id",
+      [username, username, mode === 'hardcore' ? 'done' : 'pending', mode, mode === 'hardcore' ? 'active' : null, background],
     )
     playerId = inserted.rows[0].id
     const snapshot = await client.query(
@@ -539,22 +539,30 @@ export async function startWomImport(id) {
   runWomImportInBackground(id, player.username, beforeDate)
 }
 
-// One import at a time. Each one holds a connection to Wise Old Man that is rate limited for the whole server, and several dense accounts at once
-// (a few hundred new people arriving together) are what ran the server out of memory. The rest wait as 'pending'.
-const womQueue = serialQueue()
+// A few imports at a time (one without a key, three with). Each one pages through Wise Old Man, rate limited for the whole server, and keeps only
+// one page in memory, so a few together are safe; a few hundred dense accounts all held in memory at once is what ran the server out of memory
+// before. The rest wait as 'pending'.
+const womQueue = serialQueue({ concurrency: womHistoryConcurrency() })
 const queuedImports = new Set()
 // During a deploy the old and new server run side by side. Each player is locked while importing, because two imports of the same player at
 // once each save every snapshot. One found locked is looked at again later, in case the server holding it stops before finishing.
 const WOM_LOCK_SPACE = 872_431_200
-const WOM_BUSY_RETRY_MS = 60_000
+const WOM_BUSY_RETRY_MS = 15_000
+// Set when the server is shutting down (a deploy): no new history import starts, and the one running stops after its current page.
+let womStopping = false
 
 // A person who added their own player, or asked for the history, goes ahead of the members of a clan being imported (`background`), so
-// 500 clan members do not make them wait hours. Members resumed after a restart are all treated as background: it is not saved which they were.
+// 500 clan members do not make them wait hours. Which lane a player is in is saved, so it survives a restart.
 function runWomImportInBackground(playerId, username, liveCapturedAt, { background = false } = {}) {
   if (queuedImports.has(playerId)) return
   queuedImports.add(playerId)
-  const meta = { playerId, username, background, queuedAt: Date.now(), startedAt: null, snapshots: 0 }
+  const meta = { playerId, username, background, queuedAt: Date.now(), startedAt: null, snapshots: 0, stopped: false }
   womQueue.add(async () => {
+    // The server is stopping: leave this one as it is in the database, the next server picks it up.
+    if (womStopping) {
+      queuedImports.delete(playerId)
+      return
+    }
     let ran = false
     meta.startedAt = Date.now()
     try {
@@ -575,6 +583,8 @@ async function runWomImport(playerId, username, liveCapturedAt, meta) {
     if (!['pending', 'running'].includes(rows[0]?.wom_import_status)) return await updatePlayerInList(playerId)
     await pool.query("UPDATE players SET wom_import_status = 'running' WHERE id = $1", [playerId])
     const count = await importWomHistory(playerId, username, liveCapturedAt, meta)
+    // Cut off by a shutdown: it stays 'running', with its place saved, for the next server to carry on.
+    if (meta?.stopped) return
     await pool.query("UPDATE players SET wom_import_status = 'done', wom_imported_count = $2 WHERE id = $1", [
       playerId,
       count,
@@ -595,20 +605,29 @@ export function womQueueItems() {
   return womQueue.items().map((i) => ({ ...i.meta, running: i.running }))
 }
 
+/** Asks history imports to stop at the next page, and resolves when none is running any more (or after `waitMs`). For a server being shut down. */
+export async function stopWomImports(waitMs = 20_000) {
+  womStopping = true
+  const until = Date.now() + waitMs
+  while (womQueue.waiting > 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 200))
+  return womQueue.waiting === 0
+}
+
 /**
  * Run on start: an import that was waiting or running when the server stopped (a deploy, a crash) is picked up again, so the player is not left
- * on "importing" for good. Whatever it had saved is kept (times already saved are skipped), the rest is fetched again.
+ * on "importing" for good. A running one carries on from the page it had reached; whatever it had saved is kept (times already saved are skipped).
+ * A person's own player goes ahead of clan members, as it did before the restart.
  */
 export async function resumeWomImports() {
   const { rows } = await pool.query(
-    `SELECT p.id, p.username,
+    `SELECT p.id, p.username, p.wom_import_background AS background,
             (SELECT min(captured_at) FROM snapshots s WHERE s.player_id = p.id AND s.captured_at >= p.created_at - interval '1 minute') AS first_live
      FROM players p
      WHERE p.mode = 'main' AND p.wom_import_status IN ('pending', 'running')
-     ORDER BY p.id
+     ORDER BY p.wom_import_background, p.id
      LIMIT 5000`,
   )
-  for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date(), { background: true })
+  for (const r of rows) runWomImportInBackground(r.id, r.username, r.first_live ?? new Date(), { background: r.background })
   if (rows.length) console.log(`[wom] resuming ${rows.length} unfinished history import(s)`)
   return rows.length
 }
@@ -627,25 +646,47 @@ async function importWomHistory(playerId, username, beforeDate, meta) {
   const seen = new Set(existing.rows.map((r) => r.captured_at.getTime()))
   const beforeMs = new Date(beforeDate).getTime()
 
+  // Carries on from the page a cut-off import had reached; what it had already saved counts too.
+  const { rows: place } = await pool.query('SELECT wom_import_offset FROM players WHERE id = $1', [playerId])
+  const startOffset = place[0]?.wom_import_offset || 0
   let saved = 0
-  await streamWomHistory(username, async (page) => {
-    const rows = newRows(page, beforeMs, seen)
-    if (!rows.length) return
-    await pool.query(
-      `INSERT INTO snapshots (player_id, captured_at, overall_xp, overall_level, overall_rank, skills)
-       SELECT $1, * FROM unnest($2::timestamptz[], $3::bigint[], $4::int[], $5::int[], $6::jsonb[])`,
-      [
-        playerId,
-        rows.map((s) => s.capturedAt),
-        rows.map((s) => s.overall.xp),
-        rows.map((s) => s.overall.level),
-        rows.map((s) => s.overall.rank),
-        rows.map((s) => JSON.stringify(s.skills)),
-      ],
-    )
-    saved += rows.length
-    if (meta) meta.snapshots = saved
-  })
+  if (startOffset > 0) {
+    const { rows } = await pool.query('SELECT count(*)::int AS n FROM snapshots WHERE player_id = $1 AND captured_at < $2', [playerId, beforeDate])
+    saved = rows[0].n
+  }
+  if (meta) meta.snapshots = saved
+  await streamWomHistory(
+    username,
+    async (page, { nextOffset }) => {
+      const rows = newRows(page, beforeMs, seen)
+      if (rows.length) {
+        await pool.query(
+          `INSERT INTO snapshots (player_id, captured_at, overall_xp, overall_level, overall_rank, skills)
+           SELECT $1, * FROM unnest($2::timestamptz[], $3::bigint[], $4::int[], $5::int[], $6::jsonb[])`,
+          [
+            playerId,
+            rows.map((s) => s.capturedAt),
+            rows.map((s) => s.overall.xp),
+            rows.map((s) => s.overall.level),
+            rows.map((s) => s.overall.rank),
+            rows.map((s) => JSON.stringify(s.skills)),
+          ],
+        )
+        saved += rows.length
+        if (meta) meta.snapshots = saved
+      }
+      // The place is saved after the page is, so a stop between the two only fetches that page again.
+      await pool.query('UPDATE players SET wom_import_offset = $2 WHERE id = $1', [playerId, nextOffset])
+    },
+    {
+      startOffset,
+      shouldStop: () => {
+        if (!womStopping) return false
+        if (meta) meta.stopped = true
+        return true
+      },
+    },
+  )
   return saved
 }
 

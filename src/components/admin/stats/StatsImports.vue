@@ -22,8 +22,10 @@
         </div>
         <div class="st-tile">
           <span class="st-tile-label">History being filled</span>
-          <b class="st-tile-num is-text" :class="{ 'is-visits': history.running }">{{ history.running ? history.running.displayName : 'Idle' }}</b>
-          <small v-if="history.running">{{ fmt(history.running.snapshots) }} snapshots saved so far · started {{ since(history.running.startedAt) }}<template v-if="history.running.clan"> · from {{ history.running.clan.name }}</template><template v-if="atHourLimit"> · at Wise Old Man's hourly limit, carries on as calls free up</template></small>
+          <b class="st-tile-num is-text" :class="{ 'is-visits': fetching.length }">{{ fetching.length === 0 ? 'Idle' : fetching.length === 1 ? fetching[0].displayName : `${fetching.length} at once` }}</b>
+          <small v-if="fetching.length === 1">{{ fmt(fetching[0].snapshots) }} snapshots saved so far · started {{ since(fetching[0].startedAt) }}<template v-if="fetching[0].clan"> · from {{ fetching[0].clan.name }}</template><template v-if="atHourLimit"> · at Wise Old Man's hourly limit, carries on as calls free up</template></small>
+          <small v-else-if="fetching.length">{{ fetchingNames }} · {{ fmt(fetchingSnapshots) }} snapshots saved so far<template v-if="atHourLimit"> · at Wise Old Man's hourly limit, carries on as calls free up</template></small>
+          <small v-else-if="resuming">Starting again after a restart</small>
           <small v-else>No player's history is being fetched</small>
         </div>
         <div class="st-tile">
@@ -37,6 +39,11 @@
           <small>this hour · {{ fmt(allowance.minute) }} of {{ fmt(allowance.limits.minute) }} this minute · {{ fmt(allowance.day) }} of {{ fmt(allowance.limits.day) }} today · {{ allowance.keyed ? 'with an API key' : 'no API key' }}</small>
         </div>
       </section>
+
+      <p class="sti-deploy" :class="{ 'is-safe': safeToDeploy }" role="status">
+        <template v-if="safeToDeploy">Safe to deploy: nothing is being imported.</template>
+        <template v-else>Deploying now would pause the imports for about 10 to 15 seconds. They carry on by themselves from the page they reached.</template>
+      </p>
 
       <section class="st-card" aria-labelledby="st-im-clans">
         <div class="st-card-head"><h2 id="st-im-clans" class="sec-title">Clan imports</h2></div>
@@ -65,24 +72,39 @@
 
       <section class="st-card" aria-labelledby="st-im-history">
         <div class="st-card-head"><h2 id="st-im-history" class="sec-title">History queue</h2></div>
-        <p v-if="!queue.length" class="st-empty">Nothing is waiting. Every player's Wise Old Man history is filled in.</p>
-        <div v-else class="st-table-wrap">
-          <table class="st-table">
-            <thead><tr><th>Player</th><th>Came from</th><th>In the queue for</th><th>Progress</th></tr></thead>
-            <tbody>
-              <tr v-for="(p, i) in queue" :key="p.playerId" :class="{ 'is-running': i === 0 && history.running }">
-                <th scope="row"><span class="sti-order">{{ i === 0 && history.running ? 'Now' : fmt(i + (history.running ? 0 : 1)) }}</span><RouterLink :to="{ name: 'playerDetail', params: { username: p.username } }">{{ p.displayName }}</RouterLink></th>
-                <td v-if="p.lane === 'person'">Added by a person</td>
-                <td v-else-if="p.clan">Import of <RouterLink :to="{ name: 'clan', params: { slug: p.clan.slug } }">{{ p.clan.name }}</RouterLink></td>
-                <td v-else>Clan import</td>
-                <td>{{ waited(p.queuedAt) }}</td>
-                <td>{{ p.startedAt ? `${fmt(p.snapshots)} snapshots saved` : 'Waiting its turn' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p v-if="hidden > 0" class="st-note">And {{ fmt(hidden) }} more waiting behind these.</p>
-        <p class="st-note">One player's history is fetched at a time, and a player someone adds themselves goes ahead of clan members. {{ history.failed ? `${fmt(history.failed)} players have a history import that failed. ` : '' }}This page refreshes every few seconds{{ stale ? ', but the last refresh did not work' : '' }}.</p>
+        <p v-if="!queue.length && resuming" class="st-empty">{{ fmt(history.unfinished) }} {{ history.unfinished === 1 ? 'player still needs' : 'players still need' }} their history, and the server has not picked them back up yet. It does that about ten seconds after every restart, so they start filling in again shortly.</p>
+        <p v-else-if="!queue.length" class="st-empty">Nothing is waiting. Every player's Wise Old Man history is filled in.</p>
+        <template v-else>
+          <div class="sti-tools">
+            <input v-model.trim="find" class="st-search" type="search" maxlength="40" placeholder="Find a player" aria-label="Find a player in the queue" />
+            <select v-model="source" class="sti-source" aria-label="Show players from">
+              <option value="">Everyone ({{ fmt(queue.length) }})</option>
+              <option v-if="history.waitingForPeople || personRunning" value="person">Added by a person ({{ fmt(count('person')) }})</option>
+              <option v-for="c in clans" :key="c.slug" :value="`clan:${c.slug}`">{{ c.name }} ({{ fmt(count(`clan:${c.slug}`)) }})</option>
+              <option v-if="count('clan:?')" value="clan:?">Other clan imports ({{ fmt(count('clan:?')) }})</option>
+            </select>
+            <span class="sti-count" aria-live="polite">{{ matched.length === queue.length ? `${fmt(queue.length)} in the queue` : `${fmt(matched.length)} of ${fmt(queue.length)}` }}</span>
+          </div>
+          <p v-if="!matched.length" class="st-empty">No one in the queue matches that.</p>
+          <div v-else class="st-table-wrap">
+            <table class="st-table">
+              <thead><tr><th>Player</th><th>Came from</th><th>In the queue for</th><th>Progress</th></tr></thead>
+              <tbody>
+                <tr v-for="r in shown" :key="r.p.playerId" :class="{ 'is-running': r.now }">
+                  <th scope="row"><span class="sti-order">{{ r.now ? 'Now' : fmt(r.n) }}</span><RouterLink :to="{ name: 'playerDetail', params: { username: r.p.username } }">{{ r.p.displayName }}</RouterLink></th>
+                  <td v-if="r.p.lane === 'person'">Added by a person</td>
+                  <td v-else-if="r.p.clan">Import of <RouterLink :to="{ name: 'clan', params: { slug: r.p.clan.slug } }">{{ r.p.clan.name }}</RouterLink></td>
+                  <td v-else>Clan import</td>
+                  <td>{{ waited(r.p.queuedAt) }}</td>
+                  <td>{{ r.p.startedAt ? `${fmt(r.p.snapshots)} snapshots saved` : 'Waiting its turn' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <button v-if="matched.length > FIRST" type="button" class="btn-text sti-more" :aria-expanded="all" @click="all = !all">{{ all ? 'Show fewer' : `Show all ${fmt(matched.length)}` }}</button>
+        </template>
+        <p v-if="hidden > 0" class="st-note">The list stops at {{ fmt(history.waiting.length) }}; {{ fmt(hidden) }} more are waiting behind them.</p>
+        <p class="st-note">A few histories are fetched at a time (three with a Wise Old Man API key, otherwise one), and a player someone adds themselves goes ahead of clan members. The order number is the place in the whole queue. {{ history.failed ? `${fmt(history.failed)} players have a history import that failed. ` : '' }}This page refreshes every few seconds{{ stale ? ', but the last refresh did not work' : '' }}.</p>
       </section>
     </template>
   </div>
@@ -133,7 +155,39 @@ const history = computed(() => data.value.history)
 const allowance = computed(() => data.value.allowance)
 const running = computed(() => data.value.clanImports.filter((c) => c.status === 'running'))
 const toAdd = computed(() => running.value.reduce((n, c) => n + c.remaining, 0))
-const queue = computed(() => [...(history.value.running ? [history.value.running] : []), ...history.value.waiting])
+// The histories being fetched right now (several at once with an API key), then the ones waiting, in the order they will run.
+const fetching = computed(() => history.value.running || [])
+const fetchingNames = computed(() => {
+  const names = fetching.value.map((p) => p.displayName)
+  return names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')
+})
+const fetchingSnapshots = computed(() => fetching.value.reduce((n, p) => n + p.snapshots, 0))
+const queue = computed(() => [...fetching.value, ...history.value.waiting])
+const personRunning = computed(() => fetching.value.some((p) => p.lane === 'person'))
+
+// The queue can be filtered by name and by where players came from. Each row keeps its place in the whole queue.
+const FIRST = 25
+const find = ref('')
+const source = ref('')
+const all = ref(false)
+const rows = computed(() => queue.value.map((p, i) => ({ p, now: i < fetching.value.length, n: i - fetching.value.length + 1 })))
+const sourceOf = (p) => (p.lane === 'person' ? 'person' : p.clan ? `clan:${p.clan.slug}` : 'clan:?')
+const count = (key) => queue.value.filter((p) => sourceOf(p) === key).length
+// Every clan that has someone in the queue, biggest first (it can include the one running now).
+const clans = computed(() => {
+  const found = new Map()
+  for (const p of queue.value) if (p.clan) found.set(p.clan.slug, p.clan)
+  return [...found.values()].sort((a, b) => count(`clan:${b.slug}`) - count(`clan:${a.slug}`))
+})
+const matched = computed(() => {
+  const text = find.value.toLowerCase()
+  return rows.value.filter((r) => (!source.value || sourceOf(r.p) === source.value) && (!text || r.p.displayName.toLowerCase().includes(text) || r.p.username.toLowerCase().includes(text)))
+})
+const shown = computed(() => (all.value ? matched.value : matched.value.slice(0, FIRST)))
+// Right after a restart the queue is empty (it lives in the server's memory) while the database still lists who is unfinished.
+const resuming = computed(() => !fetching.value.length && !history.value.waitingTotal && history.value.unfinished > 0)
+// Nothing running, waiting or unfinished: a deploy would not interrupt anything.
+const safeToDeploy = computed(() => !running.value.length && !fetching.value.length && !history.value.waitingTotal && !history.value.unfinished)
 const hidden = computed(() => history.value.waitingTotal - history.value.waiting.length)
 const atHourLimit = computed(() => Boolean(allowance.value.limits.hour) && allowance.value.hour >= allowance.value.limits.hour)
 // "259 from Wrath", or "from clan imports" when the clan is not known.

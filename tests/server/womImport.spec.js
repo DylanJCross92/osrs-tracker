@@ -64,6 +64,30 @@ describe('serialQueue', () => {
     await Promise.resolve()
     expect(q.items().some((i) => i.meta.who === 'clan-1')).toBe(false)
   })
+  it('runs a few at once when it is allowed to, never more, and still lets a priority job go first', async () => {
+    const q = serialQueue({ concurrency: 3 })
+    const log = []
+    let busy = 0
+    let most = 0
+    const gates = []
+    const job = (name, hold = false) => async () => {
+      busy++
+      most = Math.max(most, busy)
+      log.push(name)
+      if (hold) await new Promise((r) => gates.push(r))
+      busy--
+    }
+    const all = [q.add(job('a', true)), q.add(job('b', true)), q.add(job('c', true)), q.add(job('d')), q.add(job('e')), q.add(job('vip'), { priority: true })]
+    await Promise.resolve()
+    expect(q.items().filter((i) => i.running)).toHaveLength(3)
+    expect(q.waiting).toBe(6)
+    expect(log).toEqual(['a', 'b', 'c'])
+    gates.forEach((g) => g())
+    await Promise.all(all)
+    expect(most).toBe(3)
+    expect(log.slice(3)).toEqual(['vip', 'd', 'e'])
+    expect(q.waiting).toBe(0)
+  })
   it('counts waiting jobs, the running one included', async () => {
     const q = serialQueue()
     const a = q.add(() => new Promise((r) => setTimeout(r, 5)))

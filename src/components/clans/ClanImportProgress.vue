@@ -31,7 +31,7 @@
           <div class="cimp-step-body">
             <b>Step 2: Import historical data from Wise Old Man</b>
             <template v-if="running">
-              <p class="cimp-sub">Starts once everyone is in. Each member's past progress is fetched one at a time, which takes longer.</p>
+              <p class="cimp-sub">Starts once everyone is in. Each member's past progress is fetched from Wise Old Man a few at a time, which takes longer.</p>
             </template>
             <template v-else>
               <span class="cimp-bar is-thick" role="progressbar" aria-label="Members with their past progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="historyPercent"><i :style="{ width: `${historyPercent}%` }" /></span>

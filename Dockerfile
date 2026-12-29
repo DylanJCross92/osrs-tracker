@@ -17,4 +17,5 @@ ENV NODE_ENV=production
 # Keeps the memory the picture drawing frees from piling up in several allocator pools (the instance has 512 MB).
 ENV MALLOC_ARENA_MAX=2
 EXPOSE 4000
-CMD ["sh", "-c", "node server/src/db/migrate.js && node server/src/index.js"]
+# `exec` makes the server itself the process that gets the stop signal from a deploy, so it can finish a history import page and stop cleanly.
+CMD ["sh", "-c", "node server/src/db/migrate.js && exec node server/src/index.js"]

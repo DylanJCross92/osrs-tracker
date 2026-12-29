@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS players (
 -- you which).
 ALTER TABLE players ADD COLUMN IF NOT EXISTS wom_import_status TEXT NOT NULL DEFAULT 'none';
 ALTER TABLE players ADD COLUMN IF NOT EXISTS wom_imported_count INTEGER;
+-- Where a history import stands if the server stops (a deploy): which lane it was in (a person's own player goes ahead of clan members) and the
+-- offset of the next page to fetch, so it carries on from there instead of starting again.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS wom_import_background BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS wom_import_offset INTEGER NOT NULL DEFAULT 0;
 
 -- One-time fix for players added before wom_imported_count existed: an
 -- earlier migration defaulted them to 'done', which is indistinguishable

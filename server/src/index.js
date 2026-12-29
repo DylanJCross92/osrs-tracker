@@ -52,7 +52,7 @@ import { getTwin } from './services/twin.service.js'
 import { startClaimReminderJob } from './jobs/claimReminders.js'
 import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
-import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports } from './services/players.service.js'
+import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports, stopWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
 import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
 import { discoverCard, discoverFeed, discoverHero, discoverRank, discoverSkill, discoverTop, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
@@ -2159,10 +2159,25 @@ if (distExists && process.env.NODE_ENV === 'production') {
 }
 
 const port = process.env.PORT || 4000
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`TickGains API listening on http://localhost:${port}`)
   if (!distExists) console.log('(no dist/ build found, run `npm run build` at the repo root to serve the frontend too)')
 })
+
+// A deploy stops this server with a signal. A Wise Old Man history import running at that moment finishes its current page and leaves its place
+// saved, and no new one starts, so the next server carries on from there (resumeWomImports, below). Render waits about 30 seconds before it kills us.
+let closing = false
+async function shutDown(signal) {
+  if (closing) return
+  closing = true
+  console.log(`[shutdown] ${signal}: stopping history imports at a safe point`)
+  server.close()
+  const clean = await stopWomImports(20_000).catch(() => false)
+  console.log(`[shutdown] ${clean ? 'history imports stopped' : 'history imports did not stop in time'}`)
+  process.exit(0)
+}
+process.on('SIGTERM', () => shutDown('SIGTERM'))
+process.on('SIGINT', () => shutDown('SIGINT'))
 
 loadWatch.start()
 startScheduler()
@@ -2183,7 +2198,8 @@ getHome()
   .then(() => getWrappedHighlights())
   .catch(() => {})
 // A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing". Not straight
-// away: during a deploy the old server is still importing for a minute or two.
-setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 3 * 60_000).unref()
+// away: during a deploy the old server may still be finishing its current page. A player is locked while it is imported (players.service.js), so the
+// two can never import the same one; one found locked is looked at again a few seconds later.
+setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 10_000).unref()
 // Reconstruct achievements/milestones for players tracked before they existed (idempotent).
 backfillAllMilestones().catch((err) => console.error('[milestones] backfill failed:', err))

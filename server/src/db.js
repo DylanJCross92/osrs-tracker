@@ -7,6 +7,8 @@ import pg from 'pg'
 // at all, so this only applies once NODE_ENV=production (set by the host).
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
+  // Three history imports each hold a connection for the whole of their fetch (see withAdvisoryLock), so a little more room than the default 10.
+  max: Number(process.env.PG_POOL_MAX) || 14,
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 })
 

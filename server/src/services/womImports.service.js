@@ -4,7 +4,8 @@ import { womAllowance } from './wiseOldMan.service.js'
 
 // What is being brought in from Wise Old Man right now, for the admin Imports report: the clan imports (people being added to a clan), the history
 // imports (each new player's older snapshots, one at a time, see players.service.js), and how much of Wise Old Man's allowance is used.
-const SHOWN_WAITING = 40
+// The whole line is sent (the page filters it), up to this many; a clan can hold 500 and the cap only protects the answer's size.
+const SHOWN_WAITING = 1500
 
 const iso = (ms) => (ms ? new Date(ms).toISOString() : null)
 
@@ -25,9 +26,9 @@ function historyItem(item, names, clans) {
 
 export async function womImportsOverview() {
   const queue = womQueueItems()
-  const running = queue.find((q) => q.running) || null
+  const running = queue.filter((q) => q.running)
   const waiting = queue.filter((q) => !q.running)
-  const shown = [...(running ? [running] : []), ...waiting.slice(0, SHOWN_WAITING)]
+  const shown = [...running, ...waiting.slice(0, SHOWN_WAITING)]
 
   // The clan a background import came in with: the most recently imported clan the player is in.
   const backgroundIds = queue.filter((q) => q.background).map((q) => q.playerId)
@@ -67,7 +68,8 @@ export async function womImportsOverview() {
     at: new Date().toISOString(),
     allowance: womAllowance(),
     history: {
-      running: running ? historyItem(running, names, clanOf) : null,
+      // Every history being fetched right now (up to three with an API key), the oldest first.
+      running: running.map((q) => historyItem(q, names, clanOf)),
       waiting: waiting.slice(0, SHOWN_WAITING).map((q) => historyItem(q, names, clanOf)),
       // How many of the waiting players came in with each imported clan (the running one is not counted).
       waitingByClan: [...perClan.values()].sort((x, y) => y.n - x.n),

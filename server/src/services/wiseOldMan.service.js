@@ -31,6 +31,12 @@ const apiKey = () => (process.env.WOM_API_KEY || '').trim()
 const budget = createWomBudget(apiKey() ? WOM_LIMITS.keyed : WOM_LIMITS.keyless)
 const womHeaders = () => ({ 'User-Agent': 'TickGains (https://tickgains.com)', Accept: 'application/json', ...(apiKey() ? { 'x-api-key': apiKey() } : {}) })
 
+/**
+ * How many players' histories are fetched at once. One at a time without a key (its 20 calls a minute are all one fetch can use). A fetch spends most
+ * of its time waiting for Wise Old Man to answer (2 to 3 seconds a page), so with a key three together use about 70 of its 100 calls a minute.
+ */
+export const womHistoryConcurrency = () => ((process.env.WOM_API_KEY || '').trim() ? 3 : 1)
+
 /** How much of Wise Old Man's allowance has been used lately, for the admin imports page: { keyed, minute, hour, day, limits }. */
 export function womAllowance() {
   return { keyed: Boolean(apiKey()), ...budget.usage() }
@@ -126,14 +132,16 @@ async function fetchPage(username, offset) {
  * caps us at ~20 req/min, hence the console logging, our only visibility into a long-running import once it's detached from the request that
  * started it.
  */
-export async function streamWomHistory(username, onPage) {
+export async function streamWomHistory(username, onPage, { startOffset = 0, shouldStop = () => false } = {}) {
   let seen = 0
-  for (let page = 0; page < MAX_PAGES; page++) {
+  // `startOffset` carries on a walk that was cut off; `shouldStop` is asked before each page, so a server being shut down stops between pages.
+  for (let page = Math.floor(startOffset / PAGE_SIZE); page < MAX_PAGES; page++) {
+    if (shouldStop()) break
     const batch = await fetchPage(username, page * PAGE_SIZE)
     if (!Array.isArray(batch) || batch.length === 0) break
 
     seen += batch.length
-    await onPage(batch.map(mapSnapshot).filter((s) => !Number.isNaN(s.capturedAt.getTime())))
+    await onPage(batch.map(mapSnapshot).filter((s) => !Number.isNaN(s.capturedAt.getTime())), { nextOffset: (page + 1) * PAGE_SIZE })
     console.log(`Wise Old Man import for "${username}": ${seen} snapshots so far...`)
     if (batch.length < PAGE_SIZE) break // last page
     if (page < MAX_PAGES - 1) await sleep(requestDelayMs())
