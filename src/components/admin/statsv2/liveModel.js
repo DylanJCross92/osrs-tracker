@@ -30,7 +30,7 @@ export function livePeople(people = [], now = Date.now(), describe) {
       sub: p.sub,
       page: p.page,
       here: now - new Date(p.last).getTime() <= HERE_MS,
-      did: said ? [said.text, said.detail].filter(Boolean).join(' ') : 'Just looking at pages',
+      did: said ? [said.text, said.detail].filter(Boolean).join(' ') : p.events ? 'Just looking at pages' : 'Still connected, nothing opened lately',
       when: shortAgo(p.last, now),
       to: p.key === ANON ? null : { path: '/admin/stats', query: { s: 'visitors', v: p.key } },
     }

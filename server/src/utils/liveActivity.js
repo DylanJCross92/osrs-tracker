@@ -36,10 +36,11 @@ export const pageOf = (props) => {
 
 /**
  * rows: events from the last LIVE_MINUTES, newest first: { at, name, props, account_id, visitor_id, linked_account }.
- * who: Map of account id -> { email, players } for naming people.
+ * who: Map of account id -> { email, players } for naming people. `requests`: signed-in accounts (not admins) whose last request to the site was in this time,
+ * { id, at }: an open tab that is still talking to the site counts as here even when it has not clicked anything, the same as the overview's "Online now".
  * Returns { generatedAt, counts: { m1, m5, m15, m30 }, minutes: [{ at, people }] (oldest first), people, pages, feed, untracked }.
  */
-export function shapeLive(rows, who = new Map(), { now = Date.now() } = {}) {
+export function shapeLive(rows, who = new Map(), { now = Date.now(), requests = [] } = {}) {
   const byPerson = new Map()
   const minutes = Array.from({ length: LIVE_MINUTES }, (_, i) => ({ at: new Date(Math.floor(now / MINUTE) * MINUTE - (LIVE_MINUTES - 1 - i) * MINUTE).toISOString(), set: new Set() }))
   const firstMinute = new Date(minutes[0].at).getTime()
@@ -71,6 +72,20 @@ export function shapeLive(rows, who = new Map(), { now = Date.now() } = {}) {
     if (!quiet && !isBackground(r.name, r.props) && feed.length < LIVE_FEED_LIMIT) {
       feed.push({ at: new Date(at).toISOString(), name: r.name, props: r.props || {}, key })
     }
+  }
+
+  // Accounts last seen by a request: counted as here (and in the minute chart) when that is newer than anything they did.
+  for (const q of requests) {
+    const at = new Date(q.at).getTime()
+    if (!(at >= firstMinute) || at > now + MINUTE) continue
+    const key = `a:${q.id}`
+    let p = byPerson.get(key)
+    if (!p) {
+      p = { key, accountId: q.id, visitorId: '', last: at, first: at, page: null, events: 0, recent: [] }
+      byPerson.set(key, p)
+    }
+    p.last = Math.max(p.last, at)
+    minutes[Math.min(LIVE_MINUTES - 1, Math.floor((at - firstMinute) / MINUTE))].set.add(key)
   }
 
   const labelOf = (p) => {

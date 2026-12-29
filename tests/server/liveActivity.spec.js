@@ -85,4 +85,14 @@ describe('shapeLive', () => {
     expect(empty.people).toEqual([])
     expect(empty.minutes).toHaveLength(LIVE_MINUTES)
   })
+  it('counts an account whose last request was recent as here, even with nothing clicked, without doubling someone already listed', () => {
+    const out = shapeLive([ev(1200, 'spa_page_view', { account_id: 7, props: { page_path: '/planner' } })], new Map([[7, { email: 'a@example.test', players: [] }]]), {
+      now,
+      requests: [{ id: 7, at: at(90) }, { id: 9, at: at(100) }, { id: 11, at: at(4000) }],
+    })
+    expect(out.counts).toEqual({ m1: 0, m5: 2, m15: 2, m30: 2 })
+    expect(out.people.map((p) => p.key)).toEqual(['a:7', 'a:9'])
+    expect(out.people[0].page).toBe('/planner')
+    expect(out.people[1]).toMatchObject({ signedIn: true, page: null, events: 0 })
+  })
 })

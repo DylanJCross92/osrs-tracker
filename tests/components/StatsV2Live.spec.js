@@ -100,6 +100,6 @@ describe('liveModel', () => {
   it('does not link people who cannot be told apart', () => {
     const rows = livePeople([{ key: 'n:anon', label: 'Not followed', sub: '', last: new Date().toISOString(), page: null, events: 0, recent: [] }], Date.now(), describeEvent)
     expect(rows[0].to).toBeNull()
-    expect(rows[0].did).toBe('Just looking at pages')
+    expect(rows[0].did).toBe('Still connected, nothing opened lately')
   })
 })
