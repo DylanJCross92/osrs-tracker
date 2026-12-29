@@ -1080,3 +1080,10 @@ CREATE TABLE IF NOT EXISTS worker_state (
   value      JSONB NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- A clan's Activity tab (the feed and the records) is worked out in the background and kept here, so opening a clan never waits for the calculation.
+CREATE TABLE IF NOT EXISTS clan_activity_cache (
+  clan_id     INTEGER PRIMARY KEY REFERENCES clans(id) ON DELETE CASCADE,
+  value       JSONB NOT NULL,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

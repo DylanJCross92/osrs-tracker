@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-29',
     items: [
+      { kind: 'improved', text: 'Clan pages open faster: the Recent activity and Records on a clan\'s Overview no longer make you wait while they are worked out.', link: go('Clans', '/clans') },
       { kind: 'fixed', text: 'The site no longer slows to a crawl when a lot of profile pictures are asked for at once, such as when many links are shared or previewed together.' },
       { kind: 'improved', text: 'On phones, the home page\'s This week facts now stack neatly instead of being squeezed side by side.', link: go('Home', '/') },
     ],

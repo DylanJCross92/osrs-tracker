@@ -42,6 +42,7 @@ import { startCompetitionJob } from './jobs/competitions.js'
 import { startBingoJob } from './jobs/bingo.js'
 import { startClanImportJob } from './jobs/clanImport.js'
 import { startClanDiscordJob } from './jobs/clanDiscord.js'
+import { startClanActivityJob } from './jobs/clanActivity.js'
 import { getCompetitionShareData } from './services/competitions.service.js'
 import { getBingo } from './services/bingo.service.js'
 import { startEventsPurgeJob } from './jobs/purgeEvents.js'
@@ -2198,6 +2199,7 @@ if (runsJobs()) {
   startBingoJob()
   startClanImportJob()
   startClanDiscordJob()
+  startClanActivityJob()
   startEventsPurgeJob()
   startWrappedStandingsJob()
   startTwinCurvesJob()

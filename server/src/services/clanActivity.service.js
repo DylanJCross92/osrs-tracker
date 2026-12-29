@@ -6,9 +6,12 @@ import { computeRecords } from '../utils/records.js'
 import { bestPersonalRecords, bingoItems, clanHistoryRecords, competitionItems, mergeFeed, milestoneItems } from '../utils/clanActivity.js'
 
 // A clan's Activity tab: what happened lately (99s and big milestones, competitions starting and finishing) and the clan's records (best day,
-// week and streak of any member, most wins, most 99s). All of it comes from data the site already keeps. Records read members' snapshots, so the
-// answer is kept for a few minutes.
-const CACHE_MS = 5 * 60_000
+// week and streak of any member, most wins, most 99s). All of it comes from data the site already keeps. Records read up to a year of members'
+// snapshots, which takes seconds for a big clan, so nobody waits for it: a background job (jobs/clanActivity.js, on the worker) works every clan's
+// answer out every ten minutes and keeps it in the database. Opening the tab reads the kept copy; only a clan with no copy (a new one, or the job
+// has not run for a long time) is worked out on the spot.
+const MEMORY_MS = 60_000 // this process remembers what it just read
+const STALE_MS = 45 * 60_000 // a kept copy older than this is not trusted (the job is not running), so it is worked out again
 const MAX_RECORD_MEMBERS = 300
 const RECORD_HISTORY_DAYS = 400
 const RECORD_CHUNK = 15
@@ -70,21 +73,52 @@ async function compute(clan) {
   return { feed, records: [...bestPersonalRecords(personal), ...clanHistoryRecords(competitions, counts)] }
 }
 
-/** { feed, records } for a clan (see utils/clanActivity.js for their shapes). */
-export async function getClanActivity(clan) {
-  const hit = cache.get(clan.id)
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value
-  // Two people opening the tab at once share one calculation.
+async function readKept(clanId) {
+  const { rows } = await pool.query('SELECT value, computed_at FROM clan_activity_cache WHERE clan_id = $1', [clanId])
+  return rows[0] ? { value: rows[0].value, at: new Date(rows[0].computed_at).getTime() } : null
+}
+
+/** Works a clan's answer out now and keeps it in the database (and in memory). Two at once for one clan share one calculation. */
+export function refreshClanActivity(clan) {
   if (!pending.has(clan.id)) {
     pending.set(
       clan.id,
       compute(clan)
-        .then((value) => {
+        .then(async (value) => {
           cache.set(clan.id, { at: Date.now(), value })
+          await pool
+            .query(
+              `INSERT INTO clan_activity_cache (clan_id, value, computed_at) VALUES ($1, $2::jsonb, now())
+               ON CONFLICT (clan_id) DO UPDATE SET value = EXCLUDED.value, computed_at = now()`,
+              [clan.id, JSON.stringify(value)],
+            )
+            .catch((err) => console.error('[clan-activity] could not keep the answer:', err.message))
           return value
         })
         .finally(() => pending.delete(clan.id)),
     )
   }
   return pending.get(clan.id)
+}
+
+/** The ids of the clans whose kept answer is missing or older than `olderThanMs`, for the background job. */
+export async function clansNeedingActivity(olderThanMs) {
+  const { rows } = await pool.query(
+    `SELECT c.id FROM clans c LEFT JOIN clan_activity_cache a ON a.clan_id = c.id
+     WHERE a.clan_id IS NULL OR a.computed_at < now() - ($1 * interval '1 millisecond') ORDER BY a.computed_at NULLS FIRST`,
+    [olderThanMs],
+  )
+  return rows.map((r) => r.id)
+}
+
+/** { feed, records } for a clan (see utils/clanActivity.js for their shapes). */
+export async function getClanActivity(clan) {
+  const hit = cache.get(clan.id)
+  if (hit && Date.now() - hit.at < MEMORY_MS) return hit.value
+  const kept = await readKept(clan.id).catch(() => null)
+  if (kept && Date.now() - kept.at < STALE_MS) {
+    cache.set(clan.id, { at: Date.now(), value: kept.value })
+    return kept.value
+  }
+  return refreshClanActivity(clan)
 }
