@@ -11,10 +11,35 @@ const progress = (extra = {}) => ({ import: { status: 'running', total: 10, adde
 beforeEach(() => {
   vi.useFakeTimers()
   clansApi.importProgress.mockReset()
+  localStorage.clear()
 })
 afterEach(() => vi.useRealTimers())
 
 describe('the import progress strip', () => {
+  it('can be folded to its top line, and stays folded on the next visit', async () => {
+    clansApi.importProgress.mockResolvedValue(progress({ skippedCount: 1, skipped: [{ name: 'Gone', reason: 'No such player' }] }))
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    const details = () => w.find('#cimp-details').attributes('style') || ''
+    expect(details()).not.toContain('display: none')
+    expect(w.find('.cimp-skipped').exists()).toBe(true)
+    await w.find('.cimp-collapse').trigger('click')
+    expect(details()).toContain('display: none')
+    expect(w.find('.cimp-collapse').attributes('aria-expanded')).toBe('false')
+    expect(w.find('.cimp-strip').classes()).toContain('is-collapsed')
+    expect(w.find('.cimp-skipped').exists()).toBe(false)
+    expect(w.find('.cimp-title').text()).toBe('Importing your clan from Wise Old Man') // the top line stays
+    expect(w.find('.cimp-pct').text()).toBe('20%')
+    expect(w.find('.cimp-edge').attributes('aria-valuenow')).toBe('20') // the bar moves to the bottom edge
+    expect(w.find('.cimp-edge i').attributes('style')).toContain('width: 20%')
+    const again = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(again.find('.cimp-collapse').attributes('aria-expanded')).toBe('false')
+    await again.find('.cimp-collapse').trigger('click')
+    expect(again.find('.cimp-collapse').attributes('aria-expanded')).toBe('true')
+    expect(again.find('.cimp-edge').exists()).toBe(false)
+  })
+
   it('shows nothing when the clan was not imported', async () => {
     clansApi.importProgress.mockResolvedValue({ import: null })
     const w = mount(ClanImportProgress, { props: { slug: 'c' } })

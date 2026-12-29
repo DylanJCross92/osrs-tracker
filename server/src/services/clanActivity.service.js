@@ -11,6 +11,7 @@ import { bestPersonalRecords, bingoItems, clanHistoryRecords, competitionItems, 
 const CACHE_MS = 5 * 60_000
 const MAX_RECORD_MEMBERS = 300
 const RECORD_HISTORY_DAYS = 400
+const RECORD_CHUNK = 15
 const cache = new Map()
 const pending = new Map()
 
@@ -26,7 +27,7 @@ async function compute(clan) {
   const who = new Map(people.map((p) => [p.id, { username: p.username.toLowerCase(), displayName: p.display_name }]))
   const ids = people.map((p) => p.id)
 
-  const [milestones, competitions, ninetyNines, snaps, bingos] = await Promise.all([
+  const [milestones, competitions, ninetyNines, bingos] = await Promise.all([
     ids.length
       ? pool.query(
           `SELECT m.player_id, m.milestone_type, m.skill, m.value, m.occurred_at,
@@ -41,24 +42,29 @@ async function compute(clan) {
     ids.length
       ? pool.query(`SELECT player_id, count(*)::int AS count FROM player_milestones WHERE player_id = ANY($1::int[]) AND milestone_type = 'skill_level' AND value = 99 GROUP BY player_id`, [ids])
       : { rows: [] },
-    ids.length
-      ? pool.query(
-          `SELECT player_id, captured_at, overall_xp, overall_level, skills FROM snapshots
-           WHERE player_id = ANY($1::int[]) AND captured_at > now() - ($2 * interval '1 day') ORDER BY player_id, captured_at`,
-          [ids, RECORD_HISTORY_DAYS],
-        )
-      : { rows: [] },
     listClanBingo(clan.id, 50),
   ])
 
   const feed = mergeFeed([...milestoneItems(milestones.rows, who, titles()), ...competitionItems(competitions), ...bingoItems(bingos)])
 
-  const byId = new Map()
-  for (const r of snaps.rows) {
-    if (!byId.has(r.player_id)) byId.set(r.player_id, [])
-    byId.get(r.player_id).push({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills })
+  // Records read up to a year of snapshots for up to 300 members, each with every skill: loaded all at once that is hundreds of MB (it once used up
+  // the server's memory), so the members are read a few at a time and each one's snapshots are dropped as soon as their records are worked out.
+  const personal = []
+  for (let i = 0; i < people.length; i += RECORD_CHUNK) {
+    const chunk = people.slice(i, i + RECORD_CHUNK)
+    const { rows } = await pool.query(
+      `SELECT player_id, captured_at, overall_xp, overall_level, skills FROM snapshots
+       WHERE player_id = ANY($1::int[]) AND captured_at > now() - ($2 * interval '1 day') ORDER BY player_id, captured_at`,
+      [chunk.map((p) => p.id), RECORD_HISTORY_DAYS],
+    )
+    const byId = new Map()
+    for (const r of rows) {
+      if (!byId.has(r.player_id)) byId.set(r.player_id, [])
+      byId.get(r.player_id).push({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills })
+    }
+    for (const p of chunk) personal.push({ who: who.get(p.id), records: computeRecords(byId.get(p.id) || [], { createdAt: p.created_at }).records })
+    await new Promise((resolve) => setImmediate(resolve)) // let other requests through between chunks
   }
-  const personal = people.map((p) => ({ who: who.get(p.id), records: computeRecords(byId.get(p.id) || [], { createdAt: p.created_at }).records }))
   const counts = ninetyNines.rows.map((r) => ({ ...who.get(r.player_id), count: r.count })).filter((r) => r.username)
 
   return { feed, records: [...bestPersonalRecords(personal), ...clanHistoryRecords(competitions, counts)] }

@@ -20,7 +20,7 @@ async function open(members) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/clans/:slug', name: 'clan', component: ClanView }, { path: '/clans/:slug/wrapped', name: 'clanWrapped', component: ClanView }, { path: '/clans/:slug/start', name: 'clanStart', component: { template: '<i />' } }, { path: '/clans', name: 'clans', component: { template: '<i />' } }, { path: '/player/:username', name: 'playerDetail', component: { template: '<i />' } }] })
   router.push('/clans/c?tab=members')
   await router.isReady()
-  const w = mount(ClanView, { global: { plugins: [createPinia(), router], stubs: { ThemedAvatar: true, OverallLevel: true, CopyButton: true, ClanAskToJoin: true } } })
+  const w = mount(ClanView, { global: { plugins: [createPinia(), router], stubs: { ThemedAvatar: true, OverallLevel: true, CopyButton: true, ClanJoinModal: true } } })
   await flushPromises()
   return w
 }
@@ -52,7 +52,7 @@ describe('who runs a clan', () => {
   it('tucks a big staff behind a button that lists them when opened', async () => {
     const mods = ['M1', 'M2', 'M3', 'M4', 'M5'].map((n) => member(n, { role: 'mod' }))
     const w = await open([member('Boss', { isOwner: true }), ...mods])
-    expect(w.find('.cd-meta').text()).toContain('5 moderators')
+    expect(w.find('.cd-meta').text()).toContain('Moderators 5')
     expect(w.find('.cd-meta').text()).not.toContain('M1')
     expect(w.find('#cd-mods').exists()).toBe(false)
     await w.find('.cd-mods-toggle').trigger('click')

@@ -17,9 +17,7 @@
         <RouterLink class="cmt-clan" :to="{ name: 'clan', params: { slug } }">← {{ clanName }}</RouterLink>
         <div class="cwy-title">
           <h1>Clan Wrapped {{ year }}</h1>
-          <div v-if="years.length > 1" class="cbg-tabs" role="tablist" aria-label="Year">
-            <button v-for="y in years" :key="y" type="button" class="cbg-tab" :class="{ on: y === year }" role="tab" :aria-selected="y === year" @click="pick(y)">{{ y }}</button>
-          </div>
+          <SiteSelect v-if="years.length > 1" class="cwy-pick" :model-value="year" :options="years.map((y) => ({ value: y, label: String(y) }))" aria-label="Year" @update:model-value="pick" />
         </div>
       </header>
 
@@ -212,6 +210,7 @@ import ClanWrappedRoster from '@/components/clans/ClanWrappedRoster.vue'
 import ClanWrappedYear from '@/components/clans/ClanWrappedYear.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import SiteSelect from '@/components/SiteSelect.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import SharePreview from '@/components/SharePreview.vue'
 import { useToast } from '@/composables/useToast'
@@ -220,6 +219,7 @@ import { track } from '@/utils/analytics'
 import { activityIcon } from '@/utils/hiscoreActivities'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'
 import { ACHIEVEMENT_COPY, AWARDS, TIER_NAMES, achievementProgress, achievementValue, identityOf, maxedLine } from '@/utils/clanWrappedText'
+import '@/assets/css/shared-dashboard+planner+4more.css'
 import '@/assets/css/clan.css'
 import '@/assets/css/clan-wrapped.css'
 

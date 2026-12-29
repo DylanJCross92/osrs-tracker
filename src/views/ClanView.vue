@@ -9,73 +9,73 @@
     </section>
 
     <template v-else-if="view">
-      <header class="cd-head cbn">
+    <div class="chx-layout">
+      <!-- Who the clan is, what to do about it, the week in four numbers and the facts: a column beside the page, so the content starts at the top -->
+      <header class="cd-head cbn chx-side">
         <div class="cd-top">
           <RouterLink class="hero-back" :to="{ name: 'clans' }">← All clans</RouterLink>
-          <span v-if="roleLabel" class="clan-role">{{ roleLabel }}</span>
-          <span v-if="view.clan.official" class="clan-role is-official">Official</span>
         </div>
-        <div class="cd-title">
-          <h1>{{ view.clan.name }}</h1>
-          <div class="cbn-actions">
-            <RouterLink class="btn btn-ghost" :to="{ name: 'clanWrapped', params: { slug: view.clan.slug } }">Clan Wrapped {{ wrappedYear }}</RouterLink>
-            <button v-if="view.viewer.inviteToken" class="btn btn-primary cd-copy cbn-invite" type="button" @click="inviteOpen = true"><ShareIcon name="share" />Invite people</button>
-            <CopyButton v-else class="btn btn-ghost cd-copy" :action="() => copy(clansApi.pageUrl(view.clan.slug), 'Clan page link copied')">Copy page link</CopyButton>
+        <!-- The clan's identity: a crest with its first letter beside the name, and what the viewer is to it -->
+        <div class="chx-id">
+          <span class="chx-crest" aria-hidden="true">{{ crestLetter }}</span>
+          <div class="cd-title">
+            <h1>{{ view.clan.name }}</h1>
+            <span v-if="roleLabel || view.clan.official" class="chx-tags">
+              <span v-if="roleLabel" class="clan-role">{{ roleLabel }}</span>
+              <span v-if="view.clan.official" class="clan-role is-official">Official</span>
+            </span>
           </div>
         </div>
         <p v-if="view.clan.description" class="cd-desc">{{ view.clan.description }}</p>
-        <p class="cd-meta">
-          <span v-if="foundedText" class="cd-staff" title="The date the group was started on Wise Old Man">Founded <b>{{ foundedText }}</b></span>
-          <span v-else>Created {{ createdText }}</span>
-          <span v-if="view.clan.clanChat" class="cd-staff">Clan chat <b>{{ view.clan.clanChat }}</b></span>
-          <span v-if="view.clan.homeworld" class="cd-staff">Homeworld <b>{{ view.clan.homeworld }}</b></span>
-          <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
-          <span v-if="mods.length && mods.length <= MODS_INLINE" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
-            <template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template>
-          </span>
-          <span v-else-if="mods.length" class="cd-staff">
-            <button type="button" class="btn-text cd-mods-toggle" :aria-expanded="modsOpen" aria-controls="cd-mods" @click="modsOpen = !modsOpen"><b>{{ mods.length }}</b> moderators <span aria-hidden="true">{{ modsOpen ? '↑' : '↓' }}</span></button>
-          </span>
-          <span v-if="links.length" class="cd-staff cd-links">
-            <template v-for="(l, i) in links" :key="l.kind"><template v-if="i"> · </template><a :href="l.href" target="_blank" rel="noopener noreferrer nofollow ugc">{{ l.label }}</a></template>
-          </span>
-        </p>
-        <p v-if="modsOpen && mods.length > MODS_INLINE" id="cd-mods" class="cd-mods">
-          <template v-for="(m, i) in mods" :key="m.username"><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink><template v-if="i < mods.length - 1"> · </template></template>
-        </p>
+        <div class="cbn-actions">
+          <button v-if="canAsk" class="btn btn-primary chx-join" type="button" aria-haspopup="dialog" @click="joinOpen = true">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</button>
+          <button v-if="view.viewer.inviteToken" class="btn btn-primary cd-copy cbn-invite" type="button" @click="inviteOpen = true"><ShareIcon name="share" />Invite people</button>
+          <RouterLink class="btn btn-ghost chx-wrapped" :to="{ name: 'clanWrapped', params: { slug: view.clan.slug } }">
+            <span class="chx-wrapped-l"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>Clan Wrapped {{ wrappedYear }}</span>
+            <span aria-hidden="true">→</span>
+          </RouterLink>
+          <CopyButton v-if="!view.viewer.inviteToken" class="btn btn-ghost cd-copy chx-link" done-label="Link copied!" :action="share"><ShareIcon name="share" />Share</CopyButton>
+        </div>
+        <p v-if="!view.viewer.role && !view.clan.acceptingRequests" class="chx-closed">This clan is not taking new join requests right now.</p>
         <dl class="cbn-stats">
           <div><dt>Members</dt><dd>{{ view.members.length }}</dd></div>
           <div><dt>XP this week</dt><dd :class="{ 'is-gain': weekTotal > 0 }">{{ weekTotal > 0 ? `+${formatXp(weekTotal)}` : '-' }}</dd></div>
           <div><dt>Active this week</dt><dd>{{ activeCount }}</dd></div>
           <div><dt>Live competitions</dt><dd>{{ liveCount }}</dd></div>
         </dl>
+        <div class="chx-facts">
+        <p class="cd-meta">
+          <span v-if="foundedText" class="cd-staff" title="The date the group was started on Wise Old Man">Founded <b>{{ foundedText }}</b></span>
+          <span v-else>Created <b>{{ createdText }}</b></span>
+          <span v-if="view.clan.clanChat" class="cd-staff">Clan chat <b>{{ view.clan.clanChat }}</b></span>
+          <span v-if="view.clan.homeworld" class="cd-staff">Homeworld <b>{{ view.clan.homeworld }}</b></span>
+          <span v-if="owner" class="cd-staff">Owner <RouterLink :to="profileRoute(owner)">{{ owner.displayName }}</RouterLink></span>
+          <span v-if="mods.length && mods.length <= MODS_INLINE" class="cd-staff">{{ mods.length === 1 ? 'Moderator' : 'Moderators' }}
+            <span class="chx-v"><template v-for="(m, i) in mods" :key="m.username"><template v-if="i">, </template><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink></template></span>
+          </span>
+          <span v-else-if="mods.length" class="cd-staff">Moderators
+            <button type="button" class="btn-text cd-mods-toggle" :aria-expanded="modsOpen" aria-controls="cd-mods" @click="modsOpen = !modsOpen"><b>{{ mods.length }}</b> <span aria-hidden="true">{{ modsOpen ? '↑' : '↓' }}</span></button>
+          </span>
+          <span v-if="links.length" class="cd-staff cd-links">Links
+            <span class="chx-v"><template v-for="(l, i) in links" :key="l.kind"><template v-if="i"> · </template><a :href="l.href" target="_blank" rel="noopener noreferrer nofollow ugc">{{ l.label }}</a></template></span>
+          </span>
+        </p>
+        <p v-if="modsOpen && mods.length > MODS_INLINE" id="cd-mods" class="cd-mods">
+          <template v-for="(m, i) in mods" :key="m.username"><RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink><template v-if="i < mods.length - 1"> · </template></template>
+        </p>
+        </div>
       </header>
 
+      <div class="chx-content">
       <ClanImportProgress v-if="view.viewer.canManage" :slug="view.clan.slug" @progress="load" />
 
-      <div class="clan-grid" :class="{ 'cbn-solo': view.viewer.role }">
+      <div class="clan-grid cbn-solo">
         <div class="clan-main">
-          <!-- People waiting to be let in -->
-          <section v-if="view.requests.length" class="cl-sec clan-requests" aria-labelledby="clan-req-h">
-            <header class="cl-sec-head">
-              <h2 id="clan-req-h" class="sec-title">Join requests <span class="clan-req-count">{{ view.requests.length }}</span></h2>
-              <span class="dash-hint">asked through the invite link</span>
-            </header>
-            <ul class="clan-reqs cl-panel">
-              <li v-for="r in view.requests" :key="r.username" class="clan-req">
-                <RouterLink class="tav-link" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="r.username" /></RouterLink>
-                <div class="clan-who">
-                  <span class="clan-name"><RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink></span>
-                  <small><OverallLevel :level="r.overallLevel" empty="Not synced yet" /> · asked {{ agoText(r.requestedAt) }}</small>
-                  <RequirementChecks v-if="r.checks" :checks="r.checks" compact :label="`How ${r.displayName} measures up`" />
-                </div>
-                <span class="clan-req-actions">
-                  <button class="btn btn-primary clan-req-yes" type="button" :disabled="busy" @click="answer(r, true)">Approve</button>
-                  <button class="btn btn-ghost clan-req-no" type="button" :disabled="busy" @click="answer(r, false)">Decline</button>
-                </span>
-              </li>
-            </ul>
-          </section>
+          <!-- People waiting to be let in: a line on every tab until they are answered, and the Requests tab itself -->
+          <p v-if="view.viewer.canManage && view.requests.length && tab !== 'requests'" class="chx-waiting">
+            <b>{{ view.requests.length }} {{ view.requests.length === 1 ? 'person is' : 'people are' }} waiting to join.</b>
+            <button class="btn-text" type="button" @click="setTab('requests')">Review requests →</button>
+          </p>
 
           <!-- Where to look -->
           <div class="cbn-tabs" role="tablist" aria-label="Clan sections">
@@ -85,8 +85,9 @@
           </div>
 
           <!-- The clan at a glance: what is on, who is ahead and what happened lately -->
-          <template v-if="tab === 'overview'">
-            <section class="cl-sec" aria-labelledby="clan-comp-h">
+          <div v-if="tab === 'overview'" class="chx-ov">
+            <!-- What is on now (or next), across the whole top -->
+            <section v-if="featured.length || view.viewer.canManage" class="cl-sec chx-ov-comp" aria-labelledby="clan-comp-h">
               <header class="cl-sec-head">
                 <h2 id="clan-comp-h" class="sec-title">{{ featured.length ? (featured[0].status === 'running' ? 'On now' : 'Next up') : 'Competitions' }}</h2>
                 <RouterLink v-if="view.viewer.canManage" class="btn btn-primary clan-start" :to="{ name: 'clanStart', params: { slug: view.clan.slug } }">Start a competition</RouterLink>
@@ -95,14 +96,37 @@
               <p v-else class="dash-empty">{{ view.viewer.canManage ? 'No competition is on. Start one and everyone in the clan takes part.' : 'No competition is on right now.' }}</p>
             </section>
 
+            <!-- What the clan has done so far, as big numbers -->
+            <dl class="chx-glance" aria-label="The clan so far">
+              <div><dt>Total XP</dt><dd>{{ formatXp(totalXp) }}</dd></div>
+              <div><dt>Total level</dt><dd>{{ totalLevel.toLocaleString('en-US') }}</dd></div>
+              <div v-if="maxedCount"><dt>Maxed members</dt><dd>{{ maxedCount }}</dd></div>
+              <div v-if="ranCount"><dt>Competitions run</dt><dd>{{ ranCount }}</dd></div>
+              <div v-if="bestDay"><dt>Best day</dt><dd>{{ formatXp(bestDay.value) }}</dd></div>
+            </dl>
+
+            <!-- What happened lately and the clan's records -->
+            <ClanActivity :slug="view.clan.slug" compact @loaded="activityData = $event" @more="setTab('activity')" />
+
+            <!-- Who is on top, and what is on -->
+            <div class="chx-ov-side">
             <section v-if="topGainers.length" class="cl-sec" aria-labelledby="clan-top-h">
               <header class="cl-sec-head">
-                <h2 id="clan-top-h" class="sec-title">Top gainers this week</h2>
+                <h2 id="clan-top-h" class="sec-title">Top this week</h2>
                 <button class="btn-text" type="button" @click="setTab('members')">All members →</button>
               </header>
-              <ol class="cbn-top">
-                <li v-for="(m, i) in topGainers" :key="m.username">
-                  <span class="cn-rank" :class="{ gold: i === 0 }" aria-hidden="true">{{ i + 1 }}</span>
+              <div class="chx-lead">
+                <RouterLink class="tav-link" :to="profileRoute(topGainers[0])" :aria-label="`Open ${topGainers[0].displayName}'s profile`"><ThemedAvatar frame="chx-lead-avatar" :name="topGainers[0].username" /></RouterLink>
+                <span class="chx-lead-who">
+                  <small>Leading the week</small>
+                  <RouterLink :to="profileRoute(topGainers[0])">{{ topGainers[0].displayName }}</RouterLink>
+                  <small v-if="leadShare">{{ leadShare }}% of the clan's XP</small>
+                </span>
+                <b class="chx-lead-gain">+{{ formatXp(topGainers[0].weekGain) }}</b>
+              </div>
+              <ol v-if="topGainers.length > 1" class="cbn-top" start="2">
+                <li v-for="(m, i) in topGainers.slice(1)" :key="m.username">
+                  <span class="cn-rank" aria-hidden="true">{{ i + 2 }}</span>
                   <RouterLink class="tav-link" :to="profileRoute(m)" :aria-label="`Open ${m.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="m.username" /></RouterLink>
                   <span class="cn-who">
                     <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
@@ -113,7 +137,6 @@
               </ol>
             </section>
             <p v-else-if="view.members.length" class="dash-empty">Nobody in the clan has gained XP in the last 7 days.</p>
-
             <section v-if="recent.length" class="cl-sec" aria-labelledby="clan-recent-h">
               <header class="cl-sec-head">
                 <h2 id="clan-recent-h" class="sec-title">Recent results</h2>
@@ -121,7 +144,8 @@
               </header>
               <ClanCompetitionList :items="recent" />
             </section>
-          </template>
+            </div>
+          </div>
 
           <!-- Competitions and bingos, in one list -->
           <section v-else-if="tab === 'competitions'" class="cl-sec" aria-labelledby="clan-comp-all-h">
@@ -138,6 +162,29 @@
               <ClanCompetitionList :items="shownEntries" />
               <button v-if="hiddenPast > 0" class="btn-text cbg-more" type="button" @click="showAllPast = true">Show {{ hiddenPast }} older</button>
             </template>
+          </section>
+
+          <!-- Join requests -->
+          <section v-else-if="tab === 'requests' && view.viewer.canManage" class="cl-sec clan-requests" aria-labelledby="clan-req-h">
+            <header class="cl-sec-head">
+              <h2 id="clan-req-h" class="sec-title">Join requests <span v-if="view.requests.length" class="clan-req-count">{{ view.requests.length }}</span></h2>
+              <span class="dash-hint">asked from this page or through the invite link</span>
+            </header>
+            <p v-if="!view.requests.length" class="dash-empty">Nobody is waiting to join. When someone asks, they show up here and in your notifications.</p>
+            <ul v-else class="clan-reqs cl-panel">
+              <li v-for="r in view.requests" :key="r.username" class="clan-req" :class="{ 'is-focus': r.username.toLowerCase() === focusUser }" :data-request="r.username">
+                <RouterLink class="tav-link" :to="profileRoute(r)" :aria-label="`Open ${r.displayName}'s profile`"><ThemedAvatar frame="clan-avatar" :name="r.username" /></RouterLink>
+                <div class="clan-who">
+                  <span class="clan-name"><RouterLink :to="profileRoute(r)">{{ r.displayName }}</RouterLink></span>
+                  <small><OverallLevel :level="r.overallLevel" empty="Not synced yet" /> · asked {{ agoText(r.requestedAt) }}</small>
+                  <RequirementChecks v-if="r.checks" :checks="r.checks" compact :label="`How ${r.displayName} measures up`" />
+                </div>
+                <span class="clan-req-actions">
+                  <button class="btn btn-primary clan-req-yes" type="button" :disabled="busy" @click="answer(r, true)">Approve</button>
+                  <button class="btn btn-ghost clan-req-no" type="button" :disabled="busy" @click="answer(r, false)">Decline</button>
+                </span>
+              </li>
+            </ul>
           </section>
 
           <!-- Members -->
@@ -205,9 +252,13 @@
               <h2 id="clan-members-h" class="sec-title">Members</h2>
               <span class="dash-hint">XP gained in the last 7 days</span>
             </header>
-            <ClanAddMember v-if="view.viewer.canManage" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" />
+            <!-- One row of tools: find someone already here, or add someone new in a window of its own -->
+            <div v-if="view.viewer.canManage || view.members.length > 12" class="chx-mtools">
+              <input v-if="view.members.length > 12" v-model="memberQuery" class="cimp-search" type="search" autocomplete="off" placeholder="Find a member" aria-label="Find a member" data-1p-ignore />
+              <button v-if="view.viewer.canManage" class="btn btn-ghost chx-add-btn" type="button" aria-haspopup="dialog" @click="addOpen = true">+ Add member</button>
+            </div>
+            <ClanAddMemberModal v-if="view.viewer.canManage && addOpen" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" @close="addOpen = false" />
             <p v-if="!view.members.length" class="dash-empty">Nobody has joined yet. Share the invite link and the members show up here.</p>
-            <input v-if="view.members.length > 12" v-model="memberQuery" class="cimp-search" type="search" autocomplete="off" placeholder="Find a member" aria-label="Find a member" data-1p-ignore />
             <p v-if="view.members.length && !shownMembers.length" class="dash-empty">Nobody here by that name.</p>
             <ul v-else-if="view.members.length" class="clan-members cl-panel">
               <li v-for="m in shownMembers" :key="m.username" class="clan-member">
@@ -234,19 +285,12 @@
           </section>
         </div>
 
-        <aside v-if="!view.viewer.role" class="clan-side">
-          <section id="join" class="cl-sec">
-            <header class="cl-sec-head"><h2 class="sec-title">{{ view.clan.openJoin ? 'Join this clan' : 'Ask to join' }}</h2></header>
-            <div class="cl-panel cl-panel-pad">
-              <ClanAskToJoin v-if="view.clan.acceptingRequests" :slug="view.clan.slug" :instant="view.clan.openJoin" :requirements="view.clan.requirements" from="clan_page" :members="view.members.map((m) => m.username.toLowerCase())" @joined="load" />
-              <p v-else class="clan-note">This clan is not taking new join requests right now.</p>
-            </div>
-          </section>
-
-        </aside>
       </div>
+      </div>
+    </div>
     </template>
 
+    <ClanJoinModal v-if="joinOpen && view" :clan="view.clan" :members="view.members.map((m) => m.username.toLowerCase())" @close="joinOpen = false" @joined="load" />
     <ClanInviteModal v-if="inviteOpen && view?.viewer.inviteToken" :clan="view.clan" :token="view.viewer.inviteToken" @close="inviteOpen = false" />
   </div>
 </template>
@@ -257,8 +301,8 @@ import CopyButton from '@/components/CopyButton.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ClanAddMember from '@/components/clans/ClanAddMember.vue'
-import ClanAskToJoin from '@/components/clans/ClanAskToJoin.vue'
+import ClanAddMemberModal from '@/components/clans/ClanAddMemberModal.vue'
+import ClanJoinModal from '@/components/clans/ClanJoinModal.vue'
 import ClanCompetitionList from '@/components/clans/ClanCompetitionList.vue'
 import ClanActivity from '@/components/clans/ClanActivity.vue'
 import ClanDetailsSettings from '@/components/clans/ClanDetailsSettings.vue'
@@ -301,6 +345,9 @@ const busy = ref(false)
 // A button that needs a second press to act holds its key here until pressed again or left.
 const confirming = ref('')
 const inviteOpen = ref(false)
+// Asking to join opens from a button in the header (and from a link ending in #join).
+const joinOpen = ref(false)
+const canAsk = computed(() => Boolean(view.value) && !view.value.viewer.role && view.value.clan.acceptingRequests)
 // The clan's bingos load with the clan (null until then) and are listed with its competitions.
 const bingos = ref(null)
 async function loadBingos() {
@@ -314,6 +361,7 @@ async function loadBingos() {
 async function load() {
   try {
     view.value = await clansApi.get(route.params.slug)
+    if (tab.value === 'requests' && !view.value.viewer.canManage) tab.value = 'overview'
     notFound.value = false
     setPageMeta({ title: view.value.clan.name, description: `${view.value.clan.name}, a clan on TickGains.`, path: `/clans/${view.value.clan.slug}` })
     loadBingos()
@@ -325,7 +373,11 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  showFocused()
+  if (route.hash === '#join' && canAsk.value) joinOpen.value = true
+})
 watch(() => route.params.slug, () => {
   bingos.value = null
   filter.value = 'all'
@@ -369,6 +421,21 @@ async function copy(text, done) {
   }
 }
 
+
+// Share the clan's page: the phone's own share sheet where there is one (nothing is celebrated, the sheet is the answer), otherwise the link is copied.
+async function share() {
+  const url = clansApi.pageUrl(view.value.clan.slug)
+  if (typeof navigator.share === 'function') {
+    track('clan_share', { method: 'native', item: view.value.clan.name })
+    try {
+      await navigator.share({ title: view.value.clan.name, text: `${view.value.clan.name} on TickGains`, url })
+    } catch {
+      // Closed without sharing.
+    }
+    return false
+  }
+  return copy(url, 'Clan page link copied')
+}
 
 async function copyInvite() {
   track('clan_share', { method: 'copy_link', item: view.value.clan.name })
@@ -524,19 +591,52 @@ const hiddenPast = computed(() => matching.value.length - shownEntries.value.len
 const TABS = computed(() => {
   const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }, { key: 'activity', label: 'Activity' }]
   const role = view.value?.viewer.role
+  if (role === 'owner' || role === 'mod') list.splice(2, 0, { key: 'requests', label: 'Requests' })
   if (role === 'owner' || role === 'mod') list.push({ key: 'report', label: 'Member report' })
   if (role) list.push({ key: 'settings', label: role === 'owner' ? 'Settings' : 'Invite' })
   return list
 })
-const tab = ref(['overview', 'members', 'competitions', 'activity', 'report', 'settings'].includes(route.query.tab) ? route.query.tab : 'overview')
+const TAB_KEYS = ['overview', 'members', 'requests', 'competitions', 'activity', 'report', 'settings']
+const tab = ref(TAB_KEYS.includes(route.query.tab) ? route.query.tab : 'overview')
+// A link that names a tab (the bell's Respond goes to ?tab=requests) opens it, also when this clan's page is already showing; the requests are fetched again so a new one is there.
+// ?request=<username> goes straight to that person's row: it scrolls into view and is highlighted until the leader answers or leaves.
+const focusUser = ref(String(route.query.request || '').toLowerCase())
+async function showFocused() {
+  if (!focusUser.value || tab.value !== 'requests' || !view.value) return
+  await nextTick()
+  const row = [...document.querySelectorAll('.clan-req')].find((el) => el.dataset.request.toLowerCase() === focusUser.value)
+  row?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+watch(() => [route.query.tab, route.query.request], async ([key, who]) => {
+  focusUser.value = String(who || '').toLowerCase()
+  const next = TAB_KEYS.includes(key) ? key : 'overview'
+  if (next !== tab.value) {
+    tab.value = next
+    if (next === 'requests') await load()
+  } else if (next === 'requests' && focusUser.value && !view.value?.requests.some((r) => r.username.toLowerCase() === focusUser.value)) {
+    await load() // a request that came in after this page loaded
+  }
+  showFocused()
+})
 function setTab(key) {
   tab.value = key
   router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
 }
-const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'competitions' ? entries.value.length : 0)
+const crestLetter = computed(() => (Array.from(String(view.value?.clan.name || '').trim())[0] || '?').toUpperCase())
+const addOpen = ref(false)
+const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'requests' ? view.value.requests.length : key === 'competitions' ? entries.value.length : 0)
 
 const weekTotal = computed(() => (view.value?.members || []).reduce((sum, m) => sum + m.weekGain, 0))
 const activeCount = computed(() => (view.value?.members || []).filter((m) => m.weekGain > 0).length)
+// What share of all the XP the clan gained this week the leader gained (left out under 1%).
+const leadShare = computed(() => (weekTotal.value > 0 && topGainers.value.length ? Math.round((topGainers.value[0].weekGain / weekTotal.value) * 100) : 0))
+// What the clan has done so far: all its members' XP and levels added up, the competitions it has run, and its biggest day (from the Activity records).
+const totalXp = computed(() => (view.value?.members || []).reduce((sum, m) => sum + (m.overallXp || 0), 0))
+const totalLevel = computed(() => (view.value?.members || []).reduce((sum, m) => sum + (m.overallLevel || 0), 0))
+const maxedCount = computed(() => (view.value?.members || []).filter((m) => m.overallLevel >= 2277).length)
+const ranCount = computed(() => entries.value.filter((c) => c.status === 'finished' || c.status === 'running').length)
+const activityData = ref(null)
+const bestDay = computed(() => activityData.value?.records.find((r) => r.key === 'best-day') || null)
 const liveCount = computed(() => entries.value.filter((c) => c.status === 'running').length)
 // What is on now (or, failing that, the next one to start), the week's top five, and the last few results.
 const featured = computed(() => {

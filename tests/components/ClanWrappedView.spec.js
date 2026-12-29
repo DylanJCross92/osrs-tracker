@@ -172,13 +172,16 @@ describe('Clan Wrapped page', () => {
     expect(w.text()).toContain('There is not a year to look back on yet')
   })
 
-  it('shows no year tabs when the clan has only one year to look back on', async () => {
+  it('shows no year dropdown when the clan has only one year to look back on', async () => {
     const w = await open({ year: 2026, years: [2026], wrapped })
-    expect(w.find('[role="tablist"]').exists()).toBe(false)
+    expect(w.find('.cwy-pick').exists()).toBe(false)
   })
 
-  it('shows a tab for each year the server lists, and no other', async () => {
+  it('shows the year in a dropdown that lists each year the server gives, and no other', async () => {
     const w = await open({ year: 2026, years: [2026, 2024], wrapped })
-    expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual(['2026', '2024'])
+    expect(w.find('.cwy-pick .ssel-btn').text()).toBe('2026')
+    expect(w.find('.ssel-menu').exists()).toBe(false)
+    await w.find('.cwy-pick .ssel-btn').trigger('click')
+    expect(w.findAll('.cwy-pick [role="option"]').map((t) => t.text().replace('✓', '').trim())).toEqual(['2026', '2024'])
   })
 })

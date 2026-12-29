@@ -1,6 +1,15 @@
 <template>
   <div class="clan-add">
-    <label class="clan-add-field">
+    <!-- Asking first (in the Add member window): the pick waits here until Add to clan is pressed -->
+    <div v-if="chosen" class="clan-add-chosen">
+      <span class="clan-add-chip">
+        <b>{{ chosen.name }}</b><small v-if="chosen.isNew">new to TickGains</small>
+        <button type="button" class="clan-add-x" aria-label="Pick someone else" :disabled="busy" @click="clearChosen">✕</button>
+      </span>
+      <button class="btn btn-primary clan-add-go" type="button" :disabled="busy" @click="add(chosen.name)">{{ busy ? 'Adding…' : 'Add to clan' }}</button>
+      <p v-if="failed.name === chosen.name && failed.message" class="clan-add-note is-error" role="alert">{{ failed.message }}</p>
+    </div>
+    <label v-else class="clan-add-field">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
       <input
         ref="inputEl"
@@ -22,9 +31,9 @@
         @keydown="onKey"
       />
     </label>
-    <p v-if="alreadyIn" class="clan-add-note">{{ alreadyIn }} is already in the clan.</p>
+    <p v-if="alreadyIn && !chosen" class="clan-add-note">{{ alreadyIn }} is already in the clan.</p>
     <CompareSuggest
-      v-if="open && (options.length || newName)"
+      v-if="!chosen && open && (options.length || newName)"
       :options="options"
       :heading="heading"
       :active="hi"
@@ -33,9 +42,9 @@
       :error="failed.name === newName ? failed.message : ''"
       track-label="Add"
       new-note="Not on TickGains yet, adding them to the clan will add them to the site"
-      @pick="add($event.displayName)"
+      @pick="pickName($event.displayName, false)"
       @hover="hi = $event"
-      @track="add(newName)"
+      @track="pickName(newName, true)"
     />
   </div>
 </template>
@@ -56,6 +65,8 @@ const props = defineProps({
   slug: { type: String, required: true },
   // The usernames already in the clan (any case), kept out of the suggestions.
   members: { type: Array, default: () => [] },
+  // Ask first: a picked name is shown with an "Add to clan" button, and nothing is added until it is pressed.
+  confirm: { type: Boolean, default: false },
 })
 const emit = defineEmits(['added'])
 
@@ -69,6 +80,7 @@ const hi = ref(-1)
 const found = ref([])
 const searched = ref(false)
 const busy = ref(false)
+const chosen = ref(null)
 const failed = reactive({ name: '', message: '' })
 let timer = null
 
@@ -148,6 +160,25 @@ function onType() {
   }, 200)
 }
 
+// A name picked from the list or typed in full: added at once, or (when asking first) held until the button is pressed.
+function pickName(name, isNew) {
+  const rsn = String(name || '').trim()
+  if (!rsn) return
+  if (!props.confirm) return add(rsn)
+  failed.name = ''
+  failed.message = ''
+  chosen.value = { name: rsn, isNew }
+  open.value = false
+}
+async function clearChosen() {
+  chosen.value = null
+  failed.name = ''
+  failed.message = ''
+  await nextTick()
+  inputEl.value?.focus()
+  openList()
+}
+
 async function add(name) {
   const rsn = String(name || '').trim()
   if (!rsn || busy.value) return
@@ -167,6 +198,7 @@ async function add(name) {
     found.value = []
     searched.value = false
     open.value = false
+    chosen.value = null
     emit('added', res)
   } catch (err) {
     failed.name = rsn
@@ -192,9 +224,9 @@ function onKey(e) {
     hi.value = (hi.value - 1 + n) % n
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    if (hi.value >= 0 && options.value[hi.value]) add(options.value[hi.value].displayName)
-    else if (options.value.length === 1 && typing.value && options.value[0].username.toLowerCase() === term.value.toLowerCase()) add(options.value[0].displayName)
-    else if (newName.value) add(newName.value)
+    if (hi.value >= 0 && options.value[hi.value]) pickName(options.value[hi.value].displayName, false)
+    else if (options.value.length === 1 && typing.value && options.value[0].username.toLowerCase() === term.value.toLowerCase()) pickName(options.value[0].displayName, false)
+    else if (newName.value) pickName(newName.value, true)
   }
 }
 </script>

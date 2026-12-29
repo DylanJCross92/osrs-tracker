@@ -45,7 +45,7 @@ export async function getNotifications(user) {
   const MAX_REQUEST_ITEMS = 6
   const waiting = await pendingRequestsFor(user.id)
   for (const r of waiting.slice(0, MAX_REQUEST_ITEMS)) {
-    items.push({ id: `clan-request-${r.slug}-${r.username}`, type: 'clan_request', count: 1, text: `${r.displayName} asked to join ${r.clanName}`, to: `/clans/${r.slug}`, subject: r.username, createdAt: r.requestedAt })
+    items.push({ id: `clan-request-${r.slug}-${r.username}`, type: 'clan_request', count: 1, text: `${r.displayName} asked to join ${r.clanName}`, to: `/clans/${r.slug}?tab=requests&request=${encodeURIComponent(r.username)}`, subject: r.username, createdAt: r.requestedAt })
   }
   if (waiting.length > MAX_REQUEST_ITEMS) {
     const rest = (await pendingRequestCounts(user.id)).reduce((sum, c) => sum + c.n, 0) - MAX_REQUEST_ITEMS

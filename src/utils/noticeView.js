@@ -124,8 +124,8 @@ export function waitingRows(items, open = false) {
 // shout about it once: after the owner has opened the menu and seen it, it stops counting as new. (The "Profile claims"
 // line in the account menu keeps its own number.)
 
-/** Key for a "claims waiting" line, or null for any other notice. A new claim changes the line, so it counts as new again. */
-export const seenKey = (n) => (n.type === 'claims_waiting' ? `${n.id}:${n.count}` : null)
+/** Key for a line that waits on the owner (claims, people asking to join a clan), or null for any other notice. A new claim or request changes the line, so it counts as new again. */
+export const seenKey = (n) => (n.type === 'claims_waiting' || n.type === 'clan_request' || n.type === 'clan_requests' ? `${n.id}:${n.count}` : null)
 
 /** The bell's number: everything outstanding except claim lines already seen. */
 export function bellTotal(notifications, seen) {
@@ -133,7 +133,7 @@ export function bellTotal(notifications, seen) {
   return Math.max(notifications.total - hidden, 0)
 }
 
-/** The set of keys to remember after the menu was opened: every claim line showing right now. */
+/** The set of keys to remember after the menu was opened: every waiting line showing right now. */
 export const seenNow = (items) => new Set(items.map(seenKey).filter(Boolean))
 
 const storeKey = (userId) => `tg-seen-claims:${userId}`

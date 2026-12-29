@@ -147,10 +147,10 @@
 .clan-detail .clan-comp { border-color: var(--border); background: linear-gradient(180deg, var(--panel-alt), var(--panel)); }
 .clan-detail .clan-comp:hover { transform: none; }
 .clan-detail .clan-requests { border: 0; background: none; }
-.clan-detail .clan-requests .cl-panel { border-color: var(--gold); display: grid; gap: 10px; padding: 12px; }
+.clan-detail .clan-requests .cl-panel { display: grid; gap: 10px; padding: 12px; }
 .clan-detail .clan-req { background: var(--bg); }
 .clan-detail .clan-member { padding: 10px 2px; }
-.clan-detail .clan-members { display: block; }
+.clan-detail .clan-members { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
 .clan-detail .clan-danger .cl-panel { border-color: var(--border); }
 .clan-detail .clan-invite-card { margin-top: 12px; }
 .clan-role.is-official { background: rgba(var(--gold-rgb), 0.16); }
@@ -163,6 +163,17 @@
 .cimp-strip.is-live { gap: 10px; padding: 16px 0 16px 18px; border-left: 3px solid var(--gold); background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.07), transparent 70%); }
 .cimp-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cimp-live { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--xp-green); box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.5); animation: cimp-pulse 1.8s ease-out infinite; }
+.cimp-collapse { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-left: 2px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.cimp-collapse:hover, .cimp-collapse:focus-visible { border-color: var(--gold); color: var(--gold-bright); }
+.cimp-collapse svg { transition: transform 0.15s; }
+.cimp-collapse.is-open svg { transform: rotate(180deg); }
+.cimp-details { display: flex; flex-direction: column; gap: 10px; }
+.cimp-strip.is-live.is-collapsed { gap: 10px; padding-top: 12px; padding-bottom: 14px; }
+/* Folded: the progress sits under the top line as its own rounded bar, clearly a bar and clear of the strip's borders */
+.cimp-edge { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1px rgba(var(--gold-rgb), 0.18); overflow: hidden; }
+.cimp-edge i { display: block; height: 100%; min-width: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); transition: width 0.4s; }
+@media (prefers-reduced-motion: reduce) { .cimp-edge i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cimp-collapse svg { transition: none; } }
 .cimp-title { min-width: 0; flex: 1; font-size: 1.1rem; color: var(--text); overflow-wrap: anywhere; }
 .cimp-pct { flex: none; color: var(--gold-bright); font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .cimp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
@@ -219,11 +230,6 @@
 .cdsc-opt small { color: var(--muted); font-size: 0.82rem; }
 
 /* The clan page's banner, sections and overview */
-.cbn-stats { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); }
-.cbn-stats div { display: grid; gap: 2px; }
-.cbn-stats dt { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.cbn-stats dd { margin: 0; color: var(--gold-bright); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cbn-stats dd.is-gain { color: var(--xp-green); }
 .cbn-tabs { display: flex; gap: 22px; margin: 0 0 22px; border-bottom: 1px solid var(--border); overflow-x: auto; }
 .cbn-tab { display: inline-flex; align-items: center; gap: 7px; padding: 10px 2px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .cbn-tab:hover { color: var(--text); }
@@ -232,7 +238,6 @@
 .cbn-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .cbn-top li { display: grid; grid-template-columns: 28px 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .cbn-top .cn-rank { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--muted); font-size: 0.8rem; font-weight: 800; }
-.cbn-top .cn-rank.gold { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); border-color: var(--gold); color: var(--gold-ink); }
 .cbn-top .cn-who { min-width: 0; display: grid; gap: 6px; }
 .cbn-top .cn-who a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--text); text-decoration: none; }
 .cbn-top .cn-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
@@ -255,19 +260,82 @@
   .cl-sec-blurb { max-width: none; }
 }
 
-/* A tidier banner: one line of facts, the invite link always to hand beside the title */
-.clan-detail .cd-head.cbn { margin-bottom: 18px; }
-.clan-detail .cbn .cd-top { margin-bottom: 4px; }
-.clan-detail .cbn .cd-title h1 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
-.cbn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.clan-detail .cbn .cd-desc { margin: 4px 0 0; color: var(--muted); }
-.clan-detail .cbn .cd-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 6px 0 0; color: var(--muted); font-size: 0.9rem; }
-.clan-detail .cbn .cd-meta > span + span::before { content: '\00b7'; margin: 0 9px; color: var(--border-strong); }
-@media (max-width: 560px) {
-  .cbn-actions { width: 100%; }
-  .cbn-actions .btn { flex: 1 1 auto; }
+/* The clan page: a slim column beside the page with who the clan is, what to do about it, the week and the facts, all in one quiet row style */
+.chx-layout { display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: 0 56px; align-items: start; }
+.chx-content { min-width: 0; }
+.chx-side { min-width: 0; margin: 0; }
+.chx-side .cd-top { margin-bottom: 20px; }
+.chx-id { display: flex; align-items: center; gap: 16px; }
+/* A crest with the clan's first letter: gives the page a profile's identity without adding any height */
+.chx-crest { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; border: 1px solid rgba(var(--gold-rgb), 0.5); background: linear-gradient(145deg, rgba(var(--gold-rgb), 0.28), rgba(var(--gold-rgb), 0.06)); color: var(--gold-bright); font-size: 1.9rem; font-weight: 800; line-height: 1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.chx-id .cd-title { min-width: 0; }
+.chx-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chx-side .cd-top .hero-back { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.chx-side .cd-top .hero-back:hover { color: var(--gold-bright); }
+.chx-tags .clan-role { margin: 0; padding: 2px 9px; font-size: 0.62rem; letter-spacing: 0.1em; }
+.chx-side .cd-title h1 { font-size: clamp(1.7rem, 2.6vw, 2.05rem); line-height: 1.05; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.chx-side .cd-desc { margin: 18px 0 0; color: var(--muted); font-size: 0.9rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cbn-actions { display: flex; flex-direction: column; margin-top: 22px; }
+.cbn-actions .btn-primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px 14px; border-radius: 11px; font-size: 0.92rem; white-space: nowrap; }
+.cbn-actions .btn-ghost { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; margin-top: 10px; padding: 13px 16px; border-radius: 11px; font-size: 0.92rem; text-align: left; white-space: nowrap; }
+.cbn-actions .chx-wrapped { border-color: rgba(var(--gold-rgb), 0.38); background: rgba(var(--gold-rgb), 0.05); }
+.cbn-actions .chx-wrapped:hover { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.1); }
+.chx-wrapped-l { display: inline-flex; align-items: center; gap: 9px; }
+.chx-wrapped-l svg { flex: none; color: var(--gold-bright); }
+.cbn-actions .chx-link { justify-content: center; margin-top: 4px; padding: 8px; border: 0; background: none; color: var(--muted); font-size: 0.86rem; }
+.cbn-actions .chx-link:hover { background: none; color: var(--gold-bright); }
+.chx-closed { margin: 10px 0 0; color: var(--muted); font-size: 0.88rem; max-width: none; }
+/* The week in four numbers: a small title over a large number, two by two */
+.cbn-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; margin: 26px 0 0; padding: 22px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cbn-stats > div { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.cbn-stats dt { color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.cbn-stats dd { margin: 0; color: var(--gold-bright); font-size: 1.7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.cbn-stats dd.is-gain { color: var(--xp-green); }
+.chx-facts { margin-top: 18px; }
+.chx-side .cd-meta { display: block; margin: 0; color: var(--muted); font-size: 0.9rem; }
+.chx-side .cd-meta > span { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 6px 0; }
+.chx-side .cd-meta b, .chx-side .cd-meta a, .chx-v { margin: 0; color: var(--text); font-weight: 600; text-align: right; text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
+.chx-side .cd-meta a:hover { color: var(--gold-bright); }
+.chx-v a + a { margin-left: 0; }
+.chx-side .cd-meta .cd-mods-toggle { margin: 0; color: var(--text); font: inherit; }
+.chx-side .cd-meta .cd-mods-toggle b { margin: 0; }
+.chx-side .cd-mods { margin-top: 6px; padding: 8px 0 0; text-align: right; }
+@media (max-width: 960px) {
+  .chx-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .chx-side { margin-bottom: 22px; }
+  .cbn-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chx-side .cd-meta { display: flex; flex-wrap: wrap; gap: 2px 22px; }
+  .chx-side .cd-meta > span { justify-content: flex-start; gap: 6px; }
 }
-.cbn-invite { display: inline-flex; align-items: center; gap: 7px; }
+@media (max-width: 640px) {
+  .cbn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The Overview: the week's leaders beside what is on. The leader is shown large, the rest as bars. */
+.chx-ov { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 34px 44px; align-items: start; }
+.chx-ov-main { grid-column: 1; min-width: 0; }
+.chx-ov-side { grid-column: 2; min-width: 0; display: flex; flex-direction: column; gap: 26px; }
+@media (max-width: 1180px) {
+  .chx-ov { grid-template-columns: minmax(0, 1fr); }
+  .chx-ov-main, .chx-ov-side { grid-column: auto; grid-row: auto; }
+}
+.chx-lead { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; margin: 0 0 18px; padding: 0 0 18px; border-bottom: 1px solid var(--border); }
+.chx-lead-avatar { display: flex; width: 64px; height: 64px; border-radius: 14px; overflow: hidden; border: 2px solid var(--gold); }
+.chx-lead-who { min-width: 0; display: grid; gap: 2px; }
+.chx-lead-who small { color: var(--muted); font-size: 0.8rem; }
+.chx-lead-who small:first-child { color: var(--gold-bright); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.chx-lead-who a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 1.4rem; font-weight: 800; text-decoration: none; }
+.chx-lead-who a:hover { color: var(--gold-bright); text-decoration: none; }
+.chx-lead-gain { color: var(--xp-green); font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .chx-lead { grid-template-columns: 52px minmax(0, 1fr); gap: 6px 12px; }
+  .chx-lead-avatar { width: 52px; height: 52px; }
+  .chx-lead-gain { grid-column: 2; font-size: 1.5rem; }
+}
+
+/* Asking to join: a dialog opened from the header button */
+.cjm-overlay { overflow-y: auto; }
+.cjm-overlay > .cjm { margin: auto; max-width: 520px; outline: none; }
 
 /* Choosing a boss or activity for a competition: a dropdown with a search box inside */
 .cap { display: grid; gap: 6px; }
@@ -583,3 +651,47 @@
   .cbg-bt-wait { grid-column: 1 / -1; text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { .cbg-bt-caret { transition: none; } }
+
+/* People waiting to join: one line above the tabs until they are answered */
+.chx-waiting { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 18px; padding: 10px 0 10px 16px; border-left: 3px solid var(--gold); background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.08), transparent 70%); color: var(--text); font-size: 0.95rem; max-width: none; }
+.chx-waiting .btn-text:hover { text-decoration: none; color: var(--gold-bright); }
+.clan-req.is-focus { border-color: var(--gold); background: rgba(var(--gold-rgb), 0.08); box-shadow: 0 0 0 1px var(--gold); }
+
+/* The clan so far: big numbers across the top of the Overview */
+.chx-glance { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 18px 22px; margin: 0; padding: 4px 0 24px; border-bottom: 1px solid var(--border); }
+.chx-glance > div { display: grid; gap: 6px; min-width: 0; }
+.chx-glance dt { color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.chx-glance dd { margin: 0; color: var(--gold-bright); font-size: clamp(1.7rem, 3vw, 2.15rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+/* On the Overview the latest activity sits beside who is on top, and the records run full width along the bottom */
+.cav.is-compact { display: contents; }
+.cav.is-compact .cav-recent { order: 1; grid-column: 1; min-width: 0; }
+.chx-ov-side { order: 2; }
+.cav.is-compact .cav-records { order: 3; grid-column: 1 / -1; }
+.cav.is-compact .cav-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+@media (max-width: 1180px) {
+  .cav.is-compact .cav-recent, .cav.is-compact .cav-records { grid-column: auto; }
+}
+
+/* The members tools: find someone here, or open the box that adds someone new */
+.chx-mtools { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; }
+.chx-mtools .cimp-search { flex: 1 1 auto; min-width: 0; margin: 0; }
+.chx-add-btn { flex: none; white-space: nowrap; padding: 10px 16px; border-radius: 12px; font-size: 0.9rem; }
+
+/* The running (or next) competition spans the whole top of the Overview; the leader row in the narrow column is a little smaller */
+.chx-ov-comp { grid-column: 1 / -1; }
+.chx-ov-side .chx-lead { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; }
+.chx-ov-side .chx-lead-avatar { width: 56px; height: 56px; }
+.chx-ov-side .chx-lead-gain { font-size: 1.45rem; }
+.cam-help { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; max-width: none; }
+.cam { overflow: visible; }
+
+/* The player picked in the Add member window, waiting for Add to clan */
+.clan-add-chosen { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+.clan-add-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px; padding: 8px 8px 8px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg); }
+.clan-add-chip b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.clan-add-chip small { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.clan-add-x { margin-left: auto; flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.clan-add-x:hover { color: var(--text); background: var(--panel-alt); }
+.clan-add-go { flex: none; padding: 12px 20px; border-radius: 12px; }
+.clan-add-chosen .clan-add-note { flex-basis: 100%; margin: 0 2px; }
+.clan-add-note.is-error { color: var(--bad, #e07a6b); }

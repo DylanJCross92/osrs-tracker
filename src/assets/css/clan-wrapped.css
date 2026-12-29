@@ -198,3 +198,6 @@
   .cwy-person .cwy-bar { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cwy-rise { transition: none; } .cwy-anim .cwy-rise:not(.in) { opacity: 1; transform: none; } }
+
+/* The year picker: the site's dropdown, held to the title's line */
+.cwy-pick .ssel-btn { min-width: 96px; }

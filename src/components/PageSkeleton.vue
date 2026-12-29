@@ -101,16 +101,14 @@
 
   <!-- One clan -->
   <template v-else-if="kind === 'clan'">
-    <header class="card clan-head dash-sk" aria-busy="true" aria-label="Loading the clan">
-      <div class="clan-head-main" aria-hidden="true">
-        <p class="clan-kicker sk sk-w60">Clan</p>
-        <h1 class="sk sk-w300">Clan name</h1>
-        <p class="clan-desc sk sk-w60p">A line about the clan goes here.</p>
-        <p class="clan-meta sk sk-w200">0 members · created Jan 1</p>
-      </div>
-      <span class="btn btn-ghost sk sk-w140" aria-hidden="true">Copy page link</span>
+    <div class="chx-layout dash-sk" aria-busy="true" aria-label="Loading the clan">
+    <header class="chx-side" aria-hidden="true">
+      <h1 class="sk sk-w200">Clan name</h1>
+      <p class="cd-desc sk sk-w80p">A line about the clan goes here.</p>
+      <div class="cbn-actions"><span class="btn btn-ghost sk">Share</span></div>
     </header>
-    <div class="clan-grid dash-sk" aria-hidden="true">
+    <div class="chx-content">
+    <div class="clan-grid cbn-solo dash-sk" aria-hidden="true">
       <div class="clan-main">
         <section class="card clan-card">
           <header class="dash-card-head"><h2 class="sec-title">Competitions</h2></header>
@@ -121,7 +119,8 @@
           <ul class="clan-members"><li v-for="n in 5" :key="n" class="clan-member"><span class="clan-avatar sk" /><span class="clan-who"><span class="clan-name sk sk-w140">Player name</span><small class="sk sk-w100">Overall 2,376</small></span></li></ul>
         </section>
       </div>
-      <aside class="clan-side"><section class="card clan-card"><h2 class="sec-title">Invite people</h2><p class="sk sk-w80p">Share this link to invite.</p><span class="btn btn-ghost sk sk-w140">Copy invite link</span></section></aside>
+    </div>
+    </div>
     </div>
   </template>
 

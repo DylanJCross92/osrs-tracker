@@ -1,13 +1,19 @@
 <template>
   <!-- Shown to the owner and moderators of a clan that was imported: how the import is going (adding the members, then filling in their past
        progress), and what could not be added. -->
-  <section v-if="info && (running || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': !running && !info.historyFilling, 'is-live': running || info.historyFilling }" aria-live="polite" aria-label="Import from Wise Old Man">
+  <section v-if="info && (running || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': !live, 'is-live': live, 'is-collapsed': live && !expanded }" aria-live="polite" aria-label="Import from Wise Old Man">
     <template v-if="running || info.historyFilling">
       <div class="cimp-top">
         <span class="cimp-live" aria-hidden="true" />
         <b class="cimp-title">Importing your clan from Wise Old Man</b>
         <span class="cimp-pct" :title="running ? 'Step 1 of 2' : 'Step 2 of 2'">{{ running ? percent : historyPercent }}%</span>
+        <button type="button" class="cimp-collapse" :class="{ 'is-open': expanded }" :aria-expanded="expanded" aria-controls="cimp-details" :aria-label="expanded ? 'Hide the import details' : 'Show the import details'" @click="toggle">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
       </div>
+      <!-- Folded: the progress is a thin bar along the bottom edge -->
+      <span v-if="!expanded" class="cimp-edge" role="progressbar" :aria-label="running ? 'Players created' : 'Members with their past progress'" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="running ? percent : historyPercent"><i :style="{ width: `${running ? percent : historyPercent}%` }" /></span>
+      <div v-show="expanded" id="cimp-details" class="cimp-details">
       <ol class="cimp-steps">
         <li class="cimp-step" :class="running ? 'is-active' : 'is-done'">
           <span class="cimp-step-mark" aria-hidden="true">{{ running ? '1' : '✓' }}</span>
@@ -45,11 +51,12 @@
         </li>
       </ol>
       <p class="cimp-note">You can use the clan while this runs. It carries on in the background, so you can leave this page.</p>
+      </div>
     </template>
     <template v-else>
       <b>{{ info.status === 'failed' ? 'Some members could not be added in time' : 'Imported from Wise Old Man' }}</b>
     </template>
-    <div v-if="info.skippedCount" class="cimp-skipped">
+    <div v-if="info.skippedCount && (expanded || !live)" class="cimp-skipped">
       <button type="button" class="btn-text cimp-toggle" :aria-expanded="open" @click="open = !open">{{ info.skippedCount }} {{ info.skippedCount === 1 ? 'name was' : 'names were' }} not added {{ open ? '↑' : '↓' }}</button>
       <ul v-if="open">
         <li v-for="s in info.skipped" :key="s.name + s.reason"><b>{{ s.name }}</b> <span>{{ s.reason }}</span></li>
@@ -68,6 +75,24 @@ const props = defineProps({ slug: { type: String, required: true } })
 const emit = defineEmits(['progress'])
 const info = ref(null)
 const open = ref(false)
+// While the import is on, its steps can be folded away to leave the top line. The choice is kept for the next visit.
+const KEY = 'tickgains-import-folded'
+const stored = () => {
+  try {
+    return localStorage.getItem(KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+const expanded = ref(stored())
+function toggle() {
+  expanded.value = !expanded.value
+  try {
+    localStorage.setItem(KEY, expanded.value ? '0' : '1')
+  } catch {
+    // Not kept, but it still works for this visit.
+  }
+}
 let timer = null
 let last = -1
 // How fast it is going, from the last minute or so of answers.
@@ -77,6 +102,7 @@ const RUNNING_MS = 5000
 const HISTORY_MS = 15000
 
 const running = computed(() => info.value?.status === 'running')
+const live = computed(() => Boolean(running.value || info.value?.historyFilling))
 const done = computed(() => (info.value ? info.value.total - info.value.remaining : 0))
 const percent = computed(() => (info.value?.total ? Math.min(100, Math.round((done.value / info.value.total) * 100)) : 0))
 const historyReady = computed(() => (info.value ? Math.max(0, info.value.added - info.value.historyFilling) : 0))

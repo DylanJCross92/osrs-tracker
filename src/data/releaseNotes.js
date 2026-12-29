@@ -18,6 +18,13 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-28',
     items: [
+      { kind: 'improved', text: 'A new clan page. Who the clan is, what to do about it and its facts sit in a column beside the page, and the Overview now shows off what the clan has done: its total XP and levels, the competition on now across the top, recent 99s and milestones, the week\'s top members and the clan\'s records.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'Asking to join a clan is now a button that opens a small window, instead of a box taking up room on the page.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'Clan leaders get a Requests tab with everyone waiting to join. A join request in your notifications now takes you straight to that person\'s request.', link: go('Clans', '/clans') },
+      { kind: 'improved', text: 'Adding a member to your clan now opens a window: pick the player, then press Add to clan.', link: go('Clans', '/clans') },
+      { kind: 'improved', text: 'The clan import progress strip can be folded down to one line, with a thick progress bar still showing.', link: go('Import a clan', '/wise-old-man-clan-import') },
+      { kind: 'improved', text: 'Clan Wrapped lets you pick the year from a dropdown, and all the clan pages are now the same width as the rest of the site.', link: go('Clan Wrapped', '/clan-wrapped') },
+      { kind: 'fixed', text: 'Opening a big clan\'s Activity tab could use up the server\'s memory and make the site restart. It now reads the clan a few members at a time.', link: go('Clans', '/clans') },
       { kind: 'improved', text: 'Importing a clan from Wise Old Man now shows its progress in two clear steps: create the players, then import their past progress from Wise Old Man. A bigger bar and percentage, a guess at how long is left, and how many members are ready for each step.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'improved', text: 'Members of an imported clan are now added about three times faster, so a clan of 500 takes a few minutes instead of a quarter of an hour.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'improved', text: 'If you add your own player while a big clan is being imported, you no longer wait behind the whole clan to get your past progress from Wise Old Man.', link: go('Home', '/') },

@@ -66,12 +66,13 @@ describe('claims waiting and the bell number', () => {
   it('counts everything until the claim line has been seen', () => {
     expect(bellTotal(data, new Set())).toBe(4)
   })
-  it('stops counting a claim line once it was seen, but nothing else', () => {
-    expect(bellTotal(data, seenNow(data.items))).toBe(3)
+  it('stops counting claim and join-request lines once they were seen, but nothing else', () => {
+    expect(bellTotal(data, seenNow(data.items))).toBe(2)
+    expect(bellTotal({ ...data, total: 5 }, seenNow(data.items))).toBe(3)
   })
-  it('only claim lines are remembered', () => {
-    expect([...seenNow(data.items)]).toEqual(['claim-waiting-7:1'])
-    expect(seenKey(clan)).toBeNull()
+  it('only lines waiting on the owner are remembered', () => {
+    expect([...seenNow(data.items)]).toEqual(['claim-waiting-7:1', 'clan-request-x:1'])
+    expect(seenKey({ id: 'follow-1', type: 'follow', count: 1 })).toBeNull()
   })
   it('a new claim changes the line, so it counts as new again', () => {
     const seen = seenNow([claim])
