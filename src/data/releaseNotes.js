@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-29',
     items: [
+      { kind: 'improved', text: 'The page not found screen is now a little game: tap the 0 in time with the game tick, keep a streak, or look up a player from it.' },
       { kind: 'fixed', text: 'On Leaderboards, the Main and Hardcore Worlds switch no longer jumps from the left to the right while the page loads.', link: go('Leaderboards', '/leaderboard') },
       { kind: 'fixed', text: 'On Discover, your picture beside the title showed as a squashed circle with no name or rank. It is back to normal.', link: go('Discover', '/discover') },
       { kind: 'improved', text: 'Following on the home page no longer starts with a Today heading: the newest activity is taken to be today, and only an older first day is labelled.', link: go('Home', '/') },

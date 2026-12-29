@@ -1,0 +1,41 @@
+/* The 404 page: a big 0 that pulses on the game tick, a streak game, and a way to track a player. Flat, no boxes. */
+.nf { max-width: 760px; margin: 0 auto; padding: 36px 0 56px; text-align: center; }
+.nf-eyebrow { margin: 0 0 6px; color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.nf-digits { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 3vw, 28px); color: var(--gold-bright); font-size: clamp(5rem, 22vw, 9rem); font-weight: 700; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.nf-zero-wrap { position: relative; display: inline-flex; }
+.nf-zero { position: relative; z-index: 1; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; letter-spacing: inherit; cursor: pointer; transition: transform 0.12s; }
+.nf-zero:active { transform: scale(0.92); }
+.nf-zero.is-perfect { color: var(--xp-green); animation: nf-pop 0.35s ease-out; }
+.nf-zero.is-good { color: #ecc468; animation: nf-pop 0.35s ease-out; }
+.nf-zero.is-miss { color: #d9665b; animation: nf-shake 0.35s ease-out; }
+.nf-ring { position: absolute; inset: 12% 2%; border: 3px solid var(--gold); border-radius: 50%; opacity: 0; pointer-events: none; animation: nf-ring 0.6s ease-out; }
+@keyframes nf-ring { from { transform: scale(0.85); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes nf-pop { 40% { transform: scale(1.18); } }
+@keyframes nf-shake { 20% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 80% { transform: translateX(-4px); } }
+.nf h1 { margin: 14px 0 6px; font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.nf-quip { min-height: 2.8em; max-width: 520px; margin: 0 auto 14px; color: var(--muted); font-size: 1.02rem; line-height: 1.4; }
+.nf-game { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.nf-tap { min-width: 180px; }
+.nf-score { display: flex; flex-direction: column; gap: 2px; max-width: 440px; min-height: 3em; margin: 0; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.nf-score b { font-size: 1.05rem; }
+.nf-score b.is-perfect { color: var(--xp-green); }
+.nf-score b.is-good { color: var(--gold-bright); }
+.nf-score b.is-miss { color: #d9665b; }
+.nf-streak { color: var(--text); font-weight: 600; }
+.nf-find { margin-top: 38px; padding-top: 30px; border-top: 1px solid var(--border); }
+.nf-find h2 { margin: 0 0 4px; font-size: 1.3rem; }
+.nf-lede { margin: 0 0 16px; color: var(--muted); }
+.nf-search { position: relative; max-width: 460px; margin: 0 auto; text-align: left; }
+.nf-search .nav-search { position: relative; order: 0; flex: none; width: 100%; max-width: none; margin: 0; }
+.nf-search .nav-search-field input { height: 48px; font-size: 1rem; }
+.nf-search .nav-search .search-suggest { left: 0; right: 0; width: auto; max-width: none; top: calc(100% + 4px); }
+.nf-search .nav-search-key { display: none; }
+.nf-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin: 22px 0 0; }
+.nf-links a, .nf-surprise { color: var(--gold-bright); font: inherit; font-weight: 600; }
+.nf-links a:hover { text-decoration: none; }
+.nf-surprise { padding: 0; border: 0; background: none; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .nf-ring { animation: nf-flash 0.6s linear; }
+  .nf-zero.is-perfect, .nf-zero.is-good, .nf-zero.is-miss { animation: none; }
+  @keyframes nf-flash { from { opacity: 0.6; } to { opacity: 0; } }
+}

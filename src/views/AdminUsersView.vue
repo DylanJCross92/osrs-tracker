@@ -33,5 +33,5 @@ const RANGES = [7, 30, 90]
 const days = ref(30)
 const router = useRouter()
 // An account's steps open on the Visitors tab of the statistics page.
-const openVisitor = (key) => router.push({ name: 'adminStats', query: { tab: 'visitors', v: key } })
+const openVisitor = (key) => router.push({ name: 'adminStats', query: { s: 'visitors', v: key } })
 </script>

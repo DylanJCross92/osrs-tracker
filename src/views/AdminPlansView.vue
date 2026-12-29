@@ -28,7 +28,7 @@
           <h2>{{ p.name || p.visitor?.label || 'No player set' }}</h2>
           <span class="ap-meta">{{ count(p.plans.length, 'plan') }}<template v-if="p.accounts > 1"> · {{ p.accounts }} accounts</template><template v-if="p.visitors"> · {{ count(p.visitors, 'visitor') }}</template></span>
           <RouterLink v-if="p.name" class="ap-open" :to="{ name: 'playerDetail', params: { username: p.name } }" @click.stop>Profile</RouterLink>
-          <RouterLink v-else-if="p.visitor" class="ap-open" :to="{ name: 'adminStats', query: { tab: 'visitors', v: p.visitor.key } }" :title="`See what ${p.visitor.label} did`" @click.stop>Activity</RouterLink>
+          <RouterLink v-else-if="p.visitor" class="ap-open" :to="{ name: 'adminStats', query: { s: 'visitors', v: p.visitor.key } }" :title="`See what ${p.visitor.label} did`" @click.stop>Activity</RouterLink>
         </button>
         <ul v-show="isOpen(p.key)" class="ap-plans">
           <li v-for="plan in p.plans" :key="plan.source + plan.id" class="ap-plan">
@@ -36,7 +36,7 @@
               <RouterLink v-if="plan.ref" class="ap-view" :to="{ name: 'adminPlanView', params: { ref: plan.ref } }"><b>{{ plan.name }}</b></RouterLink>
               <b v-else>{{ plan.name }}</b>
               <em v-if="plan.source === 'working'" class="ap-tag">Not saved</em>
-              <RouterLink v-if="plan.owner" class="ap-visitor" :to="{ name: 'adminStats', query: { tab: 'visitors', v: plan.owner.key } }" :title="`See what ${plan.owner.label} did`">{{ plan.owner.label }}</RouterLink>
+              <RouterLink v-if="plan.owner" class="ap-visitor" :to="{ name: 'adminStats', query: { s: 'visitors', v: plan.owner.key } }" :title="`See what ${plan.owner.label} did`">{{ plan.owner.label }}</RouterLink>
               <small>{{ plan.hoursPerDay ? `${plan.hoursPerDay} h/day` : '' }}<template v-if="strategy(plan)"> · {{ strategy(plan) }}</template><template v-if="plan.updatedAt"> · updated {{ ago(plan.updatedAt) }}</template></small>
             </div>
             <ul v-if="plan.goals.length" class="ap-goals">
