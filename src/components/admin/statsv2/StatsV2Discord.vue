@@ -96,6 +96,7 @@ import { count, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
 
@@ -121,8 +122,9 @@ const line = computed(() => {
   const s = stats.value
   if (!s) return error.value ? '' : null
   if (!s.uses) return 'No command has been run in this time yet.'
-  const bad = counted.value && problems.value.errors ? `, ${fmt(problems.value.errors)} went wrong on our side` : ''
-  return `${fmt(s.uses)} commands from ${fmt(s.people)} people in ${count(s.servers, 'server')}${bad}.`
+  const out = [num(fmt(s.uses), 'good'), ' commands from ', num(fmt(s.people)), ' people in ', num(fmt(s.servers)), ` ${s.servers === 1 ? 'server' : 'servers'}`]
+  if (counted.value && problems.value.errors) out.push(', ', num(fmt(problems.value.errors), 'bad'), ' went wrong on our side')
+  return [...out, '.']
 })
 const commands = computed(() => (stats.value?.commands || []).map((c) => ({ key: c.command, label: `/${c.command}`, value: c.uses })))
 async function copyId(id) {

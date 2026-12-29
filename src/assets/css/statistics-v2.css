@@ -474,6 +474,9 @@ button.sv2-flow-name:hover { color: var(--gold-bright); }
 .sv2-pghead { margin: 0 0 4px; }
 .sv2-pghead .sv2-headline { margin: 2px 0 20px; font-size: 1.25rem; }
 .sv2-pghead .sv2-headline.is-sk .sv2-sk-line { height: 24px; }
+.sv2-ln { color: var(--gold-bright); font-weight: 700; }
+.sv2-ln.is-good { color: var(--xp-green); }
+.sv2-ln.is-bad { color: #e0795a; }
 .sv2-pghead + .sv2-sec { padding-top: 4px; border-top: 0; }
 .sv2-sh-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
 .sv2-sh-first { margin: 0 0 8px; }

@@ -90,6 +90,7 @@ import { funnelRows } from '../stats/overviewData'
 import { fmt, lastBuckets, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
+import { against, num, positive } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
@@ -123,7 +124,11 @@ const line = computed(() => {
   if (!events.value) return error.value ? '' : null
   if (!actionEvents.value.length) return ''
   const top = areas.value[0]
-  return `${fmt(total(actionEvents.value, 'total'))} things done, ${fmt(total(actionEvents.value, 'today'))} today${top ? `, most of them in ${top.label}` : ''}.`
+  const days = sumDaily(actionEvents.value)
+  const half = Math.floor(days.length / 2)
+  const sum = (list) => list.reduce((s, n) => s + n, 0)
+  const todayN = total(actionEvents.value, 'today')
+  return [num(fmt(total(actionEvents.value, 'total')), against(sum(days.slice(half)), sum(days.slice(0, half)))), ' things done, ', num(fmt(todayN), positive(todayN)), ' today', ...(top ? [', most of them in ', num(top.label)] : []), '.']
 })
 const daySeries = computed(() => [
   { key: 'actions', label: 'Actions', color: 'var(--st-a)', values: sumDaily(actionEvents.value) },

@@ -70,6 +70,7 @@ import { fmt, peopleCount, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import { FUNNEL_OPTIONS, funnelSummary, insightsFor, pctText, stepRows } from './funnelModel'
 import StatsV2PageFlow from './StatsV2PageFlow.vue'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 
 // How far people get through the steps of one part of the site, and where they stop. The people are those first seen in the range at the top of
@@ -95,7 +96,8 @@ const line = computed(() => {
   const s = summary.value
   if (!s) return ''
   const name = FUNNEL_OPTIONS.find((o) => o.value === funnelKey.value)?.label || funnel.value.label
-  return `${name}: ${fmt(s.finished)} of ${fmt(s.started)} people got all the way through (${s.finishedPct}%).`
+  const tone = s.finishedPct >= 25 ? 'good' : s.finishedPct < 10 ? 'bad' : ''
+  return [num(name), ': ', num(fmt(s.finished), tone), ' of ', num(fmt(s.started)), ' people got all the way through (', num(`${s.finishedPct}%`, tone), ').']
 })
 const segmentOptions = computed(() => (data.value?.segments || [{ key: 'all', label: 'Everyone' }]).map((s) => ({ value: s.key, label: s.label, hint: s.people != null ? fmt(s.people) : undefined })))
 const periodOptions = computed(() => [

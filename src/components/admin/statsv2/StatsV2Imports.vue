@@ -65,8 +65,9 @@ import SiteSelect from '@/components/SiteSelect.vue'
 import '@/assets/css/shared-dashboard+planner+4more.css'
 import { ApiError } from '@/api/client'
 import { statsApi } from '@/api/stats'
-import { ago, count, duration, fmt } from '../stats/statsFormat'
+import { ago, duration, fmt } from '../stats/statsFormat'
 import StatsV2Figures from './StatsV2Figures.vue'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
 
@@ -134,10 +135,11 @@ const line = computed(() => {
   if (!data.value) return error.value ? '' : null
   if (safeToDeploy.value) return 'Nothing is being imported, so it is safe to deploy.'
   const bits = []
-  if (running.value.length) bits.push(`${count(running.value.length, 'clan import')} running, ${fmt(toAdd.value)} players still to add`)
-  if (fetching.value.length) bits.push('history being filled in')
-  if (history.value.waitingTotal) bits.push(`${fmt(history.value.waitingTotal)} waiting for their history`)
-  return `${bits.join(', ') || 'Players still need their history, and will be picked up'}.`
+  if (running.value.length) bits.push([num(fmt(running.value.length)), ` clan ${running.value.length === 1 ? 'import' : 'imports'} running, `, num(fmt(toAdd.value)), ' players still to add'])
+  if (fetching.value.length) bits.push(['history being filled in'])
+  if (history.value.waitingTotal) bits.push([num(fmt(history.value.waitingTotal)), ' waiting for their history'])
+  if (!bits.length) return 'Players still need their history, and will be picked up.'
+  return [...bits.flatMap((b, i) => (i ? [', ', ...b] : b)), '.']
 })
 const percent = (c) => (c.total ? Math.min(100, Math.round(((c.added + c.skipped) / c.total) * 100)) : 0)
 

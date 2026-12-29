@@ -52,6 +52,7 @@ import { themeByKey } from '@/data/profileThemes'
 import { count, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
+import { num, positive } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
@@ -77,7 +78,7 @@ const figures = computed(() => [
 const line = computed(() => {
   const s = stats.value
   if (!s) return error.value ? '' : null
-  return `${fmt(s.wearing)} ${s.wearing === 1 ? 'player wears' : 'players wear'} a theme, and ${fmt(s.tried.people)} ${s.tried.people === 1 ? 'person' : 'people'} tried one in this time.`
+  return [num(fmt(s.wearing), positive(s.wearing)), ` ${s.wearing === 1 ? 'player wears' : 'players wear'} a theme, and `, num(fmt(s.tried.people), positive(s.tried.people)), ` ${s.tried.people === 1 ? 'person' : 'people'} tried one in this time.`]
 })
 const steps = computed(() => {
   const list = stats.value?.steps || []

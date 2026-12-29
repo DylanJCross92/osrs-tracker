@@ -32,6 +32,7 @@ import StatChart from '../stats/StatChart.vue'
 import { trend, trendLabel } from '../stats/overviewData'
 import { compact, fmt, lastBuckets, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
 
@@ -69,7 +70,9 @@ const metrics = computed(() => {
 const line = computed(() => {
   if (!metrics.value.length) return overview.error.value ? '' : null
   const pick = metrics.value.filter((m) => m.key !== 'visitors' && m.key !== 'xp').slice(0, 3)
-  return `${pick.map((m) => `${m.total} ${m.label.toLowerCase()} (${m.addedText})`).join(', ')}.`
+  const out = []
+  pick.forEach((m, i) => out.push(i ? ', ' : '', num(m.total), ` ${m.label.toLowerCase()} (`, num(m.addedText, m.added > 0 ? 'good' : 'bad'), ')'))
+  return [...out, '.']
 })
 const current = computed(() => metrics.value.find((m) => m.key === picked.value) || metrics.value[0])
 const barHeight = (n, values) => (n ? `${Math.max(12, (n / Math.max(...values, 1)) * 100)}%` : '2px')

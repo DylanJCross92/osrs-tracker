@@ -77,6 +77,7 @@ import StatChart from '../stats/StatChart.vue'
 import { areaLabel, dayLong, duration, fmt, peopleCount, rangeText, count } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
@@ -120,7 +121,7 @@ const line = computed(() => {
   if (!time.value) return timeError.value ? '' : null
   if (!time.value.people) return ''
   const top = byTime.value[0]
-  return `${fmt(time.value.people)} people spent ${duration(totalMs.value)} on the site${top ? `, most of it on ${top.label}` : ''}.`
+  return [num(fmt(time.value.people)), ' people spent ', num(duration(totalMs.value)), ' on the site', ...(top ? [', most of it on ', num(top.label)] : []), '.']
 })
 const nobody = computed(() => NOBODY[who.value])
 const totalMs = computed(() => (time.value?.areas || []).reduce((s, a) => s + a.ms, 0))

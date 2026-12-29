@@ -109,9 +109,10 @@ import SiteSelect from '@/components/SiteSelect.vue'
 import '@/assets/css/shared-dashboard+planner+4more.css'
 import { statsApi } from '@/api/stats'
 import StatChart from '../stats/StatChart.vue'
-import { count, countingNote, duration, fmt, peopleCount, rangeText } from '../stats/statsFormat'
+import { count, countingNote, duration, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
+import { num, positive } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
@@ -136,8 +137,10 @@ const pct = (part, whole) => {
 const t = computed(() => drivers.value.totals)
 const headline = computed(() => {
   if (!t.value.sharers && !t.value.visitors) return 'Nobody has shared a link and no shared link has been opened.'
-  const opened = t.value.fresh ? `${peopleCount(t.value.visitors)} opened one, ${fmt(t.value.fresh)} of them new` : `${peopleCount(t.value.visitors)} opened one`
-  return `${peopleCount(t.value.sharers)} shared a link; ${opened}.`
+  const who = (n) => (n === 1 ? 'person' : 'people')
+  const line = [num(fmt(t.value.sharers), positive(t.value.sharers)), ` ${who(t.value.sharers)} shared a link; `, num(fmt(t.value.visitors), positive(t.value.visitors)), ` ${who(t.value.visitors)} opened one`]
+  if (t.value.fresh) line.push(', ', num(fmt(t.value.fresh), 'good'), ' of them new')
+  return [...line, '.']
 })
 const figures = computed(() => [
   { label: 'People sharing', value: fmt(t.value.sharers), sub: count(t.value.shares, 'share') },

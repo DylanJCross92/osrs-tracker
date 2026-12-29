@@ -84,6 +84,7 @@ import { statsApi } from '@/api/stats'
 import StatChart from '../stats/StatChart.vue'
 import { countingNote, dayLabel, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
+import { against, num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Pages from './StatsV2Pages.vue'
 
@@ -107,7 +108,7 @@ const line = computed(() => {
   if (!d) return error.value ? '' : null
   if (!d.total) return ''
   const top = d.sources.find((s) => s.source !== 'direct')
-  return `${fmt(d.total)} visits, ${Math.round((d.referred / d.total) * 100)}% from other sites${top ? `, most of them from ${top.label}` : ''}.`
+  return [num(fmt(d.total), against(d.total, d.previous)), ' visits, ', num(`${Math.round((d.referred / d.total) * 100)}%`), ' from other sites', ...(top ? [', most of them from ', num(top.label)] : []), '.']
 })
 const share = (n) => `${data.value?.total ? Math.round((n / data.value.total) * 100) : 0}%`
 const series = computed(() => [
