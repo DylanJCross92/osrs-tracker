@@ -2167,6 +2167,18 @@ if (runsWeb() && distExists && process.env.NODE_ENV === 'production') {
   await Promise.race([saving, new Promise((resolve) => setTimeout(resolve, 20_000).unref())])
 }
 
+// Discover is built from every tracked player, which takes over a minute when nothing is kept yet. A new server builds it before it starts listening,
+// so during a deploy the old server keeps answering until this one has the page ready, and the first visitor after a deploy never waits for it.
+// If it is slow or fails the server starts anyway (the first request then builds it, as before).
+if (runsWeb()) {
+  const startedAt = Date.now()
+  const warming = getDiscover({ wait: true }).then(
+    () => console.log(`[warm] Discover ready in ${Math.round((Date.now() - startedAt) / 1000)}s`),
+    (err) => console.error(`[warm] Discover could not be built ahead: ${err.message}`),
+  )
+  await Promise.race([warming, new Promise((resolve) => setTimeout(resolve, 150_000))])
+}
+
 const port = process.env.PORT || 4000
 console.log(`[role] ${processRole()}`)
 // A worker has no visitors, so it does not listen for any.
