@@ -122,7 +122,7 @@
 
 @media (max-width: 960px) {
   /* On a phone the section list is a drop-down at the very top of the page: it opens over the report instead of pushing it down. */
-  .sv2.st { display: flex; flex-direction: column; }
+  .sv2.st { display: flex; flex-direction: column; align-items: stretch; }
   .sv2-head { margin-bottom: 0; border-bottom: 0; }
   .sv2-nav { order: -1; position: relative; top: auto; z-index: 30; max-height: none; overflow: visible; margin: 0 0 18px; padding: 0; }
   .sv2-head { order: 0; }
