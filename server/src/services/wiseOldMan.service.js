@@ -16,7 +16,8 @@ function womSkillKey(name) {
 
 const PAGE_SIZE = 200
 const MAX_PAGES = 75 // up to 15,000 snapshots, enough for years of dense history
-const REQUEST_DELAY_MS = 3200 // keeps us under WOM's 20-req/min unauthenticated limit
+// Pause between pages of one player's history: keeps us under WOM's 20-req/min limit without a key, and much shorter with one (100 a minute).
+const requestDelayMs = () => (process.env.WOM_API_KEY || '').trim() ? 700 : 3200
 const RATE_LIMIT_BACKOFF_MS = 65_000 // a minute-window reset, plus a little slack
 
 function sleep(ms) {
@@ -135,7 +136,7 @@ export async function streamWomHistory(username, onPage) {
     await onPage(batch.map(mapSnapshot).filter((s) => !Number.isNaN(s.capturedAt.getTime())))
     console.log(`Wise Old Man import for "${username}": ${seen} snapshots so far...`)
     if (batch.length < PAGE_SIZE) break // last page
-    if (page < MAX_PAGES - 1) await sleep(REQUEST_DELAY_MS)
+    if (page < MAX_PAGES - 1) await sleep(requestDelayMs())
   }
   return seen
 }

@@ -4,6 +4,7 @@ import { ClanError, addMember, clanBySlug, createClan, memberCount, resolvePlaye
 import { getPlayerByUsername } from './players.service.js'
 import { MAX_MEMBERS } from '../utils/clans.js'
 import { cleanGroup, importPermission, parseGroupRef } from '../utils/womGroupImport.js'
+import { serialQueue } from '../utils/womImport.js'
 
 // Turning a Wise Old Man group into a clan. The clan is made at once, with the people still to add kept in `clan_imports`; a job (jobs/clanImport.js)
 // adds them in the background, because every name TickGains has not seen needs a hiscores check. Each member added also starts the same Wise Old
@@ -11,8 +12,10 @@ import { cleanGroup, importPermission, parseGroupRef } from '../utils/womGroupIm
 
 const IMPORTS_PER_HOUR = 1
 const GIVE_UP_AFTER_MS = 24 * 3_600_000
-// A new name costs one hiscores request; the same courtesy the hourly sync gives them.
+// A new name costs one hiscores request. A few are looked up at once, each pausing between its own, about the pace the hourly sync keeps (jobs/sync.js);
+// one at a time took 10 to 15 minutes for a 500-member clan.
 const BETWEEN_NEW_NAMES_MS = 1_200
+const WORKERS = 3
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function loadGroup(input) {
@@ -108,16 +111,19 @@ export async function importProgress(clanId) {
 }
 
 // One member: an existing player joins at once, a new name is looked up first. { added } or { skip: reason } or { retry } when the hiscores are not answering.
-async function importOne(clan, item) {
+// `gate` runs the full-clan check and the insert one at a time, so workers working side by side cannot take the clan past its limit.
+async function importOne(clan, item, gate) {
   try {
     let player = await getPlayerByUsername(item.rsn)
     if (!player) {
       player = await resolvePlayer(item.rsn, { background: true })
       await sleep(BETWEEN_NEW_NAMES_MS)
     }
-    if ((await memberCount(clan.id)) >= MAX_MEMBERS) return { skip: `The clan is full (${MAX_MEMBERS} members)` }
-    await addMember(clan, player, null, item.role, { ...item, fromWom: true })
-    return { added: true }
+    return await gate.add(async () => {
+      if ((await memberCount(clan.id)) >= MAX_MEMBERS) return { skip: `The clan is full (${MAX_MEMBERS} members)` }
+      await addMember(clan, player, null, item.role, { ...item, fromWom: true })
+      return { added: true }
+    })
   } catch (err) {
     if (err instanceof ClanError && err.status === 404) return { skip: 'Not found on the OSRS hiscores (renamed, banned or never ranked)' }
     if (err instanceof ClanError && err.status === 503) return { retry: true }
@@ -141,15 +147,29 @@ async function runImport(imp, deadline) {
     await pool.query('UPDATE clan_imports SET pending = $2::jsonb, skipped = $3::jsonb, added = $4 WHERE id = $1', [imp.id, JSON.stringify(pending), JSON.stringify(skipped), added])
     dirty = 0
   }
-  while (pending.length && Date.now() < deadline) {
-    const item = pending[0]
-    const step = await importOne(clan, item)
-    if (step.retry) break // the hiscores are down: leave it for the next pass
-    pending = pending.slice(1)
-    if (step.skip) skipped = [...skipped, { name: item.rsn, reason: step.skip }]
-    else added++
-    if (++dirty >= 5) await save()
+  // Workers take the next member nobody else has. A member stays in `pending` until it is done, so one that was in the middle of being added when
+  // the server stopped is simply done again (an existing player joins at once, and joining twice changes nothing).
+  const gate = serialQueue()
+  const inFlight = new Set()
+  let stopped = false
+  async function worker() {
+    while (!stopped && Date.now() < deadline) {
+      const item = pending.find((p) => !inFlight.has(p))
+      if (!item) return
+      inFlight.add(item)
+      const step = await importOne(clan, item, gate)
+      inFlight.delete(item)
+      if (step.retry) {
+        stopped = true // the hiscores are down: leave the rest for the next pass
+        return
+      }
+      pending = pending.filter((p) => p !== item)
+      if (step.skip) skipped = [...skipped, { name: item.rsn, reason: step.skip }]
+      else added++
+      if (++dirty >= 5) await save()
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(WORKERS, pending.length) }, worker))
   if (dirty) await save()
   if (!pending.length) await pool.query(`UPDATE clan_imports SET status = 'done', finished_at = now() WHERE id = $1`, [imp.id])
   else if (Date.now() - new Date(imp.created_at).getTime() > GIVE_UP_AFTER_MS) {

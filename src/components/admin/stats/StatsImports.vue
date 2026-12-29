@@ -23,13 +23,13 @@
         <div class="st-tile">
           <span class="st-tile-label">History being filled</span>
           <b class="st-tile-num is-text" :class="{ 'is-visits': history.running }">{{ history.running ? history.running.displayName : 'Idle' }}</b>
-          <small v-if="history.running">{{ fmt(history.running.snapshots) }} snapshots saved so far · started {{ since(history.running.startedAt) }}</small>
+          <small v-if="history.running">{{ fmt(history.running.snapshots) }} snapshots saved so far · started {{ since(history.running.startedAt) }}<template v-if="history.running.clan"> · from {{ history.running.clan.name }}</template><template v-if="atHourLimit"> · at Wise Old Man's hourly limit, carries on as calls free up</template></small>
           <small v-else>No player's history is being fetched</small>
         </div>
         <div class="st-tile">
           <span class="st-tile-label">Waiting for history</span>
           <b class="st-tile-num">{{ fmt(history.waitingTotal) }}</b>
-          <small>{{ fmt(history.waitingForPeople) }} asked for by a person · {{ fmt(history.waitingForClans) }} from clan imports</small>
+          <small>{{ fmt(history.waitingForPeople) }} added by a person · {{ waitingFrom }}</small>
         </div>
         <div class="st-tile">
           <span class="st-tile-label">Wise Old Man calls</span>
@@ -72,7 +72,9 @@
             <tbody>
               <tr v-for="(p, i) in queue" :key="p.playerId" :class="{ 'is-running': i === 0 && history.running }">
                 <th scope="row"><span class="sti-order">{{ i === 0 && history.running ? 'Now' : fmt(i + (history.running ? 0 : 1)) }}</span><RouterLink :to="{ name: 'playerDetail', params: { username: p.username } }">{{ p.displayName }}</RouterLink></th>
-                <td>{{ p.lane === 'person' ? 'Added by a person' : 'Clan import' }}</td>
+                <td v-if="p.lane === 'person'">Added by a person</td>
+                <td v-else-if="p.clan">Import of <RouterLink :to="{ name: 'clan', params: { slug: p.clan.slug } }">{{ p.clan.name }}</RouterLink></td>
+                <td v-else>Clan import</td>
                 <td>{{ waited(p.queuedAt) }}</td>
                 <td>{{ p.startedAt ? `${fmt(p.snapshots)} snapshots saved` : 'Waiting its turn' }}</td>
               </tr>
@@ -133,6 +135,15 @@ const running = computed(() => data.value.clanImports.filter((c) => c.status ===
 const toAdd = computed(() => running.value.reduce((n, c) => n + c.remaining, 0))
 const queue = computed(() => [...(history.value.running ? [history.value.running] : []), ...history.value.waiting])
 const hidden = computed(() => history.value.waitingTotal - history.value.waiting.length)
+const atHourLimit = computed(() => Boolean(allowance.value.limits.hour) && allowance.value.hour >= allowance.value.limits.hour)
+// "259 from Wrath", or "from clan imports" when the clan is not known.
+const waitingFrom = computed(() => {
+  const h = history.value
+  if (!h.waitingForClans) return '0 from clan imports'
+  const named = (h.waitingByClan || []).slice(0, 3).map((c) => `${fmt(c.n)} from ${c.name}`)
+  const unnamed = h.waitingForClans - (h.waitingByClan || []).reduce((n, c) => n + c.n, 0)
+  return [...named, ...(unnamed > 0 ? [`${fmt(unnamed)} from other clan imports`] : [])].join(' · ')
+})
 const percent = (c) => (c.total ? Math.min(100, Math.round(((c.added + c.skipped) / c.total) * 100)) : 0)
 // A failed refresh keeps the last answer on screen; the note says so.
 const stale = computed(() => Boolean(error.value) && Boolean(data.value))

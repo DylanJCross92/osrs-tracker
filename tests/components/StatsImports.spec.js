@@ -12,12 +12,12 @@ const data = {
   at: iso(0),
   allowance: { keyed: false, minute: 4, hour: 120, day: 900, limits: { minute: 18, hour: 440, day: 2800 } },
   history: {
-    running: { playerId: 1, username: 'zezima', displayName: 'Zezima', lane: 'person', queuedAt: iso(9), startedAt: iso(3), snapshots: 1200 },
+    running: { playerId: 1, username: 'zezima', displayName: 'Zezima', lane: 'person', clan: null, queuedAt: iso(9), startedAt: iso(3), snapshots: 1200 },
     waiting: [
-      { playerId: 2, username: 'newbie', displayName: 'Newbie', lane: 'person', queuedAt: iso(2), startedAt: null, snapshots: 0 },
-      { playerId: 3, username: 'clanmate', displayName: 'Clanmate', lane: 'clan', queuedAt: iso(30), startedAt: null, snapshots: 0 },
+      { playerId: 2, username: 'newbie', displayName: 'Newbie', lane: 'person', clan: null, queuedAt: iso(2), startedAt: null, snapshots: 0 },
+      { playerId: 3, username: 'clanmate', displayName: 'Clanmate', lane: 'clan', clan: { name: 'Big Clan', slug: 'big-clan' }, queuedAt: iso(30), startedAt: null, snapshots: 0 },
     ],
-    waitingTotal: 52, waitingForPeople: 1, waitingForClans: 51, unfinished: 53, failed: 2,
+    waitingTotal: 52, waitingForPeople: 1, waitingForClans: 51, waitingByClan: [{ name: 'Big Clan', slug: 'big-clan', n: 50 }], unfinished: 53, failed: 2,
   },
   clanImports: [
     { id: 9, status: 'running', total: 500, added: 100, remaining: 390, skipped: 10, startedAt: iso(20), finishedAt: null, groupId: 5, name: 'Big Clan', slug: 'big-clan', historyFilling: 98 },
@@ -47,7 +47,8 @@ describe('the Imports report', () => {
     expect(queue.map((r) => r.find('.sti-order').text())).toEqual(['Now', '1', '2'])
     expect(queue[0].text()).toContain('1,200 snapshots saved')
     expect(queue[1].text()).toContain('Added by a person')
-    expect(queue[2].text()).toContain('Clan import')
+    expect(queue[2].text()).toContain('Import of Big Clan')
+    expect(wrapper.text()).toContain('1 added by a person · 50 from Big Clan · 1 from other clan imports')
     expect(wrapper.text()).toContain('And 50 more waiting behind these')
   })
   it('says so when nothing is being imported', async () => {
