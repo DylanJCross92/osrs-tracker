@@ -157,7 +157,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 /* The way to Wrapped from Discover: a plain line under the search, not another box */
 .disc-wrapped { display: inline-block; margin-top: 12px; color: var(--gold-bright); font-size: 0.88rem; font-weight: 700; }
 /* ---------- discover v3: header, search, rank card and the sections ---------- */
-.disc { --muted: #c6b897; gap: 24px; }
+.disc { --muted: #c6b897; gap: 26px; }
 /* The top: the title, you beside it (once known) and the site's two figures at the far end. */
 .dsc-top { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title me figures'; column-gap: 22px; align-items: center; }
 .dsc-title { grid-area: title; min-width: 0; }
@@ -255,32 +255,28 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 
 /* "Just happened": three players in one line between hairlines; each arrival drops in at the front. A player's picture is ringed in the colour of
    what happened (green for XP, bright gold for a 99). */
-.dsc-now { display: flex; align-items: center; gap: 20px; min-width: 0; padding: 9px 0; border-block: 1px solid var(--border); }
+.dsc-now { display: flex; align-items: center; gap: 20px; min-width: 0; padding: 14px 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.032); }
 .dsc-now h2 { display: flex; flex: none; align-items: center; margin: 0; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; white-space: nowrap; }
 .dsc-now h2 .disc-live-dot { animation: dsc-ping 2.2s ease-out infinite; }
 .dsc-now ul { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.dsc-now li { --accent: rgba(var(--gold-bright-rgb), 0.5); min-width: 0; }
+.dsc-now li { --accent: rgba(var(--gold-bright-rgb), 0.5); position: relative; min-width: 0; }
 .dsc-now li.gain { --accent: var(--xp-green); }
 .dsc-now li.max { --accent: var(--gold-bright); }
-.dsc-now li + li { padding-left: 20px; border-left: 1px solid var(--border); }
 .dsc-now a { display: flex; align-items: center; gap: 14px; min-width: 0; margin: -2px -8px; padding: 2px 8px; border-radius: 12px; color: var(--muted); text-decoration: none; }
-.dsc-now-pic { position: relative; flex: none; width: 38px; height: 38px; }
-.dsc-now-face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 11px; box-shadow: 0 0 0 1.5px var(--accent); transition: transform 0.15s; }
+.dsc-now-pic { position: relative; flex: none; width: 40px; height: 40px; }
+.dsc-now-face { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 2px var(--accent); transition: transform 0.15s; }
 .dsc-now-face .pavatar { display: block; width: 100%; height: 100%; object-fit: cover; }
 .dsc-now li.max .dsc-now-face { box-shadow: 0 0 0 2px var(--accent), 0 0 12px rgba(var(--gold-bright-rgb), 0.45); }
-.dsc-now-icon { position: absolute; right: -7px; bottom: -5px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--accent); border-radius: 50%; background: var(--bg); }
-.dsc-now-icon img { width: 15px; height: 15px; object-fit: contain; }
-.dsc-now-glyph { color: var(--xp-green); font-size: 0.65rem; line-height: 1; }
-.dsc-now-glyph.milestone { color: var(--gold-bright); }
+.dsc-now-skill { display: inline-block; margin: -2px 4px 0 0; vertical-align: middle; object-fit: contain; }
 .dsc-now-body { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.4; }
 .dsc-now-who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .dsc-now-who b { min-width: 0; overflow: hidden; color: var(--text); font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
 .dsc-now time { flex: none; font-size: 0.7rem; }
-.dsc-now-text { overflow: hidden; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
+.dsc-now-text { overflow: hidden; font-size: 0.84rem; text-overflow: ellipsis; white-space: nowrap; }
 .dsc-now-text em { color: var(--text); font-style: normal; font-weight: 700; }
 .dsc-now-text em.gold { color: var(--gold-bright); }
-.dsc-now-text em.stat-gain { color: var(--xp-green); }
-.dsc-now a:hover { background-color: rgba(var(--gold-bright-rgb), 0.07); }
+.dsc-now-text em.stat-gain { color: var(--xp-green); font-size: inherit; }
+.dsc-now a:hover { background-color: var(--dsc-hover); text-decoration: none; }
 .dsc-now a:hover b { color: var(--gold-bright); }
 .dsc-now a:hover .dsc-now-face { transform: scale(1.08); }
 .dsc-now-all { flex: none; padding: 4px 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -292,7 +288,6 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-now li.arrived a { background-image: linear-gradient(100deg, transparent 35%, rgba(var(--gold-bright-rgb), 0.22) 50%, transparent 65%); background-position: 0 0; background-size: 300% 100%; background-repeat: no-repeat; animation: dsc-sweep 1.4s ease-out 0.45s both; }
 .dsc-now li.arrived .dsc-now-pic { animation: dsc-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.4s both; }
 .dsc-now li.arrived .dsc-now-pic::after { content: ''; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: 13px; opacity: 0; pointer-events: none; animation: dsc-ring 0.9s ease-out 0.65s; }
-.dsc-now li.arrived .dsc-now-icon { animation: dsc-pop 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) 0.7s both; }
 .dsc-now li.arrived.max a { background-image: linear-gradient(100deg, transparent 30%, rgba(var(--gold-bright-rgb), 0.45) 50%, transparent 70%); animation-duration: 2s; }
 .dsc-now li.arrived.max .dsc-now-pic::after { animation: dsc-ring 0.9s ease-out 0.65s 3; }
 .dsc-now li.arrived.max .dsc-now-pic::before { content: '✦'; position: absolute; top: -6px; left: -7px; z-index: 1; color: var(--gold-bright); font-size: 0.8rem; opacity: 0; pointer-events: none; animation: dsc-spark 1.2s ease-out 0.7s 3; }
@@ -311,19 +306,20 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 @media (max-width: 760px) {
 .dsc-now { flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
 .dsc-now ul { order: 3; flex-basis: 100%; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 2px 0; }
-.dsc-now li + li { padding-left: 0; border-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
 .dsc-now-move { transition: none; }
-.dsc-now-enter-active, .dsc-now h2 .disc-live-dot, .dsc-now li.arrived a, .dsc-now li.arrived .dsc-now-pic, .dsc-now li.arrived .dsc-now-pic::before, .dsc-now li.arrived .dsc-now-pic::after, .dsc-now li.arrived .dsc-now-icon { animation: none; }
+.dsc-now-enter-active, .dsc-now h2 .disc-live-dot, .dsc-now li.arrived a, .dsc-now li.arrived .dsc-now-pic, .dsc-now li.arrived .dsc-now-pic::before, .dsc-now li.arrived .dsc-now-pic::after { animation: none; }
 .dsc-now li.arrived a { background-image: none; }
 }
 
 
+.disc { --dsc-hover: rgba(0, 0, 0, 0.24); --dsc-line: rgba(255, 255, 255, 0.07); }
 .dsc-sec, #live-activity { min-width: 0; scroll-margin-top: calc(var(--topbar-h, 65px) + 16px); }
-.dsc-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.dsc-sec-head h2 { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; margin: 0; color: var(--gold-bright); font-size: 0.96rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
-.dsc-sec-head h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border-strong), transparent); }
+/* Each section is one soft tinted panel with no outline, so where one ends and the next begins is clear without lines. */
+.dsc-sec { padding: 24px 28px 26px; border-radius: 20px; background: rgba(255, 255, 255, 0.032); }
+.dsc-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.dsc-sec-head h2 { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; margin: 0; color: var(--gold-bright); font-size: 1.12rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .dsc-seg { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 999px; background: var(--panel); }
 .dsc-seg button { padding: 5px 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .dsc-seg button[aria-pressed='true'] { background: var(--gold); color: var(--gold-ink); }
@@ -336,47 +332,50 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; max-width: none; margin: 0; padding: 16px; border: 1px dashed var(--border-strong); border-radius: 14px; color: var(--muted); }
 .dsc-up { color: var(--xp-green); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A card opens the player's profile wherever it is pressed; the buttons on it stay their own. */
-.dsc-champ, .dsc-nine, .dsc-crown { position: relative; }
+.dsc-row, .dsc-nine, .dsc-crown { position: relative; }
 /* A plain rectangle: taking the link's own rounding (a pill's) would leave the card's corners unclickable. */
 .dsc-cover::after { content: ''; position: absolute; inset: 0; }
-.dsc-nine .cheer-pill, .dsc-champ-skills > span { position: relative; z-index: 2; }
+.dsc-nine .cheer-pill { position: relative; z-index: 2; }
 .cheer-pill.compact { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 36px; padding: 5px 9px; }
 .cheer-pill.compact .cheer-pill-count { margin-left: 0; }
 
-.dsc-top3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; align-items: end; }
-.dsc-champ { --tone: var(--gold-bright); display: flex; flex-direction: column; align-items: center; min-width: 0; overflow: hidden; padding: 10px 10px 11px; border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent); border-bottom: 4px solid var(--tone); border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--tone) 22%, var(--panel)), var(--bg) 78%); line-height: 1.3; text-align: center; transition: filter 0.15s; }
-.dsc-champ:hover { filter: brightness(1.12); }
-.dsc-champ.p1 { order: 2; border-color: var(--tone); box-shadow: 0 0 34px rgba(var(--gold-bright-rgb), 0.22), inset 0 0 40px rgba(var(--gold-bright-rgb), 0.06); }
-.dsc-champ.p2 { --tone: #c9ced6; order: 1; }
-.dsc-champ.p3 { --tone: #c98e5a; order: 3; }
-/* One pass of light across the winner as the page arrives. */
-.dsc-champ.p1::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 244, 214, 0.16) 50%, transparent 60%); transform: translateX(-100%); animation: dsc-shine 1.5s ease 0.35s 1; pointer-events: none; }
-@keyframes dsc-shine { to { transform: translateX(100%); } }
-.dsc-champ-hero { position: relative; display: block; margin-bottom: 9px; }
-.dsc-champ.p1 .dsc-champ-hero { margin: 15px 0 18px; }
-.dsc-champ-av { display: block; width: 52px; height: 52px; overflow: hidden; border: 2px solid var(--tone); border-radius: 14px; }
-.dsc-champ.p1 .dsc-champ-av { width: 68px; height: 68px; border-width: 3px; box-shadow: 0 0 20px rgba(var(--gold-bright-rgb), 0.35); }
-.dsc-crowned { position: absolute; bottom: calc(100% + 1px); left: 50%; width: 28px; height: 18px; transform: translateX(-50%); fill: var(--gold-bright); }
-.dsc-laurel { position: absolute; top: 50%; left: 50%; width: 124px; height: 124px; transform: translate(-50%, -50%); fill: var(--gold); opacity: 0.75; pointer-events: none; }
-.dsc-place { position: absolute; bottom: -7px; left: 50%; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--bg); border-radius: 50%; background: var(--tone); color: #1a1409; font-size: 0.68rem; font-weight: 800; transform: translateX(-50%); pointer-events: none; }
-.dsc-champ-name { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; min-width: 0; font-weight: 800; }
-.dsc-champ-name a { overflow: hidden; color: var(--text); white-space: nowrap; text-overflow: ellipsis; }
-.dsc-champ.p1 .dsc-champ-name a { color: var(--gold-bright); font-size: 1.12rem; }
-.dsc-champ-xp { color: var(--xp-green); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dsc-champ-xp small { font-size: 0.6em; letter-spacing: 0.04em; opacity: 0.8; }
-.dsc-champ.p1 .dsc-champ-xp { font-size: 1.8rem; line-height: 1.2; }
-.dsc-champ-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 22px; margin-top: 3px; }
-.dsc-champ-skills > span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); color: var(--text); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
-.dsc-champ-skills img { object-fit: contain; }
-.dsc-champ-record { margin-top: 4px; color: var(--muted); font-size: 0.73rem; line-height: 1.35; }
-.dsc-champ .cheer-pill { position: absolute; top: 8px; right: 8px; z-index: 2; margin: 0; }
-/* The winner's record, opposite the button: it stops short of the laurel and takes no height of its own. */
-.dsc-champ-tenure { position: absolute; top: 9px; left: 11px; display: flex; flex-direction: column; gap: 2px; max-width: calc(50% - 78px); color: var(--muted); font-size: 0.7rem; line-height: 1.25; text-align: left; }
+/* Champions: three plain ranked lists side by side (today, this week, this month), hairlines between the rows, nothing boxed. */
+.dsc-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.dsc-col { min-width: 0; padding: 0 22px; }
+.dsc-col:first-child { padding-left: 0; }
+.dsc-col:last-child { padding-right: 0; }
+/* A faint divider between the columns (stacked on phones, so none there). */
+.dsc-col + .dsc-col { border-left: 1px solid var(--dsc-line); }
+.dsc-col-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.dsc-col-head h3 { margin: 0; color: var(--gold-bright); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.dsc-col-head a { color: var(--muted); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.dsc-col-head a:hover { color: var(--gold-bright); text-decoration: none; }
+.dsc-board { display: grid; margin: 0; padding: 0; list-style: none; }
+.dsc-row { --tone: var(--gold-bright); position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 0; }
+/* The whole row is the link: a slightly darker rounded shade shows which player the pointer is on. */
+.dsc-row { margin-inline: -8px; padding-inline: 8px; border-radius: 12px; transition: background-color 0.15s; }
+.dsc-row:hover, .dsc-row:focus-within { background: var(--dsc-hover); }
+.dsc-row-name a:hover { text-decoration: none; }
+.dsc-row.p2 { --tone: #c9ced6; }
+.dsc-row.p3 { --tone: #c98e5a; }
+.dsc-row-place { flex: none; width: 1.1rem; color: var(--tone); font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; }
+.dsc-row-av { flex: none; width: 38px; height: 38px; overflow: hidden; border-radius: 11px; }
+.dsc-row-main { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.dsc-row-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 800; }
+.dsc-row-name a { overflow: hidden; color: var(--text); font-size: 0.98rem; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-row.p1 .dsc-row-name a { color: var(--gold-bright); }
+.dsc-row-sub { display: block; overflow: hidden; color: var(--muted); font-size: 0.76rem; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-row-skill { display: inline-flex; align-items: center; gap: 4px; }
+.dsc-row-skill img { object-fit: contain; }
+.dsc-row-xp { flex: none; color: var(--xp-green); font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dsc-row-xp small { font-size: 0.62em; letter-spacing: 0.04em; opacity: 0.8; }
+.dsc-row .cheer-pill { position: relative; z-index: 2; flex: none; margin: 0; }
+.dsc-empty { margin: 0; padding: 14px 0; color: var(--muted); font-size: 0.88rem; }
 
 /* Fresh 99s: the capes in a row, no boxes; a new one has gold light under it. */
 .dsc-nines { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 18px 8px; }
 .dsc-nine { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 8px 4px 4px; border-radius: 14px; line-height: 1.4; text-align: center; transition: background-color 0.15s; }
-.dsc-nine:hover { background-color: rgba(255, 255, 255, 0.035); }
+.dsc-nine:hover { background-color: var(--dsc-hover); }
 .dsc-cape { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 92px; margin-bottom: 10px; }
 .dsc-cape::before { content: ''; position: absolute; bottom: -6px; width: 56px; height: 9px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent); }
 .dsc-nine.is-new .dsc-cape::before { width: 76px; height: 13px; background: radial-gradient(closest-side, rgba(var(--gold-bright-rgb), 0.55), transparent); }
@@ -399,7 +398,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 }
 
 /* The camp: the day's fires side by side, straight on the page. */
-.dsc-camp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 8px; padding-top: 4px; }
+.dsc-camp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 36px; padding-top: 4px; }
 .dsc-fire { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 8px; line-height: 1.4; text-align: center; }
 .dsc-camp.is-waiting .dsc-fire { min-height: 190px; }
 .dsc-hearth { position: relative; display: flex; align-items: flex-end; justify-content: center; width: min(100%, 180px); height: 104px; margin-bottom: 8px; }
@@ -421,8 +420,6 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-fire-name img { object-fit: contain; }
 .dsc-fire-xp { color: var(--xp-green); font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dsc-fire-xp small { color: var(--muted); font-size: 0.68rem; font-weight: 700; }
-.dsc-fire-bar { width: min(100%, 130px); height: 5px; margin: 4px 0 3px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
-.dsc-fire-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d9531e, #ffc04d); }
 .dsc-fire small { color: var(--muted); font-size: 0.72rem; }
 .dsc-fire-lead { margin-top: 3px; }
 .dsc-fire-lead b { color: var(--gold-bright); }
@@ -430,59 +427,64 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-camp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 0; }
 }
 
-.dsc-wraps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.dsc-wr { --hue: #7a4cc2; position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 14px; border: 1px solid color-mix(in srgb, var(--hue) 45%, transparent); border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 28%, var(--panel)), var(--bg)); transition: border-color 0.15s, transform 0.15s; }
-.dsc-wr:not(:empty):hover { border-color: var(--gold); transform: translateY(-2px); }
-.dsc-wr.is-nines { --hue: #2f7fa8; }
-.dsc-wr.is-levels { --hue: #a8552f; }
-.dsc-wr.is-streak { --hue: #3d8a4a; }
-.dsc-wr-who { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 4px; }
-.dsc-wr-av { flex: none; width: 30px; height: 30px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 9px; }
-.dsc-wr-who b { overflow: hidden; color: var(--text); font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
-.dsc-wr-label { color: var(--gold-bright); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.dsc-wr-value { font-size: 1.8rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.dsc-wr small { color: var(--muted); font-size: 0.76rem; }
-.dsc-months { display: flex; align-items: flex-end; gap: 3px; height: 36px; margin-top: auto; padding-top: 4px; }
-.dsc-months i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--gold); }
-.dsc-watch { padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: rgba(0, 0, 0, 0.18); color: var(--text); font-size: 0.8rem; font-weight: 700; text-align: center; }
-.dsc-watch:hover { text-decoration: none; }
-.dsc-wr:hover .dsc-watch { border-color: var(--gold); }
-.dsc-wrapcta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 16px 18px; border: 1px solid var(--gold); border-radius: 16px; background: linear-gradient(100deg, rgba(var(--gold-bright-rgb), 0.2), rgba(122, 76, 194, 0.18)); }
+/* Impressive years: four records side by side, divided by hairlines. No coloured cards; the number is what stands out. */
+.dsc-wraps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 36px; }
+.dsc-wr { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 2px 0; }
+.dsc-wr-label { color: var(--gold-bright); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.dsc-wr-value { font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; transition: color 0.15s; }
+.dsc-wr:not(:empty):hover .dsc-wr-value { color: var(--gold-bright); }
+.dsc-wr small { color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.dsc-wr-who { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: auto; padding-top: 10px; }
+.dsc-wr-av { flex: none; width: 26px; height: 26px; overflow: hidden; border-radius: 8px; }
+.dsc-wr-who b { overflow: hidden; color: var(--text); font-size: 0.92rem; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+/* The whole record opens their year: the link is empty and stretched over the card, and a small gold arrow on the player's row says so. */
+.dsc-watch { position: static; display: block; width: 0; height: 0; overflow: visible; }
+.dsc-wr-who::after { content: '▶'; flex: none; margin-left: auto; color: var(--gold-bright); font-size: 0.7rem; opacity: 0.7; }
+.dsc-wr:hover .dsc-wr-who::after { opacity: 1; }
+/* Your own year: one line with the button, set off by a hairline instead of a box. */
+.dsc-wrapcta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 0; }
 .dsc-wrapcta b { display: block; font-size: 1.15rem; }
 .dsc-wrapcta small { color: var(--muted); font-size: 0.84rem; }
 
-.dsc-crowns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; }
-.dsc-crown { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.dsc-crowns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 36px; }
+.dsc-crown { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 0; }
 .dsc-crown img { flex: none; object-fit: contain; }
 .dsc-crown-who { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.35; }
 .dsc-crown-who a { overflow: hidden; color: var(--text); font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
 .dsc-crown-who small { color: var(--muted); font-size: 0.76rem; }
-.dsc-foot { width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 12px; background: rgba(var(--gold-bright-rgb), 0.1); color: var(--gold-bright); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.dsc-foot { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 
 .dsc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
 .dsc-two:not(.dsc-extra) .disc-events { max-height: 520px; margin: 0; gap: 0; overflow-y: auto; overscroll-behavior: auto; }
-.dsc-two:not(.dsc-extra) .disc-event a, .dsc-two:not(.dsc-extra) .disc-rank-list a { padding: 10px 4px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: none; transform: none; }
-.dsc-two:not(.dsc-extra) .disc-event a:hover, .dsc-two:not(.dsc-extra) .disc-rank-list a:hover { background: rgba(255, 255, 255, 0.045); }
+.dsc-two:not(.dsc-extra) .disc-event a, .dsc-two:not(.dsc-extra) .disc-rank-list a { padding: 10px 6px; border: 0; border-radius: 8px; background: none; transform: none; }
+.dsc-two:not(.dsc-extra) .disc-event a:hover, .dsc-two:not(.dsc-extra) .disc-rank-list a:hover { background: var(--dsc-hover); text-decoration: none; }
 .dsc-two:not(.dsc-extra) .disc-rank-list { gap: 0; }
 .dsc-two:not(.dsc-extra) .disc-info { margin-top: 14px; }
 
 
 .dsc-sk:not(.dsc-me) > div { min-height: 56px; border-color: transparent; border-radius: 12px; box-shadow: none; background: linear-gradient(90deg, var(--panel) 25%, var(--panel-alt) 50%, var(--panel) 75%) 0 0 / 300% 100%; animation: dscShimmer 1.3s linear infinite; }
-.dsc-top3.dsc-sk > div { min-height: 165px; }
-.dsc-top3.dsc-sk > .p1 { min-height: 205px; }
-.dsc-wraps.dsc-sk > div { min-height: 230px; }
+.dsc-board.dsc-sk { gap: 8px; }
+.dsc-board.dsc-sk > .dsc-row { min-height: 62px; }
+.dsc-wraps.dsc-sk > div { min-height: 110px; }
 .dsc-rise-sk { display: grid; gap: 8px; }
 .dsc-sk-text { border-radius: 8px; background: var(--panel-alt); color: transparent !important; }
 @keyframes dscShimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
 .dsc-sk:not(.dsc-me) > div { animation: none; }
-.dsc-champ.p1::before { animation: none; }
 }
 @media (max-width: 860px) {
-.dsc-top3 { grid-template-columns: 1fr 1fr; }
-.dsc-champ.p1 { grid-column: 1 / -1; order: 0; }
+/* Too narrow for three side by side: the lists stack, today first, each under its own heading. */
+.dsc-trio { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.dsc-col, .dsc-col:first-child, .dsc-col:last-child { padding: 0; }
+.dsc-col + .dsc-col { border-left: 0; }
+.dsc-sec { padding: 18px 16px 20px; border-radius: 16px; }
+.dsc-row { gap: 6px; }
+.dsc-row-av { width: 34px; height: 34px; }
+.dsc-row-xp small { display: none; }
+.dsc-row-xp { font-size: 0.95rem; }
 .dsc-two { grid-template-columns: minmax(0, 1fr); }
 .dsc-wraps, .dsc-crowns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dsc-wr:nth-child(n + 3) { margin-top: 22px; }
 }
 @media (max-width: 560px) {
 .disc { gap: 20px; }
@@ -490,20 +492,11 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-figure { flex: 1 1 0; padding: 4px 10px; }
 .dsc-figure b { font-size: 1.65rem; }
 .dsc-figure b em { font-size: 0.9rem; }
-/* Second and third stay side by side under the winner. */
-.dsc-top3 { gap: 8px; }
-.dsc-champ { padding-inline: 6px; }
-.dsc-champ-xp { font-size: 1.1rem; }
-.dsc-champ .cheer-pill { top: 6px; right: 6px; }
-/* The narrow cards' corners are small: the button stands upright there (its count under it), so it takes no height. */
-.dsc-champ.p2 .cheer-pill, .dsc-champ.p3 .cheer-pill { flex-direction: column; gap: 1px; min-width: 28px; top: 5px; right: 4px; padding: 3px 4px; border-radius: 12px; }
-.dsc-champ-tenure { left: 8px; font-size: 0.66rem; }
 .dsc-nines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dsc-nines:not(.is-all) .dsc-nine:nth-child(n + 5) { display: none; }
 .dsc-crowns { grid-template-columns: minmax(0, 1fr); }
-.dsc-wraps { gap: 8px; }
-.dsc-wr { padding: 11px; }
-.dsc-wr-value { font-size: 1.45rem; }
+.dsc-wraps { gap: 0 18px; }
+.dsc-wr-value { font-size: 1.6rem; }
 .dsc-stats { flex: 1 1 100%; }
 .dsc-stats > div { padding: 0 8px; }
 .dsc-stats > div:first-child { padding-left: 0; border-left: 0; }
@@ -519,7 +512,7 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 /* Room for the whole "Enter your OSRS name". */
 }
 @media (max-width: 360px) {
-.dsc-watch { padding-inline: 2px; font-size: 0.72rem; white-space: nowrap; }
+.dsc-watch { white-space: nowrap; }
 .dsc-stats > div { padding: 0 6px; }
 .dsc-stats dt { font-size: 1rem; }
 }
@@ -574,4 +567,33 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-chip-caret { width: 13px; margin-left: 0; }
 .dsc-top .dsc-figure b { font-size: 1.38rem; }
 .dsc-top .dsc-figure b .dsc-new { margin-left: 5px; font-size: 0.75rem; }
+}
+
+/* The same treatment in every section: items in columns get a faint divider (half a gap to their left), and the one under the pointer gets a slightly darker rounded shade that reaches a little past it. */
+.dsc-crown, .dsc-wr, .dsc-fire, .dsc-now li { border-radius: 12px; transition: background-color 0.15s; }
+.dsc-crown:hover, .dsc-wr:not(:empty):hover, .dsc-fire:hover { background: var(--dsc-hover); }
+/* The shade is the item itself, padded the same as a Champions row (10px up and down, 8px sideways); negative side margins keep the text where it was. */
+.dsc-crown { margin-inline: -8px; padding: 10px 8px; }
+.dsc-wr { margin-inline: -8px; padding: 10px 8px; }
+.dsc-fire { padding: 10px 8px; }
+.dsc-now li:hover { background: transparent; }
+.dsc-crown:not(:nth-child(4n + 1))::before, .dsc-wr + .dsc-wr::before, .dsc-fire + .dsc-fire::before, .dsc-now li + li::before { content: ''; position: absolute; top: 6px; bottom: 6px; left: -18px; width: 1px; background: var(--dsc-line); pointer-events: none; }
+.dsc-crown:not(:nth-child(4n + 1))::before, .dsc-wr + .dsc-wr::before { left: -10px; }
+.dsc-now li + li::before { left: -10px; }
+.dsc-crown:hover::before, .dsc-wr:hover::before, .dsc-fire:hover::before { opacity: 0; }
+.dsc-crown-who a:hover, .dsc-wr-who a:hover, .dsc-fire a:hover { text-decoration: none; }
+@media (max-width: 1040px) {
+.dsc-now li + li::before { left: -10px; }
+}
+@media (max-width: 860px) {
+.dsc-crown:not(:nth-child(4n + 1))::before { display: none; }
+.dsc-wr + .dsc-wr::before { display: none; }
+}
+@media (max-width: 760px) {
+.dsc-now { padding: 12px 16px; }
+.dsc-now li + li::before { display: none; }
+.dsc-fire + .dsc-fire::before { display: none; }
+}
+@media (max-width: 520px) {
+.dsc-crown::before, .dsc-wr::before { display: none !important; }
 }

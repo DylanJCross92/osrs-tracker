@@ -21,11 +21,6 @@
           <b v-if="players.length || top">{{ activePlayers.count.toLocaleString('en-US') }}<em> / {{ trackedTotal.toLocaleString('en-US') }}</em><small v-if="trackedToday" class="dsc-new" aria-hidden="true">▲{{ trackedToday.toLocaleString('en-US') }}</small></b>
           <b v-else class="dsc-sk-text">0,000</b>
           <span class="sr-only">{{ playersTip }}</span>
-          <!-- Who has been training, the biggest gainers first. -->
-          <span v-if="activeFaces.length" class="dsc-faces" aria-hidden="true">
-            <i v-for="p in activeFaces" :key="p.id"><PlayerAvatar :name="p.username" /></i>
-            <em v-if="activePlayers.count > activeFaces.length">+{{ (activePlayers.count - activeFaces.length).toLocaleString('en-US') }}</em>
-          </span>
         </component>
         <button type="button" class="dsc-figure is-action" aria-label="Show the XP gained on the site over the last 24 hours, 7 days and 30 days" :title="xpTip" @click="openXp">
           <b v-if="players.length || top" class="stat-gain">+{{ formatXp(totalToday || totalWeek) }}<em> XP</em></b>
@@ -55,11 +50,11 @@
     <DiscoverLive v-if="!error" :events="data.activity?.length ? data.activity : top?.activity || []" :ago="ago" @all="goTo('live-activity')" />
 
     <p v-if="error" class="dsc-problem" role="alert">{{ error }} <button type="button" class="btn btn-ghost" @click="retry">Try again</button></p>
-    <DiscoverChampions v-else v-model:period="period" :players="players" :loading="loading" :top-gainer="data.topGainer || top?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
+    <DiscoverChampions v-else :players="players" :loading="loading" :top-gainer="data.topGainer || top?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
+    <DiscoverSkillChampions v-if="!error" :champions="data.skillChampions" :players="players" :period="period" :loading="loading" />
     <DiscoverWrapped v-if="rest" :username="wrappedName" />
     <DiscoverNines v-if="!error" :list="data.recent99 || []" :loading="loading" />
     <DiscoverCampfires v-if="rest" />
-    <DiscoverSkillChampions v-if="!error" :champions="data.skillChampions" :players="players" :period="period" :loading="loading" />
 
     <template v-if="!error">
     <div class="dsc-two">
@@ -150,7 +145,6 @@ import AdminRecentPlayersModal from '@/components/admin/AdminRecentPlayersModal.
 import SiteXpModal from '@/components/SiteXpModal.vue'
 import { useAuth } from '@/composables/useAuth'
 import PageSkeleton from '@/components/PageSkeleton.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { statsApi } from '@/api/stats'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLivePoll } from '@/composables/useLivePoll'
@@ -330,12 +324,7 @@ const activePlayers = computed(() => {
   if (day) return { count: day, label: '24 hours' }
   return { count: players.value.filter((p) => p.gains?.week?.xp > 0).length, label: '7 days' }
 })
-// The pictures beside the figures: the biggest gainers' faces, and the XP of each of the last 14 days (today so far, last).
-const activeFaces = computed(() => {
-  if (!players.value.length) return top.value?.faces || []
-  const key = players.value.some((p) => p.gains?.h24?.xp > 0) ? 'h24' : 'week'
-  return players.value.filter((p) => p.gains?.[key]?.xp > 0).sort((a, b) => b.gains[key].xp - a.gains[key].xp).slice(0, 5)
-})
+// The XP of each of the last 14 days (today so far, last), drawn as the little bars beside the XP figure.
 const daily = ref(saved.daily || [])
 onMounted(() =>
   statsApi.dailyXp(14).then(

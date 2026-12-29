@@ -5,7 +5,7 @@
       <h2 id="dsc-fires-h">Campfires</h2>
       <RouterLink class="dsc-more" :to="{ name: 'campfires' }" @click="visit">Visit campfires →</RouterLink>
     </div>
-    <p class="dsc-about">Every XP gain contributes to your skill’s fire. Train, and you’re at the fire after your next save.</p>
+    <p class="dsc-about">Where players are training today. Every XP gain feeds its skill’s fire.</p>
 
     <div v-if="!data" class="dsc-camp is-waiting dsc-sk" aria-busy="true" aria-label="Loading today’s fires">
       <div v-for="i in 4" :key="i" class="dsc-fire" />
@@ -24,11 +24,6 @@
             <img :src="skillIconSrc(f.skill)" alt="" width="16" height="16" />{{ f.skill }}
           </RouterLink>
           <span class="dsc-fire-xp">+{{ formatXp(f.xp) }} <small>XP today</small></span>
-          <template v-if="f.stage?.next">
-            <span class="dsc-fire-bar" aria-hidden="true"><i :style="{ width: `${f.stage.pct}%` }" /></span>
-            <small>{{ formatXp(f.stage.toGo) }} to a {{ f.stage.next.label.toLowerCase() }}</small>
-          </template>
-          <small v-else class="dsc-fire-top">A bonfire, as big as they get</small>
           <small v-if="f.faces?.length" class="dsc-fire-lead"><b>{{ f.faces[0].displayName }}</b> leads</small>
         </article>
     </div>

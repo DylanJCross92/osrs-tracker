@@ -9,16 +9,15 @@
     <p v-else-if="failed" class="dsc-problem">We couldn’t load the standout years. <button type="button" class="btn btn-ghost" @click="load">Try again</button></p>
     <div v-else-if="data.cards.length" class="dsc-wraps">
       <article v-for="c in data.cards" :key="c.key" class="dsc-wr" :class="`is-${c.key}`">
+        <span class="dsc-wr-label">{{ c.label }}</span>
+        <span class="dsc-wr-value">{{ c.key === 'xp' ? `+${formatXp(c.value)}` : c.value.toLocaleString('en-US') }}</span>
+        <small>{{ c.unit }} in {{ data.year }}<template v-if="c.topSkill"> · mostly {{ c.topSkill }}</template></small>
         <span class="dsc-wr-who">
           <span class="dsc-wr-av"><PlayerAvatar :name="c.username" /></span>
           <b>{{ c.displayName }}</b>
         </span>
-        <span class="dsc-wr-label">{{ c.label }}</span>
-        <span class="dsc-wr-value">{{ c.key === 'xp' ? `+${formatXp(c.value)}` : c.value.toLocaleString('en-US') }}</span>
-        <small>{{ c.unit }} in {{ data.year }}<template v-if="c.topSkill"> · mostly {{ c.topSkill }}</template></small>
-        <span class="dsc-months" aria-hidden="true"><i v-for="(m, i) in c.months" :key="i" :style="{ height: `${Math.max(Math.round((m / Math.max(...c.months, 1)) * 100), 4)}%` }" /></span>
-        <!-- Stretched over the whole card (dsc-cover): pressing anywhere on it opens their year. -->
-        <RouterLink class="dsc-watch dsc-cover" :to="{ name: 'wrapped', params: { username: c.username } }" :aria-label="`Watch ${c.displayName}'s year`" @click="open('highlight')"><span aria-hidden="true">▶</span> Watch their year</RouterLink>
+        <!-- Empty link stretched over the whole card (dsc-cover): pressing anywhere on it opens their year. -->
+        <RouterLink class="dsc-watch dsc-cover" :to="{ name: 'wrapped', params: { username: c.username } }" :aria-label="`Watch ${c.displayName}'s year`" @click="open('highlight')" />
       </article>
     </div>
 

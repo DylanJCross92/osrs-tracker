@@ -18,6 +18,9 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-28',
     items: [
+      { kind: 'improved', text: 'Discover has a calmer new look: each section sits on its own soft panel, and the top gainers are now three lists side by side for today, this week and this month.', link: go('Discover', '/discover') },
+      { kind: 'improved', text: 'Impressive years, Campfires and Just happened are simpler and easier to scan, and hovering any row now shades it softly.', link: go('Discover', '/discover') },
+      { kind: 'improved', text: 'The home page has the same look. This week shows taller day bars with your usual pace line and a star on your best day, and Following is cleaner.', link: go('Home', '/') },
       { kind: 'improved', text: 'A new clan page. Who the clan is, what to do about it and its facts sit in a column beside the page, and the Overview now shows off what the clan has done: its total XP and levels, the competition on now across the top, recent 99s and milestones, the week\'s top members and the clan\'s records.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'Asking to join a clan is now a button that opens a small window, instead of a box taking up room on the page.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'Clan leaders get a Requests tab with everyone waiting to join. A join request in your notifications now takes you straight to that person\'s request.', link: go('Clans', '/clans') },

@@ -1,0 +1,106 @@
+/* Used by: views/DashboardView.vue
+   The logged-in home page in the same look as Discover: every block is one soft tinted panel with no outline, headings are bigger and plain
+   (no line running out of them), boxes inside a panel lose their borders, items in columns get a faint divider, and the item under the pointer gets
+   a slightly darker rounded shade. Everything is scoped to `.dash`, so the player page and the planner (which share some of these parts) look as before. */
+.dash { --dsc-hover: rgba(0, 0, 0, 0.24); --dsc-line: rgba(255, 255, 255, 0.07); --dash-panel: rgba(255, 255, 255, 0.032); }
+.dash, .dash .dash-grid { gap: 26px; }
+.dash .dash-main, .dash .dash-side { gap: 26px; }
+
+/* No line under the profile header: the panels below start the next block on their own. */
+.dash .dh { border-bottom: 0; padding-bottom: 0; margin-bottom: -14px; }
+
+/* The panels */
+.dash :is(.card, .ct.is-card, .ptl.is-bar.at-dashboard):not(.dh) { margin: 0; padding: 24px 28px 26px; border: 0; border-radius: 20px; background: var(--dash-panel); box-shadow: none; }
+.dash .ct.is-card:not(.card) { background: rgba(var(--gold-bright-rgb), 0.07); }
+
+/* Headings: bigger, plain, no trailing line */
+.dash h2.sec-title:not(#sec) { margin-bottom: 14px; color: var(--gold-bright); font-size: 1.12rem; letter-spacing: 0.08em; }
+.dash h2.sec-title:not(#sec)::after { content: none; }
+.dash .dash-card-head { margin-bottom: 12px; }
+.dash .dash-card-head h2.sec-title:not(#sec) { margin-bottom: 0; }
+
+/* Boxes inside a panel: no borders, the shade shows on hover instead */
+.dash :is(.ov-fact, .ptl-next, .dtl-item, .ov-bar) { border-color: transparent; background: none; box-shadow: none; transition: background-color 0.15s; }
+.dash :is(a.ov-fact, .ptl-next, .dtl-item, .ov-bar):hover { background: var(--dsc-hover); }
+.dash .ov-bar.is-today { background: rgba(var(--gold-bright-rgb), 0.08); }
+.dash .ov-bar.is-today:hover { background: var(--dsc-hover); }
+.dash .dtl-item { padding-block: 10px; }
+.dash .ptl-next { margin-inline: -8px; padding: 10px 8px; border-radius: 12px; }
+.dash :is(.dash-pace, .dlater) { border-top-color: var(--dsc-line); }
+
+/* Rows: the pointer shade reaches 8px past the text sideways, like the Discover lists */
+.dash :is(.dm-item, .dash-goal, .dclan-comp) { margin-inline: -8px; padding: 10px 8px; border-radius: 12px; transition: background-color 0.15s; }
+.dash :is(.dm-item, .dash-goal, .dclan-comp, .dash-plan):hover { background: var(--dsc-hover); }
+
+/* Plans: tall rows, so the shade gets more room (14px up and down, 12px sideways), no line under each row, and the whole row opens the plan. */
+.dash .dash-plans { gap: 4px; }
+.dash .dash-plan, .dash .dash-card.is-compact .dash-plan { position: relative; gap: 8px; margin-inline: -12px; padding: 14px 12px; border: 0; border-radius: 12px; transition: background-color 0.15s; }
+.dash .dash-plan-name::after { content: ''; position: absolute; inset: 0; }
+.dash .dash-plan-name:hover { text-decoration: none; }
+.dash .dash-plan-right { position: relative; z-index: 1; }
+
+/* Clan competitions: plain rows (no box, no coloured edge, no framed icon); the rank on the right stays the main number. */
+.dash .dclan-comps { gap: 2px; }
+.dash .dclan-comp { overflow: visible; border: 0; background: none; box-shadow: none; }
+.dash .dclan-comp::before { content: none; }
+.dash .dclan-ico { border: 0; background: rgba(255, 255, 255, 0.06); }
+
+/* The two columns of the page: a faint divider is not needed (each is its own panel), but the stacked order on phones keeps the same spacing */
+@media (max-width: 900px) {
+  .dash :is(.card, .ct.is-card, .ptl.is-bar.at-dashboard):not(.dh) { padding: 18px 16px 20px; border-radius: 16px; }
+}
+
+/* This week, simplified: one skill icon under each day (the one that led), the dashed "usual for this time of day" line kept, the best day in gold,
+   today lightly shaded, and the three facts evenly spaced with nothing boxed. */
+.dash .ov-week-head { margin-bottom: 4px; }
+.dash .ov-week-body { gap: 40px; margin-top: 18px; align-items: start; }
+.dash .ov-bars { gap: 0; }
+.dash .ov-bar { padding: 10px 0; border-radius: 12px; transform: none; }
+.dash .ov-bar:hover { transform: none; }
+/* The best day of the week keeps its gold star badge, centred above its column so it never covers the number. */
+.dash .ov-bars { padding-top: 14px; }
+.dash .ov-bar-star { top: -9px; right: auto; left: 50%; transform: translateX(-50%); background: #2a2519; }
+.dash .ov-bar.is-best .ov-bar-xp { color: var(--gold-bright); font-weight: 800; }
+.dash .ov-bar.is-today { background: rgba(255, 255, 255, 0.045); }
+.dash .ov-bar.is-today:hover { background: var(--dsc-hover); }
+.dash .ov-bar-skills { min-height: 18px; }
+.dash .ov-bar-skills img:nth-child(n + 2) { display: none; }
+.dash .ov-facts { justify-content: space-between; gap: 6px; }
+.dash .ov-fact { flex: 1; padding: 10px 8px; margin-inline: -8px; border-radius: 12px; }
+.dash .dash-pace { margin-top: 18px; padding-top: 0; border-top: 0; color: var(--muted); }
+
+/* Following: plain day labels without lines on both sides, quiet text tabs instead of pills, no hairline between rows, and the congratulate button
+   without its box. Rows get the same darker shade on hover, reaching 8px past the text. */
+.dash .fol { padding: 24px 28px 26px; }
+.dash .fol-head { margin-bottom: 10px; }
+.dash .fol-tabs { display: flex; gap: 4px; }
+.dash .fol-tabs button { padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.dash .fol-tabs button:hover { background: var(--dsc-hover); color: var(--text); text-decoration: none; }
+.dash .fol-tabs button.active, .dash .fol-tabs button[aria-pressed='true'] { background: rgba(var(--gold-bright-rgb), 0.14); color: var(--gold-bright); }
+.dash .fol-day { padding: 16px 8px 4px; color: var(--muted); font-size: 0.7rem; }
+.dash .fol-day::before, .dash .fol-day::after { content: none; }
+.dash .fol-acts { margin: 0 -8px; padding: 0 8px; }
+.dash .fol-acts .fol-list { clip-path: none; }
+.dash .fol-act { margin-inline: 0; padding: 10px 8px; border-radius: 12px; }
+.dash .fol-card { margin-inline: -8px; padding: 10px 8px; border-radius: 12px; }
+.dash .fol-act:hover, .dash .fol-card:hover { background: var(--dsc-hover); }
+.dash .fol-list li { border-top: 0; }
+.dash .fol-gz { border-color: transparent; background: none; font-size: 1.05rem; }
+.dash .fol-gz:hover { background: rgba(var(--gold-bright-rgb), 0.12); }
+.dash .fol-foot { border-top: 0; }
+.dash .fol-avatar { border-color: transparent; }
+@media (max-width: 900px) {
+  .dash .fol { padding: 18px 16px 20px; }
+}
+
+/* A faint divider between the three facts; it stays put on hover. */
+.dash .ov-fact { position: relative; }
+.dash .ov-fact + .ov-fact::before { content: ''; position: absolute; top: -4px; left: 8px; right: 8px; height: 1px; background: var(--dsc-line); pointer-events: none; }
+
+/* Taller bars standing on one shared baseline, with a faint guide at the half: the days read as one chart instead of separate pieces. The columns have no
+   side padding, so the lines join up across the whole row. */
+.dash .ov-bar-track { height: 132px; }
+.dash .ov-bar-track::before, .dash .ov-bar-track::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; }
+.dash .ov-bar-track::before { bottom: 50%; background: rgba(255, 255, 255, 0.05); }
+.dash .ov-bar-track::after { bottom: -1px; background: rgba(255, 255, 255, 0.14); }
+.dash .ov-bar { gap: 8px; }

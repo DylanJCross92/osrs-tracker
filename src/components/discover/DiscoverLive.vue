@@ -15,18 +15,14 @@
     <TransitionGroup name="dsc-now" tag="ul">
       <li v-for="g in shown" :key="g.key" :class="[g.kind, { arrived: g.key === arrived, fresh: news.has(g.key) }]">
         <RouterLink :to="{ name: 'playerDetail', params: { username: g.username } }">
-          <!-- The player's picture, with what it was about on its corner. -->
+          <!-- The player's picture, ringed in the colour of what happened (gold for a 99, green for XP). -->
           <span class="dsc-now-pic" aria-hidden="true">
             <span class="dsc-now-face"><PlayerAvatar :name="g.username" /></span>
-            <span class="dsc-now-icon">
-              <img v-if="skillOf(g)" :src="skillIconSrc(skillOf(g))" alt="" width="15" height="15" />
-              <span v-else class="dsc-now-glyph" :class="g.kind">{{ g.kind === 'gain' ? '▲' : '★' }}</span>
-            </span>
           </span>
           <span class="dsc-now-body">
             <span class="dsc-now-who"><b>{{ g.displayName }}</b><time>{{ ago(g.at) }}</time></span>
             <span class="dsc-now-text">
-              <template v-if="g.levels.length">{{ g.maxes.length && g.maxes.length === g.levels.length ? 'hit ' : 'reached ' }}<em :class="{ gold: g.maxes.length }">{{ levelsText(g) }}</em></template>
+              <template v-if="g.levels.length">{{ g.maxes.length && g.maxes.length === g.levels.length ? 'hit ' : 'reached ' }}<img v-if="g.levels.length === 1 && skillOf(g)" class="dsc-now-skill" :src="skillIconSrc(skillOf(g))" alt="" width="14" height="14" /><em :class="{ gold: g.maxes.length }">{{ levelsText(g) }}</em></template>
               <template v-else-if="g.gain">gained <em class="stat-gain">+{{ formatXp(g.gain.xp) }} XP</em></template>
               <template v-else>unlocked <em class="gold">{{ g.milestones[0]?.title }}</em></template>
             </span>

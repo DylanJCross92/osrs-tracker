@@ -13,13 +13,29 @@ const open = (props = {}) =>
     global: { stubs: { RouterLink: RouterLinkStub, PlayerAvatar: true, PlayerBadge: true, CheerPill: true } },
   })
 
-describe('the champion cards', () => {
-  it("keeps the leader's record in the corner, out of the card's height, on Today only", () => {
+describe('the champions lists', () => {
+  const three = (n) => Array.from({ length: n }, (_, i) => player(i + 1, `p${i + 1}`, 5000 - i * 100))
+  it('shows the top three for today, this week and this month side by side', () => {
+    const w = open({ players: three(5) })
+    expect(w.findAll('.dsc-col-head h3').map((h) => h.text())).toEqual(['Today', 'This week', 'This month'])
+    const cols = w.findAll('.dsc-col')
+    expect(cols).toHaveLength(3)
+    // Each list is that period's three biggest gainers; only today's has the congratulate button.
+    expect(cols[0].findAll('.dsc-row')).toHaveLength(3)
+    expect(cols[1].findAll('.dsc-row')).toHaveLength(3)
+  })
+  it("keeps the leader's record as hover text on Today's first row only", () => {
     const w = open()
-    expect(w.findAll('.dsc-champ-tenure > span').map((s) => s.text())).toEqual(['3 hours at the top', '5 days as top gainer', 'best +4.1M'])
-    // The line under the figures is only for those behind, the same on every period.
-    expect(w.find('.dsc-champ.p1 .dsc-champ-record').exists()).toBe(false)
-    expect(w.find('.dsc-champ.p2 .dsc-champ-record').text()).toContain('behind first')
-    expect(open({ period: 'week' }).find('.dsc-champ-tenure').exists()).toBe(false)
+    expect(w.find('.is-day .dsc-row.p1').attributes('title')).toBe('zezima: 3 hours at the top')
+    expect(w.find('.is-day .dsc-row.p2').attributes('title')).toBeUndefined()
+    expect(w.find('.is-week .dsc-row.p1').attributes('title')).toBeUndefined()
+  })
+  it('says so when nobody has gained XP in a period, and has no period buttons', () => {
+    const w = open({ players: [player(1, 'zezima', 3000)] })
+    expect(w.find('.is-month .dsc-empty').text()).toContain('this month')
+    expect(w.find('.dsc-seg').exists()).toBe(false)
+  })
+  it('is plain lists with no podium, laurel or boxed cards', () => {
+    expect(open().find('.dsc-laurel, .dsc-crowned, .dsc-top3').exists()).toBe(false)
   })
 })

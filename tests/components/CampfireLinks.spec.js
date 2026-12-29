@@ -61,7 +61,7 @@ describe('the ways in to the campfires from other pages', () => {
   it('on Discover shows today’s fires, each linking to its own', async () => {
     campfiresApi.peek.mockResolvedValue({ fires, players: 5, yesterday: { fires: [{ skill: 'Mining', keeper: { username: 'amy', displayName: 'Amy' } }] } })
     const w = await make(DiscoverCampfires)
-    expect(w.text()).toContain('Every XP gain contributes to your skill’s fire')
+    expect(w.text()).toContain('Every XP gain feeds its skill’s fire')
     const links = w.findAllComponents(RouterLinkStub).map((l) => l.props('to'))
     expect(links).toContainEqual({ name: 'campfires', params: { skill: 'sailing' } })
   })
