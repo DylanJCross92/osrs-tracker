@@ -529,7 +529,7 @@ button.sv2-flow-name:hover { color: var(--gold-bright); }
 @media (prefers-reduced-motion: reduce) { .sv2-live-state .sv2-dot.on { animation: none; } }
 .sv2-live-chart { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 .sv2-live-feed li { grid-template-columns: 10px minmax(0, 1fr) auto; }
-.sv2-live-feed em { color: var(--muted); font-style: normal; opacity: 0.85; }
+.sv2-live-feed em { margin-left: 6px; color: var(--muted); font-style: normal; opacity: 0.85; }
 .sv2-live-people { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .sv2-live-people li { display: grid; grid-template-columns: 10px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 76px; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
 .sv2-live-people li:first-child { border-top: 0; }

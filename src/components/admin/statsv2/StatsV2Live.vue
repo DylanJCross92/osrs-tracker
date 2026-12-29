@@ -27,24 +27,6 @@
     </section>
 
     <template v-if="data">
-      <section class="sv2-sec sv2-two" aria-label="Where people are and what they just did">
-        <div>
-          <h3 class="sv2-sub-h">Where they are</h3>
-          <StatsV2Ranking :items="pages" :limit="8" empty="Nobody has opened a page in the last 5 minutes." />
-        </div>
-        <div>
-          <h3 class="sv2-sub-h">What just happened</h3>
-          <p v-if="!feed.length" class="sv2-empty">Nothing in the last 30 minutes.</p>
-          <ul v-else class="sv2-feed sv2-live-feed">
-            <li v-for="f in feed.slice(0, 14)" :key="f.at + f.name + f.key">
-              <i class="sv2-feed-dot" :class="{ 'is-account': f.key.startsWith('a:') }" aria-hidden="true" />
-              <span class="sv2-feed-text"><b>{{ f.who }}</b> {{ f.text }}<template v-if="f.detail"> <em>{{ f.detail }}</em></template></span>
-              <small>{{ since(f.at) }}</small>
-            </li>
-          </ul>
-        </div>
-      </section>
-
       <section class="sv2-sec" aria-labelledby="sv2-live-people">
         <div class="sv2-sec-head"><h2 id="sv2-live-people" class="sv2-h">People on the site</h2><span>Seen in the last 30 minutes, latest first</span></div>
         <p v-if="!data.people.length" class="sv2-empty">Nobody has been on the site in the last 30 minutes.</p>
@@ -63,6 +45,24 @@
         <p v-if="data.untracked" class="sv2-note">{{ fmt(data.untracked) }} more {{ data.untracked === 1 ? 'action' : 'actions' }} in the last 5 minutes came from browsers that asked not to be tracked, so they cannot be counted as people.</p>
         <p class="sv2-note">Your own visits and other admins' are never recorded. A person counts as here for 2 minutes after their last click or page.</p>
       </section>
+      <section class="sv2-sec sv2-two" aria-label="Where people are and what they just did">
+        <div>
+          <h3 class="sv2-sub-h">Where they are</h3>
+          <StatsV2Ranking :items="pages" :limit="8" empty="Nobody has opened a page in the last 5 minutes." />
+        </div>
+        <div>
+          <h3 class="sv2-sub-h">What just happened</h3>
+          <p v-if="!feed.length" class="sv2-empty">Nothing in the last 30 minutes.</p>
+          <ul v-else class="sv2-feed sv2-live-feed">
+            <li v-for="f in feed.slice(0, 14)" :key="f.at + f.name + f.key">
+              <i class="sv2-feed-dot" :class="{ 'is-account': f.key.startsWith('a:') }" aria-hidden="true" />
+              <span class="sv2-feed-text"><b>{{ f.who }}</b> {{ f.text }}<template v-if="f.detail"> <em>{{ f.detail }}</em></template></span>
+              <small>{{ since(f.at) }}</small>
+            </li>
+          </ul>
+        </div>
+      </section>
+
     </template>
   </div>
 </template>
