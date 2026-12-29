@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-29',
     items: [
+      { kind: 'fixed', text: 'On Leaderboards, the Main and Hardcore Worlds switch no longer jumps from the left to the right while the page loads.', link: go('Leaderboards', '/leaderboard') },
       { kind: 'fixed', text: 'On Discover, your picture beside the title showed as a squashed circle with no name or rank. It is back to normal.', link: go('Discover', '/discover') },
       { kind: 'improved', text: 'Following on the home page no longer starts with a Today heading: the newest activity is taken to be today, and only an older first day is labelled.', link: go('Home', '/') },
       { kind: 'new', text: 'Discover has a Clans section: the clans with the most XP this week, with the leader and its best members, and the competitions with the most people in them.', link: go('Discover', '/discover') },

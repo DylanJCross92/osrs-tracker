@@ -4,6 +4,7 @@
 .lb-top { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
 .lb-top h1 { margin: 0; color: var(--gold); font-size: var(--sec-size); font-weight: 800; letter-spacing: var(--sec-spacing); text-transform: uppercase; }
 .lb-updated { margin-left: auto; color: var(--muted); font-size: 0.8rem; }
+.lb-updated.lb-sk { border-radius: 8px; background: var(--panel-alt); color: transparent; user-select: none; }
 .lb-ask { display: flex; flex-direction: column; gap: 6px; padding-bottom: 18px; border-bottom: 1px solid var(--border); scroll-margin-top: calc(var(--topbar-h, 110px) + 14px); }
 .lb-sentence { max-width: none; margin: 0; color: var(--text); font-size: clamp(1.3rem, 2.5vw, 1.8rem); font-weight: 700; line-height: 1.55; letter-spacing: -0.02em; }
 .lb-among { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: none; margin: 0; color: var(--muted); font-size: clamp(0.92rem, 1.3vw, 1.02rem); font-weight: 500; }

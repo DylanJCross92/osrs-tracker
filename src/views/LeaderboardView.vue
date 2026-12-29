@@ -2,7 +2,8 @@
   <div class="lb">
     <header class="lb-top">
       <h1>{{ isHardcore ? 'Hardcore Worlds leaderboards' : 'Leaderboards' }}</h1>
-      <span v-if="data.generatedAt" class="lb-updated">{{ people(players.length) }} · updated {{ ago(data.generatedAt) }}</span>
+      <!-- Always here, so the toggle beside it keeps its place while the board loads (the line pushes it to the right). -->
+      <span class="lb-updated" :class="{ 'lb-sk': !data.generatedAt }" :aria-hidden="data.generatedAt ? undefined : 'true'">{{ data.generatedAt ? `${people(players.length)} · updated ${ago(data.generatedAt)}` : '000 characters · updated just now' }}</span>
       <div class="ws-tabs" role="group" aria-label="Which characters">
         <button type="button" :class="{ on: !isHardcore }" :aria-pressed="!isHardcore" @click="setWorld('main')">Main</button>
         <button type="button" :class="{ on: isHardcore }" :aria-pressed="isHardcore" @click="setWorld('hardcore')">Hardcore Worlds</button>
