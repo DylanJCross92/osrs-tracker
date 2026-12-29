@@ -25,6 +25,7 @@ const SHARE_EVENTS = {
   plan_share: 'plan',
   clan_share: 'clan',
   wrapped_share: 'wrapped',
+  clan_wrapped_share: 'clan_wrapped',
   campfire_share: 'campfire',
   level_99_share: 'level99',
   milestone_share: 'milestone',
@@ -66,6 +67,9 @@ export function sharedLinkItem(path) {
   if (m) return decode(m[1])
   m = /^\/player\/([^/?#]+)\/records\/([^/?#]+)/i.exec(p)
   if (m) return `${decode(m[1])} · ${decode(m[2])}`
+  // A clan's Wrapped is named by the clan's address (the same words its share buttons send).
+  m = /^\/clans\/([^/?#]+)\/wrapped(?:\/|$|\?)/i.exec(p)
+  if (m) return decode(m[1])
   // A shared fire names the player whose part it shows, then the skill.
   m = /^\/campfires\/([^/?#]+)\?(?:[^#]*&)?player=([^&#]+)/i.exec(p)
   if (m) return `${decode(m[2].replace(/\+/g, ' '))} · ${decode(m[1])}`
@@ -89,6 +93,7 @@ export function sharedLinkKind(path, query = {}) {
   if (/^\/player\/[^/]+\/level-99\/[^/]+/i.test(p)) return 'level99'
   if (/^\/player\/[^/]+\/milestone\/[^/]+/i.test(p)) return 'milestone'
   if (/^\/player\/[^/]+\/top-gainer(?:\/|$)/i.test(p)) return 'top_gainer'
+  if (/^\/clans\/[^/]+\/wrapped(?:\/|$|\?)/i.test(p)) return 'clan_wrapped'
   if (/^\/plan\/[^/]+/i.test(p)) return 'plan'
   if (/^\/join\/[^/]+/i.test(p)) return 'clan'
   if (query?.from === 'share') {

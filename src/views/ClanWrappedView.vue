@@ -352,8 +352,14 @@ async function reveal() {
   els.forEach((el) => seen.observe(el))
 }
 let counted = false
+let viewed = ''
 watch(w, (v) => {
   if (!v) return
+  const key = `${slug.value}:${year.value}`
+  if (viewed !== key) {
+    viewed = key
+    track('clan_wrapped_view', { item: slug.value.toLowerCase(), year: v.year ?? year.value })
+  }
   // Only the first reading counts up; the quiet refreshes while an import fills in just show the new number.
   if (counted) shownXp.value = formatXp(v.totalXp)
   else countUp(v.totalXp)
@@ -367,7 +373,8 @@ const imageUrl = computed(() => `${clansApi.wrappedImageUrl(slug.value, year.val
 const link = computed(() => clansApi.wrappedPageUrl(slug.value, year.value))
 const text = computed(() => (w.value ? `${w.value.clan.name} gained ${formatXp(w.value.totalXp)} XP together in ${year.value}. Here is the clan's year on TickGains.` : ''))
 const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text.value)}&url=${encodeURIComponent(link.value)}&hashtags=OSRS,ClanWrapped`)
-const sent = (method) => track('clan_wrapped_share', { method })
+// `item` is the clan's address, so the Sharing report adds a share and the visits it brings on one line.
+const sent = (method) => track('clan_wrapped_share', { method, item: slug.value.toLowerCase() })
 
 async function copyLink() {
   sent('copy_link')

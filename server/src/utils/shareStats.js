@@ -13,6 +13,7 @@ export const KIND_LABELS = {
   compare: 'Compare',
   clan: 'Clan invite',
   wrapped: 'Wrapped',
+  clan_wrapped: 'Clan Wrapped',
   campfire: 'Campfire',
   level99: 'Level 99',
   milestone: 'Milestone',

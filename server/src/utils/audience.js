@@ -23,6 +23,7 @@ export const ACTION_GROUPS = [
   { key: 'campfires', label: 'Joined in at the campfires', test: (n) => /^campfire_(pick|name|warm|say)$/.test(n) },
   { key: 'clans', label: 'Used clans or competitions', test: (n) => /^(clan_(create|join_request|member_add|request_answer)|competition_create)$/.test(n) },
   { key: 'wrapped', label: 'Watched a Wrapped', test: (n) => n === 'wrapped_view' },
+  { key: 'clan_wrapped', label: 'Opened a Clan Wrapped', test: (n) => /^clan_wrapped_(view|preview)$/.test(n) },
   { key: 'themes', label: 'Tried or changed a profile theme', test: (n) => /^(theme_try|theme_try_open|theme_try_claim|profile_theme|profile_theme_open)$/.test(n) },
 ]
 export const actionGroup = (name) => ACTION_GROUPS.find((g) => g.test(name))?.key || null

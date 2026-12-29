@@ -16,6 +16,7 @@ export const SHARE_EVENT_KINDS = {
   plan_share: 'plan',
   clan_share: 'clan',
   wrapped_share: 'wrapped',
+  clan_wrapped_share: 'clan_wrapped',
   campfire_share: 'campfire',
   level_99_share: 'level99',
   milestone_share: 'milestone',
@@ -44,6 +45,7 @@ export const FEATURES = [
   { key: 'compare', label: 'Compare and challenges', areas: ['compare', 'challenge'], actions: ['compare'] },
   { key: 'social', label: 'Following and congratulating', areas: [], actions: ['social'] },
   { key: 'wrapped', label: 'Wrapped', areas: [], actions: ['wrapped'] },
+  { key: 'clan_wrapped', label: 'Clan Wrapped', areas: [], actions: ['clan_wrapped'] },
   { key: 'themes', label: 'Profile themes', areas: [], actions: ['themes'] },
   { key: 'sharing', label: 'Sharing', areas: [], actions: ['share'] },
 ]
