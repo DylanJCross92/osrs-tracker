@@ -71,7 +71,7 @@ const line = computed(() => {
   if (!metrics.value.length) return overview.error.value ? '' : null
   const pick = metrics.value.filter((m) => m.key !== 'visitors' && m.key !== 'xp').slice(0, 3)
   const out = []
-  pick.forEach((m, i) => out.push(i ? ', ' : '', num(m.total), ` ${m.label.toLowerCase()} (`, num(m.addedText, m.added > 0 ? 'good' : 'bad'), ')'))
+  pick.forEach((m, i) => out.push(i ? ', ' : '', num(m.total), ` ${m.label.toLowerCase()} (`, num(m.addedText, m.added > 0 ? 'good' : ''), ')'))
   return [...out, '.']
 })
 const current = computed(() => metrics.value.find((m) => m.key === picked.value) || metrics.value[0])

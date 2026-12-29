@@ -21,8 +21,7 @@ const line = computed(() => {
   if (!t.value.people) return 'Nobody has visited in this time yet.'
   const people = [num(fmt(t.value.people), against(t.value.people, t.value.previous)), ` ${t.value.people === 1 ? 'person' : 'people'} visited`]
   if (!t.value.cameBack.of) return [...people, '.']
-  const share = (t.value.cameBack.n / t.value.cameBack.of) * 100
-  return [...people, ', ', num(percent(t.value.cameBack.n, t.value.cameBack.of), share >= 40 ? 'good' : share < 15 ? 'bad' : ''), ' of them on more than one day.']
+  return [...people, ', ', num(percent(t.value.cameBack.n, t.value.cameBack.of)), ' of them on more than one day.']
 })
 const percent = (n, of) => {
   if (!of) return '0%'

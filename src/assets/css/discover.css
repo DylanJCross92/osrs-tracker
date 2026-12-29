@@ -464,13 +464,14 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 
 .dsc-sk:not(.dsc-me) > div { min-height: 56px; border-color: transparent; border-radius: 12px; box-shadow: none; background: linear-gradient(90deg, var(--panel) 25%, var(--panel-alt) 50%, var(--panel) 75%) 0 0 / 300% 100%; animation: dscShimmer 1.3s linear infinite; }
 .dsc-board.dsc-sk { gap: 8px; }
-.dsc-board.dsc-sk > .dsc-row { min-height: 62px; }
+.dsc-board.dsc-sk > .dsc-row { min-height: 62px; border-radius: 12px; background: linear-gradient(90deg, var(--panel) 25%, var(--panel-alt) 50%, var(--panel) 75%) 0 0 / 300% 100%; animation: dscShimmer 1.3s linear infinite; }
 .dsc-wraps.dsc-sk > div { min-height: 110px; }
 .dsc-rise-sk { display: grid; gap: 8px; }
 .dsc-sk-text { border-radius: 8px; background: var(--panel-alt); color: transparent !important; }
 @keyframes dscShimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
 .dsc-sk:not(.dsc-me) > div { animation: none; }
+.dsc-board.dsc-sk > .dsc-row { animation: none; }
 }
 @media (max-width: 860px) {
 /* Too narrow for three side by side: the lists stack, today first, each under its own heading. */

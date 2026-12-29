@@ -1,5 +1,5 @@
 <template>
-  <nav class="sv2-nav" aria-label="Statistics sections">
+  <nav ref="root" class="sv2-nav" aria-label="Statistics sections">
     <button type="button" class="sv2-nav-toggle" :aria-expanded="open" aria-controls="sv2-nav-list" @click="open = !open">
       <span>{{ current.label }}</span>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { SECTIONS, sectionLink } from './sections'
 
@@ -26,5 +26,17 @@ const props = defineProps({ section: { type: String, default: 'overview' } })
 const route = useRoute()
 // On a phone the list folds away behind the name of the section that is open.
 const open = ref(false)
+const root = ref(null)
+// The drop-down closes on a click anywhere else, and on Escape.
+const away = (e) => open.value && root.value && !root.value.contains(e.target) && (open.value = false)
+const esc = (e) => e.key === 'Escape' && (open.value = false)
+onMounted(() => {
+  document.addEventListener('pointerdown', away)
+  document.addEventListener('keydown', esc)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', away)
+  document.removeEventListener('keydown', esc)
+})
 const current = computed(() => SECTIONS.flatMap((g) => g.items).find((i) => i.key === props.section) || SECTIONS[0].items[0])
 </script>

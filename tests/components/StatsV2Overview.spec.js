@@ -91,7 +91,7 @@ describe('the new statistics page', () => {
     expect(w.find('.sv2-kpis li').text()).toContain('33')
     expect(w.findAll('.sv2-table')[0].findAll('tbody tr').map((r) => r.find('th').text())).toEqual(['Home', 'Planner'])
     expect(w.findAll('.sv2-table')[1].findAll('tbody tr').map((r) => r.find('th').text())).toEqual(['Planner', 'Clans'])
-    expect(w.find('.sv2-attn').text()).toContain('2 profile claims waiting')
+    expect(w.text()).not.toContain('claims waiting')
     expect(w.text()).toContain('Planner brings people back the most')
     expect(w.find('.sv2-feed').text()).toContain('Profile claimed')
     // The other tab lists what people did, page views left out.

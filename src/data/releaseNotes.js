@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-29',
     items: [
+      { kind: 'fixed', text: 'On Discover, the Champions section showed empty space while it loaded, which looked like it was stuck on a slow connection. It now shows moving placeholders.', link: go('Discover', '/discover') },
       { kind: 'improved', text: 'The page not found screen is now a little game: tap the 0 in time with the game tick, keep a streak, or look up a player from it.' },
       { kind: 'fixed', text: 'On Leaderboards, the Main and Hardcore Worlds switch no longer jumps from the left to the right while the page loads.', link: go('Leaderboards', '/leaderboard') },
       { kind: 'fixed', text: 'On Discover, your picture beside the title showed as a squashed circle with no name or rank. It is back to normal.', link: go('Discover', '/discover') },

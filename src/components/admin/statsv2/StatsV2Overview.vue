@@ -1,10 +1,5 @@
 <template>
   <div class="sv2-ov">
-    <!-- What needs you, only when something does. -->
-    <p v-if="attention.length" class="sv2-attn" aria-label="Needs your attention">
-      <RouterLink v-for="a in attention" :key="a.key" class="sv2-chip" :to="a.to">{{ a.text }} <span aria-hidden="true">→</span></RouterLink>
-    </p>
-
     <!-- The one sentence: how many people came, and how many came back. -->
     <StatsV2Headline :days="days" :round="round" />
 
@@ -120,8 +115,6 @@ watch(
   (all) => all.every(Boolean) && emit('loaded', new Date()),
 )
 
-// --- needs attention --------------------------------------------------------------------------------------------------
-const attention = computed(() => (overview.value?.pendingClaims ? [{ key: 'claims', text: `${count(overview.value.pendingClaims, 'profile claim')} waiting`, to: { name: 'adminClaims' } }] : []))
 
 // --- headline figures -------------------------------------------------------------------------------------------------
 const daily = computed(() => shares.data.value?.daily || null)

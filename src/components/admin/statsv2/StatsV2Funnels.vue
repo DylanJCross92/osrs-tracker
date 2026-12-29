@@ -96,8 +96,7 @@ const line = computed(() => {
   const s = summary.value
   if (!s) return ''
   const name = FUNNEL_OPTIONS.find((o) => o.value === funnelKey.value)?.label || funnel.value.label
-  const tone = s.finishedPct >= 25 ? 'good' : s.finishedPct < 10 ? 'bad' : ''
-  return [num(name), ': ', num(fmt(s.finished), tone), ' of ', num(fmt(s.started)), ' people got all the way through (', num(`${s.finishedPct}%`, tone), ').']
+  return [num(name), ': ', num(fmt(s.finished)), ' of ', num(fmt(s.started)), ' people got all the way through (', num(`${s.finishedPct}%`), ').']
 })
 const segmentOptions = computed(() => (data.value?.segments || [{ key: 'all', label: 'Everyone' }]).map((s) => ({ value: s.key, label: s.label, hint: s.people != null ? fmt(s.people) : undefined })))
 const periodOptions = computed(() => [

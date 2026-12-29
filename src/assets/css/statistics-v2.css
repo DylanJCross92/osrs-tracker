@@ -15,7 +15,8 @@
 .sv2-range button.on { background: var(--panel-alt); color: var(--gold-bright); box-shadow: inset 0 0 0 1px var(--gold); }
 
 /* The list of sections and the report beside it. */
-.sv2-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 0 44px; align-items: start; padding-top: 4px; border-top: 1px solid var(--border); }
+.sv2.st { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 0 44px; align-items: start; }
+.sv2-head { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
 .sv2-nav { position: sticky; top: calc(var(--topbar-h, 110px) + 14px); max-height: calc(100vh - var(--topbar-h, 110px) - 28px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 22px 0 8px; }
 .sv2-nav-toggle { display: none; }
 .sv2-nav-list { display: flex; flex-direction: column; gap: 22px; }
@@ -31,7 +32,7 @@
 /* The overview, section by section on hairlines. */
 .sv2-ov { display: flex; flex-direction: column; }
 .sv2-sec { min-width: 0; padding: 26px 0; border-top: 1px solid var(--border); }
-.sv2-ov > .sv2-sec:first-child, .sv2-attn + .sv2-sec, .sv2-main > .sv2-sec:first-child, .sv2-rep > .sv2-sec:first-child { padding-top: 4px; border-top: 0; }
+.sv2-ov > .sv2-sec:first-child, .sv2-main > .sv2-sec:first-child, .sv2-rep > .sv2-sec:first-child { padding-top: 4px; border-top: 0; }
 .sv2-h { margin: 0 0 14px; color: var(--gold); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .sv2-sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; }
 .sv2-sec-head .sv2-h { margin: 0; }
@@ -40,13 +41,11 @@
 .sv2-more:hover { color: var(--text); text-decoration: none; }
 .sv2-empty { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .sv2-note { margin: 12px 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.45; }
-.sv2-attn { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
 .sv2-chip { padding: 6px 14px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(var(--gold-bright-rgb), 0.08); color: var(--gold-bright); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
 .sv2-chip:hover { background: rgba(var(--gold-bright-rgb), 0.16); text-decoration: none; }
 .sv2-chip.is-plain { border-color: var(--border-strong); background: none; color: var(--muted); font-weight: 600; }
 
 /* What needs you: a few chips above everything. */
-.sv2-attn { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
 .sv2-chip { padding: 6px 14px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(var(--gold-bright-rgb), 0.08); color: var(--gold-bright); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
 .sv2-chip:hover { background: rgba(var(--gold-bright-rgb), 0.16); text-decoration: none; }
 .sv2-chip.is-plain { border-color: var(--border-strong); background: none; color: var(--muted); font-weight: 600; }
@@ -122,13 +121,18 @@
 .sv2-feed.is-sk li { display: block; padding: 9px 0; border-top: 0; }
 
 @media (max-width: 960px) {
-  .sv2-body { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 0; }
-  .sv2-nav { position: static; max-height: none; overflow: visible; padding: 0 0 8px; }
-  .sv2-nav-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: none; color: var(--gold-bright); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+  /* On a phone the section list is a drop-down at the very top of the page: it opens over the report instead of pushing it down. */
+  .sv2.st { display: flex; flex-direction: column; }
+  .sv2-head { margin-bottom: 0; border-bottom: 0; }
+  .sv2-nav { order: -1; position: relative; top: auto; z-index: 30; max-height: none; overflow: visible; margin: 0 0 18px; padding: 0; }
+  .sv2-head { order: 0; }
+  .sv2-main { order: 1; padding-top: 4px; }
+  .sv2-nav-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel-alt); color: var(--gold-bright); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+  .sv2-nav-toggle svg { transition: transform 0.15s; }
   .sv2-nav-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
-  .sv2-nav-list { display: none; padding: 14px 0 6px; }
+  .sv2-nav-list { display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; gap: 12px; padding: 10px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--panel); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); }
   .sv2-nav-list.is-open { display: flex; }
-  .sv2-main { padding-top: 14px; }
+  .sv2-nav-link { padding: 9px 12px; }
 }
 @media (max-width: 760px) {
   .sv2-table .sv2-col-area, .sv2-table .sv2-col-trend { display: none; }
@@ -476,7 +480,6 @@ button.sv2-flow-name:hover { color: var(--gold-bright); }
 .sv2-pghead .sv2-headline.is-sk .sv2-sk-line { height: 24px; }
 .sv2-ln { color: var(--gold-bright); font-weight: 700; }
 .sv2-ln.is-good { color: var(--xp-green); }
-.sv2-ln.is-bad { color: #e0795a; }
 .sv2-pghead + .sv2-sec { padding-top: 4px; border-top: 0; }
 .sv2-sh-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
 .sv2-sh-first { margin: 0 0 8px; }

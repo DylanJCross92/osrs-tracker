@@ -112,7 +112,7 @@ import StatChart from '../stats/StatChart.vue'
 import { count, countingNote, duration, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
-import { num, positive } from './pageLine'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
@@ -138,8 +138,8 @@ const t = computed(() => drivers.value.totals)
 const headline = computed(() => {
   if (!t.value.sharers && !t.value.visitors) return 'Nobody has shared a link and no shared link has been opened.'
   const who = (n) => (n === 1 ? 'person' : 'people')
-  const line = [num(fmt(t.value.sharers), positive(t.value.sharers)), ` ${who(t.value.sharers)} shared a link; `, num(fmt(t.value.visitors), positive(t.value.visitors)), ` ${who(t.value.visitors)} opened one`]
-  if (t.value.fresh) line.push(', ', num(fmt(t.value.fresh), 'good'), ' of them new')
+  const line = [num(fmt(t.value.sharers)), ` ${who(t.value.sharers)} shared a link; `, num(fmt(t.value.visitors)), ` ${who(t.value.visitors)} opened one`]
+  if (t.value.fresh) line.push(', ', num(fmt(t.value.fresh)), ' of them new')
   return [...line, '.']
 })
 const figures = computed(() => [

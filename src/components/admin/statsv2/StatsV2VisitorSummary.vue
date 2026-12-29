@@ -37,7 +37,7 @@ import { computed, watch } from 'vue'
 import { statsApi } from '@/api/stats'
 import { dayLabel, fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
-import { against, num, positive } from './pageLine'
+import { against, num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 
 // The top of the Visitors page: four figures on how many people came and how many came back. The range is the
@@ -55,7 +55,7 @@ const percent = (n, of) => {
 const line = computed(() => {
   if (!data.value) return error.value ? '' : null
   if (!t.value.people) return ''
-  return [num(fmt(t.value.people), against(t.value.people, t.value.previous)), ` ${t.value.people === 1 ? 'person' : 'people'}, `, num(fmt(t.value.fresh)), ' new, ', num(fmt(t.value.cameBack.n), positive(t.value.cameBack.n)), ' came back, ', num(fmt(t.value.signedIn), positive(t.value.signedIn)), ' signed in.']
+  return [num(fmt(t.value.people), against(t.value.people, t.value.previous)), ` ${t.value.people === 1 ? 'person' : 'people'}, `, num(fmt(t.value.fresh)), ' new, ', num(fmt(t.value.cameBack.n)), ' came back, ', num(fmt(t.value.signedIn)), ' signed in.']
 })
 const change = computed(() => {
   const { people, previous } = t.value

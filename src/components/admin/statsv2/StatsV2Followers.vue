@@ -33,7 +33,7 @@ import { characterKey, profileLocation } from '@/utils/characters'
 import { fmt, rangeText } from '../stats/statsFormat'
 import { useStatsLoad } from '../stats/useStatsLoad'
 import StatsV2Figures from './StatsV2Figures.vue'
-import { num, positive } from './pageLine'
+import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
 
@@ -46,7 +46,7 @@ const line = computed(() => {
   if (!data.value) return error.value ? '' : null
   const top = data.value.players[0]
   if (!top) return ''
-  return [num(fmt(data.value.totals.follows), positive(data.value.totals.follows)), ' follows from ', num(fmt(data.value.totals.accounts)), ' accounts, ', num(top.displayName), ' the most followed with ', num(fmt(top.followers)), '.']
+  return [num(fmt(data.value.totals.follows)), ' follows from ', num(fmt(data.value.totals.accounts)), ' accounts, ', num(top.displayName), ' the most followed with ', num(fmt(top.followers)), '.']
 })
 const figures = computed(() => [
   { label: 'Follows', value: fmt(data.value.totals.follows), sub: 'in all' },

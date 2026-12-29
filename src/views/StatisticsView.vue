@@ -10,23 +10,21 @@
       </div>
     </header>
 
-    <div class="sv2-body">
-      <StatsV2Nav :section="section" />
-      <main class="sv2-main">
-        <StatsV2Overview v-if="section === 'overview'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Visitors v-else-if="section === 'visitors'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2TrafficPage v-else-if="section === 'traffic'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Funnels v-else-if="section === 'funnels'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Parts v-else-if="section === 'usage'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Actions v-else-if="section === 'actions'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Themes v-else-if="section === 'themes'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Sharing v-else-if="section === 'sharing'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Growth v-else-if="section === 'growth'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Followers v-else-if="section === 'followers'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Discord v-else-if="section === 'discord'" :days="days" :round="round" @loaded="loadedAt = $event" />
-        <StatsV2Imports v-else-if="section === 'imports'" @loaded="loadedAt = $event" />
-      </main>
-    </div>
+    <StatsV2Nav :section="section" />
+    <main class="sv2-main">
+      <StatsV2Overview v-if="section === 'overview'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Visitors v-else-if="section === 'visitors'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2TrafficPage v-else-if="section === 'traffic'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Funnels v-else-if="section === 'funnels'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Parts v-else-if="section === 'usage'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Actions v-else-if="section === 'actions'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Themes v-else-if="section === 'themes'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Sharing v-else-if="section === 'sharing'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Growth v-else-if="section === 'growth'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Followers v-else-if="section === 'followers'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Discord v-else-if="section === 'discord'" :days="days" :round="round" @loaded="loadedAt = $event" />
+      <StatsV2Imports v-else-if="section === 'imports'" @loaded="loadedAt = $event" />
+    </main>
   </div>
 </template>
 

@@ -122,8 +122,8 @@ const line = computed(() => {
   const s = stats.value
   if (!s) return error.value ? '' : null
   if (!s.uses) return 'No command has been run in this time yet.'
-  const out = [num(fmt(s.uses), 'good'), ' commands from ', num(fmt(s.people)), ' people in ', num(fmt(s.servers)), ` ${s.servers === 1 ? 'server' : 'servers'}`]
-  if (counted.value && problems.value.errors) out.push(', ', num(fmt(problems.value.errors), 'bad'), ' went wrong on our side')
+  const out = [num(fmt(s.uses)), ' commands from ', num(fmt(s.people)), ' people in ', num(fmt(s.servers)), ` ${s.servers === 1 ? 'server' : 'servers'}`]
+  if (counted.value && problems.value.errors) out.push(', ', num(fmt(problems.value.errors)), ' went wrong on our side')
   return [...out, '.']
 })
 const commands = computed(() => (stats.value?.commands || []).map((c) => ({ key: c.command, label: `/${c.command}`, value: c.uses })))
