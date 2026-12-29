@@ -654,16 +654,16 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 .dsc-lead-m { display: grid; min-width: 0; line-height: 1.25; }
 .dsc-lead-m b { overflow: hidden; color: var(--text); font-size: 0.8rem; white-space: nowrap; text-overflow: ellipsis; }
 .dsc-lead-m small { color: var(--xp-green); font-size: 0.72rem; font-weight: 700; }
-.dsc-rank { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(48px, 110px) auto; align-items: center; gap: 14px; }
-.dsc-rank .dsc-clan-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); }
+.dsc-clan-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(48px, 110px) auto; align-items: center; gap: 14px; }
+.dsc-clan-row .dsc-clan-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); }
 @media (max-width: 560px) {
 .dsc-lead-name { font-size: 1.2rem; }
 .dsc-lead .dsc-clan-xp { font-size: 1.3rem; }
-.dsc-rank { grid-template-columns: 24px minmax(0, 1fr) minmax(32px, 56px) auto; gap: 10px; }
+.dsc-clan-row { grid-template-columns: 24px minmax(0, 1fr) minmax(32px, 56px) auto; gap: 10px; }
 }
 .dsc-lead:hover { background: linear-gradient(180deg, rgba(var(--gold-bright-rgb), 0.13), rgba(var(--gold-bright-rgb), 0.045)); }
 @media (max-width: 420px) {
 .dsc-lead-name { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
-.dsc-rank { grid-template-columns: 24px minmax(0, 1fr) auto; }
-.dsc-rank .dsc-clan-bar { display: none; }
+.dsc-clan-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.dsc-clan-row .dsc-clan-bar { display: none; }
 }

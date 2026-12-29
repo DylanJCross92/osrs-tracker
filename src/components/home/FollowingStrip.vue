@@ -17,7 +17,7 @@
       <!-- The whole week, scrolled inside the card so a long list never pushes the page down. -->
       <div v-else class="fol-acts" role="region" aria-label="Recent activity" tabindex="0">
       <template v-for="group in dayGroups" :key="group.day">
-        <h3 class="fol-day">{{ group.label }}</h3>
+        <h3 v-if="group.label" class="fol-day">{{ group.label }}</h3>
         <ul class="fol-list">
           <li v-for="item in group.items" :key="lineKey(item)" class="fol-act">
             <!-- The picture opens the profile too; the title is the link the keyboard reaches, and its press area is the whole row. -->
@@ -93,7 +93,7 @@ function pick(next) {
 
 function dayLabel(day) {
   const { today } = activity.value
-  if (day === today) return 'Today'
+  if (day === today) return '' // the newest day needs no label: it is assumed to be today, and only an older first day says so
   if (day === addGameDays(today, -1)) return 'Yesterday'
   return formatGameDay(day, { weekday: 'long' })
 }

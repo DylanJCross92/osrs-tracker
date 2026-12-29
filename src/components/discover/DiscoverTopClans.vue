@@ -33,7 +33,7 @@
             </ul>
           </article>
           <ol v-if="clans.length > 1" class="dsc-clans" start="2">
-            <li v-for="(c, i) in clans.slice(1)" :key="c.slug" class="dsc-clan dsc-rank">
+            <li v-for="(c, i) in clans.slice(1)" :key="c.slug" class="dsc-clan dsc-clan-row">
               <span class="dsc-clan-rank">{{ i + 2 }}</span>
               <div class="dsc-clan-main">
                 <RouterLink class="dsc-cover dsc-clan-name" :to="{ name: 'clan', params: { slug: c.slug } }" @click="visit('clan')">{{ c.name }}</RouterLink>

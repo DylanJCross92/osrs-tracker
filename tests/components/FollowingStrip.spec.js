@@ -63,6 +63,12 @@ describe('Following list', () => {
     w.unmount()
   })
 
+  it('labels the first day only when it is not from today', async () => {
+    const w = await open([player('mo', 5)], [line('jake', { day: '2026-12-09', text: 'reached a goal' }), line('lyr', { day: '2026-12-07' })])
+    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Yesterday', 'Monday'])
+    w.unmount()
+  })
+
   it('shows the top five until asked for all', async () => {
     const w = await open(Array.from({ length: 8 }, (_, i) => player(`p${i}`, 8 - i)))
     expect(names(w)).toHaveLength(5)
@@ -74,7 +80,7 @@ describe('Following list', () => {
 
   it('opens on the activity when something happened lately, a day at a time', async () => {
     const w = await open([player('mo', 5)], [line('mo', { detail: 'Also 80 Fishing' }), line('jake', { day: '2026-12-09', text: 'reached a goal' }), line('lyr', { day: '2026-12-07' })])
-    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Today', 'Yesterday', 'Monday'])
+    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Yesterday', 'Monday'])
     expect(w.findAll('.fol-line')[0].text()).toBe('mo reached 70 Crafting')
     expect(w.find('.fol-sub').text()).toBe('Also 80 Fishing')
     expect(w.find('.fol-gain').exists()).toBe(false)
