@@ -21,6 +21,7 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'A new clan page. Who the clan is, what to do about it and its facts sit in a column beside the page, and the Overview now shows off what the clan has done: its total XP and levels, the competition on now across the top, recent 99s and milestones, the week\'s top members and the clan\'s records.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'Asking to join a clan is now a button that opens a small window, instead of a box taking up room on the page.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'Clan leaders get a Requests tab with everyone waiting to join. A join request in your notifications now takes you straight to that person\'s request.', link: go('Clans', '/clans') },
+      { kind: 'improved', text: 'The clan member list now only shows the Owner and Deputy owner tags, so imported rank names no longer crowd every row.', link: go('Clans', '/clans') },
       { kind: 'improved', text: 'Adding a member to your clan now opens a window: pick the player, then press Add to clan.', link: go('Clans', '/clans') },
       { kind: 'improved', text: 'The clan import progress strip can be folded down to one line, with a thick progress bar still showing.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'improved', text: 'Clan Wrapped lets you pick the year from a dropdown, and all the clan pages are now the same width as the rest of the site.', link: go('Clan Wrapped', '/clan-wrapped') },

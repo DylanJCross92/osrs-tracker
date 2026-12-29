@@ -60,6 +60,18 @@ describe('clan settings tab', () => {
     Object.defineProperty(navigator, 'clipboard', { value: original.clipboard, configurable: true })
   })
 
+  it('shows only the Owner and Deputy owner ranks, not the clan\'s other rank names', async () => {
+    const m = (username, extra) => ({ username, displayName: username, role: 'member', overallXp: 1, overallLevel: 1500, weekGain: 0, ...extra })
+    const w = await open(clanFor({ role: null, canManage: false, canInvite: false, inviteToken: null }, { members: [
+      m('boss', { role: 'owner', isOwner: true, rankTitle: 'Owner' }),
+      m('deputy', { rankTitle: 'Deputy owner' }),
+      m('zam', { rankTitle: 'Zamorakian' }),
+      m('cat', { rankTitle: 'Hellcat' }),
+    ] }), '?tab=members')
+    const chips = w.findAll('.clan-members .clan-chip').map((c) => c.text())
+    expect(chips).toEqual(['Owner', 'Deputy owner'])
+  })
+
   it('adds a member from a button that opens a window, so the Members tab has one search box', async () => {
     const owner = { role: 'owner', canManage: true, canInvite: true, inviteToken: 'tok' }
     const w = await open(clanFor(owner, { discord: { connected: false } }), '?tab=members')

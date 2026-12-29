@@ -269,7 +269,8 @@
                     <RouterLink :to="profileRoute(m)">{{ m.displayName }}</RouterLink>
                     <svg v-if="m.verified" class="clan-tick" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verified owner"><title>Verified: this profile's owner joined</title><circle cx="12" cy="12" r="9.5" /><path d="M8 12.5l2.7 2.7L16 9.5" /></svg>
                     <span v-if="m.isOwner" class="clan-chip">Owner</span>
-                    <span v-else-if="m.rankTitle || m.role === 'mod'" class="clan-chip">{{ m.rankTitle || 'Mod' }}</span>
+                    <span v-else-if="isDeputy(m)" class="clan-chip">Deputy owner</span>
+                    <span v-else-if="m.role === 'mod'" class="clan-chip">Mod</span>
                   </span>
                   <small><OverallLevel :level="m.overallLevel" empty="Not synced yet" /><template v-if="m.joinedAt"> · joined {{ joinedText(m.joinedAt) }}</template><template v-for="fact in importedFacts(m)" :key="fact"> · {{ fact }}</template></small>
                 </div>
@@ -622,6 +623,8 @@ function setTab(key) {
   tab.value = key
   router.replace({ query: { ...route.query, tab: key === 'overview' ? undefined : key } })
 }
+// Of the clan's own rank names (imported from Wise Old Man) only Owner and Deputy owner are shown; the rest are left off
+const isDeputy = (m) => String(m.rankTitle || '').trim().toLowerCase() === 'deputy owner'
 const crestLetter = computed(() => (Array.from(String(view.value?.clan.name || '').trim())[0] || '?').toUpperCase())
 const addOpen = ref(false)
 const tabCount = (key) => (key === 'members' ? view.value.members.length : key === 'requests' ? view.value.requests.length : key === 'competitions' ? entries.value.length : 0)
