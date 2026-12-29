@@ -16,6 +16,13 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-29',
+    items: [
+      { kind: 'fixed', text: 'The site no longer slows to a crawl when a lot of profile pictures are asked for at once, such as when many links are shared or previewed together.' },
+      { kind: 'improved', text: 'On phones, the home page\'s This week facts now stack neatly instead of being squeezed side by side.', link: go('Home', '/') },
+    ],
+  },
+  {
     date: '2026-12-28',
     items: [
       { kind: 'improved', text: 'Discover has a calmer new look: each section sits on its own soft panel, and the top gainers are now three lists side by side for today, this week and this month.', link: go('Discover', '/discover') },

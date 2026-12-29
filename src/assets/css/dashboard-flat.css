@@ -104,3 +104,15 @@
 .dash .ov-bar-track::before { bottom: 50%; background: rgba(255, 255, 255, 0.05); }
 .dash .ov-bar-track::after { bottom: -1px; background: rgba(255, 255, 255, 0.14); }
 .dash .ov-bar { gap: 8px; }
+
+/* Phones: the three week facts stack one under another (a row of three squeezed the words into columns), with the same faint line between them,
+   and the clan competition card sits closer to its heading. */
+@media (max-width: 900px) {
+  .dash .ov-week-body { gap: 18px; margin-top: 14px; }
+  .dash .ov-facts { flex-direction: column; gap: 0; }
+  .dash .ov-fact { flex: none; padding: 12px 8px; }
+  .dash .ov-fact + .ov-fact::before { top: 0; }
+  .dash .dash-pace { margin-top: 12px; }
+  .dash .dclan { gap: 2px; }
+  .dash .dclan-comp { padding-block: 8px; }
+}
