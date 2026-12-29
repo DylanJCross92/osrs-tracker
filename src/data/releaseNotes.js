@@ -18,6 +18,9 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-28',
     items: [
+      { kind: 'improved', text: 'Importing a clan from Wise Old Man now shows its progress in two clear steps: create the players, then import their past progress from Wise Old Man. A bigger bar and percentage, a guess at how long is left, and how many members are ready for each step.', link: go('Import a clan', '/wise-old-man-clan-import') },
+      { kind: 'improved', text: 'Members of an imported clan are now added about three times faster, so a clan of 500 takes a few minutes instead of a quarter of an hour.', link: go('Import a clan', '/wise-old-man-clan-import') },
+      { kind: 'improved', text: 'If you add your own player while a big clan is being imported, you no longer wait behind the whole clan to get your past progress from Wise Old Man.', link: go('Home', '/') },
       { kind: 'improved', text: 'The Import a clan page now shows more of what a clan gets: choosing who can join with requirements, Clan Wrapped (a clan achievements page and year in review), a member report, invite links and the clan\'s details. It also says who can import a clan.', link: go('Import a clan', '/wise-old-man-clan-import') },
       { kind: 'improved', text: 'The Clans menu at the top now has Clan Wrapped and Import a clan, so both are one click away.', link: go('Clan Wrapped', '/clan-wrapped') },
       { kind: 'improved', text: 'When you cannot import a clan from Wise Old Man, a clear message now opens over the page. It says why (you have not claimed a player yet, or you are not a leader of that group), lists who can import it, and has a button to claim your player.', link: go('Clan Wrapped', '/clan-wrapped') },

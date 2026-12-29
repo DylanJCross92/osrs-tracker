@@ -1,14 +1,53 @@
 <template>
-  <!-- Shown to the owner and moderators of a clan that was imported: how many members are in, and what could not be added -->
-  <section v-if="info && (info.status === 'running' || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': info.status !== 'running' }" aria-live="polite" aria-label="Import from Wise Old Man">
-    <template v-if="info.status === 'running'">
-      <b>Adding your members from Wise Old Man</b>
-      <span>{{ done }} of {{ info.total }} done. You can use the clan while this finishes, and new people appear here as they are added.</span>
-      <span class="cimp-bar" aria-hidden="true"><i :style="{ width: `${percent}%` }" /></span>
+  <!-- Shown to the owner and moderators of a clan that was imported: how the import is going (adding the members, then filling in their past
+       progress), and what could not be added. -->
+  <section v-if="info && (running || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': !running && !info.historyFilling, 'is-live': running || info.historyFilling }" aria-live="polite" aria-label="Import from Wise Old Man">
+    <template v-if="running || info.historyFilling">
+      <div class="cimp-top">
+        <span class="cimp-live" aria-hidden="true" />
+        <b class="cimp-title">Importing your clan from Wise Old Man</b>
+        <span class="cimp-pct" :title="running ? 'Step 1 of 2' : 'Step 2 of 2'">{{ running ? percent : historyPercent }}%</span>
+      </div>
+      <ol class="cimp-steps">
+        <li class="cimp-step" :class="running ? 'is-active' : 'is-done'">
+          <span class="cimp-step-mark" aria-hidden="true">{{ running ? '1' : '✓' }}</span>
+          <div class="cimp-step-body">
+            <b>Step 1: Create players</b>
+            <template v-if="running">
+              <span class="cimp-bar is-thick" role="progressbar" aria-label="Players created" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="percent"><i :style="{ width: `${percent}%` }" /></span>
+              <p class="cimp-nums">
+                <span><b>{{ done }}</b> of <b>{{ info.total }}</b> done</span>
+                <span v-if="info.remaining"><b>{{ info.remaining }}</b> to go</span>
+                <span v-if="info.skippedCount"><b>{{ info.skippedCount }}</b> skipped</span>
+                <span v-if="eta">{{ eta }}</span>
+              </p>
+              <p class="cimp-sub">Adding each member to TickGains. New people appear here as they are added.</p>
+            </template>
+            <p v-else class="cimp-sub">{{ info.added }} {{ info.added === 1 ? 'player' : 'players' }} added.</p>
+          </div>
+        </li>
+        <li class="cimp-step" :class="running ? 'is-waiting' : 'is-active'">
+          <span class="cimp-step-mark" aria-hidden="true">2</span>
+          <div class="cimp-step-body">
+            <b>Step 2: Import historical data from Wise Old Man</b>
+            <template v-if="running">
+              <p class="cimp-sub">Starts once everyone is in. Each member's past progress is fetched one at a time, which takes longer.</p>
+            </template>
+            <template v-else>
+              <span class="cimp-bar is-thick" role="progressbar" aria-label="Members with their past progress" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="historyPercent"><i :style="{ width: `${historyPercent}%` }" /></span>
+              <p class="cimp-nums">
+                <span><b>{{ historyReady }}</b> of <b>{{ info.added }}</b> members ready</span>
+                <span><b>{{ info.historyFilling }}</b> still waiting</span>
+              </p>
+              <p class="cimp-sub">Weekly gains fill in for each member as theirs finishes.</p>
+            </template>
+          </div>
+        </li>
+      </ol>
+      <p class="cimp-note">You can use the clan while this runs. It carries on in the background, so you can leave this page.</p>
     </template>
     <template v-else>
       <b>{{ info.status === 'failed' ? 'Some members could not be added in time' : 'Imported from Wise Old Man' }}</b>
-      <span v-if="info.historyFilling">{{ info.historyFilling }} {{ info.historyFilling === 1 ? 'member is' : 'members are' }} still getting their past progress from Wise Old Man, so weekly gains fill in over the next while.</span>
     </template>
     <div v-if="info.skippedCount" class="cimp-skipped">
       <button type="button" class="btn-text cimp-toggle" :aria-expanded="open" @click="open = !open">{{ info.skippedCount }} {{ info.skippedCount === 1 ? 'name was' : 'names were' }} not added {{ open ? '↑' : '↓' }}</button>
@@ -31,20 +70,47 @@ const info = ref(null)
 const open = ref(false)
 let timer = null
 let last = -1
+// How fast it is going, from the last minute or so of answers.
+let samples = []
 
+const RUNNING_MS = 5000
+const HISTORY_MS = 15000
+
+const running = computed(() => info.value?.status === 'running')
 const done = computed(() => (info.value ? info.value.total - info.value.remaining : 0))
 const percent = computed(() => (info.value?.total ? Math.min(100, Math.round((done.value / info.value.total) * 100)) : 0))
+const historyReady = computed(() => (info.value ? Math.max(0, info.value.added - info.value.historyFilling) : 0))
+const historyPercent = computed(() => (info.value?.added ? Math.min(100, Math.round((historyReady.value / info.value.added) * 100)) : 0))
+
+const eta = ref('')
+function updateEta(next) {
+  const now = Date.now()
+  samples = [...samples, { at: now, done: next.total - next.remaining }].filter((s) => now - s.at <= 90_000)
+  const first = samples[0]
+  const gained = samples.at(-1).done - first.done
+  if (samples.length < 2 || gained <= 0 || !next.remaining) {
+    eta.value = ''
+    return
+  }
+  const seconds = next.remaining / (gained / ((now - first.at) / 1000))
+  if (seconds > 2 * 3600) eta.value = 'more than 2 hours left'
+  else if (seconds < 90) eta.value = 'about a minute left'
+  else eta.value = `about ${Math.round(seconds / 60)} minutes left`
+}
 
 async function load() {
   try {
     const { import: next } = await clansApi.importProgress(props.slug)
     info.value = next
+    if (next?.status === 'running') updateEta(next)
     // The members list changes as people are added: ask the page to refresh it when the count moved.
     if (next && next.added !== last) {
       if (last !== -1) emit('progress')
       last = next.added
     }
-    if (next?.status === 'running') timer = setTimeout(load, 8000)
+    // Keeps asking while members are being added, and more slowly while their past progress is still filling in.
+    if (next?.status === 'running') timer = setTimeout(load, RUNNING_MS)
+    else if (next?.historyFilling) timer = setTimeout(load, HISTORY_MS)
   } catch {
     timer = setTimeout(load, 20000)
   }

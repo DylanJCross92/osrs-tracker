@@ -159,6 +159,31 @@
 
 /* The clan page: importing from Wise Old Man, the Discord connection (owner) */
 .cimp-strip { display: flex; flex-direction: column; gap: 6px; margin: 0 0 18px; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+/* While an import is working it is the thing to notice on the page: a gold rule down the side, a live dot, the percent and a thick bar. Everything else stays flat. */
+.cimp-strip.is-live { gap: 10px; padding: 16px 0 16px 18px; border-left: 3px solid var(--gold); background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.07), transparent 70%); }
+.cimp-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cimp-live { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--xp-green); box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.5); animation: cimp-pulse 1.8s ease-out infinite; }
+.cimp-title { min-width: 0; flex: 1; font-size: 1.1rem; color: var(--text); overflow-wrap: anywhere; }
+.cimp-pct { flex: none; color: var(--gold-bright); font-size: 1.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.cimp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cimp-step { display: flex; gap: 12px; align-items: flex-start; }
+.cimp-step-mark { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; font-weight: 700; line-height: 1; }
+.cimp-step-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.cimp-step-body > b { color: var(--muted); font-size: 1rem; overflow-wrap: anywhere; }
+.cimp-sub { margin: 0; color: var(--muted); font-size: 0.86rem; max-width: none; }
+.cimp-step.is-active .cimp-step-mark { border-color: var(--gold); background: var(--gold); color: #1a1408; }
+.cimp-step.is-active .cimp-step-body > b { color: var(--text); }
+.cimp-step.is-done .cimp-step-mark { border-color: var(--xp-green); color: var(--xp-green); }
+.cimp-step.is-done .cimp-step-body > b { color: var(--text); }
+.cimp-step.is-waiting { opacity: 0.8; }
+.cimp-bar.is-thick { height: 10px; border-radius: 5px; }
+.cimp-bar.is-thick i { min-width: 6px; border-radius: 5px; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.cimp-nums { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; color: var(--muted); font-size: 0.95rem; max-width: none; }
+.cimp-nums b { color: var(--text); font-variant-numeric: tabular-nums; }
+.cimp-note { margin: 0; color: var(--muted); font-size: 0.86rem; max-width: none; }
+@keyframes cimp-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--gold-rgb), 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(var(--gold-rgb), 0); } }
+@media (prefers-reduced-motion: reduce) { .cimp-live { animation: none; } .cimp-bar i { transition: none; } }
+@media (max-width: 480px) { .cimp-strip.is-live { padding-left: 12px; } .cimp-title { font-size: 1rem; } .cimp-pct { font-size: 1.35rem; } }
 .cimp-strip > span { color: var(--muted); font-size: 0.92rem; }
 .cimp-bar { display: block; height: 4px; border-radius: 2px; background: rgba(var(--gold-rgb), 0.14); overflow: hidden; }
 .cimp-bar i { display: block; height: 100%; background: var(--gold); transition: width 0.4s; }
