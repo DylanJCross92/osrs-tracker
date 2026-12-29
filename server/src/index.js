@@ -80,6 +80,8 @@ import { discordRouter } from './routes/discord.routes.js'
 import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, resolutionsCard, resolutionsPersonalCard } from './utils/pageCards.js'
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
+import { processRole, runsJobs, runsWeb } from './utils/role.js'
+import { startWorkerStatePublisher } from './services/workerState.service.js'
 import { wornThemeOf } from './services/wornThemes.service.js'
 
 const app = express()
@@ -2157,7 +2159,7 @@ app.use((err, req, res, next) => {
 
 // Saved before taking traffic: during a deploy the server still running must be able to find this build's files the moment a page asks for them.
 // (Only the built site in production; a slow database never holds up the start for long.)
-if (distExists && process.env.NODE_ENV === 'production') {
+if (runsWeb() && distExists && process.env.NODE_ENV === 'production') {
   const saving = publishBuildAssets(path.join(distPath, 'assets'), pool)
     .then((n) => console.log(`[assets] saved ${n} new files for other servers`))
     .catch((err) => console.error(`[assets] could not save this build: ${err.message}`))
@@ -2165,10 +2167,14 @@ if (distExists && process.env.NODE_ENV === 'production') {
 }
 
 const port = process.env.PORT || 4000
-const server = app.listen(port, () => {
-  console.log(`TickGains API listening on http://localhost:${port}`)
-  if (!distExists) console.log('(no dist/ build found, run `npm run build` at the repo root to serve the frontend too)')
-})
+console.log(`[role] ${processRole()}`)
+// A worker has no visitors, so it does not listen for any.
+const server = runsWeb()
+  ? app.listen(port, () => {
+      console.log(`TickGains API listening on http://localhost:${port}`)
+      if (!distExists) console.log('(no dist/ build found, run `npm run build` at the repo root to serve the frontend too)')
+    })
+  : null
 
 // A deploy stops this server with a signal. A Wise Old Man history import running at that moment finishes its current page and leaves its place
 // saved, and no new one starts, so the next server carries on from there (resumeWomImports, below). Render waits about 30 seconds before it kills us.
@@ -2177,7 +2183,7 @@ async function shutDown(signal) {
   if (closing) return
   closing = true
   console.log(`[shutdown] ${signal}: stopping history imports at a safe point`)
-  server.close()
+  server?.close()
   const clean = await stopWomImports(20_000).catch(() => false)
   console.log(`[shutdown] ${clean ? 'history imports stopped' : 'history imports did not stop in time'}`)
   process.exit(0)
@@ -2186,26 +2192,32 @@ process.on('SIGTERM', () => shutDown('SIGTERM'))
 process.on('SIGINT', () => shutDown('SIGINT'))
 
 loadWatch.start()
-startScheduler()
-startCompetitionJob()
-startBingoJob()
-startClanImportJob()
-startClanDiscordJob()
-startEventsPurgeJob()
-startWrappedStandingsJob()
-startTwinCurvesJob()
-startClaimReminderJob()
-startClaimNudgeJob()
-startGePricesJob()
-// Warm the cached homepage/Discover data so the first visitor doesn't pay for it. Discover's standout years read everyone's year, so they
-// are built after it rather than beside it.
-getHome()
-  .catch(() => {})
-  .then(() => getWrappedHighlights())
-  .catch(() => {})
-// A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing". Not straight
-// away: during a deploy the old server may still be finishing its current page. A player is locked while it is imported (players.service.js), so the
-// two can never import the same one; one found locked is looked at again a few seconds later.
-setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 10_000).unref()
-// Reconstruct achievements/milestones for players tracked before they existed (idempotent).
-backfillAllMilestones().catch((err) => console.error('[milestones] backfill failed:', err))
+if (runsJobs()) {
+  startScheduler()
+  startCompetitionJob()
+  startBingoJob()
+  startClanImportJob()
+  startClanDiscordJob()
+  startEventsPurgeJob()
+  startWrappedStandingsJob()
+  startTwinCurvesJob()
+  startClaimReminderJob()
+  startClaimNudgeJob()
+  startGePricesJob()
+  // A Wise Old Man history import cut off by a restart carries on, one at a time, instead of leaving the player on "importing". Not straight
+  // away: during a deploy the old server may still be finishing its current page. A player is locked while it is imported (players.service.js), so the
+  // two can never import the same one; one found locked is looked at again a few seconds later.
+  setTimeout(() => resumeWomImports().catch((err) => console.error('[wom] resume failed:', err)), 10_000).unref()
+  // Reconstruct achievements/milestones for players tracked before they existed (idempotent).
+  backfillAllMilestones().catch((err) => console.error('[milestones] backfill failed:', err))
+}
+// On its own, the worker leaves a note of what it is doing for the web service's admin report (see services/workerState.service.js).
+if (processRole() === 'worker') startWorkerStatePublisher()
+if (runsWeb()) {
+  // Warm the cached homepage/Discover data so the first visitor doesn't pay for it. Discover's standout years read everyone's year, so they
+  // are built after it rather than beside it.
+  getHome()
+    .catch(() => {})
+    .then(() => getWrappedHighlights())
+    .catch(() => {})
+}

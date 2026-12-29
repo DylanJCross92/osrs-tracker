@@ -1073,3 +1073,10 @@ CREATE TABLE IF NOT EXISTS bingo_progress (
   proof TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (tile_id, team_id)
 );
+
+-- What the worker service knows that the web service cannot see for itself (for example the history imports it is running), refreshed every few seconds.
+CREATE TABLE IF NOT EXISTS worker_state (
+  key        TEXT PRIMARY KEY,
+  value      JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

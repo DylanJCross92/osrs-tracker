@@ -1,6 +1,8 @@
 import { pool } from '../db.js'
 import { womQueueItems } from './players.service.js'
 import { womAllowance } from './wiseOldMan.service.js'
+import { processRole } from '../utils/role.js'
+import { readWorkerImports } from './workerState.service.js'
 
 // What is being brought in from Wise Old Man right now, for the admin Imports report: the clan imports (people being added to a clan), the history
 // imports (each new player's older snapshots, one at a time, see players.service.js), and how much of Wise Old Man's allowance is used.
@@ -25,7 +27,17 @@ function historyItem(item, names, clans) {
 }
 
 export async function womImportsOverview() {
-  const queue = womQueueItems()
+  let queue = womQueueItems()
+  let allowance = womAllowance()
+  // With the jobs on a worker, most imports run there: its note in the database adds them to this server's own (a person's import started here).
+  if (processRole() === 'web') {
+    const worker = await readWorkerImports().catch(() => null)
+    if (worker) {
+      const mine = new Set(queue.map((q) => q.playerId))
+      queue = [...queue, ...worker.queue.filter((q) => !mine.has(q.playerId))]
+      allowance = worker.allowance
+    }
+  }
   const running = queue.filter((q) => q.running)
   const waiting = queue.filter((q) => !q.running)
   const shown = [...running, ...waiting.slice(0, SHOWN_WAITING)]
@@ -66,7 +78,7 @@ export async function womImportsOverview() {
 
   return {
     at: new Date().toISOString(),
-    allowance: womAllowance(),
+    allowance,
     history: {
       // Every history being fetched right now (up to three with an API key), the oldest first.
       running: running.map((q) => historyItem(q, names, clanOf)),

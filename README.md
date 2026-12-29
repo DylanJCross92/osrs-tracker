@@ -62,6 +62,23 @@ server/         Express + PostgreSQL API
     jobs/sync.js                     , the 6-hourly cron job
 ```
 
+## Web and worker
+
+One server can do everything (the default, and what `npm run dev` does), or the same code can run as two services: a **web** one that answers
+visitors, and a **worker** that runs the background jobs (hiscores sweeps, clan and history imports, competitions, bingo, Discord posts, Grand
+Exchange prices, nightly builds, claim emails). A heavy job then cannot slow a page down. Choose with `TICKGAINS_ROLE`: `all` (or not set), `web`
+or `worker`.
+
+On Render, the worker is a second service built from the same repository and Dockerfile:
+1. New, Background Worker, same repo and branch, language Docker, instance type as small as it comes (a Starter is plenty).
+2. Give it the **same environment variables** as the web service (database address, Wise Old Man key, email and Discord secrets), plus
+   `TICKGAINS_ROLE=worker`. An environment group shared by both services keeps them in step.
+3. Only then set `TICKGAINS_ROLE=web` on the web service. Until a worker is running, leave the web service on `all`, or no job runs at all.
+4. Deploy both. They can overlap for a moment during a deploy: every job holds a database lock, so none runs twice.
+
+The history imports a visitor starts for themselves still run on the web service; the admin Imports report adds in what the worker is running (it
+leaves a note in the `worker_state` table every few seconds).
+
 ## Notes
 
 - The hiscores feed is the official public endpoint Jagex also uses for its
