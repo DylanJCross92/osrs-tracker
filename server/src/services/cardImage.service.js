@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { drawInThread, threadEnabled } from './pngThread.js'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
@@ -435,6 +436,20 @@ let drawing = Promise.resolve()
 let waiting = 0
 
 async function drawPng(tree, width = WIDTH, height = HEIGHT, out = width) {
+  // Drawn in a second thread, so the website keeps answering meanwhile; on this thread only if the thread is switched off or cannot be started.
+  if (threadEnabled()) {
+    try {
+      return await drawInThread(tree, width, height, out)
+    } catch (err) {
+      // A real drawing problem (a bad picture, say) is the same on this thread: say so rather than drawing it twice.
+      if (!/thread/i.test(err.message)) throw err
+      console.error(`[png] ${err.message} Drawing on the main thread instead.`)
+    }
+  }
+  return drawPngHere(tree, width, height, out)
+}
+
+async function drawPngHere(tree, width, height, out) {
   const svg = await satori(tree, { width, height, fonts: FONTS })
   // satori has already drawn the text as shapes, so no fonts are needed here; loading the machine's fonts for every image used a lot of memory.
   const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: out }, font: { loadSystemFonts: false } })
