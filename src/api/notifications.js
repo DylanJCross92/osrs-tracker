@@ -8,6 +8,8 @@ export const notificationsApi = {
   inbox: () => api.get('/inbox'),
   markRead: (ids) => api.post('/inbox/read', { ids }),
   markAllRead: () => api.post('/inbox/read', { all: true }),
+  // The site owner opened a waiting profile claim: its "online now" pings are cleared.
+  claimReviewed: (claimId) => api.post(`/notifications/claims/${claimId}/reviewed`),
   // Someone accepted a challenge link; lets the challenger's owner know. No account needed.
   challengeAccepted: (from, opponent) => api.post('/challenges/accepted', { from, opponent }),
 }

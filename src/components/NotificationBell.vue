@@ -16,7 +16,7 @@
 
       <div class="bell-scroll">
         <!-- Things waiting on you -->
-        <section v-if="notifications.items.length" class="bell-sec" aria-label="Needs your attention">
+        <section v-if="shown.items.length" class="bell-sec" aria-label="Needs your attention">
           <h3 class="bell-label">Needs your attention</h3>
           <template v-for="{ key, n, more } in waiting" :key="key">
             <!-- The other profile claims, behind their count -->
@@ -60,7 +60,7 @@
           </div>
         </section>
 
-        <div v-if="!loading && !notifications.items.length && !inbox.length" class="bell-empty">
+        <div v-if="!loading && !shown.items.length && !inbox.length" class="bell-empty">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8.5 3 8.5H3S6 15 6 8" /><path d="M10.3 20a1.9 1.9 0 003.4 0" /></svg>
           <b>You're all caught up</b>
           <span>Records, goals, milestones, congratulations and claim updates show up here.</span>
@@ -77,7 +77,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { notificationsApi } from '@/api/notifications'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import { bellTotal, foldRuns, loadSeen, noticeKind, saveSeen, sectionsByDay, seenNow, waitingRows } from '@/utils/noticeView'
+import { bellTotal, foldRuns, loadReviewed, loadSeen, noticeKind, saveReviewed, saveSeen, sectionsByDay, seenNow, waitingRows, withoutReviewed } from '@/utils/noticeView'
 import { claimNoticeOpened, refreshNotifications, useAuth } from '@/composables/useAuth'
 import { setTitleCount } from '@/utils/titleCount'
 
@@ -90,7 +90,10 @@ const inbox = ref([])
 
 // Claim lines the site owner has already looked at no longer count towards the bell's red number.
 const seen = ref(loadSeen(user.value?.id))
-const total = computed(() => bellTotal(notifications.value, seen.value))
+// Claims opened with "Review" are cleared from the bell (until their player pings again).
+const reviewed = ref(loadReviewed(user.value?.id))
+const shown = computed(() => withoutReviewed(notifications.value, reviewed.value))
+const total = computed(() => bellTotal(shown.value, seen.value))
 const unread = computed(() => inbox.value.filter((n) => !n.read).length)
 // The same number as the bell's, in the browser tab. It goes when the bell does (logging out).
 watch(total, setTitleCount, { immediate: true })
@@ -98,7 +101,7 @@ onBeforeUnmount(() => setTitleCount(0))
 const kind = noticeKind
 // Only the newest profile claim shows until its "more" line is pressed; the menu starts folded each time it is opened.
 const claimsOpen = ref(false)
-const waiting = computed(() => waitingRows(notifications.value.items, claimsOpen.value))
+const waiting = computed(() => waitingRows(shown.value.items, claimsOpen.value))
 // Runs of the same kind of notice (daily record notices, say) the person has opened up.
 const openRuns = ref(new Set())
 const sections = computed(() => sectionsByDay(foldRuns(inbox.value, openRuns.value)))
@@ -137,9 +140,18 @@ function ago(iso) {
   return days === 1 ? 'Yesterday' : `${days} days ago`
 }
 
-function openWaiting(n) {
+async function openWaiting(n) {
   open.value = false
   claimNoticeOpened(n.type)
+  if (n.type !== 'claims_waiting' || !n.claimId) return
+  // Everything about this claim is cleared: its line leaves the bell, and the "online now" pings behind it are marked read.
+  reviewed.value = new Set([...reviewed.value, n.claimId])
+  saveReviewed(user.value?.id, reviewed.value)
+  try {
+    await notificationsApi.claimReviewed(n.claimId)
+  } finally {
+    refreshNotifications()
+  }
 }
 
 async function go(n) {

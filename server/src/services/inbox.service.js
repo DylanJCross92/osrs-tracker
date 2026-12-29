@@ -6,6 +6,9 @@ import { emailNoticeIfWanted } from './alertEmail.service.js'
 // here can throw into a visitor's request, because a notification must never break the action that caused it.
 
 const MAX_TEXT = 200
+// "Is online and waiting to send their claim code" is not a line of its own: it is folded into that claim's line under "Needs your attention"
+// (see notifications.service.js), so the inbox and its unread number leave these out.
+const NOT_A_CLAIM_PING = `(dedupe_key IS NULL OR dedupe_key NOT LIKE 'claim-ping:%')`
 const KEEP_PER_USER = 200
 
 /** Has this account switched off the group `type` belongs to? */
@@ -94,7 +97,7 @@ export async function followersOfPlayer(playerId) {
 
 export async function listInbox(userId, limit = 50) {
   const { rows } = await pool.query(
-    `SELECT id, type, text, link, subject, created_at, read_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`,
+    `SELECT id, type, text, link, subject, created_at, read_at FROM notifications WHERE user_id = $1 AND ${NOT_A_CLAIM_PING} ORDER BY created_at DESC LIMIT $2`,
     [userId, Math.min(Math.max(Number(limit) || 50, 1), 100)],
   )
   // Older notices have no subject; most link to the player they are about.
@@ -112,7 +115,7 @@ export async function listInbox(userId, limit = 50) {
 }
 
 export async function unreadCount(userId) {
-  const { rows } = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [userId])
+  const { rows } = await pool.query(`SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL AND ${NOT_A_CLAIM_PING}`, [userId])
   return rows[0].n
 }
 
@@ -125,4 +128,20 @@ export async function markRead(userId, { ids = null, all = false } = {}) {
   const clean = (Array.isArray(ids) ? ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 100)
   if (!clean.length) return
   await pool.query('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND id = ANY($2::int[]) AND read_at IS NULL', [userId, clean])
+}
+
+/** The claims (ids) this account has an unread "online now" ping for. */
+export async function claimsWithPing(userId) {
+  const { rows } = await pool.query(
+    `SELECT DISTINCT split_part(dedupe_key, ':', 2) AS claim_id FROM notifications WHERE user_id = $1 AND read_at IS NULL AND dedupe_key LIKE 'claim-ping:%'`,
+    [userId],
+  )
+  return new Set(rows.map((r) => Number(r.claim_id)))
+}
+
+/** Marks every "online now" ping for one claim read: the owner opened the claim, so nothing about it is left to notice. */
+export async function readClaimPings(userId, claimId) {
+  const id = Number(claimId)
+  if (!Number.isInteger(id) || id <= 0) return
+  await pool.query(`UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL AND dedupe_key LIKE $2`, [userId, `claim-ping:${id}:%`])
 }

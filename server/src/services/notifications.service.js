@@ -1,7 +1,7 @@
 import { pool } from '../db.js'
 import { hasRole } from '../utils/roles.js'
 import { countPending } from './claims.service.js'
-import { unreadCount } from './inbox.service.js'
+import { claimsWithPing, unreadCount } from './inbox.service.js'
 import { pendingRequestCounts, pendingRequestsFor } from './clans.service.js'
 
 /**
@@ -21,8 +21,21 @@ export async function getNotifications(user) {
        WHERE c.status = 'pending' AND c.expires_at > now() ORDER BY c.created_at DESC LIMIT $1`,
       [MAX_CLAIM_ITEMS],
     )
+    // A claim whose player pinged "I'm online" is the same line, saying so, rather than a second notice.
+    const pinged = pending.length ? await claimsWithPing(user.id) : new Set()
     for (const r of pending) {
-      items.push({ id: `claim-waiting-${r.id}`, type: 'claims_waiting', count: 1, text: `${r.display_name} profile claim waiting`, to: '/admin/claims', subject: r.username, createdAt: r.created_at })
+      const online = pinged.has(r.id)
+      items.push({
+        id: `claim-waiting-${r.id}`,
+        type: 'claims_waiting',
+        count: 1,
+        claimId: r.id,
+        online,
+        text: online ? `${r.display_name} is online now, waiting to send their claim code` : `${r.display_name} profile claim waiting`,
+        to: '/admin/claims',
+        subject: r.username,
+        createdAt: r.created_at,
+      })
     }
     if (pending.length === MAX_CLAIM_ITEMS) {
       const rest = (await countPending()) - MAX_CLAIM_ITEMS

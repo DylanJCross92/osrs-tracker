@@ -1,7 +1,8 @@
 import { Router } from 'express'
 import { attachUser, requireUser } from './auth.routes.js'
 import { getNotifications } from '../services/notifications.service.js'
-import { listInbox, markRead } from '../services/inbox.service.js'
+import { hasRole } from '../utils/roles.js'
+import { listInbox, markRead, readClaimPings } from '../services/inbox.service.js'
 
 export const notificationsRouter = Router()
 
@@ -29,6 +30,17 @@ notificationsRouter.get('/inbox', attachUser, requireUser, async (req, res, next
 notificationsRouter.post('/inbox/read', attachUser, requireUser, async (req, res, next) => {
   try {
     await markRead(req.user.id, { ids: req.body?.ids, all: req.body?.all === true })
+    res.json({ ok: true })
+  } catch (err) {
+    next(err)
+  }
+})
+
+// The site owner opened a waiting claim from the bell: the "online now" pings for it are done with.
+notificationsRouter.post('/notifications/claims/:id/reviewed', attachUser, requireUser, async (req, res, next) => {
+  try {
+    if (!hasRole(req.user.roles, 'admin', 'owner')) return res.status(403).json({ error: 'Not allowed.' })
+    await readClaimPings(req.user.id, req.params.id)
     res.json({ ok: true })
   } catch (err) {
     next(err)

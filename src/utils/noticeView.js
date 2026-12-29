@@ -151,3 +151,30 @@ export function saveSeen(userId, set) {
     // Storage can be blocked; the number then simply comes back next time.
   }
 }
+
+// --- A claim the owner has opened from the bell -------------------------------------------------------------------------
+// Pressing "Review" on a waiting claim clears everything about it from the bell. It comes back if the player pings "I'm online" again
+// (the server then marks that line `online`); the claim itself stays on the Profile claims page until it is dealt with.
+const reviewedKey = (userId) => `tg-reviewed-claims:${userId}`
+export function loadReviewed(userId) {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(reviewedKey(userId)) || '[]'))
+  } catch {
+    return new Set()
+  }
+}
+export function saveReviewed(userId, set) {
+  try {
+    localStorage.setItem(reviewedKey(userId), JSON.stringify([...set].slice(-200)))
+  } catch {
+    /* private mode: the claim simply shows again next time */
+  }
+}
+
+/** The notifications without the claims already reviewed (unless the player has pinged again): { items, total }. */
+export function withoutReviewed(notifications, reviewed) {
+  const hidden = notifications.items.filter((n) => n.type === 'claims_waiting' && n.claimId && reviewed.has(n.claimId) && !n.online)
+  if (!hidden.length) return notifications
+  const gone = new Set(hidden)
+  return { ...notifications, items: notifications.items.filter((n) => !gone.has(n)), total: Math.max(notifications.total - hidden.reduce((sum, n) => sum + n.count, 0), 0) }
+}

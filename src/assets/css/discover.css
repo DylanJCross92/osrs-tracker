@@ -597,3 +597,73 @@ a.adm-row:hover, a.adm-row:focus-visible { background: var(--panel-alt); text-de
 @media (max-width: 520px) {
 .dsc-crown::before, .dsc-wr::before { display: none !important; }
 }
+
+/* Top clans: the week's leader up front, the next few as plain rows with a bar for how close they are. */
+.dsc-clans { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dsc-clan { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 12px 14px; border-radius: 14px; transition: background-color 0.15s; }
+.dsc-clan:hover { background-color: var(--dsc-hover); }
+.dsc-clan + .dsc-clan::before { content: ''; position: absolute; top: -1px; right: 14px; left: 14px; height: 1px; background: var(--border); }
+.dsc-clan-rank { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--muted); font-size: 0.8rem; font-weight: 800; }
+.dsc-clan-main { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.dsc-clan-name { overflow: hidden; color: var(--text); font-size: 0.98rem; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-clan-meta { overflow: hidden; color: var(--muted); font-size: 0.76rem; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-clan-meta b { color: var(--text); font-weight: 700; }
+.dsc-clan-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.dsc-clan-xp { flex: none; color: var(--xp-green); font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dsc-clan-xp small { margin-left: 3px; color: var(--muted); font-size: 0.68rem; font-weight: 700; }
+.dsc-clans.dsc-sk .dsc-clan { min-height: 58px; padding: 0; }
+.dsc-clans.dsc-sk .dsc-clan::before { display: none; }
+@media (max-width: 560px) {
+.dsc-clan { gap: 10px; padding: 12px 6px; }
+}
+@media (max-width: 420px) {
+.dsc-clan { gap: 8px; padding-right: 2px; padding-left: 2px; }
+.dsc-clan-rank, .dsc-clan.is-leader .dsc-clan-rank { width: 24px; height: 24px; font-size: 0.74rem; }
+.dsc-clan-name, 
+.dsc-clan-xp, .dsc-clan.is-leader .dsc-clan-xp { font-size: 1rem; }
+.dsc-clan-xp small { display: none; }
+}
+
+/* Clans and competitions side by side. */
+.dsc-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 36px; }
+.dsc-half { min-width: 0; }
+.dsc-sub { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; padding: 0 14px 10px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 0.98rem; font-weight: 800; }
+.dsc-sub small { color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+.dsc-clan-name, .dsc-clan-name:hover, .dsc-clan:hover .dsc-clan-name, .dsc-lead-name, .dsc-lead-name:hover { text-decoration: none; }
+.dsc-comp-ico { display: grid; flex: none; place-items: center; width: 34px; height: 34px; color: var(--gold-bright); }
+.dsc-comp-ico img { object-fit: contain; }
+.dsc-comp-stat { display: grid; flex: none; justify-items: end; gap: 2px; max-width: 42%; text-align: right; }
+.dsc-comp-stat b { max-width: 100%; overflow: hidden; color: var(--text); font-size: 0.9rem; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-comp-stat small { color: var(--xp-green); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+.dsc-half .dsc-empty { padding: 14px; }
+@media (max-width: 860px) {
+.dsc-split { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+}
+
+/* The week's leading clan: its own block, then the rest on one shared grid (rank, name, bar, XP) so every row lines up. */
+.dsc-lead { position: relative; display: grid; gap: 12px; margin: 0 0 6px; padding: 14px 14px 16px; border-radius: 14px; background: linear-gradient(180deg, rgba(var(--gold-bright-rgb), 0.09), rgba(var(--gold-bright-rgb), 0.025)); transition: background-color 0.15s; }
+.dsc-lead-tag { margin: 0; color: var(--gold-bright); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.dsc-lead-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 0; }
+.dsc-lead-who { display: grid; gap: 2px; min-width: 0; }
+.dsc-lead-name { overflow: hidden; color: var(--text); font-size: 1.45rem; font-weight: 800; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-lead-who small { color: var(--muted); font-size: 0.78rem; }
+.dsc-lead .dsc-clan-xp { font-size: 1.6rem; }
+.dsc-lead-crew { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.dsc-lead-crew li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dsc-lead-av { flex: none; width: 28px; height: 28px; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1px var(--border-strong); }
+.dsc-lead-m { display: grid; min-width: 0; line-height: 1.25; }
+.dsc-lead-m b { overflow: hidden; color: var(--text); font-size: 0.8rem; white-space: nowrap; text-overflow: ellipsis; }
+.dsc-lead-m small { color: var(--xp-green); font-size: 0.72rem; font-weight: 700; }
+.dsc-rank { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(48px, 110px) auto; align-items: center; gap: 14px; }
+.dsc-rank .dsc-clan-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); }
+@media (max-width: 560px) {
+.dsc-lead-name { font-size: 1.2rem; }
+.dsc-lead .dsc-clan-xp { font-size: 1.3rem; }
+.dsc-rank { grid-template-columns: 24px minmax(0, 1fr) minmax(32px, 56px) auto; gap: 10px; }
+}
+.dsc-lead:hover { background: linear-gradient(180deg, rgba(var(--gold-bright-rgb), 0.13), rgba(var(--gold-bright-rgb), 0.045)); }
+@media (max-width: 420px) {
+.dsc-lead-name { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.dsc-rank { grid-template-columns: 24px minmax(0, 1fr) auto; }
+.dsc-rank .dsc-clan-bar { display: none; }
+}

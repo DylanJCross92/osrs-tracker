@@ -52,6 +52,7 @@
     <p v-if="error" class="dsc-problem" role="alert">{{ error }} <button type="button" class="btn btn-ghost" @click="retry">Try again</button></p>
     <DiscoverChampions v-else :players="players" :loading="loading" :top-gainer="data.topGainer || top?.topGainer || null" :cheers="data.championCheers || {}" :day="data.championDay || 0" />
     <DiscoverSkillChampions v-if="!error" :champions="data.skillChampions" :players="players" :period="period" :loading="loading" />
+    <DiscoverTopClans v-if="rest" />
     <DiscoverWrapped v-if="rest" :username="wrappedName" />
     <DiscoverNines v-if="!error" :list="data.recent99 || []" :loading="loading" />
     <DiscoverCampfires v-if="rest" />
@@ -140,6 +141,7 @@ import DiscoverChampions from '@/components/discover/DiscoverChampions.vue'
 import DiscoverNines from '@/components/discover/DiscoverNines.vue'
 import DiscoverCampfires from '@/components/discover/DiscoverCampfires.vue'
 import DiscoverWrapped from '@/components/discover/DiscoverWrapped.vue'
+import DiscoverTopClans from '@/components/discover/DiscoverTopClans.vue'
 import DiscoverSkillChampions from '@/components/discover/DiscoverSkillChampions.vue'
 import AdminRecentPlayersModal from '@/components/admin/AdminRecentPlayersModal.vue'
 import SiteXpModal from '@/components/SiteXpModal.vue'

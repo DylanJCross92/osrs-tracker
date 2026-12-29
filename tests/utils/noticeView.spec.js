@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bellTotal, dayBucket, foldRuns, noticeKind, sectionsByDay, seenKey, seenNow, waitingRows } from '@/utils/noticeView'
+import { bellTotal, dayBucket, foldRuns, noticeKind, sectionsByDay, seenKey, seenNow, waitingRows, withoutReviewed } from '@/utils/noticeView'
 
 const now = new Date(2026, 10, 18, 15, 0)
 const at = (daysAgo, hour = 9) => new Date(2026, 10, 18 - daysAgo, hour).toISOString()
@@ -102,5 +102,22 @@ describe('waitingRows', () => {
     expect(ids(waitingRows([claim('a'), request]))).toEqual(['a', 'r'])
     expect(ids(waitingRows([request]))).toEqual(['r'])
     expect(ids(waitingRows([]))).toEqual([])
+  })
+})
+
+describe('a claim opened with Review', () => {
+  const claim = (claimId, online = false) => ({ id: `claim-waiting-${claimId}`, type: 'claims_waiting', count: 1, claimId, online, text: 'x' })
+  const base = { items: [claim(1), claim(2, true), { id: 'clan-request-a', type: 'clan_request', count: 1 }], unread: 0, total: 3 }
+
+  it('is cleared from the bell, with its number', () => {
+    const out = withoutReviewed(base, new Set([1]))
+    expect(out.items.map((n) => n.id)).toEqual(['claim-waiting-2', 'clan-request-a'])
+    expect(out.total).toBe(2)
+  })
+  it('comes back when its player pings that they are online again', () => {
+    expect(withoutReviewed(base, new Set([2])).items).toHaveLength(3)
+  })
+  it('changes nothing when nothing was reviewed', () => {
+    expect(withoutReviewed(base, new Set())).toBe(base)
   })
 })
