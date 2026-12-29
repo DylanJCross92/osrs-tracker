@@ -2145,6 +2145,12 @@ if (distExists) {
 }
 
 app.use((err, req, res, next) => {
+  // A picture nobody is waiting for any more (499) is dropped quietly; a busy drawing queue (503) says so instead of looking like a crash.
+  if (err.status === 499) return res.end()
+  if (err.status === 503) {
+    res.set('Retry-After', '30')
+    return res.status(503).json({ error: err.message })
+  }
   console.error(err)
   res.status(500).json({ error: 'Something went wrong.' })
 })

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { getPlayerByUsername } from '../services/players.service.js'
 import { getWeeklyCardData, freezeWeeklyCard, getFrozenCard } from '../services/cards.service.js'
-import { renderWeeklyCardPng, renderTwinPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedLinkPng, renderWrappedPromoCardPng, renderWrappedVersusPng } from '../services/cardImage.service.js'
+import { trackPictureClient, renderWeeklyCardPng, renderTwinPng, renderChallengeCardPng, renderProfileCardPng, renderLevel99CardPng, renderMilestoneCardPng, renderWrappedCardPng, renderWrappedLinkPng, renderWrappedPromoCardPng, renderWrappedVersusPng } from '../services/cardImage.service.js'
 import { getWrapped, wantedYear } from '../services/wrapped.service.js'
 import { getTwin } from '../services/twin.service.js'
 import { getLevel99Card } from '../services/level99.service.js'
@@ -14,7 +14,7 @@ import { wornThemeOf } from '../services/wornThemes.service.js'
 export const cardsRouter = Router()
 
 // Every picture costs real memory to draw, so one address cannot ask for more than a steady stream of them.
-const imageLimiter = rateLimit({ windowMs: 60_000, max: 90, message: 'Too many pictures requested, try again in a minute.' })
+const imageLimiter = [rateLimit({ windowMs: 60_000, max: 90, message: 'Too many pictures requested, try again in a minute.' }), trackPictureClient]
 
 // ?mode=hardcore (or ?world=hardcore) asks for a name's Hardcore Worlds character; otherwise the normal one, or the Hardcore Worlds one when that is all there is.
 export const wantedMode = (req) => (req.query.mode === 'hardcore' || req.query.world === 'hardcore' ? 'hardcore' : 'main')

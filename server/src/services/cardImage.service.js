@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import { pixelIconDataUri, skillIconDataUri } from './skillIcons.service.js'
@@ -417,7 +418,18 @@ const dressLook = (tree, key) => (key ? dressCard(tree, themeColours({ key })) :
 // again for five minutes (link previews ask for the same picture over and over).
 const PNG_CACHE_MS = 300_000
 const PNG_CACHE_MAX = 40
-const MAX_WAITING = 40
+// Few can wait: each picture holds the server's processor for seconds, so a long line only means pictures nobody is waiting for any more.
+const MAX_WAITING = 8
+const clientStore = new AsyncLocalStorage()
+
+/** Express middleware for the picture routes: lets the drawing queue skip a picture whose visitor has already gone away. */
+export function trackPictureClient(req, res, next) {
+  const state = { gone: false }
+  res.on('close', () => {
+    if (!res.writableFinished) state.gone = true
+  })
+  clientStore.run(state, next)
+}
 const pngCache = new Map()
 let drawing = Promise.resolve()
 let waiting = 0
@@ -440,7 +452,15 @@ async function renderPng(tree, size = {}) {
     throw err
   }
   waiting++
-  const run = drawing.then(() => drawPng(tree, width, height, out))
+  const client = clientStore.getStore()
+  const run = drawing.then(() => {
+    if (client?.gone) {
+      const err = new Error('The visitor left before this picture was drawn.')
+      err.status = 499
+      throw err
+    }
+    return drawPng(tree, width, height, out)
+  })
   drawing = run.catch(() => {})
   try {
     const png = await run
