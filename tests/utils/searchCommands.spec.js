@@ -72,6 +72,22 @@ describe('a way to train', () => {
   it('says so when more than one way fits', () => {
     const c = parseCommand('99 agility rooftop')
     expect(c.problem).toMatch(/More than one Agility method fits/)
+    expect(c.choices.length).toBeGreaterThan(1)
+  })
+
+  it('lists every method that fits so the player can pick, and picking one reads as that method', () => {
+    const c = parseCommand('99 mage bolts')
+    expect(c.problem).toMatch(/More than one Magic method fits/)
+    expect(c.choices.map((x) => x.name)).toEqual(expect.arrayContaining(['Enchant opal bolts', 'Enchant ruby bolts', 'Enchant ruby dragon bolts']))
+    const picked = parseCommand(c.choices.find((x) => x.name === 'Enchant ruby dragon bolts').say)
+    expect(picked.goals[0]).toMatchObject({ skill: 'Magic', level: 99, method: 'magic-enchant-ruby-dragon-bolts' })
+    expect(parseCommand(c.choices.find((x) => x.name === 'Enchant ruby bolts').say).goals[0].method).toBe('magic-enchant-ruby-bolts')
+    for (const x of c.choices) expect(parseCommand(x.say).goals[0].via, x.say).toBe(x.name)
+  })
+
+  it('finds a method by what it needs or does, not only by its name', () => {
+    const c = parseCommand('99 mage crossbow')
+    expect(c.choices.map((x) => x.name)).toContain('Enchant ruby bolts')
   })
 })
 

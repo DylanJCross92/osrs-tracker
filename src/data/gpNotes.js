@@ -5,10 +5,15 @@
 // profit, a cost, or roughly break-even.
 
 import { MARKS } from '@/data/marksOfGrace'
+import { BOLT_METHODS } from '@/data/boltMethods'
 
 // Courses that drop marks of grace: the marks are exchanged for amylase crystals and the crystals sold. Nothing is bought, so it is all income.
 const MARKS_NOTE = 'You earn marks of grace as you climb. Each swaps for 10 amylase crystals (from Grace, in the Rogues\' Den), which you sell on the Grand Exchange. Nothing to buy. Diary bonuses give more marks than counted here.'
 const MARKS_NOTES = Object.fromEntries(Object.keys(MARKS).map((id) => [id, MARKS_NOTE]))
+
+// Ten bolts and the runes are bought for every cast and the ten enchanted bolts sold, at live Grand Exchange prices.
+const BOLT_NOTE = 'Each cast uses up ten bolts and the cosmic rune and other runes the spell needs, and the ten enchanted bolts are sold, at live Grand Exchange prices. At 5,500 casts an hour that is 55,000 bolts, more than the buy limit allows for long.'
+const BOLT_NOTES = Object.fromEntries(BOLT_METHODS.map((b) => [b.id, BOLT_NOTE]))
 
 const SPECIFIC = {
   ...MARKS_NOTES,
@@ -41,7 +46,10 @@ const SPECIFIC = {
   'magic-burst': 'Every cast uses death, chaos and water runes, which cost far more than Slayer drops bring in, so this is very expensive.',
   'magic-barrage': 'Every cast uses blood, death and water runes, roughly 1,500 gp a cast and over a thousand casts an hour. Slayer drops only cover a fraction, so this is very expensive.',
   'hitpoints-barrage': 'Same runes as Ice Barrage (blood, death and water on every cast), so this is very expensive. Hitpoints xp comes along with the Magic xp.',
-  'magic-enchant-bolts': 'Runes and bolts are consumed and enchanted bolts sell for only a little more.',
+  ...BOLT_NOTES,
+  'magic-enchant-jewellery-1': 'The amulet and a cosmic rune are bought and the enchanted amulet is sold, at live Grand Exchange prices.',
+  'magic-enchant-jewellery-2': 'The amulet and a cosmic rune are bought and the enchanted amulet is sold, at live Grand Exchange prices: emerald amulets from level 27, ruby amulets from level 49. This is the average over the levels you train it.',
+  'magic-grand-library': 'The books need no runes or supplies, so it costs nothing.',
   'mining-iron': 'Ore is dropped as you go, so nothing is sold and nothing is spent.',
   'mining-motherlode': 'Ore sells for a profit that grows with your level (runite and adamantite turn up more), and gold nuggets are counted at what they save on soft clay.',
   'mining-blast': 'Dynamite costs about as much as the ore and gems you get back.',

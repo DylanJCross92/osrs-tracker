@@ -31,7 +31,7 @@ export const hasMethodPage = (m) => !isByProduct(m)
 export const methodPath = (m) => `${METHODS_PATH}/${skillSlug(m.skill)}/${m.id}`
 const lastLevel = (m) => (m.maxLevel == null ? 99 : Math.min(m.maxLevel, 99))
 const levelsText = (m) => (m.maxLevel == null ? `${m.minLevel}+` : `${m.minLevel} to ${m.maxLevel}`)
-const gpText = (m) => (m.gpPerHour == null ? 'No GP data' : m.gpPerHour === 0 ? 'Break-even' : `${formatGp(m.gpPerHour)}/h`)
+export const gpText = (m) => (m.gpPerHour == null ? 'No GP data' : m.gpPerHour === 0 ? 'Break-even' : `${formatGp(m.gpPerHour)}/h`)
 const rangeText = (m) => rateLabel(m)
 
 const card = (m) => ({ name: m.name, path: methodPath(m), skill: m.skill, levels: levelsText(m), rateText: rangeText(m), gpText: gpText(m), xpPerHour: m.xpPerHour })

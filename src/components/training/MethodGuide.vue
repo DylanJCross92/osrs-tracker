@@ -11,7 +11,7 @@
 
     <dl class="tr-figures tr-glance" aria-label="At a glance">
       <div><dt>XP per hour</dt><dd>{{ page.rateText }}</dd></div>
-      <div class="gp-figure"><dt>Net GP per hour</dt><dd>{{ page.gpText }}</dd></div>
+      <div class="gp-figure"><dt>Net GP per hour</dt><dd>{{ gpNow }}</dd></div>
       <div><dt>Levels</dt><dd>{{ page.levels }}</dd></div>
       <div><dt>Effort</dt><dd>{{ page.intensity }}</dd></div>
     </dl>
@@ -75,6 +75,28 @@
           <component :is="slugOf(name) ? 'RouterLink' : 'span'" :to="slugOf(name) ? { name: 'item', params: { slug: slugOf(name) } } : undefined">{{ name }}</component>
         </li>
       </ul>
+    </section>
+
+    <!-- What a method that is bought and sold costs each hour at today's prices, with how much of it the Grand Exchange will let you buy -->
+    <section v-if="market" id="prices" class="tr-sec">
+      <h2>Cost at the Grand Exchange</h2>
+      <table class="planner-table tr-market">
+        <caption class="sr-only">What the method buys and sells each hour, with Grand Exchange limits</caption>
+        <thead><tr><th>Item</th><th class="num">Each hour</th><th class="num">Price each</th><th class="num">Buy limit (4 h)</th><th class="num">Traded a day</th><th class="num">Gp an hour</th></tr></thead>
+        <tbody>
+          <tr v-for="l in market.lines" :key="l.kind + l.name">
+            <td><component :is="slugOf(l.name) ? 'RouterLink' : 'span'" :to="slugOf(l.name) ? { name: 'item', params: { slug: slugOf(l.name) } } : undefined">{{ l.name }}</component> <small>{{ l.kind === 'out' ? 'sold' : l.kind === 'in' ? 'bought' : 'fee' }}</small></td>
+            <td class="num" data-label="Each hour">{{ l.kind === 'fee' ? '-' : formatNum(Math.round(l.qty)) }}</td>
+            <td class="num" data-label="Price each">{{ l.kind === 'fee' ? '-' : formatNum(Math.round(l.each)) }}</td>
+            <td class="num" data-label="Buy limit (4 h)">{{ l.limit ? formatNum(l.limit) : '-' }}</td>
+            <td class="num" data-label="Traded a day">{{ l.volume != null ? formatNum(l.volume) : '-' }}</td>
+            <td class="num gp-figure" :class="l.total >= 0 ? 'planner-gain' : 'planner-cost'" data-label="Gp an hour">{{ formatGp(l.total) }}</td>
+          </tr>
+        </tbody>
+        <tfoot><tr><th scope="row" colspan="5">Net each hour · {{ gpPerXp }} for each xp</th><td class="num gp-figure" :class="market.gpPerHour >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(market.gpPerHour) }}</td></tr></tfoot>
+      </table>
+      <p v-if="market.sustain < 1" class="planner-hint">The buy limits allow about {{ Math.max(1, Math.round(market.sustain * 100)) }}% of this pace. Buying a full hour of supplies takes longer than an hour, so the figure above is what it costs on paper at today's prices.</p>
+      <p v-if="market.note" class="planner-hint">{{ market.note }}</p>
     </section>
 
     <section id="rates" class="tr-sec">
@@ -150,11 +172,14 @@ import { slugOf } from '@/utils/priceBook'
 import { getMethod, methodsForSkill } from '@/data/trainingMethods'
 import { afkGuideFor } from '@/data/trainingLists'
 import { guideBySlug } from '@/data/guides'
-import { hasMethodPage, methodPath, RATE_NOTE } from '@/data/methodPages'
+import { gpText as methodGpText, hasMethodPage, methodPath, RATE_NOTE } from '@/data/methodPages'
+import { ECONOMY } from '@/data/methodEconomy'
+import { economyFor } from '@/utils/methodPricing'
+import { gpText as shortGp } from '@/utils/geFormat'
 import { methodAvailability } from '@/utils/requirements'
 import { coversLevel, eligibility, lastLevel } from '@/utils/trainingGuide'
 import { rateAt, shortRate } from '@/utils/methodRates'
-import { formatNum } from '@/utils/planner'
+import { formatGp, formatNum } from '@/utils/planner'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { ago } from '@/components/admin/stats/statsFormat'
 import { trackGuide } from '@/utils/guideTrack'
@@ -163,6 +188,11 @@ const props = defineProps({ page: { type: Object, required: true } })
 const afkGuide = afkGuideFor(props.page.skill)
 const method = computed(() => getMethod(props.page.id))
 const { priceStatus } = useLivePrices()
+// The figure follows the live prices (the page object was worked out before they loaded).
+const gpNow = computed(() => methodGpText(method.value))
+// A method that is bought and sold, priced at today's prices (a method whose recipe changes with level has no single table).
+const market = computed(() => (ECONOMY[props.page.id] && !ECONOMY[props.page.id].tiers ? economyFor(props.page.id, method.value.xpPerHour) : null))
+const gpPerXp = computed(() => (market.value ? shortGp(market.value.gpPerXp) : ''))
 const { confirmations } = useRequirements()
 
 // What the calculator knows (the level typed in, or the loaded player's skills), shared with the parts below it.
@@ -194,6 +224,7 @@ const sections = computed(() =>
     { id: 'how', label: 'How to train', on: true },
     { id: 'requirements', label: 'Requirements', on: true },
     { id: 'supplies', label: 'What it uses', on: props.page.supplies.length },
+    { id: 'prices', label: 'Cost', on: !!market.value },
     { id: 'rates', label: 'XP rates', on: true },
     { id: 'switch', label: 'When to switch', on: props.page.faster.length },
     { id: 'alternatives', label: 'Alternatives', on: props.page.alternatives.length },

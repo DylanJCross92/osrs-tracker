@@ -111,16 +111,46 @@
           <button ref="closeBtn" class="btn-text" type="button" aria-label="Close" @click="close">✕</button>
         </div>
         <div class="msheet-tabs pm-tabs" role="tablist" aria-label="Which methods to show">
-          <button type="button" role="tab" :aria-selected="tab === 'best'" :class="{ active: tab === 'best' }" @click="tab = 'best'">Recommended<small>the best options for these levels</small></button>
-          <button type="button" role="tab" :aria-selected="tab === 'all'" :class="{ active: tab === 'all' }" @click="tab = 'all'">All training methods<small>{{ catalogue.length }} you can use in this route</small></button>
-          <button type="button" role="tab" :aria-selected="tab === 'own'" :class="{ active: tab === 'own' }" @click="showOwn">Your own<small>{{ haveSaved ? `${savedCount} saved` : 'enter your own rates' }}</small></button>
+          <button type="button" role="tab" :aria-selected="tab === 'best'" :class="{ active: tab === 'best' }" @click="setTab('best')">Recommended<small>the best options for these levels</small></button>
+          <button type="button" role="tab" :aria-selected="tab === 'all'" :class="{ active: tab === 'all' }" @click="setTab('all')">All training methods<small>{{ catalogue.length }} you can use in this route</small></button>
+          <button type="button" role="tab" :aria-selected="tab === 'own'" :class="{ active: tab === 'own' }" @click="setTab('own')">Your own<small>{{ haveSaved ? `${savedCount} saved` : 'enter your own rates' }}</small></button>
         </div>
+        <!-- One search across every method of the skill and the player's own saved ones -->
+        <label class="msheet-find">
+          <span class="sr-only">Search methods</span>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input v-model="query" type="search" autocomplete="off" placeholder="Search all methods, including your own" />
+        </label>
         <!-- Only this part scrolls: the title and tabs above and the levels bar below stay in view -->
         <div class="msheet-body">
         <p v-if="current.kind === 'manual'" class="msheet-reset">
           You picked <b>{{ current.method?.name }}</b> for these levels.
           <button class="btn-text" type="button" @click="apply(null)">Let the planner pick instead</button>
         </p>
+        <template v-if="searching">
+          <MethodPicker
+            v-if="found.length"
+            key="search"
+            :from-level="current.startLevel"
+            :to-level="current.endLevel"
+            inline
+            initial-sort="level"
+            :model-value="pickedId || current.method?.id || ''"
+            :methods="found"
+            :note-for="noteFor"
+            :allow-custom="false"
+            :farm-runs="farmRuns"
+            :edit-runs="editRuns"
+            @update:farm-runs="(v) => emit('farm-runs', v)"
+            @update:model-value="(id) => select(current, id)"
+          />
+          <section v-if="ownFound.length" class="msheet-own-found" aria-label="Your own methods">
+            <h4 class="msheet-sub">Your own</h4>
+            <MethodPicker key="search-own" inline :allow-custom="false" model-value="" :methods="ownFound.map(asMethod)" @update:model-value="useOwn" />
+          </section>
+          <p v-if="!found.length && !ownFound.length" class="msheet-note">No method matches "{{ query.trim() }}". Clear the search to see them all.</p>
+        </template>
+        <template v-else>
         <p v-if="tab === 'best' && !best.length" class="msheet-note">No method in the catalog covers these levels. Open All training methods to see what exists for {{ skill }}.</p>
         <p v-if="tab === 'all'" class="msheet-note">Pick a method, then choose which levels to use it for. Anywhere it does not reach, the planner fills in the rest.</p>
         <!-- Something the list does not have: the player's own methods, saved ones to reuse and a form for a new one -->
@@ -141,6 +171,7 @@
           @update:farm-runs="(v) => emit('farm-runs', v)"
           @update:model-value="(id) => select(current, id)"
         />
+        </template>
         </div>
         <!-- A method is picked first; then the levels it is used for are chosen here and confirmed with one button -->
         <div v-if="picked || ownChoice" class="msheet-apply" role="group" aria-label="Levels to use it for">
@@ -164,6 +195,7 @@ import MethodPicker from '@/components/planner/MethodPicker.vue'
 import PlannerQuestSheet from '@/components/planner/PlannerQuestSheet.vue'
 import CustomMethodFields from '@/components/planner/CustomMethodFields.vue'
 import { useCustomMethods } from '@/composables/useCustomMethods'
+import { asMethod } from '@/utils/customMethods'
 import { routeFlag } from '@/utils/requirements'
 import { averageBetween, hasTypicalRange, segmentMethod, stepRangeText, typicalRangeText } from '@/utils/methodRates'
 import RouteReqTip from '@/components/planner/RouteReqTip.vue'
@@ -281,6 +313,7 @@ const badgeOf = (seg) => {
 const iconOf = (m) => methodIconSrc(m)
 const closeBtn = ref(null)
 const close = () => {
+  query.value = ''
   editing.value = -1
   custom.value = null
   pickedId.value = null
@@ -288,6 +321,26 @@ const close = () => {
 
 // Two views of the choices for a step: the few best options, or every method that works for all of those levels.
 const tab = ref('best') // 'best', 'all' or 'own'
+// The search box: every method of the skill that can be used in this route, and the player's own saved ones, matched on any words of the name, what it needs and what it is.
+const query = ref('')
+const words = computed(() => query.value.toLowerCase().split(/\s+/).filter(Boolean))
+const searching = computed(() => words.value.length > 0)
+const matches = (text) => words.value.every((w) => text.includes(w))
+const found = computed(() => (searching.value ? catalogue.value.filter((m) => matches(`${m.name} ${m.description || ''} ${m.requirements || ''} ${m.intensity || ''}`.toLowerCase())) : []))
+const ownFound = computed(() => (searching.value && props.skill ? customs.methodsFor(props.skill).filter((m) => matches(`${m.name} ${m.note || ''} ${m.intensity || ''}`.toLowerCase())) : []))
+// A saved method of the player's own picked from the results: its figures go in the Your own form, ready to use.
+function useOwn(id) {
+  const m = customs.methodsFor(props.skill).find((x) => asMethod(x).id === id)
+  if (!m) return
+  own.value = { name: m.name, xpPerHour: m.xpPerHour, gpPerHour: m.gpPerHour ?? null, intensity: m.intensity || '', minLevel: m.minLevel || null, note: m.note || '' }
+  showOwn()
+  query.value = ''
+}
+function setTab(next) {
+  query.value = ''
+  if (next === 'own') showOwn()
+  else tab.value = next
+}
 // Every method that can be used somewhere in these levels. The ones that cover all of them are the best fit for the whole stretch;
 // the others (they start later, or stop earlier) are still choices, and are used for the levels they cover.
 const all = computed(() => (current.value ? overlapping(current.value.startLevel, current.value.endLevel) : []))
@@ -323,6 +376,12 @@ const shown = computed(() => (tab.value === 'best' ? best.value : catalogue.valu
 // Escape closes the sheet (and only the sheet, not a dialog underneath it).
 const onKey = (e) => {
   if (e.key === 'Escape') {
+    // In the search box Escape clears what is typed first.
+    if (query.value && e.target?.closest?.('.msheet-find')) {
+      e.stopPropagation()
+      query.value = ''
+      return
+    }
     // A dropdown that is open takes the key first, to close its own list.
     if (e.target?.closest?.('.ssel, .crsel')?.querySelector('.ssel-menu, .crsel-menu')) return
     e.stopPropagation()
@@ -342,6 +401,7 @@ watch(
       setRange(current.value.startLevel, current.value.endLevel)
       // Start on the best options, unless the pick already made is not one of them.
       const picked = current.value?.kind === 'manual' ? current.value.method?.id : null
+      query.value = ''
       tab.value = mine ? 'own' : (picked && !best.value.some((m) => m.id === picked)) || !best.value.length ? 'all' : 'best'
       document.addEventListener('keydown', onKey, true)
       nextTick(() => closeBtn.value?.focus())

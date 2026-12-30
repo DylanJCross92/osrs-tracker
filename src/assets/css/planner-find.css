@@ -141,11 +141,8 @@ body:has(.gsb) .pf-make { bottom: 108px; }
 .pf-cmd-list li.is-fit { color: var(--xp-green); }
 .pf-cmd-list li.is-short { color: #e58a7c; }
 .pf-cmd-list .btn-text { margin-left: 6px; }
-.pf-cmd-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 6px 0 8px; }
-.pf-cmd-act .btn { white-space: nowrap; }
 .pf-cmd-problem { color: #e58a7c; }
+.pf-picks { margin-bottom: 8px; }
+.pf-picks-count { color: var(--muted); font-size: 0.82rem; font-weight: 700; }
 .pf-mean { font-weight: 700; }
-@media (max-width: 560px) {
-  .pf-cmd-act .btn { flex: 1 1 auto; }
-}
 

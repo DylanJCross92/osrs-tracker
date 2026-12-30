@@ -368,8 +368,8 @@ describe('the planner start page: one search, one list, one plan', () => {
       expect(w.find('.pf-cmd-read').text()).toBe('Reading this as Mining to 99 · Slayer to 80 · Quest: Dragon Slayer II · Item: Fire cape')
       expect(w.findAll('.pf-goal')).toHaveLength(2)
       // the goals have no buttons of their own: the panel's do the whole line
-      expect(w.find('.pf-typed-act').exists()).toBe(false)
-      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      expect(w.find('.pf-typed .pf-typed-act').exists()).toBe(false)
+      await w.find('.pf-cmd .pf-typed-act .btn-primary').trigger('click')
       await flushPromises()
       expect(w.emitted('build')[0][0]).toMatchObject({ skills: ['Mining', 'Slayer'], quests: ['dragon-slayer-ii'], targets: { Mining: { level: 99 }, Slayer: { level: 80 } } })
     })
@@ -389,7 +389,7 @@ describe('the planner start page: one search, one list, one plan', () => {
       await type(w, '70 attack ironman at 6 hours a day')
       expect(w.find('.pf-cmd-list').text()).toContain('Plan for 6 h a day')
       expect(w.find('.pf-cmd-list').text()).toContain('Plan this as Ironman')
-      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await w.find('.pf-cmd .pf-typed-act .btn-primary').trigger('click')
       await flushPromises()
       expect(w.emitted('account')[0][0]).toEqual({ iron: true, ironKind: 'standard' })
       expect(w.emitted('hours')[0]).toEqual([6])
@@ -399,8 +399,8 @@ describe('the planner start page: one search, one list, one plan', () => {
     it('applies a setting on its own', async () => {
       const w = await mountIt()
       await type(w, 'f2p')
-      expect(w.find('.pf-cmd-act .btn-primary').text()).toBe('Apply')
-      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      expect(w.find('.pf-cmd .pf-typed-act .btn-primary').text()).toBe('Apply')
+      await w.find('.pf-cmd .pf-typed-act .btn-primary').trigger('click')
       await flushPromises()
       expect(w.emitted('account')[0][0]).toEqual({ members: false })
       expect(w.emitted('build')).toBeUndefined()
@@ -410,7 +410,7 @@ describe('the planner start page: one search, one list, one plan', () => {
       const w = await mountIt({ hasPlayer: true, hoursPerDay: 4 })
       await type(w, 'make 50m')
       expect(w.find('.pf-cmd-list').text()).toContain('50M gp')
-      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await w.find('.pf-cmd .pf-typed-act .btn-primary').trigger('click')
       expect(w.emitted('smart')[0][0]).toMatchObject({ goal: 'money', moneyGoal: 50_000_000, hours: 4 })
     })
 
@@ -419,7 +419,7 @@ describe('the planner start page: one search, one list, one plan', () => {
       const w = await mountIt({ hasPlayer: true, estimate: (skill, to, method) => (seen.push(method), estimate(skill, to)) })
       await type(w, '99 woodcutting teaks, 70 attack')
       expect(seen).toContain('woodcutting-teak')
-      await w.find('.pf-cmd-act .btn-primary').trigger('click')
+      await w.find('.pf-cmd .pf-typed-act .btn-primary').trigger('click')
       await flushPromises()
       expect(w.emitted('build')[0][0]).toMatchObject({ skills: ['Woodcutting', 'Attack'], methods: { Woodcutting: 'woodcutting-teak' } })
     })
@@ -429,6 +429,18 @@ describe('the planner start page: one search, one list, one plan', () => {
       await type(w, 'what can I do in 10 hours')
       expect(w.findAll('.pf-group-head h3').map((h) => h.text())).toContain('Goals that fit 10 h')
       expect(names(w).filter((n) => ['Mining', 'Slayer'].includes(n))).toEqual(['Mining'])
+    })
+
+    it('lists every method that fits a loose line, and a click picks one', async () => {
+      const w = await mountIt({ hasPlayer: true })
+      await type(w, '99 mage bolts')
+      const picks = w.findAll('.pf-pick').map((b) => b.text())
+      expect(picks).toEqual(expect.arrayContaining(['Enchant ruby bolts', 'Enchant ruby dragon bolts']))
+      await w.findAll('.pf-pick').find((b) => b.text() === 'Enchant ruby dragon bolts').trigger('click')
+      await flushPromises()
+      await new Promise((r) => setTimeout(r, 400))
+      expect(w.find('.pf-pick').exists()).toBe(false)
+      expect(w.find('.pf-cmd-read').text()).toContain('Enchant ruby dragon bolts')
     })
 
     it('explains a line it cannot do, and offers a word put right', async () => {

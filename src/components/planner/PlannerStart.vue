@@ -58,10 +58,35 @@
     </div>
 
     <!-- More than one goal, a time, money, a way to train or a setting: what was understood, and what it will do -->
-    <p v-if="command?.problem" class="pf-none pf-cmd-problem" role="status">{{ command.problem }}</p>
+    <p v-if="command?.problem && !command.choices" class="pf-none pf-cmd-problem" role="status">{{ command.problem }}</p>
+    <!-- Every method that fits the words typed: a row each, with what it pays and costs, to choose from -->
+    <section v-if="choiceRows.length" class="pf-group pf-picks is-skills" aria-labelledby="pf-picks-h">
+      <header class="pf-group-head">
+        <h3 id="pf-picks-h"><PlanKindIcon kind="skills" />Pick a method</h3>
+        <small class="pf-picks-count">{{ choiceRows.length }} fit</small>
+      </header>
+      <ul class="pf-list">
+        <li v-for="r in choiceRows" :key="r.id" class="pf-row pf-goal can-open is-skill">
+          <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
+          <span class="pf-main">
+            <button type="button" class="pf-name pf-open pf-pick" @click="query = r.say">{{ r.name }}</button>
+            <small>{{ r.sub }}</small>
+          </span>
+          <span class="pf-fig">
+            {{ r.xp }}
+            <small :class="r.tone">{{ r.gp }}</small>
+          </span>
+        </li>
+      </ul>
+    </section>
     <section v-if="commandOk" class="pf-group pf-cmd is-plan" aria-labelledby="pf-cmd-h">
       <header class="pf-group-head">
         <h3 id="pf-cmd-h"><PlanKindIcon kind="plan" />Here's what I'll do</h3>
+        <div class="pf-typed-act">
+          <button v-if="moneyAim" type="button" class="btn" :class="hasPlan ? 'btn-ghost' : 'btn-primary'" @click="makeMoneyPlan">Make my money plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+          <button v-if="hasPlan" type="button" class="btn btn-primary" @click="makeFromCommand">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
+          <button v-else-if="commandOk.items.length || commandOk.account || commandOk.hours != null" type="button" class="btn btn-primary" @click="makeFromCommand">{{ commandOk.items.length ? 'Add to my goals' : 'Apply' }}</button>
+        </div>
       </header>
       <p class="pf-cmd-read">Reading this as <template v-for="(p, i) in commandOk.phrases" :key="i"><b>{{ p }}</b><template v-if="i < commandOk.phrases.length - 1"> · </template></template></p>
       <ul v-if="commandOk.hours != null || accountNote || derivedNotes.length || verdict || commandOk.money || moneyItem" class="pf-cmd-list">
@@ -75,11 +100,6 @@
         <li v-if="commandOk.money">A money plan for the best-paying training until it has earned about {{ goalText(commandOk.money) }} gp.</li>
         <li v-else-if="moneyItem">{{ priceText }}<template v-if="moneyAim"> A money plan would earn that.</template></li>
       </ul>
-      <div class="pf-cmd-act">
-        <button v-if="moneyAim" type="button" class="btn" :class="hasPlan ? 'btn-ghost' : 'btn-primary'" @click="makeMoneyPlan">Make my money plan <span class="pf-arrow" aria-hidden="true">→</span></button>
-        <button v-if="hasPlan" type="button" class="btn btn-primary" @click="makeFromCommand">Make my plan <span class="pf-arrow" aria-hidden="true">→</span></button>
-        <button v-else-if="commandOk.items.length || commandOk.account || commandOk.hours != null" type="button" class="btn btn-primary" @click="makeFromCommand">{{ commandOk.items.length ? 'Add to my goals' : 'Apply' }}</button>
-      </div>
       <p v-if="cmdNote" class="pf-note" role="status">{{ cmdNote }}</p>
       <p v-if="moneyAim && !hasPlayer" class="pf-note">A money plan is made from your levels, so add your RuneScape name first.</p>
     </section>
@@ -96,10 +116,11 @@
         </div>
       </header>
       <ul v-if="typed.rows.length" class="pf-list">
-        <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill" :class="{ 'can-open': !r.disabled }">
+        <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill" :class="{ 'can-open': !r.disabled && !typed.viaCommand }">
           <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
           <span class="pf-main">
-            <b v-if="r.disabled" class="pf-name">{{ r.title }}</b>
+            <!-- Under "Here's what I'll do" the goal is only what was understood: the button above is the one way to go on -->
+            <b v-if="r.disabled || typed.viaCommand" class="pf-name">{{ r.title }}</b>
             <button v-else type="button" class="pf-name pf-open" :aria-label="`Make my plan for ${r.title}`" @click="makeTyped">{{ r.title }}</button>
             <small>{{ r.sub }}</small>
           </span>
@@ -175,7 +196,7 @@
       </ul>
     </section>
     <p v-if="status === 'done' && !doneQuests.size" class="pf-none">No quests are marked complete yet. Tick them off in <RouterLink :to="{ name: 'quests' }">Quests &amp; diaries</RouterLink>.</p>
-    <p v-else-if="!home && !found.length && !readyQuests.length && !typed && !commandOk" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="mean"> Did you mean <button type="button" class="btn-text pf-mean" @click="query = mean">{{ mean }}</button>?</template><template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
+    <p v-else-if="!home && !found.length && !readyQuests.length && !typed && !commandOk && !command?.choices" class="pf-none">Nothing matches{{ words.length ? ` "${query.trim()}"` : '' }}.<template v-if="mean"> Did you mean <button type="button" class="btn-text pf-mean" @click="query = mean">{{ mean }}</button>?</template><template v-if="filtered"> <button type="button" class="btn-text" @click="clearFilters">Clear the filters</button></template></p>
     <!-- Long lists carry on as they are scrolled -->
     <div v-if="hidden && canObserve" ref="sentinel" class="pf-sentinel" aria-hidden="true" />
     <p v-else-if="hidden" class="pf-more"><button type="button" class="btn-text" @click="loadMore">Show {{ Math.min(hidden, PAGE) }} more</button></p>
@@ -240,6 +261,8 @@ import { QUEST_LIST, QUEST_TYPES } from '@/data/questList'
 import { QUEST_CAPE, getQuest, questChain } from '@/data/quests'
 import { questWorth, rankByWorth } from '@/utils/questWorth'
 import { getMethod } from '@/data/trainingMethods'
+import { methodIconSrc } from '@/data/methodIcons'
+import { rateRange } from '@/utils/methodRates'
 import { completedQuestSlugs } from '@/utils/questCounts'
 import { useAccountSetupSeen } from '@/composables/useAccountSetupSeen'
 import { useRouter } from 'vue-router'
@@ -610,6 +633,26 @@ const sameTarget = (a, b) => !!a && !!b && a.level === b.level && a.xp === b.xp
 const levelsNow = computed(() => (props.skills ? Object.fromEntries(Object.entries(props.skills).map(([k, v]) => [k, v.level])) : null))
 // A line that is only skill goals keeps its own buttons. Anything else (several kinds of goal, a time, a way to train) is a command, with buttons of its own.
 const typedAsk = computed(() => parseTypedGoals(query.value))
+// The methods a loose line fits, as rows: the same picture, level, effort, xp an hour and gp an hour the method list shows (the prices are live).
+const choiceRows = computed(() =>
+  (command.value?.choices || [])
+    .map((c) => ({ c, m: getMethod(c.id) }))
+    .filter((x) => x.m)
+    .sort((a, b) => a.m.minLevel - b.m.minLevel || a.c.name.localeCompare(b.c.name))
+    .map(({ c, m }) => {
+      const gp = m.gpPerHour
+      return {
+        id: c.id,
+        say: c.say,
+        name: c.name,
+        image: methodIconSrc(m) || skillIconSrc(m.skill),
+        sub: `Level ${m.minLevel}${m.maxLevel != null ? `-${m.maxLevel}` : '+'} · ${m.intensity} effort`,
+        xp: `${rateRange(m).text} xp/h`,
+        gp: gp == null ? 'No GP data' : `${formatGp(gp).replace(' gp', '')} gp/h`,
+        tone: gp > 0 ? 'profit' : gp < 0 ? 'pf-slower' : '',
+      }
+    }),
+)
 const command = computed(() => {
   if (typedAsk.value || searchIntent(query.value)) return null
   return parseCommand(query.value, { levels: levelsNow.value, locked: locked.value })

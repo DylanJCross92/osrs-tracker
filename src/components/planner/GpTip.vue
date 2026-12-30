@@ -16,11 +16,14 @@
             <span class="gpt-name">{{ l.name }}</span>
             <small v-if="l.kind !== 'fee'">{{ formatNum(l.qty) }} × {{ gpText(l.each) }} gp</small>
             <small v-if="l.detail">{{ l.detail }}</small>
+            <small v-if="l.limit || l.volume != null" class="gpt-market"><template v-if="l.limit">Buy limit {{ formatNum(l.limit) }} per 4 h</template><template v-if="l.limit && l.volume != null"> · </template><template v-if="l.volume != null">{{ formatNum(l.volume) }} traded a day</template></small>
           </span>
           <span class="gpt-amt" :class="l.total >= 0 ? 'planner-gain' : 'planner-cost'">{{ signedGp(l.total) }}</span>
         </span>
         <span v-if="live.lines.length > 1" class="gpt-net"><span>Net each hour</span><b :class="live.gpPerHour >= 0 ? 'planner-gain' : 'planner-cost'">{{ formatGp(live.gpPerHour) }}</b></span>
+        <span v-if="live.lines.length > 1" class="gpt-net"><span>Gp for each xp</span><b :class="live.gpPerXp >= 0 ? 'planner-gain' : 'planner-cost'">{{ gpText(live.gpPerXp) }}</b></span>
       </span>
+      <span v-if="live && live.sustain < 1" class="gpt-note">The buy limits allow about {{ Math.max(1, Math.round(live.sustain * 100)) }}% of this pace: the supplies for a full hour take longer than an hour to buy.</span>
       <span v-if="live && live.note" class="gpt-note">{{ live.note }}</span>
 
       <span v-if="hours != null && method.gpPerHour != null" class="gpt-stretch">
@@ -92,7 +95,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
 const KIND_LABEL = { out: 'Sell', in: 'Buy', fee: 'Fee' }
 const text = computed(() => gpExplain(props.method))
 // The recipe behind a live figure: what is bought and sold an hour at the current prices.
-const hasRecipe = computed(() => !!props.method && !!ECONOMY[props.method.id])
+// A method whose recipe changes with level has no single list of what is bought and sold, so its figure is explained in words (its average is over the levels).
+const hasRecipe = computed(() => !!props.method && !!ECONOMY[props.method.id] && !ECONOMY[props.method.id].tiers)
 const live = computed(() => (props.method && hasRecipe.value ? economyFor(props.method.id, props.method.xpPerHour) : null))
 const rateText = computed(() => {
   const m = props.method

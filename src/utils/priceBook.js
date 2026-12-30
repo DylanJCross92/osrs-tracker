@@ -70,7 +70,8 @@ export function sellOf(name) {
 /** Replaces the prices with `prices` ({ name: [high, low, slug] }), as the server sends them. */
 export function setPrices(prices, info = {}) {
   book.clear()
-  for (const [name, [high, low, slug, icon]] of Object.entries(prices || {})) book.set(key(name), { high, low, slug, icon: icon || '' })
+  // volume (items traded yesterday) and limit (the buy limit for four hours) are there when the server knows them.
+  for (const [name, [high, low, slug, icon, volume, limit]] of Object.entries(prices || {})) book.set(key(name), { high, low, slug, icon: icon || '', ...(volume != null ? { volume } : {}), ...(limit != null ? { limit } : {}) })
   priceStatus.value = { loaded: true, updatedAt: info.updatedAt || null, stale: !!info.stale }
   priceVersion.value++
 }

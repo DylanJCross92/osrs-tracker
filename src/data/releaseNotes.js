@@ -18,6 +18,12 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-29',
     items: [
+      { kind: 'improved', text: 'Magic training methods now have prices: enchanting jewellery and the Grand Library show what they cost or earn an hour, from live Grand Exchange prices.', link: go('Magic methods', '/methods/magic') },
+      { kind: 'new', text: 'Enchanting crossbow bolts is now one method for each bolt, ruby, diamond, dragonstone and onyx and their dragon bolt versions included, each with its own xp an hour, gp an hour, gp for each xp, Grand Exchange buy limit and daily trades.', link: go('Magic methods', '/methods/magic') },
+      { kind: 'new', text: 'A method guide for something you buy and sell has a Cost at the Grand Exchange table, and says when the buy limits stop you keeping up the pace.', link: go('Magic methods', '/methods/magic') },
+      { kind: 'new', text: 'In the planner, the method list has a search box that looks through every training method and the ones you saved yourself.', link: go('Planner', '/planner/new') },
+      { kind: 'improved', text: 'Typing a loose method into the planner, such as 99 mage bolts, now lists every method that fits, with its level, xp an hour and gp an hour, so you can pick.', link: go('Planner', '/planner/new') },
+      { kind: 'improved', text: 'The Here\'s what I\'ll do panel is tidier: its button sits beside the heading, and the goal beneath it no longer works as a second button.', link: go('Planner', '/planner/new') },
       { kind: 'fixed', text: 'On Discover, the Champions section showed empty space while it loaded, which looked like it was stuck on a slow connection. It now shows moving placeholders.', link: go('Discover', '/discover') },
       { kind: 'improved', text: 'The page not found screen is now a little game: tap the 0 in time with the game tick, keep a streak, or look up a player from it.' },
       { kind: 'fixed', text: 'On Leaderboards, the Main and Hardcore Worlds switch no longer jumps from the left to the right while the page loads.', link: go('Leaderboards', '/leaderboard') },

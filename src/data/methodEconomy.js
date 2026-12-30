@@ -9,8 +9,13 @@
 // item name (the site checks them against the wiki's item list; see scripts/check-item-names.js). A method not listed here, or one with
 // an item that has no price, keeps the gpPerHour typed in trainingMethods.js.
 import { CRYSTALS_PER_MARK, MARKS, marksPerHour } from '@/data/marksOfGrace'
+import { xpAtLevel } from '@/utils/xpLevels'
+import { BOLT_RECIPES } from '@/data/boltMethods'
 
 const one = (name, qty = 1) => [name, qty]
+// A method whose recipe changes as the levels climb (a better gem): `tiers` is [[fromLevel, recipe], ...] in level order, each recipe
+// with its own xpPerAction, inputs, outputs and note. The entry itself also carries the first tier's recipe, so anything that reads a plain recipe still works.
+const tiered = (list) => ({ ...list[0][1], tiers: list })
 // What the Blast Furnace's coffer takes an hour on a themed world (see the wiki's Blast Furnace page).
 const BLAST_FURNACE_FEE = { label: 'Blast Furnace coffer fee', gp: 72_000 }
 
@@ -50,6 +55,14 @@ export const ECONOMY = {
   'crafting-amethyst': { xpPerAction: 60, inputs: [one('Amethyst')], outputs: [one('Amethyst arrowtips', 15)], note: 'One amethyst makes 15 arrow tips.' },
 
   // Magic: runes used up with each cast.
+  // Enchanting amulets at a bank: the amulet, a cosmic rune and the spell's other runes bought, the enchanted amulet sold. A staff covers the elemental runes.
+  'magic-enchant-jewellery-1': { xpPerAction: 17.5, inputs: [one('Sapphire amulet'), one('Cosmic rune')], outputs: [one('Amulet of magic')], note: 'Sapphire amulets into amulets of magic. A staff of water covers the water rune.' },
+  'magic-enchant-jewellery-2': tiered([
+    [27, { xpPerAction: 37, inputs: [one('Emerald amulet'), one('Cosmic rune')], outputs: [one('Amulet of defence')], note: 'Emerald amulets into amulets of defence, from level 27. A staff of air covers the air runes.' }],
+    [49, { xpPerAction: 59, inputs: [one('Ruby amulet'), one('Cosmic rune')], outputs: [one('Amulet of strength')], note: 'Ruby amulets into amulets of strength, from level 49. A staff of fire covers the fire runes.' }],
+  ]),
+  // Enchant Crossbow Bolt, one method for each bolt (data/boltMethods.js lists them): ten bolts a cast, 5,500 casts an hour.
+  ...BOLT_RECIPES,
   'magic-camelot-tele': { xpPerAction: 55.5, inputs: [one('Law rune')], note: 'With a staff of air only the law rune is paid for.' },
 
   // Woodcutting and fishing that are sold as they come: the rarer logs and fish.
@@ -128,5 +141,31 @@ for (const id of Object.keys(MARKS)) {
   ECONOMY[id] = { perHour: [['Amylase crystal', marks * CRYSTALS_PER_MARK, `${shown} marks an hour, ${CRYSTALS_PER_MARK} crystals each`]] }
 }
 
+/** Every recipe, a tiered method's one for each tier: [[methodId, recipe], ...]. */
+export const economyRecipes = () => Object.entries(ECONOMY).flatMap(([id, e]) => (e.tiers ? e.tiers.map(([, r]) => [id, r]) : [[id, e]]))
+
+/** A method's recipe at a level: the tier in force there (the first tier before any has started), or the entry itself when it has no tiers. null when it has no recipe. */
+export function recipeFor(id, level) {
+  const e = ECONOMY[id]
+  if (!e?.tiers || level == null) return e || null
+  let r = e.tiers[0][1]
+  for (const [from, rec] of e.tiers) if (level >= from) r = rec
+  return { ...e, ...r }
+}
+
+/** A stretch of xp cut where a tiered recipe changes: [{ recipe, fromXp, toXp }]. One piece for a method with a single recipe. */
+export function recipeParts(id, fromXp, toXp) {
+  const e = ECONOMY[id]
+  if (!e || !(toXp > fromXp)) return []
+  if (!e.tiers) return [{ recipe: e, fromXp, toXp }]
+  const cuts = [...new Set([fromXp, toXp, ...e.tiers.map(([from]) => xpAtLevel(from)).filter((x) => x > fromXp && x < toXp)])].sort((a, b) => a - b)
+  return cuts.slice(0, -1).map((a, i) => ({ recipe: recipeAtXp(e, a), fromXp: a, toXp: cuts[i + 1] }))
+}
+function recipeAtXp(e, xp) {
+  let r = e.tiers[0][1]
+  for (const [from, rec] of e.tiers) if (xp >= xpAtLevel(from)) r = rec
+  return r
+}
+
 /** Every item name the economy uses (what to ask the server to price). */
-export const ECONOMY_ITEMS = [...new Set(Object.values(ECONOMY).flatMap((e) => [...(e.inputs || []), ...(e.outputs || []), ...(e.perHour || [])].map(([name]) => name)))]
+export const ECONOMY_ITEMS = [...new Set(economyRecipes().flatMap(([, e]) => [...(e.inputs || []), ...(e.outputs || []), ...(e.perHour || [])].map(([name]) => name)))]

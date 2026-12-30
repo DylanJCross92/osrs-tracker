@@ -232,6 +232,20 @@ const methodTokens = (m) => {
   if (!methodIndex.has(m.id)) methodIndex.set(m.id, nameKey(m.name).split(' ').map(stem))
   return methodIndex.get(m.id)
 }
+// Everything a method says about itself: its name, what it is and what it needs.
+const describedIndex = new Map()
+const describedTokens = (m) => {
+  if (!describedIndex.has(m.id)) describedIndex.set(m.id, nameKey(`${m.name} ${m.description || ''} ${m.requirements || ''}`).split(' ').filter(Boolean).map(stem))
+  return describedIndex.get(m.id)
+}
+// More than one method fits: they are all listed, each with the line to type to pick it, so the player decides. Better too many than too few.
+function chooseMethod(skill, rest, methods, amountWords) {
+  const label = skill || (new Set(methods.map((m) => m.skill)).size === 1 ? methods[0].skill : '')
+  return {
+    problem: `More than one ${label ? `${label} ` : ''}method fits "${rest.join(' ')}". Pick the one you want.`,
+    choices: methods.map((m) => ({ id: m.id, name: m.name, skill: m.skill, say: `${amountWords.join(' ')} ${m.skill} with ${m.name}`.trim() })),
+  }
+}
 const wordFits = (word, tokens) => tokens.some((t) => t === word || (word.length >= 3 && t.startsWith(word)))
 
 /** { skill, level | xp, method } for "99 mining motherlode" or "teak trees"; { problem } when more than one way fits; null when it is not this kind of line. */
@@ -242,11 +256,15 @@ function methodFrom(text) {
   if (exact.length > 1) return null
   const words = goalTokens(text.replace(/\b(?:via|using|with)\b/g, ' '))
   const amounts = []
+  const amountWords = []
   const skills = []
   const rest = []
   for (const w of words) {
     const amount = amountFor(w)
-    if (amount) amounts.push(amount)
+    if (amount) {
+      amounts.push(amount)
+      amountWords.push(w)
+    }
     else if (METHOD_FILLER.has(w)) continue
     else {
       const named = skillsFor(w)
@@ -258,17 +276,23 @@ function methodFrom(text) {
   const asked = rest.map((w) => stem(w))
   const pool = TRAINING_METHODS.filter((m) => !skills.length || m.skill === skills[0])
   const fits = pool.filter((m) => asked.every((w) => wordFits(w, methodTokens(m))))
-  if (!fits.length) return null
+  // The words may be in what the method is, not in its name ("crossbow" for the bolts): with a skill named, every method that mentions them is offered to choose from.
+  if (!fits.length) {
+    if (!skills.length) return null
+    const mentions = pool.filter((m) => asked.every((w) => wordFits(w, describedTokens(m))))
+    return mentions.length ? chooseMethod(skills[0], rest, mentions, amountWords) : null
+  }
   // With no skill named a short common word ("make") is not enough to go on: it needs a long word or two.
   if (!skills.length && rest.length < 2 && !rest.some((w) => w.length >= 6)) return null
   // The shortest name is the plain way ("Teak trees" beside "Teak trees (2-tick)"), unless another is just as short.
+  // Every word of a name typed is that method, even when a shorter name is inside it ("enchant dragonstone dragon bolts" is not "enchant dragonstone bolts").
+  const whole = fits.filter((m) => methodTokens(m).length === asked.length)
+  if (whole.length === 1) return { skill: whole[0].skill, ...(amounts[0] || {}), method: whole[0].id, via: whole[0].name, minLevel: whole[0].minLevel }
   const shortest = Math.min(...fits.map((m) => methodTokens(m).length))
   const plain = fits.filter((m) => methodTokens(m).length === shortest)
   if (plain.length !== 1) {
     if (!skills.length) return null
-    const sameSkill = new Set(fits.map((m) => m.skill))
-    const label = skills[0] || (sameSkill.size === 1 ? [...sameSkill][0] : '')
-    return { problem: `More than one ${label ? `${label} ` : ''}method fits "${rest.join(' ')}": ${fits.slice(0, 4).map((m) => m.name).join(', ')}${fits.length > 4 ? '…' : ''}. Type a little more of the name.` }
+    return chooseMethod(skills[0], rest, fits, amountWords)
   }
   const m = plain[0]
   return { skill: m.skill, ...(amounts[0] || {}), method: m.id, via: m.name, minLevel: m.minLevel }
@@ -436,7 +460,7 @@ export function parseCommand(text, ctx = {}) {
     const read = readSegment(seg, here)
     if (!read) return null
     for (const p of read) {
-      if (p.problem) return { problem: p.problem, goals: [], quests: [], items: [], phrases: [] }
+      if (p.problem) return { problem: p.problem, ...(p.choices ? { choices: p.choices } : {}), goals: [], quests: [], items: [], phrases: [] }
       parts.push(p)
     }
   }

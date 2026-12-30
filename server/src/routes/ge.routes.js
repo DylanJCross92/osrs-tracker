@@ -62,7 +62,7 @@ geRouter.get('/ge/spark', readLimiter, async (req, res, next) => {
 })
 
 // The prices of some items by name, for the planners and calculators: ?names=Dragon bones|Law rune|... gives
-// { updatedAt, stale, prices: { "dragon bones": [high, low, slug, icon file or null] } }. Up to MAX_PRICE_NAMES names.
+// { updatedAt, stale, prices: { "dragon bones": [high, low, slug, icon file or null, items traded yesterday, buy limit] } }. Up to MAX_PRICE_NAMES names.
 geRouter.get('/ge/prices', readLimiter, async (req, res, next) => {
   try {
     const names = String(req.query.names || '').split('|').map((x) => x.trim()).filter((x) => x && x.length <= 80)

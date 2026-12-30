@@ -236,8 +236,11 @@ export async function getPricesByName(names) {
   const wanted = [...new Set(names.map((n) => String(n).trim().toLowerCase()).filter(Boolean))].slice(0, MAX_PRICE_NAMES)
   const [{ rows }, updatedAt] = await Promise.all([
     pool.query(
-      `SELECT DISTINCT ON (lower(i.name)) lower(i.name) AS name, i.name AS real_name, p.high, p.low, i.slug, i.icon
+      `SELECT DISTINCT ON (lower(i.name)) lower(i.name) AS name, i.name AS real_name, p.high, p.low, i.slug, i.icon, i.buy_limit,
+              COALESCE(y.high_vol + y.low_vol, t.high_vol + t.low_vol) AS vol
        FROM ge_items i JOIN ge_prices p ON p.item_id = i.item_id
+       LEFT JOIN ge_daily t ON t.item_id = i.item_id AND t.day = ${TODAY}
+       LEFT JOIN ge_daily y ON y.item_id = i.item_id AND y.day = ${TODAY} - 1
        WHERE lower(i.name) = ANY($1::text[]) AND (p.high IS NOT NULL OR p.low IS NOT NULL)
        ORDER BY lower(i.name), i.item_id`,
       [wanted],
@@ -245,7 +248,7 @@ export async function getPricesByName(names) {
     latestAt(),
   ])
   const prices = {}
-  for (const r of rows) prices[r.name] = [n(r.high), n(r.low), r.slug, iconIfDifferent(r.icon, r.real_name)]
+  for (const r of rows) prices[r.name] = [n(r.high), n(r.low), r.slug, iconIfDifferent(r.icon, r.real_name), n(r.vol), n(r.buy_limit)]
   return { updatedAt: updatedAt ? new Date(updatedAt).toISOString() : null, stale: isStale(updatedAt), prices }
 }
 

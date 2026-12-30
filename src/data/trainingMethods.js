@@ -14,6 +14,8 @@
 // Shape: { id, skill, name, description, minLevel, maxLevel|null,
 //          xpPerHour, gpPerHour|null, intensity, requirements }
 import { gpPerHourFor } from '@/utils/methodPricing'
+import { ECONOMY } from '@/data/methodEconomy'
+import { BOLT_METHODS } from '@/data/boltMethods'
 import { averageGpRate, averageRate } from '@/utils/methodRates'
 import { meleeRates } from '@/utils/combatRates'
 import { farmingRates } from '@/utils/farmingRuns'
@@ -42,10 +44,12 @@ const m = (skill, id, name, minLevel, xpPerHourGiven, gpPerHour, intensity, desc
     xpPerHour,
     ...(rates ? { rates } : {}),
     ...(rates && gpRates ? { gpRates } : {}),
+    // Where the recipe behind the gp changes with level (a better bolt, a better gem), so a stretch of levels is priced piece by piece.
+    ...(ECONOMY[fullId]?.tiers ? { costLevels: ECONOMY[fullId].tiers.map(([from]) => from) } : {}),
     // The figure typed in above is the saved one. A method with a recipe in data/methodEconomy.js is worked out from live Grand Exchange
     // prices instead whenever there are prices, so everything that reads gpPerHour (the planner, calculators and guides) follows them.
     get gpPerHour() {
-      return gpPerHourFor(fullId, xpPerHour, savedGp)
+      return gpPerHourFor(fullId, xpPerHour, savedGp, { minLevel, maxLevel, rates })
     },
     savedGpPerHour: savedGp,
     // The xp rate above is the best case; a typical player gets this share of it (see data/typicalRates.js).
@@ -151,14 +155,14 @@ export const TRAINING_METHODS = [
 
   // --- Magic ---
   m('Magic', 'splash', 'Splashing', 1, 30000, -50000, 'AFK', 'Cast combat spells at a monster that cannot hurt you.'),
-  m('Magic', 'enchant-jewellery-1', 'Enchant jewellery (level 1)', 7, 32000, null, 'Low', 'Enchant sapphire and opal jewellery at a bank.', '', 26),
-  m('Magic', 'enchant-jewellery-2', 'Enchant jewellery (levels 2 and 3)', 27, 70000, null, 'Low', 'Enchant emerald, ruby and similar jewellery.', '', 56),
-  m('Magic', 'enchant-bolts', 'Enchant crossbow bolts', 4, 150000, null, 'Low', 'The wiki calls this one of the fastest ways to train Magic up to 55. Gem and bolt costs add up fast. Rates rise with the bolt tier you can enchant (opal 4, sapphire 7, pearl 24, emerald 27, ruby 49), by casting by hand at about 5,500 casts an hour (the wiki).', 'Enchant Crossbow Bolt spell', 56, false, [[4, 49500], [7, 93500], [24, 159500], [27, 203500], [49, 324500]]),
-  m('Magic', 'enchant-bolts-high', 'Enchant crossbow bolts (high tier)', 57, 400000, null, 'Low', 'Diamond (57), dragonstone (68) and onyx (87) bolts at a bank, by hand at about 5,500 casts an hour (the wiki). Very expensive.', 'Enchant Crossbow Bolt spell', null, true, [[57, 368500], [68, 429000], [87, 533500]]),
+  m('Magic', 'enchant-jewellery-1', 'Enchant jewellery (level 1)', 7, 32000, 73000, 'Low', 'Enchant sapphire and opal jewellery at a bank.', '', 26),
+  m('Magic', 'enchant-jewellery-2', 'Enchant jewellery (levels 2 and 3)', 27, 70000, null, 'Low', 'Enchant emerald, ruby and similar jewellery.', '', 56, false, [[27, 70000]], [[27, 471000], [49, 206000]]),
+  // One method for each bolt, and for each dragon bolt (data/boltMethods.js).
+  ...BOLT_METHODS.map((b) => m('Magic', b.slug, b.name, b.level, b.xpPerHour, b.savedGp, 'High', b.description, 'Enchant Crossbow Bolt spell', null, b.fastest)),
   m('Magic', 'low-alch', 'Low Level Alchemy', 21, 60000, -60000, 'Low', 'Alch cheap items for a small loss.', '', 54),
   m('Magic', 'camelot-tele', 'Camelot Teleport', 45, 80000, -170000, 'Low', 'Spam Camelot Teleport. Costs a law rune per cast.', '', 54),
   m('Magic', 'alch', 'High Alchemy', 55, 65000, 0, 'Low', 'Alch items while doing something else. Profit depends on the items you pick.'),
-  m('Magic', 'grand-library', 'Arceuus Grand Library books', 20, 140000, null, 'Medium', 'Collect books for Magic xp equal to 15 times your Magic level. The wiki calls it highly profitable. At 150 books an hour.', 'Kourend Library access', null, false, [[20, 45000], [25, 56250], [30, 67500], [35, 78750], [40, 90000], [45, 101250], [50, 112500], [55, 123750], [60, 135000], [65, 146250], [70, 157500], [75, 168750], [80, 180000], [85, 191250], [90, 202500], [95, 213750], [99, 222750]]),
+  m('Magic', 'grand-library', 'Arceuus Grand Library books', 20, 140000, 0, 'Medium', 'Collect books for Magic xp equal to 15 times your Magic level. It uses no runes or supplies, so it costs nothing. At 150 books an hour.', 'Kourend Library access', null, false, [[20, 45000], [25, 56250], [30, 67500], [35, 78750], [40, 90000], [45, 101250], [50, 112500], [55, 123750], [60, 135000], [65, 146250], [70, 157500], [75, 168750], [80, 180000], [85, 191250], [90, 202500], [95, 213750], [99, 222750]]),
   m('Magic', 'burst', 'Ice Burst on Slayer tasks', 70, 130000, -1000000, 'High', 'Multi-target bursting on stacked Slayer monsters.', 'Ancient Magicks'),
   m('Magic', 'monkeys-burst', 'Ice Burst on maniacal monkeys', 70, 280000, -1500000, 'Medium', 'Fast burst xp on monkeys in Kruk\'s Dungeon, best with two accounts.', 'Monkey Madness II, Ancient Magicks'),
   m('Magic', 'bandits', 'Bandits in the Wilderness (Ice Barrage)', 70, 220000, 750000, 'Medium', 'One of the fastest profitable methods, with Wilderness risk.', 'Ancient Magicks, Accursed sceptre'),
@@ -455,7 +459,8 @@ export function methodsForSkill(skill) {
 }
 
 // Plans saved before the runs were one method still name the old herb and tree runs.
-const RETIRED = { 'farming-trees': 'farming-runs', 'farming-herb-runs': 'farming-runs' }
+// The two Enchant crossbow bolts methods became one for each bolt: a plan that named either starts on the bolt that opens at the same level.
+const RETIRED = { 'farming-trees': 'farming-runs', 'farming-herb-runs': 'farming-runs', 'magic-enchant-bolts': 'magic-enchant-opal-bolts', 'magic-enchant-bolts-high': 'magic-enchant-diamond-bolts' }
 
 export function getMethod(id) {
   const want = RETIRED[id] || id

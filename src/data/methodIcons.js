@@ -2,6 +2,8 @@
 // The pictures are item icons from the Old School RuneScape Wiki (Jagex's artwork), picked to stand for the method: the logs for a
 // tree, the raw fish for a fishing spot, the rune for an altar, and so on. Every training method has an entry (tests/data/methodIcons.spec.js
 // checks it), and each file in public/icons/methods/ is a small inventory-sized picture named in lower case.
+import { BOLT_METHODS } from '@/data/boltMethods'
+
 export const METHOD_ICONS = {
   'agility-al-kharid': 'mark_of_grace.png',
   'agility-ape-atoll': 'monkey_tail.png',
@@ -204,8 +206,7 @@ export const METHOD_ICONS = {
   'magic-burst': 'water_rune.png',
   'magic-camelot-tele': 'law_rune.png',
   'magic-cure-me': 'astral_rune.png',
-  'magic-enchant-bolts': 'ruby_bolts_e_5.png',
-  'magic-enchant-bolts-high': 'ruby_bolts_e_5.png',
+  ...Object.fromEntries(BOLT_METHODS.map((b) => [b.id, b.icon])),
   'magic-enchant-jewellery-1': 'sapphire_ring.png',
   'magic-enchant-jewellery-2': 'emerald_ring.png',
   'magic-grand-library': 'arcane_grimoire.png',

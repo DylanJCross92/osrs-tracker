@@ -42,7 +42,7 @@ const WIKI_LEVEL = {
   'herblore-ranging': 72, 'herblore-magic-pots': 76, 'herblore-sara-brew': 81, 'herblore-menaphite': 88, 'herblore-armadyl-brew': 89, 'herblore-super-combat': 90,
   'construction-oak-larders': 33, 'construction-mahogany-novice': 20, 'construction-mahogany-adept': 50, 'construction-mahogany-tables': 52,
   'construction-teak-benches': 66, 'construction-mahogany-homes': 70, 'construction-oak-doors': 74, 'construction-gnome-benches': 77,
-  'magic-enchant-jewellery-1': 7, 'magic-enchant-bolts': 4, 'magic-low-alch': 21, 'magic-camelot-tele': 45, 'magic-alch': 55, 'magic-grand-library': 20,
+  'magic-enchant-jewellery-1': 7, 'magic-enchant-opal-bolts': 4, 'magic-enchant-ruby-bolts': 49, 'magic-enchant-diamond-bolts': 57, 'magic-enchant-dragonstone-bolts': 68, 'magic-enchant-onyx-bolts': 87, 'magic-low-alch': 21, 'magic-camelot-tele': 45, 'magic-alch': 55, 'magic-grand-library': 20,
   'magic-burst': 70, 'magic-plank-make': 86, 'magic-superglass': 77, 'magic-tan-leather': 78, 'magic-bake-pie': 65, 'magic-string-jewellery': 80,
   'magic-cure-me': 71, 'magic-barrage': 94, 'prayer-libation': 30, 'prayer-superior': 70,
   'sailing-salvage-small': 15, 'sailing-salvage-fisherman': 26, 'sailing-trials-tempor': 30, 'sailing-salvage-barracuda': 35, 'sailing-courier-summer-shore': 45,

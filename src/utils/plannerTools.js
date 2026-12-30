@@ -7,7 +7,7 @@ import { hoursForXp } from '@/utils/methodRates'
 import { getMethod } from '@/data/trainingMethods'
 import { getQuest } from '@/data/quests'
 import { MATERIALS } from '@/data/methodMaterials'
-import { ECONOMY } from '@/data/methodEconomy'
+import { recipeParts } from '@/data/methodEconomy'
 import { itemsStatus } from '@/utils/methodItems'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { cleanProfile } from '@/utils/smartProfile'
@@ -842,11 +842,13 @@ export function materialsForPlan(plan) {
       continue
     }
     // A method with a recipe uses what its recipe says for every action the stretch of xp takes.
-    const recipe = seg.method && ECONOMY[seg.method.id]
-    if (recipe?.inputs?.length && seg.toXp > seg.fromXp) {
-      const count = (seg.toXp - seg.fromXp) / recipe.xpPerAction
+    // A method whose recipe changes with level (a better bolt at a higher level) is taken piece by piece.
+    for (const part of seg.method ? recipeParts(seg.method.id, seg.fromXp, seg.toXp) : []) {
+      const recipe = part.recipe
+      if (!recipe.inputs?.length) continue
+      const count = (part.toXp - part.fromXp) / recipe.xpPerAction
       actions += count
-      add(recipe.inputs.map(([name, qty]) => ({ name, qty: Math.ceil(count * qty) })), seg.endLevel ?? levelAtXp(seg.toXp - 1, true) + 1, seg.method.name)
+      add(recipe.inputs.map(([name, qty]) => ({ name, qty: Math.ceil(count * qty) })), (part.toXp === seg.toXp ? seg.endLevel : null) ?? levelAtXp(part.toXp - 1, true) + 1, seg.method.name)
     }
   }
   return { rows, totals: [...totals].map(([name, qty]) => ({ name, qty, ...(guessed.has(name) ? { approx: true } : {}) })), actions: Math.ceil(actions), untracked: [...untracked], supplies: [...supplies] }

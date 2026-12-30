@@ -3,7 +3,7 @@
 // maps. Nothing is typed in per item, so a change to a method reaches its items' pages by itself. An item the data says nothing about
 // simply gets no extra modules (its page stays a market page). Item names are Grand Exchange names; matching ignores capital letters.
 import { MATERIALS } from '@/data/methodMaterials'
-import { ECONOMY } from '@/data/methodEconomy'
+import { ECONOMY, economyRecipes } from '@/data/methodEconomy'
 import { FARM_PATCHES } from '@/data/farmingRuns'
 import { getMethod } from '@/data/trainingMethods'
 import { GUIDES } from '@/data/guides'
@@ -68,7 +68,7 @@ export function trainingUses(name) {
 export function recipesMaking(name) {
   const key = low(name)
   const out = []
-  for (const [methodId, e] of Object.entries(ECONOMY)) {
+  for (const [methodId, e] of economyRecipes()) {
     if (!(e.inputs || []).length || !(e.outputs || []).some(([n]) => low(n) === key)) continue
     const method = getMethod(methodId)
     if (method) out.push({ method, xp: e.xpPerAction || 0, inputs: e.inputs, outputs: e.outputs, note: e.note || '' })
@@ -80,7 +80,7 @@ export function recipesMaking(name) {
 export function gatheredBy(name) {
   const key = low(name)
   const out = []
-  for (const [methodId, e] of Object.entries(ECONOMY)) {
+  for (const [methodId, e] of economyRecipes()) {
     if ((e.inputs || []).length || !(e.outputs || []).some(([n]) => low(n) === key)) continue
     const method = getMethod(methodId)
     if (method) out.push({ method, xp: e.xpPerAction || 0 })
@@ -92,7 +92,7 @@ export function gatheredBy(name) {
 export function recipesUsing(name) {
   const key = low(name)
   const out = []
-  for (const [methodId, e] of Object.entries(ECONOMY)) {
+  for (const [methodId, e] of economyRecipes()) {
     if (!(e.inputs || []).some(([n]) => low(n) === key)) continue
     const method = getMethod(methodId)
     if (method) out.push({ method, xp: e.xpPerAction || 0, inputs: e.inputs, outputs: e.outputs || [] })

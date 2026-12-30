@@ -33,10 +33,12 @@ const endXpOf = (minLevel, maxLevel) => (maxLevel == null ? xpAtLevel(99) : xpAt
 /** [{ fromXp, toXp, rate }]: [fromXp, toXp) cut where the rate steps. One piece for a method with a single rate. */
 export function ratePieces(method, fromXp, toXp) {
   if (!(toXp > fromXp)) return []
-  if (!hasTiers(method)) return [{ fromXp, toXp, rate: method.xpPerHour }]
+  // A method whose recipe changes with level (`costLevels`) is cut there too, so each piece is priced with the recipe in force.
+  const costLevels = method.costLevels || []
+  if (!hasTiers(method) && !costLevels.length) return [{ fromXp, toXp, rate: method.xpPerHour }]
   const cuts = new Set([fromXp, toXp])
   // Cut where the xp rate steps, and where the gp rate steps (the xp rate stays the same across that cut).
-  for (const [from] of [...method.rates, ...(method.gpRates || [])]) {
+  for (const [from] of [...(method.rates || []), ...(method.gpRates || []), ...costLevels.map((l) => [l])]) {
     const at = xpAtLevel(from)
     if (at > fromXp && at < toXp) cuts.add(at)
   }

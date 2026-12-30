@@ -3,7 +3,7 @@ import { ECONOMY, ECONOMY_ITEMS } from '@/data/methodEconomy'
 import { TRAINING_METHODS, getMethod } from '@/data/trainingMethods'
 import { afterTax, geTax } from '@/utils/geTax'
 import { afterTax as serverAfterTax, geTax as serverGeTax } from '../../server/src/utils/ge.js'
-import { economyFor, gpPerHourFor, isLive } from '@/utils/methodPricing'
+import { economyFor, gpPerHourAt, gpPerHourFor, isLive } from '@/utils/methodPricing'
 import { midOf, priceOf, resetPrices, setPrices, slugOf } from '@/utils/priceBook'
 import { PRICE_NAMES } from '@/utils/priceNames'
 import { CRYSTALS_PER_MARK, MARKS, marksPerHour } from '@/data/marksOfGrace'
@@ -218,5 +218,83 @@ describe('marks of grace sold as amylase crystals', () => {
     const gp = (id) => economyFor(id, getMethod(id).xpPerHour).gpPerHour
     expect(gp('agility-canifis')).toBeGreaterThan(gp('agility-draynor'))
     for (const id of rooftops) expect(gp(id)).toBeGreaterThan(0)
+  })
+})
+
+describe('Magic methods that are bought and sold', () => {
+  const prices = {
+    'cosmic rune': [120, 116, 'cosmic-rune'],
+    'blood rune': [300, 290, 'blood-rune'],
+    'ruby bolts': [300, 250, 'ruby-bolts', null, 40_000, 11_000],
+    'ruby bolts (e)': [200, 190, 'ruby-bolts-e', null, 9_000, 11_000],
+    'ruby dragon bolts': [900, 880, 'ruby-dragon-bolts', null, 2_000, 11_000],
+    'ruby dragon bolts (e)': [1500, 1400, 'ruby-dragon-bolts-e', null, 1_000, 11_000],
+  }
+  it('has a method for each bolt, and for the dragon bolts, each with its own xp at 5,500 casts an hour and High effort', () => {
+    const ruby = getMethod('magic-enchant-ruby-bolts')
+    const dragon = getMethod('magic-enchant-ruby-dragon-bolts')
+    expect(ruby).toMatchObject({ minLevel: 49, xpPerHour: 59 * 5500, intensity: 'High' })
+    expect(dragon).toMatchObject({ minLevel: 49, xpPerHour: 59 * 5500, intensity: 'High' })
+    for (const id of ['opal', 'sapphire', 'pearl', 'emerald', 'ruby', 'diamond', 'dragonstone', 'onyx']) expect(getMethod(`magic-enchant-${id}-bolts`)).toBeTruthy()
+    for (const id of ['ruby', 'diamond', 'dragonstone', 'onyx']) expect(getMethod(`magic-enchant-${id}-dragon-bolts`)).toBeTruthy()
+  })
+  it('still finds a plan saved with the old methods, on the bolt that opens at the same level', () => {
+    expect(getMethod('magic-enchant-bolts').id).toBe('magic-enchant-opal-bolts')
+    expect(getMethod('magic-enchant-bolts-high').id).toBe('magic-enchant-diamond-bolts')
+  })
+  it('prices ten bolts a cast, with the buy limit and what trades a day, and gp for each xp', () => {
+    setPrices(prices)
+    const m = getMethod('magic-enchant-ruby-bolts')
+    const live = economyFor(m.id, m.xpPerHour)
+    expect(live.actionsPerHour).toBeCloseTo(5500, 5)
+    const bolts = live.lines.find((l) => l.name === 'Ruby bolts')
+    expect(bolts.qty).toBeCloseTo(55_000, 3)
+    expect(bolts).toMatchObject({ limit: 11_000, volume: 40_000, kind: 'in' })
+    expect(live.lines.find((l) => l.name === 'Ruby bolts (e)')).toMatchObject({ kind: 'out', volume: 9_000 })
+    expect(live.gpPerXp).toBeCloseTo(live.gpPerHour / m.xpPerHour, 0)
+    expect(m.gpPerHour).toBe(live.gpPerHour)
+  })
+  it('says how much of the pace the buy limit allows: a quarter of the limit an hour', () => {
+    setPrices(prices)
+    const m = getMethod('magic-enchant-ruby-bolts')
+    // 11,000 bolts every four hours is 2,750 an hour, against 55,000 needed.
+    expect(economyFor(m.id, m.xpPerHour).sustain).toBeCloseTo(2750 / 55_000, 5)
+    setPrices({ ...prices, 'ruby bolts': [300, 250, 'ruby-bolts', null, 40_000, 400_000] })
+    expect(economyFor(m.id, m.xpPerHour).sustain).toBe(1)
+  })
+  it('prices the dragon bolts on their own items', () => {
+    setPrices(prices)
+    const live = economyFor('magic-enchant-ruby-dragon-bolts', getMethod('magic-enchant-ruby-dragon-bolts').xpPerHour)
+    expect(live.lines.map((l) => l.name)).toEqual(['Ruby dragon bolts (e)', 'Ruby dragon bolts', 'Cosmic rune', 'Blood rune'])
+  })
+  it('keeps a saved figure for the bolts when there are no prices', () => {
+    resetPrices()
+    expect(getMethod('magic-enchant-ruby-bolts').gpPerHour).toBeLessThan(0)
+  })
+  it('gives each level of the amulet enchants the recipe in force there, and an average over the levels', () => {
+    setPrices({ 'cosmic rune': [120, 116, 'cosmic-rune'], 'emerald amulet': [650, 640, 'emerald-amulet'], 'amulet of defence': [1090, 970, 'amulet-of-defence'], 'ruby amulet': [1050, 1020, 'ruby-amulet'], 'amulet of strength': [1353, 1350, 'amulet-of-strength'] })
+    const m = getMethod('magic-enchant-jewellery-2')
+    const at30 = gpPerHourAt(m, 30)
+    const at50 = gpPerHourAt(m, 50)
+    expect(at30).not.toBe(at50)
+    expect(m.gpPerHour).toBeGreaterThanOrEqual(Math.min(at30, at50))
+    expect(m.gpPerHour).toBeLessThanOrEqual(Math.max(at30, at50))
+  })
+  it('splits a stretch of levels where the amulet recipe changes, so the plan prices each part', async () => {
+    const { ratePieces } = await import('@/utils/methodRates')
+    const { xpAtLevel } = await import('@/utils/xpLevels')
+    const pieces = ratePieces(getMethod('magic-enchant-jewellery-2'), xpAtLevel(27), xpAtLevel(57))
+    expect(pieces).toHaveLength(2)
+    expect(pieces[0].toXp).toBe(xpAtLevel(49))
+  })
+  it('prices enchanting sapphire amulets and costs nothing at the Grand Library', () => {
+    setPrices({ 'sapphire amulet': [470, 430, 'sapphire-amulet'], 'amulet of magic': [900, 600, 'amulet-of-magic'], 'cosmic rune': [120, 116, 'cosmic-rune'] })
+    const live = economyFor('magic-enchant-jewellery-1', 32_000)
+    expect(live.lines.map((l) => l.name)).toEqual(['Amulet of magic', 'Sapphire amulet', 'Cosmic rune'])
+    expect(gpPerHourFor('magic-enchant-jewellery-1', 32_000, null)).toBe(live.gpPerHour)
+    expect(getMethod('magic-grand-library').gpPerHour).toBe(0)
+  })
+  it('names the items the price list asks the server for', () => {
+    for (const n of ['Opal bolts (e)', 'Onyx bolts', 'Onyx dragon bolts (e)', 'Amulet of defence', 'Soul rune']) expect(ECONOMY_ITEMS).toContain(n)
   })
 })
