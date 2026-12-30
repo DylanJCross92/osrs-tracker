@@ -123,16 +123,17 @@ body:has(.gsb) .pf-make { bottom: 108px; }
 }
 
 /* Commands typed into the box: things to try, what was understood, and what it will do */
-.pf-try { position: absolute; z-index: 6; top: 58px; left: 50%; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; width: max-content; gap: 4px 16px; max-width: 100%; margin: 0; padding: 7px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow-md); color: var(--muted); font-size: 0.84rem; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.15s ease; pointer-events: none; }
+/* The suggestions under the search (the site's usual suggestion menu: a heading, rows, and a remove button on the ones that were remembered) */
+.pf-try { position: absolute; z-index: 6; top: 62px; left: 0; right: 0; max-height: min(380px, 55vh); margin: 0; overflow-y: auto; text-align: left; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55); opacity: 0; visibility: hidden; transition: opacity 0.15s ease; pointer-events: none; background: var(--panel); }
 .pf-search:hover ~ .pf-try, .pf-search:focus-within ~ .pf-try, .pf-try:hover, .pf-try:focus-within { opacity: 1; visibility: visible; pointer-events: auto; }
-.pf-try .btn-text { min-height: 0; padding: 0; font-size: inherit; font-weight: 600; }
-@media (max-width: 480px) {
-  .pf-try { flex-wrap: nowrap; gap: 4px 10px; padding: 7px 12px; font-size: 0.78rem; white-space: nowrap; }
-  .pf-try .btn-text:nth-of-type(n + 4) { display: none; }
-}
-@media (max-width: 360px) {
-  .pf-try .btn-text:nth-of-type(n + 3) { display: none; }
-}
+.pf-try .suggest-head { padding-top: 8px; }
+.pf-sg { position: relative; }
+.pf-sg-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 0.97rem; text-align: left; cursor: pointer; }
+.pf-sg-row:hover, .pf-sg-row:focus-visible { background: var(--panel-alt); }
+.pf-sg-row svg { flex: none; color: var(--muted); }
+.pf-sg-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-sg-recent .pf-sg-row { padding-right: 48px; }
+
 .pf-cmd-read { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; }
 .pf-cmd-read b { color: var(--text); font-weight: 700; }
 .pf-cmd-list { margin: 0 0 10px; padding: 0; list-style: none; }

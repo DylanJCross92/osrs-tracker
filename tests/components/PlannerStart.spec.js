@@ -124,6 +124,36 @@ describe('the planner start page: one search, one list, one plan', () => {
     expect(w.find('.pf-make').exists()).toBe(false)
   })
 
+  it('remembers a line that was made into a plan, and offers it again under the search', async () => {
+    const estimate = (skill, to) => ({ level: 75, cap: 99, target: to?.level ?? 80, xp: 5_000_000, hours: 12, netGp: 0 })
+    const first = await mountIt({ hasPlayer: true, estimate })
+    expect(first.find('.pf-sg-recent').exists()).toBe(false) // nothing yet
+    const box = first.find('input[type="search"]')
+    await box.setValue('93 ranged')
+    await box.trigger('keydown.enter')
+    first.unmount()
+
+    const again = await mountIt({ hasPlayer: true, estimate })
+    expect(again.findAll('.pf-sg-recent .pf-sg-row').map((b) => b.text())).toEqual(['93 ranged'])
+    await again.find('.pf-sg-recent .pf-sg-row').trigger('click')
+    expect(again.find('input[type="search"]').element.value).toBe('93 ranged')
+    again.unmount()
+
+    // The cross next to it takes it off the list, for good.
+    const last = await mountIt({ hasPlayer: true, estimate })
+    await last.find('.pf-sg-recent .suggest-del').trigger('click')
+    expect(last.find('.pf-sg-recent').exists()).toBe(false)
+    expect(localStorage.getItem('tickgains-planner-recent-lines-v1')).toBe('[]')
+  })
+
+  it('does not remember a line that was only typed', async () => {
+    const w = await mountIt({ hasPlayer: true })
+    await w.find('input[type="search"]').setValue('93 ranged')
+    w.unmount()
+    const again = await mountIt({ hasPlayer: true })
+    expect(again.find('.pf-sg-recent').exists()).toBe(false)
+  })
+
   it('turns a typed goal into a plan, from the button or Enter', async () => {
     const estimate = (skill, to) => ({ level: 75, cap: 99, target: to?.level ?? 80, xp: 5_000_000, hours: 12, netGp: 0 })
     const w = await mountIt({ hasPlayer: true, estimate })
@@ -455,7 +485,7 @@ describe('the planner start page: one search, one list, one plan', () => {
 
     it('offers lines to try, and leaves plain searches and goals as they were', async () => {
       const w = await mountIt()
-      await w.find('.pf-try .btn-text').trigger('click')
+      await w.find('.pf-sg-try .pf-sg-row').trigger('click')
       expect(w.find('input[type="search"]').element.value).toBe('93 ranged')
       await type(w, 'dragon slayer 2')
       expect(w.find('.pf-cmd').exists()).toBe(false)

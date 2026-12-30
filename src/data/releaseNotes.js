@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-30',
     items: [
+      { kind: 'new', text: 'The planner search remembers the lines you made a plan from, like 93 ranged or make 50m, and lists them under the box as Recent so you can use one again or remove it.', link: go('Planner', '/planner') },
       { kind: 'fixed', text: 'The XP gained on TickGains chart opens right away instead of showing a grey block for several seconds.', link: go('Discover', '/discover') },
       { kind: 'fixed', text: 'The level box on the AFK pages and the method lists no longer turns into 1 when you click out of it empty, so the full list stays shown.', link: go('AFK training', '/afk') },
       { kind: 'improved', text: 'If you are sent to log in to get your RuneLite sync key, the log-in page now says so.', link: go('RuneLite', '/account?tab=runelite') },

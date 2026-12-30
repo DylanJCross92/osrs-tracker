@@ -11,7 +11,27 @@
         <input v-model="query" type="search" autocomplete="off" :placeholder="placeholder" @keydown.esc="query = ''" @keydown.enter.prevent="enter" />
       </label>
       <!-- Lines that work in the box: a small note under the search while it is pointed at or typed in (the page stays as it is) -->
-      <p v-if="home" class="pf-try"><span>Try</span> <button v-for="line in EXAMPLES" :key="line" type="button" class="btn-text" @mousedown.prevent @click="query = line">{{ line }}</button></p>
+      <ul v-if="home" class="search-suggest pf-try" aria-label="Searches to try" @mousedown.prevent>
+        <template v-if="recentLines.length">
+          <li class="suggest-head">Recent</li>
+          <li v-for="line in recentLines" :key="line" class="pf-sg pf-sg-recent">
+            <button type="button" class="pf-sg-row" @click="query = line">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+              <span>{{ line }}</span>
+            </button>
+            <button type="button" class="suggest-del" :aria-label="`Remove ${line} from recent searches`" title="Remove" @click.stop.prevent="forgetSearch(line)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </li>
+        </template>
+        <li class="suggest-head">Try</li>
+        <li v-for="line in tryLines" :key="line" class="pf-sg pf-sg-try">
+          <button type="button" class="pf-sg-row" @click="query = line">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <span>{{ line }}</span>
+          </button>
+        </li>
+      </ul>
       <div class="pf-choices" role="group" aria-label="What to plan">
         <button v-for="c in CHOICES" :key="c.key" type="button" class="pf-choice" :class="[`is-${c.key}`, { on: type === c.key }]" :aria-pressed="type === c.key" @click="choose(c.key)">
           <PlanKindIcon :kind="c.icon" :size="18" />
@@ -285,6 +305,7 @@ import { track } from '@/utils/analytics'
 import { parseTypedGoals, skillNamed } from '@/utils/typedGoals'
 import { accountText, commandPlans, parseCommand } from '@/utils/searchCommands'
 import { EXAMPLES, didYouMean } from '@/utils/searchSuggest'
+import { forgetLine, readRecentLines, rememberLine } from '@/utils/recentPlans'
 import { goalText } from '@/utils/smartProfile'
 import { midOf, usePrices } from '@/utils/priceBook'
 import { itemNeeds, needsText } from '@/utils/itemNeeds'
@@ -689,9 +710,16 @@ function toggleTyped() {
   addAll()
 }
 // Anything already picked goes into the same plan.
+// The lines that were made into a plan, for the Recent shortcuts under the search. A line is kept when it is acted on, not as it is typed.
+const recentLines = ref(readRecentLines())
+const rememberSearch = () => (recentLines.value = rememberLine(query.value))
+// A line to try that is already in Recent is not shown twice.
+const tryLines = computed(() => EXAMPLES.filter((e) => !recentLines.value.some((r) => r.toLowerCase() === e.toLowerCase())))
+const forgetSearch = (line) => (recentLines.value = forgetLine(line))
 function makeTyped() {
   if (typed.value?.viaCommand) return makeFromCommand()
   if (!typed.value?.ready.length) return
+  rememberSearch()
   track('planner_typed_goal', { goals: typed.value.ready.length, base: !!typed.value.base })
   addAll()
   build()
@@ -785,6 +813,7 @@ async function makeFromCommand() {
   const c = commandOk.value
   if (!c) return
   const asked = { ...c, rows: typed.value?.ready || [] }
+  if (typed.value?.ready.length || c.quests.length || c.items.length) rememberSearch()
   track('planner_command', { goals: asked.rows.length, quests: c.quests.length, items: c.items.length, hours: c.hours != null, account: !!c.account, deadline: !!c.deadline })
   await applySettings()
   const rows = (typed.value?.ready || []).filter((r) => !r.disabled)
@@ -800,6 +829,7 @@ async function makeFromCommand() {
 function makeMoneyPlan() {
   const c = commandOk.value
   if (!c || !moneyAim.value) return
+  rememberSearch()
   track('planner_command_money', { gp: moneyAim.value, afford: !!c.afford })
   applySettings()
   emit('smart', { ...DEFAULT_PROFILE, goal: 'money', moneyGoal: moneyAim.value, hours: c.hours ?? props.hoursPerDay })
