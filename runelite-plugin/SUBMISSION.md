@@ -57,10 +57,10 @@ Features:
 - Syncs quest states and completed achievement diary tiers
 - Starts a timer on the site when the player plants a crop or fills a bird house
 - Tells the site when the player logs out, so it can fetch their new hiscores
-- `::tickgains claim` lets a player prove a TickGains profile is theirs
+- `::tickgains claim` lets a player prove a TickGains profile is theirs (the site will switch this on for everyone at launch; until then the command replies that claiming is not open yet)
 
 Notes for review:
-- Off by default. Nothing is sent until the player turns on "Sync to TickGains", which shows the third-party server warning, and pastes in a sync key from their account.
+- Enabled by default, as Plugin Hub plugins should be, but it does nothing until set up. Nothing is sent until the player turns on "Sync to TickGains", which shows the third-party server warning, and pastes in a sync key from their account.
 - All requests go to https://tickgains.com using the injected OkHttpClient. There is no other network access.
 - State is checked about every 30 seconds and only sent when it has changed.
 - XP is only sent when the player types `::tickgains claim`.
@@ -68,7 +68,7 @@ Notes for review:
 - No menu changes and no automated input. MenuOptionClicked is only read, to notice a seed being used on a farming patch.
 - No third-party dependencies.
 
-To try it: create a free account at tickgains.com and get a sync key under My account > RuneLite.
+To try it: create a free account at https://tickgains.com, then open https://tickgains.com/account?tab=runelite to get a sync key.
 ```
 
 ## If they ask for changes

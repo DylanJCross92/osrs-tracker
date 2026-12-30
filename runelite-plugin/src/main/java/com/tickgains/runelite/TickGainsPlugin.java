@@ -31,6 +31,7 @@ import okhttp3.OkHttpClient;
 
 @PluginDescriptor(
 	name = "TickGains",
+	enabledByDefault = true,
 	description = "Syncs your quests, diaries, farm timers and stats to tickgains.com",
 	tags = {"quests", "diaries", "tracker", "sync", "planner", "farming", "birdhouse", "timers"}
 )
