@@ -1,7 +1,7 @@
 <template>
   <section class="pp" :class="{ complete: progress.complete, 'is-fresh': fresh }" aria-label="Plan progress">
     <!-- Share the pace chart as a picture (the same window as sharing a route) -->
-    <button v-if="exportInfo && series && !view.complete" class="btn btn-ghost pp-share" type="button" aria-haspopup="dialog" @click="sharing = true"><ShareIcon name="share" :size="15" />Share</button>
+    <button v-if="exportInfo && series" class="btn btn-ghost pp-share" type="button" aria-haspopup="dialog" @click="sharing = true"><ShareIcon name="share" :size="15" />Share</button>
     <SharePaceModal v-if="sharing" :series="series" :info="exportInfo" :link="shareLink" @close="sharing = false" />
     <!-- The finish line and how it is going, together -->
     <div class="pp-top" :class="{ 'has-finish': !!finish }">
@@ -40,7 +40,7 @@
       </div>
     </div>
 
-    <PlannerPaceChart v-if="series && !view.complete" :series="series" :goals="goalLevels" />
+    <PlannerPaceChart v-if="series" :series="series" :goals="goalLevels" />
 
     <!-- One slice per skill, as wide as it takes to train, filled as it gets done -->
     <div class="pc-seg-wrap">
@@ -249,14 +249,19 @@ const goalLevels = computed(() => props.progress.per.map((p) => ({ skill: p.skil
 const exportInfo = computed(() => {
   if (props.readonly || !props.series) return null
   const p = props.progress.timePct * 100
+  const done = !!props.series.completed
+  const endDate = new Date(props.series.baseline.getTime() + props.series.nowDay * 86_400_000)
   return {
     title: props.planName || 'Training plan',
     subtitle: [props.playerName, `${props.hoursPerDay} h/day`].filter(Boolean).join('  ·  '),
-    finishText: props.finish?.dateText || '',
-    untilText: props.finish?.untilText || '',
-    pctText: `${p > 0 && p < 10 ? p.toFixed(1) : Math.floor(p)}%`,
-    badge: badge.value,
-    xpText: `${formatNum(whole.value.gainedXp)} XP gained · ${formatNum(whole.value.remainingXp)} left`,
+    // A finished plan says when it was finished and how long it took, instead of a finish line still to come.
+    finishLabel: done ? 'Finished' : 'Finish line',
+    finishText: done ? fmtDate(endDate) : props.finish?.dateText || '',
+    untilText: done ? `Took ${Math.max(1, Math.round(props.series.nowDay))} day${Math.max(1, Math.round(props.series.nowDay)) === 1 ? '' : 's'}, from ${fmtDate(props.series.baseline)}` : props.finish?.untilText || '',
+    pctText: done ? '100%' : `${p > 0 && p < 10 ? p.toFixed(1) : Math.floor(p)}%`,
+    badge: done ? null : badge.value,
+    range: done && props.series.startXp > 0 ? { name: goalLevels.value.length === 1 ? `${goalLevels.value[0].skill} XP` : 'XP in the plan\'s skills', from: formatXp(props.series.startXp), to: formatXp(props.series.startXp + props.series.totalXp), gain: formatXp(props.series.totalXp) } : null,
+    xpText: done && props.series.startXp > 0 ? `${formatNum(props.series.startXp)} → ${formatNum(props.series.startXp + props.series.totalXp)} XP · ${formatNum(whole.value.gainedXp)} gained` : `${formatNum(whole.value.gainedXp)} XP gained · ${formatNum(whole.value.remainingXp)} left`,
     goals: goalLevels.value,
   }
 })

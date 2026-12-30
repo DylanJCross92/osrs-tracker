@@ -240,6 +240,23 @@
       <div class="chart-header">
         <h2 class="sec-title">{{ selectedSkill }} XP over time</h2>
       </div>
+      <!-- Any one skill, or the total: the chart, the gain tiles above it and the data table all follow the pick -->
+      <div class="skill-pick" role="group" aria-label="Skill to chart">
+        <button
+          v-for="skill in HISCORES_SKILL_ORDER"
+          :key="skill"
+          type="button"
+          class="skill-pick-btn"
+          :class="{ 'is-on': selectedSkill === skill }"
+          :aria-pressed="selectedSkill === skill"
+          :title="skill"
+          :aria-label="skill"
+          @click="pickChartSkill(skill)"
+        >
+          <img v-if="skill !== 'Overall'" :src="skillIconSrc(skill)" alt="" width="18" height="18" />
+          <span v-else>All</span>
+        </button>
+      </div>
       <XpLineChart :points="chartPoints" :aria-label="`${selectedSkill} experience over time`" />
       <button class="btn-text table-toggle" @click="showTable = !showTable; track('profile_table_toggle', { open: showTable })">
         {{ showTable ? 'Hide' : 'Show' }} data table
@@ -833,6 +850,11 @@ const newMilestones = computed(() => {
 })
 const showTable = ref(false)
 const selectedSkill = ref('Overall')
+function pickChartSkill(skill) {
+  if (skill === selectedSkill.value) return
+  selectedSkill.value = skill
+  track('profile_chart_skill', { skill })
+}
 // Clicking a skill in the hiscores opens its quick planner in a modal; nothing else on the page changes.
 const recapDay = ref(null)
 const plannerSkill = ref('')

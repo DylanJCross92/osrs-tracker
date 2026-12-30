@@ -1100,3 +1100,8 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
   .cmf-row, .cmf-row-name { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cmf-row-name .cmf-field:first-child { grid-column: 1 / -1; }
 }
+
+/* A finished skill: a button that opens the path it was trained with. */
+.path-done-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 2px; color: var(--gold-bright); font-weight: 600; }
+.path-done-toggle .pd-chev { transition: transform 0.15s; }
+.path-done-toggle .pd-chev.open { transform: rotate(180deg); }

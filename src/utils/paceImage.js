@@ -27,7 +27,9 @@ export function chartGeometry(series, area, { xTickCount = 5, dateLabel = (d) =>
   const Y = (xp) => area.top + area.height - (xp / total) * area.height
   const pts = (list) => (list || []).map((p) => ({ x: X(p.day), y: Y(p.xp) }))
   const dateAt = (day) => new Date(series.baseline.getTime() + day * 86_400_000)
-  const yTicks = [0, 0.5, 1].map((f) => ({ y: Y(f * total), label: f === 0 ? '0' : formatXp(f * total) }))
+  // A finished plan's axis is the skill's own XP (where it started to where it ended); otherwise the XP gained since the start.
+  const from = series.completed && series.startXp > 0 ? series.startXp : 0
+  const yTicks = [0, 0.5, 1].map((f) => ({ y: Y(f * total), label: f === 0 && !from ? '0' : formatXp(from + f * total) }))
   const xTicks = Array.from({ length: xTickCount }, (_, i) => {
     const day = (i / (xTickCount - 1)) * xMax
     return { x: X(day), label: dateLabel(dateAt(day)), anchor: i === 0 ? 'left' : i === xTickCount - 1 ? 'right' : 'center' }
@@ -126,9 +128,9 @@ function loadImage(src) {
 
 /**
  * Paints the picture and resolves to a PNG Blob.
- * info: { series, title, subtitle, finishText, untilText, pctText, badge: { kind, text } | null, xpText, skill, goals: [{ skill, from, to, done }] }
+ * info: { series, title, subtitle, finishLabel, finishText, untilText, pctText, badge: { kind, text } | null, xpText, range: { name, from, to, gain } | null (a finished plan: where it started, ended and what it gained), skill, goals: [{ skill, from, to, done }] }
  */
-export async function drawPaceImage({ series, title = 'Training plan', subtitle = '', finishText = '', untilText = '', pctText = '', badge = null, xpText = '', skill = '', goals = [] }) {
+export async function drawPaceImage({ series, title = 'Training plan', subtitle = '', finishLabel = 'Finish line', finishText = '', untilText = '', pctText = '', badge = null, xpText = '', range = null, skill = '', goals = [] }) {
   const family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif"
   try {
     await Promise.all(['500 24px', '700 24px', '800 24px'].map((f) => document.fonts.load(`${f} 'Plus Jakarta Sans'`)))
@@ -145,7 +147,9 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
   const chips = goalTexts.length > 1 ? chipRows(goalTexts, (t) => measurer.measureText(t).width, W - PAD * 2) : []
   const CHIP_ROW = 42
   const chipsHeight = chips.length ? 34 + chips.length * CHIP_ROW : 0
-  const H = PACE_IMAGE_HEIGHT + chipsHeight
+  // A finished plan has one more row above the chart: the XP it started with, ended with and gained.
+  const RANGE_ROOM = range ? 46 : 0
+  const H = PACE_IMAGE_HEIGHT + chipsHeight + RANGE_ROOM
   const scale = 2 // sharp on high-density screens
   const canvas = document.createElement('canvas')
   canvas.width = W * scale
@@ -183,9 +187,15 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
   if (finishText) {
     ctx.fillStyle = C.muted
     ctx.font = `800 18px ${family}`
-    ctx.fillText('FINISH LINE', PAD, y - 18)
+    ctx.fillText(finishLabel.toUpperCase(), PAD, y - 18)
     ctx.fillStyle = C.gold
-    ctx.font = `800 46px ${family}`
+    // The date shrinks to stay clear of the percentage beside it.
+    let size = 46
+    ctx.font = `800 ${size}px ${family}`
+    while (size > 28 && ctx.measureText(finishText).width > 520 - PAD - 30) {
+      size -= 2
+      ctx.font = `800 ${size}px ${family}`
+    }
     ctx.fillText(finishText, PAD, y + 28)
     if (untilText) {
       ctx.fillStyle = C.muted
@@ -233,15 +243,45 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
   }
   // The chart
   const areaWidth = W - PAD * 2 - 64 - 14
-  const area = { left: PAD + 64, top: CHART_TOP, width: areaWidth, height: chartPlotHeight(areaWidth) }
+  const area = { left: PAD + 64, top: CHART_TOP + RANGE_ROOM, width: areaWidth, height: chartPlotHeight(areaWidth) }
   const geo = chartGeometry(series, area)
+  if (range) {
+    let rx = PAD + 64
+    const ry = 326
+    ctx.textBaseline = 'alphabetic'
+    ctx.font = `500 24px ${family}`
+    ctx.fillStyle = C.muted
+    ctx.fillText(range.name, rx, ry)
+    rx += ctx.measureText(range.name).width + 16
+    ctx.font = `800 26px ${family}`
+    ctx.fillStyle = C.text
+    ctx.fillText(range.from, rx, ry)
+    rx += ctx.measureText(range.from).width + 14
+    ctx.font = `500 24px ${family}`
+    ctx.fillStyle = C.muted
+    ctx.fillText('→', rx, ry)
+    rx += ctx.measureText('→').width + 14
+    ctx.font = `800 26px ${family}`
+    ctx.fillStyle = C.text
+    ctx.fillText(range.to, rx, ry)
+    rx += ctx.measureText(range.to).width + 22
+    const gainText = `+${range.gain} gained`
+    ctx.font = `800 20px ${family}`
+    const pw = ctx.measureText(gainText).width + 28
+    ctx.fillStyle = 'rgba(124, 184, 105, 0.16)'
+    ctx.beginPath()
+    ctx.roundRect(rx, ry - 28, pw, 38, 19)
+    ctx.fill()
+    ctx.fillStyle = C.green
+    ctx.fillText(gainText, rx + 14, ry - 2)
+  }
   // legend
   let lx = PAD + 64
-  const ly = 326
+  const ly = 326 + RANGE_ROOM
   ctx.font = `500 20px ${family}`
   const legend = [
     ['Plan', C.plan, false],
-    ['Your progress', C.green, false],
+    [series.completed ? 'What you did' : 'Your progress', C.green, false],
     ...(geo.projected ? [['At your pace', C.green, true]] : []),
   ]
   for (const [label, color, dashed] of legend) {
@@ -290,7 +330,7 @@ export async function drawPaceImage({ series, title = 'Training plan', subtitle 
     ctx.font = `500 18px ${family}`
     const left = geo.todayX - 10 - 56 > area.left
     ctx.textAlign = left ? 'right' : 'left'
-    ctx.fillText('Today', geo.todayX + (left ? -10 : 10), area.top + area.height - 10)
+    ctx.fillText(series.completed ? 'Finished' : 'Today', geo.todayX + (left ? -10 : 10), area.top + area.height - 10)
     ctx.textAlign = 'left'
   }
   const path = (pts) => {

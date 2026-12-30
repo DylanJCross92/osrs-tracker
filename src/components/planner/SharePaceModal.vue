@@ -53,7 +53,11 @@ const blob = ref(null)
 const previewUrl = ref('')
 const failed = ref(false)
 
-const text = computed(() => `${props.info.title}: ${props.info.pctText} complete${props.info.finishText ? `, finishing ${props.info.finishText}` : ''}. My OSRS plan on TickGains`)
+const text = computed(() =>
+  props.series.completed
+    ? `${props.info.title}: plan complete, finished ${props.info.finishText}. My OSRS plan on TickGains`
+    : `${props.info.title}: ${props.info.pctText} complete${props.info.finishText ? `, finishing ${props.info.finishText}` : ''}. My OSRS plan on TickGains`,
+)
 const shareLink = computed(() => props.link || `${window.location.origin}/planner`)
 const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text.value)}&url=${encodeURIComponent(shareLink.value)}&hashtags=OSRS,OldSchoolRuneScape`)
 const redditUrl = computed(() => `https://www.reddit.com/submit?url=${encodeURIComponent(shareLink.value)}&title=${encodeURIComponent(text.value)}`)

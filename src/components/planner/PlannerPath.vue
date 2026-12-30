@@ -129,6 +129,14 @@
           <PlannerRoute :segments="plans[i].segments" :quests="plans[i].questList" :quest-goal="{ quests: g.quests || [], currentXp: plans[i].currentXp, targetXp: plans[i].targetXp }" :skill="g.skill" :farm-runs="g.farmRuns || null" edit-runs @farm-runs="(v) => emit('patch', g.skill, { farmRuns: v })" @quests="(ids) => emit('patch', g.skill, { quests: ids })" @set="(r) => setStep(g, plans[i], r)" />
           <PlannerPathDetails :plan="plans[i]" :goal="g" @patch="(patch) => emit('patch', g.skill, patch)" />
         </template>
+        <!-- A skill that is done: the steps it was trained with, from where it started, kept to look back on -->
+        <template v-else-if="doneRoutes[i]?.segments?.length">
+          <button class="btn-text path-done-toggle" type="button" :aria-expanded="doneOpen.has(g.skill)" @click="toggleDone(g.skill)">
+            {{ doneOpen.has(g.skill) ? 'Hide the path you trained' : 'See the path you trained' }}
+            <svg class="pd-chev" :class="{ open: doneOpen.has(g.skill) }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </button>
+          <PlannerRoute v-if="doneOpen.has(g.skill)" :segments="doneRoutes[i].segments.map((seg) => ({ ...seg, done: true }))" :quests="[]" :skill="g.skill" />
+        </template>
       </li>
     </ol>
     <button class="path-add" type="button" @click="$emit('add')">+ Add a skill</button>
@@ -184,6 +192,8 @@ const props = defineProps({
   // Whether the plan is worked out from a player's real stats (without one, every skill starts at level 1).
   hasPlayer: { type: Boolean, default: true },
   playerLabel: { type: String, default: '' },
+  // For each goal, the route of the levels already trained (null when there is none): shown on a skill that is done.
+  doneRoutes: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['edit', 'cancel', 'add', 'reorder', 'remove', 'patch', 'reorder-all'])
 // A step's method for a set of levels. A range that goes past the goal (a method of your own that needs a high level) raises the goal to its last level.
@@ -260,6 +270,13 @@ function showPicked() {
 
 // Done when nothing is left to train. A goal whose XP all comes from quests still has those quests to do, so it is not done yet.
 const isDone = (i) => (props.plans[i]?.remainingXp === 0 && !props.plans[i]?.questList?.length) || !!props.progress?.per?.[i]?.done
+// Which finished skills have their trained path open.
+const doneOpen = ref(new Set())
+function toggleDone(skill) {
+  const next = new Set(doneOpen.value)
+  if (!next.delete(skill)) next.add(skill)
+  doneOpen.value = next
+}
 // The first skill with something left to train.
 const nextIndex = computed(() => props.goals.findIndex((_, i) => !isDone(i)))
 const fmtShort = (d) => (d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '')

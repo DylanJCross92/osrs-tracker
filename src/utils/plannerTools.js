@@ -407,7 +407,7 @@ export function projectFinish({ snapshots, goals, remainingXp, plannedDays, base
  *  - projected: from now, at the pace the player has really kept, to the full amount (null when there is no pace to go on)
  * Also the pace the plan needs from now on to land on its planned date. Null when there is nothing to draw.
  */
-export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt, projection, only = -1, now = new Date() }) {
+export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt, projection, only = -1, complete = false, now = new Date() }) {
   const hpd = Number(hoursPerDay)
   const baseline = baselineAt ? new Date(baselineAt) : null
   // `only` is the position of one goal to look at on its own. It keeps its place on the timeline (it starts when the goals before it
@@ -454,11 +454,18 @@ export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt
     .sort((a, b) => a.t - b.t)
   const actual = [{ day: 0, xp: 0 }]
   let best = 0
+  // A finished plan's line stops on the day the last goal was reached, not on today.
+  let finishDay = null
   for (const r of rows) {
     best = Math.max(best, gainedAt(r.skills)) // XP only ever goes up; a stray lower reading never dips the line
     actual.push({ day: dayOf(r.t), xp: Math.min(best, totalXp) })
+    if (complete && best >= totalXp) {
+      finishDay = dayOf(r.t)
+      break
+    }
   }
-  actual.push({ day: nowDay, xp: Math.min(Math.max(best, gainedXp), totalXp) })
+  if (finishDay == null) actual.push({ day: nowDay, xp: Math.min(Math.max(best, gainedXp), totalXp) })
+  const shownDay = complete && finishDay != null ? finishDay : nowDay
 
   const hasPace = projection && projection.status !== 'none' && projection.xpPerDay > 0
   // With the real hours a day known, every skill still to come is drawn at its own rate: the line bends where the plan moves on.
@@ -511,7 +518,10 @@ export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt
   return {
     baseline,
     totalXp,
-    nowDay,
+    nowDay: shownDay,
+    completed: Boolean(complete),
+    // The XP the counted skills had when the plan started (the chart of a finished plan is drawn from here, not from zero).
+    startXp: counted.reduce((a, g) => a + (Number(g.currentXp) || 0), 0),
     plannedDays,
     plannedPerDay: plannedDays > 0 ? totalXp / plannedDays : null,
     neededPerDay,
@@ -522,7 +532,7 @@ export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt
     marks,
     actual,
     projected,
-    endDay: Math.max(plannedDays, projectedDay ?? 0, nowDay),
+    endDay: Math.max(plannedDays, projectedDay ?? 0, shownDay),
   }
 }
 

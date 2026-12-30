@@ -1078,3 +1078,10 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .ph-off b { color: var(--text); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .ph-off-link { justify-self: start; font-weight: 600; }
 .ph-off-tag { margin-left: 10px; font-size: 0.7rem; vertical-align: middle; }
+
+/* The skills to draw the XP chart for: a row of small icon buttons that wraps. */
+.skill-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.skill-pick-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.skill-pick-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
+.skill-pick-btn.is-on { border-color: rgba(var(--gold-rgb), 0.6); background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); }
+.skill-pick-btn img { display: block; }

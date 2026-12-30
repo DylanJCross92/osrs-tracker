@@ -187,7 +187,7 @@
 
       <PlannerNext :items="nextItems" :levels="levelDates" :hours-per-day="hoursPerDay" />
 
-      <div id="plan-path"><PlannerPath ref="pathRef" :goals="goals" :plans="plans" :entries="timeline.entries" :progress="progress" :strategy-label="strategyName" :plan-id="currentPlanId" :highlight="pathOpen" :edit-skill="editSkill" @remove="removeSkillFromMenu" @edit="(skill) => openSkillEditor(skill)" @cancel="cancelSkillEditor" @patch="patchGoalBySkill" @add="openAdd()" @reorder="reorderTo" @reorder-all="applyOrder" :has-player="!!player?.latest" :player-label="player?.displayName || ''">
+      <div id="plan-path"><PlannerPath ref="pathRef" :goals="goals" :plans="plans" :done-routes="doneRoutes" :entries="timeline.entries" :progress="progress" :strategy-label="strategyName" :plan-id="currentPlanId" :highlight="pathOpen" :edit-skill="editSkill" @remove="removeSkillFromMenu" @edit="(skill) => openSkillEditor(skill)" @cancel="cancelSkillEditor" @patch="patchGoalBySkill" @add="openAdd()" @reorder="reorderTo" @reorder-all="applyOrder" :has-player="!!player?.latest" :player-label="player?.displayName || ''">
           <template #editor="{ goal: g, index: i }">
             <PlannerSkillEditor
               :goal="g"
@@ -997,9 +997,11 @@ const projection = computed(() => {
 const focusSkill = ref('')
 const focusIdx = computed(() => (progress.value && focusSkill.value ? goals.value.findIndex((g) => g.skill === focusSkill.value) : -1))
 const series = computed(() => {
-  if (!progress.value || progress.value.complete || startInfo.value?.state === 'not-started') return null
+  if (!progress.value || startInfo.value?.state === 'not-started') return null
   return paceSeries({
     only: focusIdx.value,
+    // A finished plan keeps its graph: the line runs to the day the plan was completed.
+    complete: !!progress.value.complete,
     snapshots: history.value.id === player.value?.id ? history.value.rows : [],
     goals: scheduleGoals.value,
     progress: progress.value,

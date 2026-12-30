@@ -275,6 +275,19 @@ describe('paceSeries', () => {
     expect(series.projected).toBe(null)
   })
 
+  it('stops a finished plan\'s line on the day its last goal was reached', () => {
+    const done = goals.map((g) => liveGoalFor(g, g.targetXp))
+    const progress = buildProgress(goals, done, goals.map(plan), done.map(plan), 2, baseline, now)
+    const snapshots = [snap(3, xpAtLevel(60), goals[1].currentXp), snap(6, goals[0].targetXp, goals[1].targetXp), snap(9, goals[0].targetXp, goals[1].targetXp)]
+    const series = paceSeries({ snapshots, goals, progress, hoursPerDay: 2, baselineAt: baseline, projection: null, complete: true, now })
+    expect(series.completed).toBe(true)
+    expect(series.startXp).toBe(goals.reduce((a, g) => a + g.currentXp, 0))
+    expect(series.nowDay).toBeCloseTo(6)
+    expect(series.actual[series.actual.length - 1]).toEqual({ day: 6, xp: total })
+    expect(series.actual.some((p) => p.day > 6)).toBe(false)
+    expect(series.endDay).toBeGreaterThanOrEqual(6)
+  })
+
   it('has nothing to draw without a start date or any goals', () => {
     const progress = buildProgress(goals, goals, goals.map(plan), goals.map(plan), 2, baseline, now)
     expect(paceSeries({ snapshots: [], goals, progress, hoursPerDay: 2, baselineAt: null, now })).toBe(null)

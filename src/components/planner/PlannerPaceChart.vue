@@ -1,8 +1,13 @@
 <template>
   <div class="pc" ref="root">
+    <!-- A finished plan: where the skill started, where it ended, and what was gained between -->
+    <p v-if="series.completed && from > 0" class="pc-range">
+      {{ rangeName }} <b>{{ formatXp(from) }}</b> <span aria-hidden="true">→</span> <b>{{ formatXp(from + series.totalXp) }}</b>
+      <span class="pc-range-gain">+{{ formatXp(series.totalXp) }} gained</span>
+    </p>
     <ul class="pc-legend" aria-hidden="true">
       <li><i class="pc-sw is-plan" />Plan</li>
-      <li><i class="pc-sw is-actual" />Your progress</li>
+      <li><i class="pc-sw is-actual" />{{ series.completed ? 'What you did' : 'Your progress' }}</li>
       <li v-if="series.projected"><i class="pc-sw is-proj" />At your pace</li>
     </ul>
     <svg
@@ -28,7 +33,7 @@
       <g v-if="series.nowDay > 0">
         <line class="pc-today" :x1="X(series.nowDay)" :x2="X(series.nowDay)" :y1="M.t" :y2="M.t + innerH" />
         <!-- at the foot of the line, beside it, so it never meets a goal's label near the top -->
-        <text class="pc-today-label" :x="X(series.nowDay) + (todayLeft ? -6 : 6)" :y="M.t + innerH - 6" :text-anchor="todayLeft ? 'end' : 'start'">Today</text>
+        <text class="pc-today-label" :x="X(series.nowDay) + (todayLeft ? -6 : 6)" :y="M.t + innerH - 6" :text-anchor="todayLeft ? 'end' : 'start'">{{ series.completed ? 'Finished' : 'Today' }}</text>
       </g>
 
       <!-- the plan -->
@@ -59,8 +64,8 @@
     </ul>
     <div v-if="hover" class="pc-tip" :class="{ flip: hover.x > width * 0.6 }" :style="{ left: hover.x + 'px' }" role="tooltip">
       <b>{{ hover.date }}</b>
-      <span v-if="hover.plan != null"><i class="pc-sw is-plan" />Plan <em>{{ formatXp(hover.plan) }} XP</em></span>
-      <span v-if="hover.mine != null"><i class="pc-sw" :class="hover.future ? 'is-proj' : 'is-actual'" />{{ hover.future ? 'At your pace' : 'You' }} <em>{{ formatXp(hover.mine) }} XP</em></span>
+      <span v-if="hover.plan != null"><i class="pc-sw is-plan" />Plan <em>{{ formatXp(from + hover.plan) }} XP</em></span>
+      <span v-if="hover.mine != null"><i class="pc-sw" :class="hover.future ? 'is-proj' : 'is-actual'" />{{ hover.future ? 'At your pace' : 'You' }} <em>{{ formatXp(from + hover.mine) }} XP</em></span>
     </div>
   </div>
 </template>
@@ -111,7 +116,10 @@ const fmtYear = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'n
 const dateAt = (day) => new Date(props.series.baseline.getTime() + day * 86_400_000)
 const dateText = (day) => fmtYear(dateAt(day))
 
-const yTicks = computed(() => [0, 0.5, 1].map((f) => ({ xp: f, y: Y(f * props.series.totalXp), label: f === 0 ? '0' : formatXp(f * props.series.totalXp) })))
+// A finished plan's axis is the skill's own XP, from where it started to where it ended (the gain is said above the chart); otherwise XP gained so far.
+const from = computed(() => (props.series.completed && props.series.startXp > 0 ? props.series.startXp : 0))
+const yTicks = computed(() => [0, 0.5, 1].map((f) => ({ xp: f, y: Y(f * props.series.totalXp), label: f === 0 && !from.value ? '0' : formatXp(from.value + f * props.series.totalXp) })))
+const rangeName = computed(() => (props.goals.length === 1 ? `${props.goals[0].skill} XP` : 'XP in the plan\'s skills'))
 const xTicks = computed(() => {
   const count = width.value < 480 ? 3 : 5
   const out = []
@@ -125,6 +133,7 @@ const xTicks = computed(() => {
 const summary = computed(() => {
   const s = props.series
   const parts = [`Chart of XP gained against time. Planned finish ${dateText(s.plannedDays)}.`]
+  if (s.completed) parts.push(`Plan finished ${dateText(s.nowDay)}.`)
   if (s.projected) parts.push(`At your current pace you finish ${dateText(s.projectedDay)}.`)
   return parts.join(' ')
 })
