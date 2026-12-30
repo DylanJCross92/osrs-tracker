@@ -6,9 +6,11 @@ import { recordTopGainer, getTopGainerStats } from './topGainers.service.js'
 import { combatLevelFromSkills } from '../utils/combat.js'
 import { pickTopGainer } from '../utils/topGainers.js'
 import { activityEvents, olderByKind } from '../utils/activityEvents.js'
+import { withTrackedCounts } from '../utils/discoverParts.js'
 import { MAX_TOTAL_LEVEL } from './milestones.service.js'
 import { COUNTED_PLAYER } from './stats.service.js'
 import { keptCopy } from '../utils/keptCopy.js'
+import { staleCache } from '../utils/staleCache.js'
 import { APP_TIMEZONE, localDay } from '../utils/dates.js'
 
 // Today's top three can be congratulated. The cheer is kept like a milestone's, with the game day (as 20261210) for its value.
@@ -179,6 +181,25 @@ export function getDiscover({ wait = false } = {}) {
   return liveCopy.get(buildDiscover, { wait })
 }
 
+/** How many players are tracked, and how many were added since 6 AM. One quick count, unlike the lists, which take seconds to build. */
+async function queryTrackedCounts() {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS n, (count(*) FILTER (WHERE p.created_at >= ${BASELINE_CUTOFF_SQL.day}))::int AS today FROM players p WHERE ${COUNTED_PLAYER}`,
+    [APP_TIMEZONE],
+  )
+  return rows[0]
+}
+const trackedCounts = staleCache({ build: queryTrackedCounts, ttl: 10_000, maxStale: 120_000 })
+
+/**
+ * Discover as the pages get it: the kept copy (which can be several minutes behind while the next one is built) with the player count and today's new
+ * players brought up to date, because those are one quick count and are the numbers people compare with what the admin list shows.
+ */
+export async function getDiscoverCurrent(options) {
+  const [full, counts] = await Promise.all([getDiscover(options), trackedCounts().catch(() => null)])
+  return counts ? withTrackedCounts(full, counts) : full
+}
+
 /**
  * The leaderboard for Hardcore Worlds characters (the same player shape as the main one, so the page can rank it the same ways), plus what only
  * they have: when the current life began and how many times the character has started again. Tracked characters only.
@@ -288,10 +309,7 @@ async function buildDiscover() {
 
   // Everyone tracked, by name: the normal characters (the lists here) plus names that only exist on Hardcore Worlds.
   // Added today is measured like every other "today" on the page: since 6 AM.
-  const { rows: counted } = await pool.query(
-    `SELECT count(*)::int AS n, (count(*) FILTER (WHERE p.created_at >= ${BASELINE_CUTOFF_SQL.day}))::int AS today FROM players p WHERE ${COUNTED_PLAYER}`,
-    [APP_TIMEZONE],
-  )
+  const counted = [await queryTrackedCounts()]
 
   const { rows: cheered } = await pool.query(
     `SELECT player_id, COUNT(*)::int AS n FROM milestone_cheers WHERE milestone_type = $1 AND value = $2 AND player_id = ANY($3::int[]) GROUP BY player_id`,

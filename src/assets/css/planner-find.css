@@ -133,6 +133,8 @@ body:has(.gsb) .pf-make { bottom: 108px; }
 .pf-sg-row svg { flex: none; color: var(--muted); }
 .pf-sg-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-sg-recent .pf-sg-row { padding-right: 48px; }
+/* The same sparkle as Pick for me: these are lines the planner understands, not only words to search for */
+.pf-sg-try .pf-sg-row svg { color: var(--gold); }
 
 .pf-cmd-read { margin: 0 0 6px; color: var(--muted); font-size: 0.92rem; }
 .pf-cmd-read b { color: var(--text); font-weight: 700; }

@@ -211,6 +211,18 @@ export function discoverSkill(full, skill) {
   return { generatedAt: full.generatedAt, skill, players }
 }
 
+// The copy last made by withTrackedCounts: the same object for as long as nothing changed, so the parts worked out from it (partBody, below) are kept too.
+let counted = null
+
+/** The payload with the player count and today's new players ({ n, today }) set to these figures. Returns the payload itself when they already match. */
+export function withTrackedCounts(full, { n, today }) {
+  if (full.trackedTotal === n && full.trackedToday === today) return full
+  if (!counted || counted.of !== full || counted.n !== n || counted.today !== today) {
+    counted = { of: full, n, today, value: { ...full, trackedTotal: n, trackedToday: today } }
+  }
+  return counted.value
+}
+
 const made = new WeakMap() // payload -> Map(part -> { json, etag })
 
 /** A part of this payload as JSON with its ETag, worked out once however many ask. */

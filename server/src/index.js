@@ -56,7 +56,7 @@ import { startClaimNudgeJob } from './jobs/claimNudges.js'
 import { startGePricesJob } from './jobs/gePrices.js'
 import { getPlayerList, getPlayerByUsername, getLatestSnapshot, resumeWomImports, stopWomImports } from './services/players.service.js'
 import { getWeeklyCardData, getFrozenCard, normalizePeriod } from './services/cards.service.js'
-import { getDiscover, getHardcoreBoard } from './services/discover.service.js'
+import { getDiscover, getDiscoverCurrent, getHardcoreBoard } from './services/discover.service.js'
 import { discoverCard, discoverFeed, discoverHero, discoverRank, discoverSkill, discoverTop, partBody, slimDiscover, slimWithTop } from './utils/discoverParts.js'
 import { getWrappedHighlights } from './services/wrappedHighlights.service.js'
 import { getActivityBoard, listActivityBoards } from './services/leaderboard.service.js'
@@ -162,7 +162,7 @@ app.get('/api/discover', async (req, res, next) => {
     if (req.query.world === 'hardcore') return res.json(await getHardcoreBoard())
     // The pages ask for parts (utils/discoverParts.js): ?slim=1, ?part=hero, ?part=feed or ?skill=Mining. Without any it is everything, which pages
     // opened before the parts existed still expect.
-    const full = await getDiscover()
+    const full = await getDiscoverCurrent()
     const { skill, part, slim, rank } = req.query
     // ?rank=Name: where that player stands in their best skill.
     if (rank !== undefined) return res.json(discoverRank(full, String(rank).slice(0, 12)))

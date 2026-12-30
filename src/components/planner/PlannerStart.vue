@@ -27,7 +27,7 @@
         <li class="suggest-head">Try</li>
         <li v-for="line in tryLines" :key="line" class="pf-sg pf-sg-try">
           <button type="button" class="pf-sg-row" @click="query = line">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg>
             <span>{{ line }}</span>
           </button>
         </li>
