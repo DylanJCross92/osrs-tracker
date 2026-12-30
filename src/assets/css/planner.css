@@ -1105,3 +1105,9 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .path-done-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 2px; color: var(--gold-bright); font-weight: 600; }
 .path-done-toggle .pd-chev { transition: transform 0.15s; }
 .path-done-toggle .pd-chev.open { transform: rotate(180deg); }
+
+/* Setting the day a plan began. */
+.pp-date { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0; }
+.pp-date label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.pp-date input[type='date'] { padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; color-scheme: dark; }
+.pp-date-note { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 0.82rem; }

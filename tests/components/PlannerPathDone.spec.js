@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PlannerPath from '@/components/planner/PlannerPath.vue'
 
-// A skill that is done keeps the path it was trained with, behind a button.
+// A skill that is done keeps the path it was trained with, open, with a button to fold it away.
 const goal = { skill: 'Agility', currentXp: 0, targetXp: 13_034_431 }
 const plan = { remainingXp: 0, questList: [], hours: 0, segments: [], currentXp: 13_034_431, targetXp: 13_034_431 }
 const route = { segments: [{ startLevel: 1, endLevel: 99, fromXp: 0, toXp: 13_034_431, method: { name: 'Rooftops' } }] }
@@ -16,14 +16,15 @@ function mountPath(doneRoutes) {
 }
 
 describe('the path of a finished skill', () => {
-  it('opens on request and shows the steps as done', async () => {
+  it('shows the steps as done, open, and can fold them away', async () => {
     const w = mountPath([route])
-    expect(w.find('.route-stub').exists()).toBe(false)
-    await w.find('.path-done-toggle').trigger('click')
     expect(w.find('.route-stub').text()).toContain('Rooftops true')
     expect(w.find('.path-done-toggle').text()).toContain('Hide the path you trained')
     await w.find('.path-done-toggle').trigger('click')
     expect(w.find('.route-stub').exists()).toBe(false)
+    expect(w.find('.path-done-toggle').text()).toContain('Show the path you trained')
+    await w.find('.path-done-toggle').trigger('click')
+    expect(w.find('.route-stub').exists()).toBe(true)
   })
 
   it('has no button when no route was kept', () => {

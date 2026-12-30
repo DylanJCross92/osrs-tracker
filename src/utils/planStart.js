@@ -17,7 +17,8 @@ const ms = (v) => {
  *  startedAt   ISO time training began (just before the first gain, or when the person started it); null while not started
  *  activeDays  days of training time since it started, without the breaks (null while not started): what the schedule is measured from
  *  manual      true when the person chose (start now, or not started yet) instead of it being found from the XP
- * `plan` has statsAt (when the starting stats were taken), goals (with their starting XP) and optionally startedAt / startHold (the person's choice).
+ * `plan` has statsAt (when the starting stats were taken), goals (with their starting XP) and optionally startedAt / startHold (the person's choice), and
+ * startDated (the person gave a day in the past, so the starting XP comes from the history of that day).
  * `history` is the player's tracked snapshots ([{ capturedAt, skills }]), `latest` their newest one; either may be missing.
  */
 export function planStartInfo(plan, { history = null, latest = null } = {}, now = new Date()) {
@@ -41,17 +42,26 @@ export function planStartInfo(plan, { history = null, latest = null } = {}, now 
     const row = [...all].reverse().find((r) => r.t <= t)
     return Object.fromEntries(goals.map((g) => [g.skill, Math.max(Number(g.currentXp) || 0, Number(row?.skills?.[g.skill]?.xp) || 0)]))
   }
-  const base = xpAt(baseMs)
+  // A start date the person set in the past, before the plan's stats were taken: the starting XP is what the history says the skills stood at then (the
+  // newest snapshot at or before that day, or the oldest one there is when the history starts later). The plan's own starting numbers are not used, they
+  // were taken after the training had begun.
+  const backdated = plan.startDated === true && manualStart != null && manualStart < baseMs
+  const fromMs = backdated ? manualStart : baseMs
+  const historyXpAt = (t) => {
+    const row = [...all].reverse().find((r) => r.t <= t) || all[0]
+    return Object.fromEntries(goals.map((g) => [g.skill, row ? Number(row.skills?.[g.skill]?.xp) || 0 : Number(g.currentXp) || 0]))
+  }
+  const base = backdated ? historyXpAt(manualStart) : xpAt(baseMs)
   const startXp = goals.reduce((sum, g) => sum + base[g.skill], 0)
 
   // Every time XP was gained in the plan's skills since it was made, and when the snapshot before the first gain was taken.
   const rows = (history || [])
     .map((s) => ({ t: ms(s.capturedAt), xp: total(s.skills) }))
-    .filter((r) => r.t != null && r.t >= baseMs && r.t <= nowMs)
+    .filter((r) => r.t != null && r.t >= fromMs && r.t <= nowMs)
     .sort((a, b) => a.t - b.t)
   const gains = []
   let prevXp = startXp
-  let prevT = baseMs
+  let prevT = fromMs
   let beforeFirst = null
   for (const r of rows) {
     if (r.xp > prevXp) {
@@ -83,7 +93,9 @@ export function planStartInfo(plan, { history = null, latest = null } = {}, now 
   // What each skill stood at when the plan started: the schedule is worked out from there, not from a lower level typed in as the start.
   const atStart = xpAt(startMs)
   return {
-    baseXp: Object.fromEntries(goals.map((g) => [g.skill, Math.max(base[g.skill], atStart[g.skill])])),
+    baseXp: backdated ? base : Object.fromEntries(goals.map((g) => [g.skill, Math.max(base[g.skill], atStart[g.skill])])),
+    // The start was set to a day before the plan's own starting stats: the schedule counts from what the history says (see above).
+    backdated,
     state: idle > PAUSE_DAYS ? 'paused' : 'active',
     startedAt: new Date(startMs).toISOString(),
     lastGainAt: lastGain != null ? new Date(lastGain).toISOString() : null,

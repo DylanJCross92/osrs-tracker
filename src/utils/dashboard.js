@@ -99,7 +99,7 @@ export function planStatus(plan, { latest = null, history = null, confirmations 
   // Whether it has really started (XP gained in its skills, or the person said so): the schedule counts from then, without breaks.
   const start = planStartInfo(plan, { history, latest }, now)
   // The schedule counts from the XP the player had when the plan started, exactly as the plan page does, so the two always agree.
-  const sched = start.baseXp ? goals.map((g) => ({ ...g, currentXp: Math.min(Math.max(g.currentXp, start.baseXp[g.skill] ?? 0), g.targetXp) })) : goals
+  const sched = start.baseXp ? goals.map((g) => ({ ...g, currentXp: Math.min(start.backdated ? start.baseXp[g.skill] ?? g.currentXp : Math.max(g.currentXp, start.baseXp[g.skill] ?? 0), g.targetXp) })) : goals
   const originalPlans = sched.map((g) => planGoal(prepare(g)))
   const livePlans = liveGoals.map((g) => planGoal(prepare(g)))
   const progress = buildProgress(sched, liveGoals, originalPlans, livePlans, plan.hoursPerDay, plan.statsAt, now, start.activeDays, latest.skills.Hitpoints?.xp)

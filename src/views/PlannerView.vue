@@ -172,7 +172,7 @@
         :start="startInfo"
         :goal-skills="goals.map((g) => g.skill)"
         :can-start="!!currentSaved"
-        @start="(mode) => setPlanStart(currentPlanId, mode)"
+        @start="(mode, at) => setPlanStart(currentPlanId, mode, at)"
         :today="gainedTodayNow"
         :hours-per-day="hoursPerDay"
         :projection="shownProjection"
@@ -860,7 +860,7 @@ const currentSaved = computed(() => savedPlans.value.find((p) => p.id === curren
 const startInfo = computed(() =>
   trackedPlan.value
     ? planStartInfo(
-        { statsAt: statsAt.value, createdAt: currentSaved.value?.createdAt, goals: goals.value, startedAt: currentSaved.value?.startedAt, startHold: currentSaved.value?.startHold },
+        { statsAt: statsAt.value, createdAt: currentSaved.value?.createdAt, goals: goals.value, startedAt: currentSaved.value?.startedAt, startHold: currentSaved.value?.startHold, startDated: currentSaved.value?.startDated },
         { history: history.value.id === player.value?.id ? history.value.rows : null, latest: player.value?.latest },
         new Date(),
       )
@@ -870,7 +870,9 @@ const startInfo = computed(() =>
 // show as XP gained since (and a plan that looks years early).
 const scheduleGoals = computed(() => {
   const base = startInfo.value?.baseXp
-  return base ? goals.value.map((g) => ({ ...g, currentXp: Math.min(Math.max(g.currentXp, base[g.skill] ?? 0), g.targetXp) })) : goals.value
+  // A start date set in the past counts from what the history says the skills stood at then, even when that is lower than the plan's own starting numbers.
+  const back = !!startInfo.value?.backdated
+  return base ? goals.value.map((g) => ({ ...g, currentXp: Math.min(back ? base[g.skill] ?? g.currentXp : Math.max(g.currentXp, base[g.skill] ?? 0), g.targetXp) })) : goals.value
 })
 const scheduleOriginal = computed(() =>
   scheduleGoals.value.map((g, i) => (g.currentXp === goals.value[i].currentXp ? originalPlans.value[i] : memo(planCache, goalKey(withBlocked(resolveGoal(g, globalStrategy.value, gpValue.value)), true), () => planGoal(withBlocked(resolveGoal(g, globalStrategy.value, gpValue.value)))))),
@@ -1448,6 +1450,11 @@ function refreshFromPlayer() {
     }
   }
   if (player.value) statsAt.value = player.value.latest.capturedAt
+  // Starting again from today's stats drops a start date that was set in the past.
+  if (currentSaved.value?.startDated) {
+    patchPlan(currentPlanId.value, { startedAt: null, startDated: null })
+    refreshSaved()
+  }
   track('planner_restart_progress', { skills: changed })
   showToast(`Progress restarted from ${player.value?.displayName}'s stats today.`)
 }
@@ -1999,12 +2006,12 @@ function openPlan(stored) {
   router.push(planLocation(stored.id))
 }
 // Start a saved plan, hold it back, or let it start by itself (see utils/planStart.js). The choice is kept with the plan.
-function setPlanStart(id, mode) {
-  const patch = mode === 'now' ? { startedAt: new Date().toISOString(), startHold: null } : mode === 'hold' ? { startedAt: null, startHold: true } : { startedAt: null, startHold: null }
+function setPlanStart(id, mode, at = '') {
+  const patch = mode === 'date' ? { startedAt: at, startHold: null, startDated: true } : mode === 'now' ? { startedAt: new Date().toISOString(), startHold: null, startDated: null } : mode === 'hold' ? { startedAt: null, startHold: true, startDated: null } : { startedAt: null, startHold: null, startDated: null }
   const p = patchPlan(id, patch)
   if (!p) return
   refreshSaved()
-  showToast(mode === 'now' ? `Started "${p.name}".` : mode === 'hold' ? `"${p.name}" is not started. It starts when you start it.` : `"${p.name}" starts by itself when you gain XP in its skills.`)
+  showToast(mode === 'date' ? `"${p.name}" now counts from ${new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.` : mode === 'now' ? `Started "${p.name}".` : mode === 'hold' ? `"${p.name}" is not started. It starts when you start it.` : `"${p.name}" starts by itself when you gain XP in its skills.`)
   track('planner_plan_start', { mode })
 }
 function duplicateSaved(id) {

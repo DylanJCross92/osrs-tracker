@@ -131,11 +131,11 @@
         </template>
         <!-- A skill that is done: the steps it was trained with, from where it started, kept to look back on -->
         <template v-else-if="doneRoutes[i]?.segments?.length">
-          <button class="btn-text path-done-toggle" type="button" :aria-expanded="doneOpen.has(g.skill)" @click="toggleDone(g.skill)">
-            {{ doneOpen.has(g.skill) ? 'Hide the path you trained' : 'See the path you trained' }}
-            <svg class="pd-chev" :class="{ open: doneOpen.has(g.skill) }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <button class="btn-text path-done-toggle" type="button" :aria-expanded="isOpen(g.skill)" @click="toggleDone(g.skill)">
+            {{ isOpen(g.skill) ? 'Hide the path you trained' : 'Show the path you trained' }}
+            <svg class="pd-chev" :class="{ open: isOpen(g.skill) }" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
-          <PlannerRoute v-if="doneOpen.has(g.skill)" :segments="doneRoutes[i].segments.map((seg) => ({ ...seg, done: true }))" :quests="[]" :skill="g.skill" />
+          <PlannerRoute v-if="isOpen(g.skill)" :segments="doneRoutes[i].segments.map((seg) => ({ ...seg, done: true }))" :quests="[]" :skill="g.skill" />
         </template>
       </li>
     </ol>
@@ -270,12 +270,13 @@ function showPicked() {
 
 // Done when nothing is left to train. A goal whose XP all comes from quests still has those quests to do, so it is not done yet.
 const isDone = (i) => (props.plans[i]?.remainingXp === 0 && !props.plans[i]?.questList?.length) || !!props.progress?.per?.[i]?.done
-// Which finished skills have their trained path open.
-const doneOpen = ref(new Set())
+// A finished skill shows the path it was trained with, open; the person can fold it away.
+const doneClosed = ref(new Set())
+const isOpen = (skill) => !doneClosed.value.has(skill)
 function toggleDone(skill) {
-  const next = new Set(doneOpen.value)
+  const next = new Set(doneClosed.value)
   if (!next.delete(skill)) next.add(skill)
-  doneOpen.value = next
+  doneClosed.value = next
 }
 // The first skill with something left to train.
 const nextIndex = computed(() => props.goals.findIndex((_, i) => !isDone(i)))

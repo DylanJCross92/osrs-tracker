@@ -20,7 +20,8 @@ export const RELEASE_NOTES = [
     items: [
       { kind: 'new', text: 'On a player\'s Stats tab, the XP over time chart can be drawn for any one skill, not only the total: pick a skill above it.' },
       { kind: 'new', text: 'A finished plan keeps its graph, drawn from the skill\'s XP when the plan started to where it ended, with how much was gained, and you can share or download it as a picture.', link: go('Planner', '/planner') },
-      { kind: 'new', text: 'A finished skill in a plan has a See the path you trained button, so you can look back at the steps you used.', link: go('Planner', '/planner') },
+      { kind: 'new', text: 'A finished skill in a plan keeps the path you trained open, so you can look back at the steps you used.', link: go('Planner', '/planner') },
+      { kind: 'new', text: 'In a plan you can set the day it started in the past, for plans in progress and finished ones, and your progress counts from the XP you had then.', link: go('Planner', '/planner') },
       { kind: 'improved', text: 'On a competition page, Your standing now shows the player just ahead of you, your own numbers and the player just behind in order, with how far each is from you.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'If you sync your characters with RuneLite and change a name in game, the profile you own on TickGains moves to the new name by itself, with its history, goals and followers.', link: go('RuneLite', '/account?tab=runelite') },
       { kind: 'improved', text: 'A competition page is rebuilt: a countdown with the exact end time, your standing and the gap to the players around you, the XP gained together, the players in front, and a feed of what happened, with a clear start for a race where nobody has gained yet.', link: go('Clans', '/clans') },

@@ -98,4 +98,52 @@ describe('buildProgress with a start', () => {
     const legacy = buildProgress(goals, live10, plans, [{ hours: 10 }], 2, day(0), new Date(day(5)))
     expect(legacy.schedule).toBe('behind')
   })
+
+  describe('a start date set in the past', () => {
+    // The plan was made on day 10 (its own starting XP is already 9M), but the person says training began on day 2.
+    const made = { statsAt: day(10), goals: [{ skill: 'Agility', currentXp: 9_000_000, targetXp: 13_034_431 }] }
+    const history = [snap(0, 7_000_000), snap(2, 7_200_000), snap(5, 8_000_000), snap(9, 8_800_000), snap(10, 9_000_000), snap(14, 9_600_000)]
+
+    it('counts from what the history says the skill stood at that day, not the plan\'s later starting XP', () => {
+      const info = planStartInfo({ ...made, startedAt: day(2), startDated: true }, { history }, new Date(day(15)))
+      expect(info).toMatchObject({ state: 'active', manual: true, backdated: true, startedAt: day(2) })
+      expect(info.baseXp).toEqual({ Agility: 7_200_000 })
+    })
+
+    it('counts the training days from the chosen day, with no pause cap on the stretch before the plan was made', () => {
+      const info = planStartInfo({ ...made, startedAt: day(2), startDated: true }, { history }, new Date(day(15)))
+      expect(info.activeDays).toBeCloseTo(13, 5)
+    })
+
+    it('uses the oldest record when the history begins after the chosen day', () => {
+      const info = planStartInfo({ ...made, startedAt: day(-5), startDated: true }, { history }, new Date(day(15)))
+      expect(info.baseXp).toEqual({ Agility: 7_000_000 })
+    })
+
+    it('keeps the old way when a start was only pressed (Start now), even if it is before the stats were taken', () => {
+      const info = planStartInfo({ ...made, startedAt: day(2) }, { history }, new Date(day(15)))
+      expect(info.backdated).toBe(false)
+      expect(info.baseXp.Agility).toBeGreaterThanOrEqual(9_000_000)
+    })
+
+    it('is not backdated when the chosen day is after the plan\'s own stats', () => {
+      const info = planStartInfo({ ...made, startedAt: day(12), startDated: true }, { history }, new Date(day(15)))
+      expect(info.backdated).toBe(false)
+    })
+  })
+})
+
+describe('a start date set in the past is kept with the plan', () => {
+  const state = { rsn: 'Zezima', playerId: 1, statsAt: day(10), globalStrategy: 'auto-fast', gpValue: 2_000_000, hoursPerDay: 2, goals: [{ skill: 'Agility', currentXp: 1000, targetXp: 5000, methodId: 'global', customXpPerHour: 0, quests: [], overrides: [] }] }
+  it('saves, re-saves and imports it', async () => {
+    const { snapshotPlan, validatePlan } = await import('@/utils/plannerTools')
+    const first = snapshotPlan({ ...state, startedAt: day(2), startDated: true }, 'Past')
+    expect(first).toMatchObject({ startedAt: day(2), startDated: true })
+    // saving again without touching the start keeps it
+    expect(snapshotPlan(state, 'Past', first)).toMatchObject({ startedAt: day(2), startDated: true })
+    // pressing Start now is not a past date
+    expect(snapshotPlan({ ...state, startedAt: day(2) }, 'Now')).not.toHaveProperty('startDated')
+    const back = validatePlan(JSON.stringify(first))
+    expect(back.plan).toMatchObject({ startedAt: day(2), startDated: true })
+  })
 })

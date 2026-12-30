@@ -634,6 +634,7 @@ export function snapshotPlan(state, name, existing = {}) {
     // When the person started the plan, or that it is not started yet (otherwise it starts by itself on the first XP gained, see utils/planStart.js).
     ...((state.startedAt ?? existing.startedAt) ? { startedAt: state.startedAt ?? existing.startedAt } : {}),
     ...((state.startHold ?? existing.startHold) === true && !(state.startedAt ?? existing.startedAt) ? { startHold: true } : {}),
+    ...((state.startDated ?? existing.startDated) === true && (state.startedAt ?? existing.startedAt) ? { startDated: true } : {}),
     globalStrategy: state.globalStrategy,
     gpValue: state.gpValue,
     budget: state.budget || null,
@@ -791,6 +792,7 @@ export function validatePlan(raw) {
     statsAt: typeof src.statsAt === 'string' ? src.statsAt : null,
     ...(typeof src.startedAt === 'string' && Number.isFinite(Date.parse(src.startedAt)) ? { startedAt: src.startedAt } : {}),
     ...(src.startHold === true && !src.startedAt ? { startHold: true } : {}),
+    ...(src.startDated === true && typeof src.startedAt === 'string' && Number.isFinite(Date.parse(src.startedAt)) ? { startDated: true } : {}),
     globalStrategy: GLOBAL_STRATEGIES.includes(src.globalStrategy) ? src.globalStrategy : AUTO_FAST,
     gpValue: Math.floor(num(src.gpValue, 0, 1_000_000_000, DEFAULT_GP_VALUE)),
     budget: src.budget ? Math.floor(num(src.budget, 0, 100_000_000_000, 0)) || null : null,
