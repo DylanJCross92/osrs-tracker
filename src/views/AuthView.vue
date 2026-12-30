@@ -80,6 +80,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { reasonForNext } from '@/utils/authReason'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/client'
 import { authApi } from '@/api/auth'
@@ -135,7 +136,7 @@ const canSubmit = computed(() => {
 })
 
 // Why an account is needed, when a page or an action sent the visitor here (a page opened from a link says it in general words).
-const why = computed(() => props.reason || (!props.modal && String(route.query.next || '').startsWith('/') ? 'You need to be logged in to open that page.' : ''))
+const why = computed(() => props.reason || (!props.modal ? reasonForNext(route.query.next) : ''))
 const heading = computed(() => (pending.value ? 'Check your email' : copy.value.title))
 const subheading = computed(() => (pending.value ? 'One more step before your account is ready.' : copy.value.sub))
 

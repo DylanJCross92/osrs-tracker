@@ -94,6 +94,13 @@ app.set('trust proxy', 1)
 const loadWatch = createLoadWatch({ alsoRunning: () => (currentSweep() ? `${currentSweep()} sweep` : '') })
 app.use(loadWatch.middleware)
 
+// Pages that are only for the signed-in person (or the owner) are never listed by search engines, even for a link that is shared. Their HTML also says
+// so in a tag, but a header is read before the page is, and covers every way the page is answered.
+app.use(['/account', '/admin'], (req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow')
+  next()
+})
+
 // Every text response leaves the server compressed (brotli or gzip), so outgoing bandwidth never depends on a proxy doing it for us.
 app.use(compression())
 app.use(
