@@ -80,8 +80,10 @@ describe('a competition page', () => {
     me = 'Bob'
     const w = await mountIt()
     expect(w.find('.cr-you-stats .is-rank').text()).toBe('#2')
-    expect(w.findAll('.cr-you-near li').map((li) => li.find('.cr-you-name').text())).toEqual(['Ann', 'Cy'])
-    expect(w.find('.cr-you-near').text()).not.toContain('Bob')
+    expect(w.findAll('.cr-nb').map((li) => li.find('.cr-you-name').text())).toEqual(['Ann', 'Cy'])
+    expect(w.find('.cr-nb.is-above .cr-nb-gap').text()).toContain('ahead')
+    expect(w.find('.cr-nb.is-below .cr-nb-gap').text()).toContain('behind')
+    expect(w.find('.cr-ys').text()).not.toContain('Bob')
   })
 
   it('tells a visitor who is in the race but has gained nothing where they are', async () => {

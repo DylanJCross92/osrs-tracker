@@ -55,9 +55,10 @@ async function hasOwnData(ids) {
 
 /**
  * Renames a claimed profile to its new in-game name. Returns { username, displayName }. Throws ClaimError (safe to show) when it cannot.
- * Only the account that owns the profile (not a temporary owner) may do it.
+ * Only the account that owns the profile (not a temporary owner) may do it. `skipWait` is for the RuneLite plugin, which has seen the game's own
+ * account change names (see services/runeliteRename.service.js), so the waiting period meant to slow down repeat attempts does not apply.
  */
-export async function renameProfile(user, player, rawNewName) {
+export async function renameProfile(user, player, rawNewName, { skipWait = false } = {}) {
   const newName = cleanNewName(rawNewName)
   if (!newName) throw new ClaimError('That is not a name the game allows: up to 12 letters, numbers, spaces, hyphens or underscores.', 400)
   if (!(await ownerOf(user, player))) throw new ClaimError('Only the owner of a claimed profile can rename it.', 403)
@@ -68,7 +69,7 @@ export async function renameProfile(user, player, rawNewName) {
   let fetched = null
 
   if (!sameName) {
-    const wait = renameWaitDays(await lastRename(player.id))
+    const wait = skipWait ? 0 : renameWaitDays(await lastRename(player.id))
     if (wait > 0) throw new ClaimError(`This profile was renamed lately. You can rename it again in ${wait} day${wait === 1 ? '' : 's'}.`, 429)
 
     // The name must not belong to another profile: tracked now, or the old name of someone else's (for a year).

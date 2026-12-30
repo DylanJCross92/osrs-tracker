@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { attachUser, requireUser } from './auth.routes.js'
 import { rateLimit } from '../utils/rateLimit.js'
 import { SyncPayloadError, cleanSync, keyFromHeader } from '../utils/runeliteSync.js'
+import { renameFromSync } from '../services/runeliteRename.service.js'
 import { createKey, deleteCharacter, deleteKey, saveSync, status, userForKey } from '../services/runeliteSync.service.js'
 import { ProofError, accountKeyOf, cleanXp, timerFor } from '../utils/runelitePlugin.js'
 import { noteLogout, startPluginTimer } from '../services/runelitePlugin.service.js'
@@ -20,8 +21,11 @@ runeliteRouter.post('/runelite/sync', syncLimiter, async (req, res, next) => {
   try {
     const userId = await userForKey(keyFromHeader(req.headers.authorization))
     if (!userId) return res.status(401).json({ error: 'That sync key is not valid. Make a new one on tickgains.com under My account.' })
-    await saveSync(userId, cleanSync(req.body))
-    res.json({ ok: true })
+    const sync = cleanSync(req.body)
+    await saveSync(userId, sync)
+    // A character that changed its name in the game takes its TickGains profile with it, when the account owns that profile.
+    const rename = await renameFromSync(userId, sync.accountKey)
+    res.json({ ok: true, ...(rename || {}) })
   } catch (err) {
     if (err instanceof SyncPayloadError) return res.status(400).json({ error: err.message })
     next(err)

@@ -110,6 +110,20 @@ export function addToHistory(history, entry) {
   return [entry, ...list].slice(0, MAX_HISTORY)
 }
 
+/** How long after a name change in the game the plugin keeps trying to move the TickGains profile to the new name (the hiscores can take a while to list it). */
+export const RENAME_WINDOW_DAYS = 30
+
+/** The newest name change in a character's sync history that is still recent enough to act on: [oldName, newName], or null. */
+export function pendingRename(history, now = Date.now()) {
+  for (const e of Array.isArray(history) ? history : []) {
+    if (!Array.isArray(e?.renamed) || e.renamed.length !== 2) continue
+    if (now - new Date(e.at).getTime() > RENAME_WINDOW_DAYS * 86_400_000) return null
+    const [from, to] = e.renamed.map(String)
+    return from.toLowerCase() === to.toLowerCase() ? null : [from, to]
+  }
+  return null
+}
+
 /** What the account page says about one synced character. */
 export function summarise(row) {
   const data = row.data || {}

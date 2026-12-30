@@ -18,6 +18,8 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-30',
     items: [
+      { kind: 'improved', text: 'On a competition page, Your standing now shows the player just ahead of you, your own numbers and the player just behind in order, with how far each is from you.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'If you sync your characters with RuneLite and change a name in game, the profile you own on TickGains moves to the new name by itself, with its history, goals and followers.', link: go('RuneLite', '/account?tab=runelite') },
       { kind: 'improved', text: 'A competition page is rebuilt: a countdown with the exact end time, your standing and the gap to the players around you, the XP gained together, the players in front, and a feed of what happened, with a clear start for a race where nobody has gained yet.', link: go('Clans', '/clans') },
       { kind: 'improved', text: 'The race chart opens on the top five players and you, and anyone who has not gained yet is shown as not active, with no rank until they do.', link: go('Clans', '/clans') },
       { kind: 'new', text: 'A player who is not found on the hiscores for three checks in a row is marked Not on hiscores wherever they appear, instead of showing old numbers.' },

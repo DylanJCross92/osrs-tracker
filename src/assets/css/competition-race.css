@@ -1,6 +1,6 @@
 /* Used by: views/CompetitionView.vue and components/competition/. A competition's page: the poster, the podium, the figures, the race trace and the standings. */
 
-.cr { display: grid; gap: 34px; }
+.cr { display: grid; gap: 34px; overflow-x: clip; }
 
 /* --- the poster --- */
 .cr-hero { position: relative; display: grid; gap: 26px; padding: 8px 0 0; }
@@ -88,10 +88,18 @@
 .cr-you-stats dd.is-rank { color: var(--gold-bright); }
 .cr-you-stats dd.is-gain { color: var(--xp-green); }
 .cr-you-stats small { color: var(--muted); font-size: 0.85rem; }
-.cr-you-near { list-style: none; margin: 0; padding: 0; max-width: 460px; }
-.cr-you-near li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
-.cr-you-near li:last-child { border-bottom: 1px solid var(--border); }
-.cr-you-rank { flex: none; width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The rail: a line down the left with a stop for the player ahead, for you and for the player behind. */
+.cr-ys { position: relative; display: grid; gap: 16px; padding-left: 28px; max-width: 640px; }
+.cr-ys::before { content: ''; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.15), rgba(var(--gold-rgb), 0.55) 50%, rgba(var(--gold-rgb), 0.15)); }
+.cr-ys .cr-you-stats::before { content: ''; position: absolute; left: -28px; top: 30px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.2), 0 0 16px rgba(var(--gold-rgb), 0.5); }
+.cr-ys .cr-you-stats { position: relative; }
+.cr-nb { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 9px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); }
+.cr-nb::before { content: ''; position: absolute; left: -26px; top: 50%; width: 10px; height: 10px; margin-top: -5px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(var(--gold-rgb), 0.55); background: var(--bg, #14110c); }
+.cr-nb-arrow { flex: none; align-self: center; color: var(--muted); }
+.cr-nb.is-above .cr-nb-arrow { color: var(--xp-green); }
+.cr-nb.is-below .cr-nb-arrow { color: var(--muted); }
+.cr-nb-gap { color: var(--muted); font-size: 0.82rem; }
+.cr-you-rank { flex: none; min-width: 2.2rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cr-you-name { min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; text-decoration: none; }
 .cr-you-name:hover { text-decoration: none; }
 .cr-you-gain { margin-left: auto; color: var(--xp-green); font-variant-numeric: tabular-nums; }

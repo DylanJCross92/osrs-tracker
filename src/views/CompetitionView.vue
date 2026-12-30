@@ -59,18 +59,28 @@
           <!-- How the visitor is doing: their rank, what they have gained, what stands between them and the next place, and the two beside them -->
           <section v-if="standing" class="cr-sec cr-you" aria-labelledby="cr-you-h">
             <h2 id="cr-you-h" class="cr-h">Your standing</h2>
-            <dl class="cr-you-stats">
-              <div><dt>Your rank</dt><dd class="is-rank">#{{ standing.me.rank }}</dd><small>of {{ standing.total }} {{ standing.total === 1 ? 'entrant' : 'entrants' }}</small></div>
-              <div><dt>{{ activityRace ? 'Gained' : 'XP gained' }}</dt><dd class="is-gain">{{ standing.gain }}</dd><small v-if="standing.top">Top {{ standing.top }}% of entrants</small></div>
-              <div v-if="standing.next"><dt>{{ standing.next.label }}</dt><dd>{{ standing.next.value }}</dd><small>{{ standing.next.note }}</small></div>
-            </dl>
-            <ol v-if="standing.near.length" class="cr-you-near" aria-label="The players either side of you">
-              <li v-for="r in standing.near" :key="r.username">
-                <span class="cr-you-rank">#{{ r.rank }}</span>
-                <RouterLink class="cr-you-name" :to="profileRoute(r)">{{ r.displayName }}</RouterLink>
-                <b class="cr-you-gain">{{ gainLabel(r) }}</b>
-              </li>
-            </ol>
+            <!-- The player just ahead, you, and the player just behind, in order: a rail with a stop for each -->
+            <div class="cr-ys" aria-label="Your place between the players next to you">
+              <div v-if="standing.above" class="cr-nb is-above">
+                <svg class="cr-nb-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                <span class="cr-you-rank">#{{ standing.above.rank }}</span>
+                <RouterLink class="cr-you-name" :to="profileRoute(standing.above)">{{ standing.above.displayName }}</RouterLink>
+                <span class="cr-nb-gap">{{ standing.aboveGap }} ahead</span>
+                <b class="cr-you-gain">{{ gainLabel(standing.above) }}</b>
+              </div>
+              <dl class="cr-you-stats">
+                <div><dt>Your rank</dt><dd class="is-rank">#{{ standing.me.rank }}</dd><small>of {{ standing.total }} {{ standing.total === 1 ? 'entrant' : 'entrants' }}</small></div>
+                <div><dt>{{ activityRace ? 'Gained' : 'XP gained' }}</dt><dd class="is-gain">{{ standing.gain }}</dd><small v-if="standing.top">Top {{ standing.top }}% of entrants</small></div>
+                <div v-if="standing.next"><dt>{{ standing.next.label }}</dt><dd>{{ standing.next.value }}</dd><small>{{ standing.next.note }}</small></div>
+              </dl>
+              <div v-if="standing.below" class="cr-nb is-below">
+                <svg class="cr-nb-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <span class="cr-you-rank">#{{ standing.below.rank }}</span>
+                <RouterLink class="cr-you-name" :to="profileRoute(standing.below)">{{ standing.below.displayName }}</RouterLink>
+                <span class="cr-nb-gap">{{ standing.belowGap }} behind</span>
+                <b class="cr-you-gain">{{ gainLabel(standing.below) }}</b>
+              </div>
+            </div>
           </section>
 
           <!-- In the race but nothing gained yet: say so, instead of the visitor wondering where they are -->
@@ -422,7 +432,7 @@ const standing = computed(() => {
   if (!done && above) next = { label: `To pass #${above.rank}`, value: unitText(Math.max(above.gain - me.gain, 0)), note: `behind ${above.displayName}` }
   else if (!done && below) next = { label: 'Your lead', value: unitText(Math.max(me.gain - below.gain, 0)), note: `over ${below.displayName}` }
   const top = entrants > 1 ? Math.max(1, Math.ceil((me.rank / entrants) * 100)) : 0
-  return { me, total: entrants, gain: unitText(me.gain), top: top && top <= 50 ? top : 0, next, near: [above, below].filter(Boolean) }
+  return { me, total: entrants, gain: unitText(me.gain), top: top && top <= 50 ? top : 0, next, above, below, aboveGap: above ? unitText(Math.max(above.gain - me.gain, 0)) : '', belowGap: below ? unitText(Math.max(me.gain - below.gain, 0)) : '' }
 })
 // The first hour of a race: nobody has gained anything yet, so there is nothing to rank or chart.
 const fresh = computed(() => c.value.status === 'running' && rows.value.length > 0 && !rows.value.some((r) => !r.pending && r.gain > 0))

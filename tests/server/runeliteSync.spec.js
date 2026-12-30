@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_HISTORY, addToHistory, cleanSync, historyEntry, keyFromHeader, newSyncKey, summarise } from '../../server/src/utils/runeliteSync.js'
+import { MAX_HISTORY, addToHistory, cleanSync, historyEntry, keyFromHeader, newSyncKey, pendingRename, summarise } from '../../server/src/utils/runeliteSync.js'
 import { DIARY_REGIONS } from '../../src/data/diaryIds.js'
 
 const good = (over = {}) => ({
@@ -126,5 +126,25 @@ describe('sync history', () => {
     const history = [{ at: t(15).toISOString(), same: 1 }, { at: t(14).toISOString(), diaries: ['Ardougne Easy'] }, { at: t(13).toISOString(), finished: ['Lost City'], questPoints: [1, 4] }]
     const s = summarise({ id: 1, display_name: 'A', data: data(), history, first_synced_at: t(10), changed_at: t(14), synced_at: t(15) })
     expect(s.updated).toEqual({ quests: t(13).toISOString(), diaries: t(14).toISOString(), questPoints: t(13).toISOString() })
+  })
+})
+
+describe('a name change seen in the sync history', () => {
+  const now = new Date('2026-12-30T12:00:00Z').getTime()
+  const day = 86_400_000
+
+  it('finds the newest name change that is still recent', () => {
+    const history = [{ at: new Date(now - day).toISOString(), same: 3 }, { at: new Date(now - 2 * day).toISOString(), renamed: ['Old Name', 'New Name'] }, { at: new Date(now - 9 * day).toISOString(), renamed: ['Older', 'Old Name'] }]
+    expect(pendingRename(history, now)).toEqual(['Old Name', 'New Name'])
+  })
+
+  it('lets go of a change older than a month, and of one that only changed capital letters', () => {
+    expect(pendingRename([{ at: new Date(now - 40 * day).toISOString(), renamed: ['A', 'B'] }], now)).toBeNull()
+    expect(pendingRename([{ at: new Date(now - day).toISOString(), renamed: ['zezima', 'Zezima'] }], now)).toBeNull()
+  })
+
+  it('is null for a history with no change in it', () => {
+    expect(pendingRename([], now)).toBeNull()
+    expect(pendingRename(undefined, now)).toBeNull()
   })
 })

@@ -32,6 +32,8 @@ const KINDS = {
   new_follower: { icon: 'userPlus', tone: 'green' },
   challenge_accepted: { icon: 'bolt', tone: 'blue' },
   claim_approved: { icon: 'shieldCheck', tone: 'green' },
+  // RuneLite saw a name change in the game and moved the owner's profile to the new name.
+  profile_renamed: { icon: 'shieldCheck', tone: 'green' },
   claim_granted: { icon: 'shieldCheck', tone: 'gold', action: 'Finish' },
   claim_message: { icon: 'chat', tone: 'gold', action: 'Reply' },
   claim_message_in: { icon: 'chat', tone: 'gold', action: 'Reply' },
