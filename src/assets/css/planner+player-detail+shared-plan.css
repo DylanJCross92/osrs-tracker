@@ -8,7 +8,11 @@
 .pp-since { margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(124, 184, 105, 0.08); border: 1px solid rgba(124, 184, 105, 0.3); font-size: 0.86rem; color: var(--text); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pp-since b { color: var(--xp-green); }
 .pp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; background: var(--panel-alt); border: 1px solid var(--border); font-size: 0.78rem; }
-.pp-foot { margin: 0; color: var(--muted); font-size: 0.76rem; }
+.pp-foot { display: flex; flex-direction: column; gap: 2px; margin: 0; color: var(--muted); font-size: 0.76rem; }
+.pp-foot-note { margin: 0; }
+.pp-foot-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.pp-foot-actions .btn-text { padding: 6px 0; }
+.pp-foot-actions .btn-text:hover, .pp-foot-actions .btn-text:focus-visible { text-decoration: none; color: var(--gold-bright); }
 /* ---------- planner: pace chart, one slice per skill, numbered steps ---------- */
 .pc-glance { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 28px; padding: 2px 2px 4px; }
 .pc-g { min-width: 0; display: flex; flex-direction: column; gap: 6px; }

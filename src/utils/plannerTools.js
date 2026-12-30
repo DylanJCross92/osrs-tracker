@@ -456,9 +456,16 @@ export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt
   let best = 0
   // A finished plan's line stops on the day the last goal was reached, not on today.
   let finishDay = null
+  // A finished plan's goal markers sit where each skill really reached its target (on the line of what was done), not where the plan meant it to.
+  const reached = new Map()
   for (const r of rows) {
     best = Math.max(best, gainedAt(r.skills)) // XP only ever goes up; a stray lower reading never dips the line
     actual.push({ day: dayOf(r.t), xp: Math.min(best, totalXp) })
+    if (complete && !solo) {
+      for (const g of goals) {
+        if (!reached.has(g.skill) && Number(r.skills?.[g.skill]?.xp) >= g.targetXp) reached.set(g.skill, { day: dayOf(r.t), xp: Math.min(best, totalXp) })
+      }
+    }
     if (complete && best >= totalXp) {
       finishDay = dayOf(r.t)
       break
@@ -466,6 +473,7 @@ export function paceSeries({ snapshots, goals, progress, hoursPerDay, baselineAt
   }
   if (finishDay == null) actual.push({ day: nowDay, xp: Math.min(Math.max(best, gainedXp), totalXp) })
   const shownDay = complete && finishDay != null ? finishDay : nowDay
+  if (complete && !solo) for (const m of marks) if (reached.has(m.skill)) Object.assign(m, reached.get(m.skill))
 
   const hasPace = projection && projection.status !== 'none' && projection.xpPerDay > 0
   // With the real hours a day known, every skill still to come is drawn at its own rate: the line bends where the plan moves on.

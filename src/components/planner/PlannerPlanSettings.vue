@@ -50,6 +50,16 @@
           </p>
         </div>
 
+        <!-- A saved plan: the day it started, which can be in the past (the starting XP is then taken from the tracked history of that day) -->
+        <div v-if="canStart" class="pset-field">
+          <span>Start date</span>
+          <div class="pset-start">
+            <DatePicker v-model="draftStart" :max="todayValue" label="Day the plan started" placeholder="Pick the day it started" :shortcuts="startShortcuts" />
+            <button v-if="draftStart && (startManual || draftStart !== startDay)" type="button" class="btn-text" @click="draftStart = startManual ? '' : startDay">{{ startManual ? 'Use the date found from my XP' : 'Undo' }}</button>
+          </div>
+          <p class="pset-start-hint">{{ startHint }}</p>
+        </div>
+
         <div class="pset-field">
           <span>Hours played per day</span>
           <div class="pset-hours">
@@ -76,6 +86,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { skillsWithoutFreeRoute } from '@/utils/membership'
 import OptionChips from '@/components/OptionChips.vue'
 import AccountFields from '@/components/planner/AccountFields.vue'
+import DatePicker from '@/components/DatePicker.vue'
 import { isMembersSkill, lockedSkills } from '@/utils/builds'
 import { ironStrategy } from '@/utils/ironman'
 
@@ -99,6 +110,10 @@ const props = defineProps({
   goalSkills: { type: Array, default: () => [] },
   // Only for a plan for a profile you own: { on, other, willSave, byDefault }. Shows the option to make this plan the goal on that profile.
   profile: { type: Object, default: null },
+  // The plan's start (see utils/planStart.js): whether it can be set (a saved plan), when it started (ISO, or '' while not started), and whether the person chose it.
+  canStart: { type: Boolean, default: false },
+  startedAt: { type: String, default: '' },
+  startManual: { type: Boolean, default: false },
 })
 const emit = defineEmits(['save', 'close', 'smart-order'])
 const draftName = ref(props.name)
@@ -126,6 +141,19 @@ const profileHint = computed(() => {
   if (!props.profile?.on && props.profile?.willSave) return 'Your profile\'s Goals tab and header show this plan\'s progress. Turning this on saves the plan first.'
   return 'Your profile\'s Goals tab and header show this plan\'s progress, and keep up as you change the plan. One plan at a time.'
 })
+// --- the start date: a day in the past is allowed, never a future one ---
+const dayOf = (d) => {
+  const t = new Date(d)
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+}
+const todayValue = dayOf(new Date())
+const startDay = props.startedAt ? dayOf(props.startedAt) : ''
+const draftStart = ref(startDay)
+const startShortcuts = [{ label: 'Today', daysAgo: 0 }, { label: 'Yesterday', daysAgo: 1 }, { label: '1 week ago', daysAgo: 7 }, { label: '1 month ago', daysAgo: 30 }]
+const startHint = computed(() => {
+  if (!draftStart.value) return 'Not started yet. It starts by itself when you gain XP in its skills, or pick the day it really began.'
+  return 'Progress counts from the XP you had in this plan\'s skills on that day, taken from your tracked history (the oldest record is used if nothing goes back that far).'
+})
 function setHours(v) {
   if (!Number.isFinite(v)) return
   draftHours.value = Math.min(props.maxHours, Math.max(props.minHours, Math.round(v * 2) / 2))
@@ -133,7 +161,7 @@ function setHours(v) {
 // How far along the slider is (0.5 to 12 hours), to colour the track up to the handle.
 const fill = computed(() => ((Math.min(Math.max(draftHours.value, 0.5), 12) - 0.5) / 11.5) * 100)
 function save() {
-  emit('save', { name: draftName.value.trim(), strategy: draftStrategy.value, hours: draftHours.value, profile: draftProfile.value, members: draftMembers.value, iron: draftIron.value, ironKind: draftIronKind.value, world: draftWorld.value, build: draftBuild.value })
+  emit('save', { name: draftName.value.trim(), strategy: draftStrategy.value, hours: draftHours.value, profile: draftProfile.value, members: draftMembers.value, iron: draftIron.value, ironKind: draftIronKind.value, world: draftWorld.value, build: draftBuild.value, ...(props.canStart && draftStart.value !== startDay ? { startDay: draftStart.value } : {}) })
 }
 function cancel() {
   emit('close')

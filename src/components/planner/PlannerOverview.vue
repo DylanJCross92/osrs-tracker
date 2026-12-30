@@ -200,11 +200,12 @@ const fmtDate = (iso) => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
-// How many days a finished plan took, from the day it was made to the day it was completed (null when either is unknown), and how many days
+// How many days a finished plan took, from its start to the day it was completed (null when either is unknown), and how many days
 // sooner than the plan said it would take at its hours a day.
 const tookDays = (r) => {
   const done = Date.parse(props.progress[r.id]?.completedAt || '')
-  const made = Date.parse(r.created || '')
+  // From the day the person said it started (a start date set in Plan settings), otherwise from the day it was made.
+  const made = Date.parse(props.progress[r.id]?.startedAt || r.created || '')
   return done && made ? Math.max(0, Math.round((done - made) / 86_400_000)) : null
 }
 const tookText = (r) => {

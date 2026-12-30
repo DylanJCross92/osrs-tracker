@@ -1106,8 +1106,38 @@ body:has(.se-foot) .fb:not(:has(.fb-panel)) { display: none; }
 .path-done-toggle .pd-chev { transition: transform 0.15s; }
 .path-done-toggle .pd-chev.open { transform: rotate(180deg); }
 
-/* Setting the day a plan began. */
-.pp-date { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0; }
-.pp-date label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
-.pp-date input[type='date'] { padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; color-scheme: dark; }
-.pp-date-note { flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 0.82rem; }
+/* Plan settings: the day the plan started. */
+.pset-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.pset-start input[type='date'] { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; color-scheme: dark; }
+.pset-start .btn-text:hover, .pset-start .btn-text:focus-visible { text-decoration: none; color: var(--gold-bright); }
+.pset-start-hint { margin: 6px 0 0; color: var(--muted); font-size: 0.82rem; }
+
+/* A calendar for picking a day (components/DatePicker.vue). */
+.dp { position: relative; display: inline-block; max-width: 100%; }
+.dp-field { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.dp-field svg { color: var(--gold); flex: none; }
+.dp-field:hover, .dp-field[aria-expanded='true'] { border-color: var(--gold); }
+.dp-empty { color: var(--muted); font-weight: 500; }
+.dp-panel { position: fixed; z-index: 4000; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border: 1px solid rgba(var(--gold-rgb), 0.45); border-radius: 14px; background: #1f1b14; color: var(--text); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); animation: app-tip-in 0.12s ease-out; }
+.dp-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-quick button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.dp-quick button:hover, .dp-quick button.on { border-color: var(--gold); color: var(--gold-bright); }
+.dp-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dp-title { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: none; border-radius: 10px; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.dp-title:hover { background: rgba(255, 255, 255, 0.06); }
+.dp-chev { color: var(--muted); transition: transform 0.15s; }
+.dp-chev.up { transform: rotate(180deg); }
+.dp-nav { width: 36px; height: 36px; border: none; border-radius: 10px; background: none; color: var(--gold); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.dp-nav:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); }
+.dp-nav:disabled { color: var(--muted); opacity: 0.35; cursor: default; }
+.dp-week, .dp-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.dp-week span { color: var(--muted); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; }
+.dp-days button, .dp-months button { aspect-ratio: 1; min-height: 38px; border: none; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.dp-days button:hover:not(:disabled), .dp-months button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+.dp-days button.today { box-shadow: inset 0 0 0 1px var(--border-strong); }
+.dp-days button.on, .dp-months button.on { background: var(--gold); color: #1b1608; font-weight: 700; }
+.dp-days button:disabled, .dp-months button:disabled { color: var(--muted); opacity: 0.35; cursor: default; }
+.dp-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dp-months button { aspect-ratio: auto; min-height: 46px; }
+.dp-clear { align-self: flex-start; padding: 4px 0; border: none; background: none; color: var(--gold); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.dp-clear:hover { color: var(--gold-bright); }

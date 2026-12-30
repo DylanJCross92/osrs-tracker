@@ -288,6 +288,20 @@ describe('paceSeries', () => {
     expect(series.endDay).toBeGreaterThanOrEqual(6)
   })
 
+  it('puts a finished plan\'s goal markers on the day each skill really reached its target, not the planned day', () => {
+    const done = goals.map((g) => liveGoalFor(g, g.targetXp))
+    const progress = buildProgress(goals, done, goals.map(plan), done.map(plan), 2, baseline, now)
+    // the first goal is reached on day 4, the second only on day 8
+    const snapshots = [snap(4, goals[0].targetXp, goals[1].currentXp), snap(8, goals[0].targetXp, goals[1].targetXp)]
+    const series = paceSeries({ snapshots, goals, progress, hoursPerDay: 2, baselineAt: baseline, projection: null, complete: true, now })
+    expect(series.marks.map((m) => [m.skill, m.day])).toEqual([[goals[0].skill, 4], [goals[1].skill, 8]])
+    expect(series.marks[1].xp).toBe(total)
+    // a plan still in progress keeps the planned markers
+    const live = goals.map((g) => liveGoalFor(g, g.currentXp))
+    const open = paceSeries({ snapshots, goals, progress: buildProgress(goals, live, goals.map(plan), live.map(plan), 2, baseline, now), hoursPerDay: 2, baselineAt: baseline, projection: null, now })
+    expect(open.marks[0].day).toBeCloseTo(progress.per[0].hours / 2)
+  })
+
   it('has nothing to draw without a start date or any goals', () => {
     const progress = buildProgress(goals, goals, goals.map(plan), goals.map(plan), 2, baseline, now)
     expect(paceSeries({ snapshots: [], goals, progress, hoursPerDay: 2, baselineAt: null, now })).toBe(null)

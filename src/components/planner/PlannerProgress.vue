@@ -80,30 +80,19 @@
       <p><b>Not started.</b> It starts by itself when you gain XP in {{ skillText }}.</p>
       <span v-if="canStart" class="pp-start-actions">
         <button v-if="start.manual" class="btn-text" type="button" @click="$emit('start', 'auto')">Start automatically</button>
-        <button class="btn-text" type="button" :aria-expanded="editingDate" @click="openDate">Started earlier?</button>
         <button class="btn btn-ghost" type="button" @click="$emit('start', 'now')">Start now</button>
       </span>
     </div>
     <div v-else-if="!readonly && start && start.state === 'paused' && !view.complete" class="pp-start" role="status">
       <p><b>Paused.</b> No XP in {{ skillText }} since {{ start.lastGainAt ? shortDate(start.lastGainAt, true) : shortDate(start.startedAt, true) }}. It carries on when you train again, and time off does not count against the schedule.</p>
     </div>
-    <p v-if="!readonly && !fresh" class="pp-foot">
-      Progress is measured from the stats this plan started with.
-      <button class="btn-text" type="button" @click="$emit('rebase')">Restart from today's stats</button>
-      <button v-if="canStart && start && start.state !== 'not-started'" class="btn-text" type="button" @click="$emit('start', 'hold')">Mark as not started</button>
-      <button v-if="canStart" class="btn-text" type="button" :aria-expanded="editingDate" @click="openDate">Change start date</button>
-    </p>
-    <!-- Set the day the plan really began, in the past: the starting XP is taken from the tracked history of that day -->
-    <form v-if="!readonly && canStart && editingDate" class="pp-date" @submit.prevent="saveDate">
-      <label>
-        <span>Plan started on</span>
-        <input v-model="dateValue" type="date" :max="todayValue" required />
-      </label>
-      <button class="btn btn-primary" type="submit" :disabled="!dateValue || dateValue > todayValue">Save</button>
-      <button v-if="start?.manual && start?.state !== 'not-started'" class="btn-text" type="button" @click="useDetected">Use the date it was found</button>
-      <button class="btn-text" type="button" @click="editingDate = false">Cancel</button>
-      <p class="pp-date-note">Your progress counts from the XP you had in {{ skillText }} on that day, taken from your tracked history. If there is nothing that early, the oldest record is used.</p>
-    </form>
+    <div v-if="!readonly && !fresh" class="pp-foot">
+      <p class="pp-foot-note">Progress is measured from the stats this plan started with.</p>
+      <div class="pp-foot-actions">
+        <button class="btn-text" type="button" @click="$emit('rebase')">Restart from today's stats</button>
+        <button v-if="canStart && start && start.state !== 'not-started'" class="btn-text" type="button" @click="$emit('start', 'hold')">Mark as not started</button>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -149,31 +138,8 @@ const props = defineProps({
 const sharing = ref(false)
 // A plan that has not started: nothing to report yet, so the top says only when it ends and how far it is, in a quiet line
 const fresh = computed(() => !props.readonly && props.start?.state === 'not-started' && !props.progress.complete && !props.focus)
-const emit = defineEmits(['rebase', 'focus', 'start'])
+defineEmits(['rebase', 'focus', 'start'])
 
-// --- the start date ---
-const editingDate = ref(false)
-const dateOf = (d) => {
-  const t = new Date(d)
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
-}
-const todayValue = computed(() => dateOf(new Date()))
-const dateValue = ref('')
-function openDate() {
-  dateValue.value = dateOf(props.start?.startedAt || props.baselineAt || new Date())
-  editingDate.value = !editingDate.value
-}
-function saveDate() {
-  if (!dateValue.value || dateValue.value > todayValue.value) return
-  const [y, m, d] = dateValue.value.split('-').map(Number)
-  // The start of that day, in the player's own time.
-  emit('start', 'date', new Date(y, m - 1, d, 0, 0, 0).toISOString())
-  editingDate.value = false
-}
-function useDetected() {
-  emit('start', 'auto')
-  editingDate.value = false
-}
 // "Cooking", "Prayer, Attack or Defence", "any of its 7 skills".
 const skillText = computed(() => {
   const n = props.goalSkills.length

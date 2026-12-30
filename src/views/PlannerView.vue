@@ -233,7 +233,7 @@
     <!-- Leaving the planner with a plan that is not saved: the site's own window, not the browser's -->
     <ConfirmDelete :open="!!leaveTo" title="Leave without saving?" :name="currentPlanName || 'This plan'" :text="leaveText" cancel-label="Keep editing" confirm-label="Leave without saving" @cancel="leaveTo = null" @confirm="confirmLeave" />
     <ConfirmDelete :open="!!skillToDelete" title="Delete this skill?" :name="skillToDelete" :text="currentPlanId ? 'will be removed from this plan, with its route and quest choices. The plan saves right away, so this cannot be undone.' : 'will be removed from this plan, with its route and quest choices.'" cancel-label="Keep skill" confirm-label="Delete skill" @cancel="skillToDelete = ''" @confirm="confirmRemoveSkill" />
-    <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" @save="saveSettings" @close="closeSettings" @smart-order="openSmartOrder">
+    <PlannerPlanSettings v-if="showSettings" :name="currentPlanName" :strategy="globalStrategy" :strategies="STRATEGY_OPTIONS" :hours-per-day="hoursPerDay" :min-hours="MIN_HOURS" :max-hours="MAX_HOURS" :members="members" :iron="iron" :iron-kind="ironKind" :world="world" :build="build" :detected="detectedBuild" :goal-skills="goals.map((g) => g.skill)" :profile="profileOption" :can-start="!!currentSaved" :started-at="startInfo?.startedAt || ''" :start-manual="!!startInfo?.manual" @save="saveSettings" @close="closeSettings" @smart-order="openSmartOrder">
       <template #player>
         <PlannerPlayerBox
           :popover="false"
@@ -1220,7 +1220,7 @@ function closeSettings() {
   showSettings.value = false
   editingPlayer.value = false
 }
-async function saveSettings({ name, strategy, hours, profile, members: wantMembers, iron: wantIron, build: wantBuild, ironKind: wantIronKind, world: wantWorld }) {
+async function saveSettings({ name, strategy, hours, profile, members: wantMembers, iron: wantIron, build: wantBuild, ironKind: wantIronKind, world: wantWorld, startDay }) {
   closeSettings()
   if (wantMembers !== undefined && wantMembers !== members.value) setMembers(wantMembers)
   if (wantIron !== undefined && wantIron !== iron.value) setIron(wantIron)
@@ -1234,6 +1234,11 @@ async function saveSettings({ name, strategy, hours, profile, members: wantMembe
   if (strategy !== globalStrategy.value) setGlobalStrategy(strategy)
   if (hours !== hoursPerDay.value) setHours(hours)
   saveIfChanged()
+  // The start date, when it was changed: a day in the past (or none, to start by itself again). Set after the save so the plan it is kept on exists.
+  if (startDay !== undefined && currentPlanId.value) {
+    if (startDay) setPlanStart(currentPlanId.value, 'date', new Date(...startDay.split('-').map((n, i) => (i === 1 ? Number(n) - 1 : Number(n))), 0, 0, 0).toISOString())
+    else setPlanStart(currentPlanId.value, 'auto')
+  }
   if (profilePlan.available.value) await applyProfileChoice(!!profile)
 }
 // The "Show this plan on my profile" setting: turned on (saving the plan first if it was never saved), turned off, or kept current.
@@ -2387,10 +2392,11 @@ function cardProgress(p) {
     const reached = [...(overviewHistory.value[found?.id] || [])]
       .sort((a, b) => String(a.capturedAt).localeCompare(String(b.capturedAt)))
       .find((snap) => p.goals.every((g) => (snap.skills?.[g.skill]?.xp ?? 0) >= g.targetXp))
-    const t = Math.max(Date.parse(reached?.capturedAt || '') || 0, Date.parse(baseline) || 0)
+    // (never before the plan began: its start, which a date set in the past moves back)
+    const t = Math.max(Date.parse(reached?.capturedAt || '') || 0, Date.parse(start.backdated ? start.startedAt : baseline) || 0)
     completedAt = reached && t ? new Date(t).toISOString() : null
   }
-  return { completedAt, start: start.state, startManual: start.manual, pct: prog.timePct, done: prog.per.filter((x) => x.done).length, total: p.goals.length, hoursLeft: left.totalHours, daysLeft: left.days, badge }
+  return { completedAt, start: start.state, startManual: start.manual, startedAt: start.manual ? start.startedAt : null, pct: prog.timePct, done: prog.per.filter((x) => x.done).length, total: p.goals.length, hoursLeft: left.totalHours, daysLeft: left.days, badge }
 }
 // Time and gp for each card, from the plan's own start, skipping methods the player cannot use (as the plan page does).
 const overviewSummaries = computed(() => {
@@ -2398,8 +2404,11 @@ const overviewSummaries = computed(() => {
   const out = {}
   for (const p of savedPlans.value) {
     try {
-      const { blocked, skills } = cardContext(p)
-      out[p.id] = summarizePlan({ ...p, hitpointsXp: skills?.Hitpoints?.xp, goals: (p.goals || []).map((g) => ({ ...g, blockedMethodIds: blocked, doneQuestIds: doneQuestIds.value })) })
+      const { found, blocked, skills } = cardContext(p)
+      // A start date set in the past: the totals are for what was trained from then, so the skills start from the XP they had that day.
+      const back = p.startDated && found ? planStartInfo({ ...p, statsAt: p.statsAt || p.createdAt }, { history: overviewHistory.value[found.id] || null, latest: found.latest }, new Date()) : null
+      const base = back?.backdated ? back.baseXp : null
+      out[p.id] = summarizePlan({ ...p, hitpointsXp: skills?.Hitpoints?.xp, goals: (p.goals || []).map((g) => ({ ...g, ...(base && base[g.skill] != null ? { currentXp: Math.min(base[g.skill], g.targetXp) } : {}), blockedMethodIds: blocked, doneQuestIds: doneQuestIds.value })) })
     } catch {
       /* the card falls back to its own totals */
     }
