@@ -252,6 +252,11 @@
               <h2 id="clan-members-h" class="sec-title">Members</h2>
               <span class="dash-hint">XP gained in the last 7 days</span>
             </header>
+            <!-- A leader whose own profile is not in the clan (they left): one press puts it back, no searching -->
+            <p v-for="p in missingMine" :key="p.username" class="chx-rejoin">
+              <span><b>{{ p.displayName }}</b> is not in {{ view.clan.name }}.</span>
+              <button class="btn btn-ghost" type="button" :disabled="busy" @click="rejoin(p)">Add back</button>
+            </p>
             <!-- One row of tools: find someone already here, or add someone new in a window of its own -->
             <div v-if="view.viewer.canManage || view.members.length > 12" class="chx-mtools">
               <input v-if="view.members.length > 12" v-model="memberQuery" class="cimp-search" type="search" autocomplete="off" placeholder="Find a member" aria-label="Find a member" data-1p-ignore />
@@ -259,7 +264,7 @@
             </div>
             <ClanAddMemberModal v-if="view.viewer.canManage && addOpen" :slug="view.clan.slug" :members="view.members.map((m) => m.username)" @added="load" @close="addOpen = false" />
             <p v-if="!view.members.length" class="dash-empty">Nobody has joined yet. Share the invite link and the members show up here.</p>
-            <p v-if="view.members.length && !shownMembers.length" class="dash-empty">Nobody here by that name.</p>
+            <p v-if="view.members.length && !shownMembers.length" class="dash-empty">Nobody here by that name.<template v-if="view.viewer.canManage"> This only looks through the current members. To add someone, use + Add member.</template></p>
             <ul v-else-if="view.members.length" class="clan-members cl-panel">
               <li v-for="m in shownMembers" :key="m.username" class="clan-member">
                 <span class="clan-pos" aria-hidden="true">{{ m.rank }}</span>
@@ -458,6 +463,20 @@ async function act(key, fn, doneText) {
   } catch (err) {
     showToast(message(err))
     return false
+  } finally {
+    busy.value = false
+  }
+}
+// The viewer's own profiles that are not in this clan (only a leader can put themselves back; everyone else asks to join).
+const missingMine = computed(() => (view.value?.viewer.canManage ? profiles.value.filter((p) => !view.value.members.some((m) => m.username.toLowerCase() === p.username.toLowerCase())) : []))
+async function rejoin(p) {
+  busy.value = true
+  try {
+    await clansApi.addMember(view.value.clan.slug, p.username)
+    showToast(`${p.displayName} is back in the clan.`)
+    await load()
+  } catch (err) {
+    showToast(message(err))
   } finally {
     busy.value = false
   }

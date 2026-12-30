@@ -7,6 +7,7 @@ import { MAX_AVATAR_BYTES } from '../utils/profilePage.js'
 import { PageError, getAvatar, getProfilePage, getThemeChoices, isOwner, removeAvatar, resetProfilePage, saveAvatar, saveProfilePage } from '../services/profilePages.service.js'
 import { updatePlayerInList } from '../services/players.service.js'
 import { allWornThemes } from '../services/wornThemes.service.js'
+import { allOffHiscores } from '../services/hiscoresMiss.service.js'
 
 export const profilePagesRouter = Router()
 
@@ -86,8 +87,10 @@ profilePagesRouter.get(
       `SELECT lower(p.username) AS username, extract(epoch from pp.avatar_updated_at)::bigint AS v FROM profile_pages pp JOIN players p ON p.id = pp.player_id WHERE pp.avatar IS NOT NULL`,
     )
     const themes = await allWornThemes()
+    // Players who have not been on the hiscores for days (most likely a name change), so every page can say so beside them.
+    const offHiscores = await allOffHiscores()
     res.set('Cache-Control', 'public, max-age=60')
-    res.json({ avatars: Object.fromEntries(rows.map((r) => [r.username, Number(r.v)])), themes })
+    res.json({ avatars: Object.fromEntries(rows.map((r) => [r.username, Number(r.v)])), themes, offHiscores })
   }),
 )
 

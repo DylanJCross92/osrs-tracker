@@ -1072,3 +1072,9 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 /* On the narrowest phones the picture gives up a little width, so the name has room. */
 @media (max-width: 360px) { .ph-main { grid-template-columns: 86px minmax(0, 1fr); column-gap: 10px; } .ph-avatar-col { width: 86px; } .ph-main:not(:has(.pp-goal)):has(.ph-honours > *) .ph-emblem { bottom: -18px; } }
 }
+
+/* A profile whose name the hiscores no longer have */
+.ph-off { margin: 10px 0 0; max-width: 62ch; display: grid; gap: 4px; padding: 10px 0 10px 14px; border-left: 2px solid var(--border-strong); color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.ph-off b { color: var(--text); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ph-off-link { justify-self: start; font-weight: 600; }
+.ph-off-tag { margin-left: 10px; font-size: 0.7rem; vertical-align: middle; }

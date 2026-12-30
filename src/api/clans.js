@@ -100,6 +100,8 @@ export const competitionsApi = {
   // `history`: the clan's finished competitions before this one, newest first: [{ id, title, metric, skill, endsAt, entrants, winners: [{ username, displayName, gain }] }].
   // `viewer` also has canInvite and inviteToken (the clan's invite link, for its members), and `competition.clan.openJoin` says anyone may join.
   get: (id) => api.get(`/competitions/${id}`),
+  // How each entrant's gain grew, for the race trace: { times: [ISO], series: [{ username, displayName, values: [gain at each time, null before they started] }] }, the top dozen. Public.
+  trace: (id) => api.get(`/competitions/${id}/trace`),
   // The picture for a shared competition: its title and the top five. Public.
   imageUrl: (id) => `${BASE_URL}/competitions/${id}/image.png`,
   // The shared link is marked, so visits it brings are counted.

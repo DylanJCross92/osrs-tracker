@@ -3,6 +3,7 @@ import { pool } from '../db.js'
 import { fetchHiscores, HiscoresUnavailableError, PlayerNotFoundError } from '../services/osrsHiscores.service.js'
 import { recordSnapshot, ensureHardcoreRow } from '../services/players.service.js'
 import { recordHardcoreMiss } from '../services/hardcore.service.js'
+import { recordNotFound } from '../services/hiscoresMiss.service.js'
 import { invalidateDiscoverCache, getDiscover } from '../services/discover.service.js'
 import { invalidateHomeCache } from '../services/home.service.js'
 import { invalidateCampfires } from '../services/campfires.service.js'
@@ -183,6 +184,7 @@ async function runSweep(pick, { concurrency = CONCURRENCY, label = 'sync', stop 
           // has probably left (a Transfer): two misses a day apart mark it, see services/hardcore.service.js.
           summary.notFound++
           outages = 0
+          await recordNotFound(player.id).catch((e) => console.error(`[sync] not-found count for "${player.username}": ${e.message}`))
           if (player.mode === 'hardcore') await recordHardcoreMiss(player.id).catch((e) => console.error(`[sync] hardcore miss for "${player.username}": ${e.message}`))
           console.error(`[sync] "${player.username}": ${err.message}`)
         } else {

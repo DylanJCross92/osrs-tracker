@@ -6,7 +6,7 @@
     </template>
     <template v-else>
     <NotificationBell />
-    <div ref="rootEl" class="acct-wrap">
+    <div ref="rootEl" class="acct-wrap" data-no-player-card>
       <button type="button" class="acct-avatar" :aria-expanded="open" aria-haspopup="menu" :aria-label="`Account menu for ${user.email}`" @click="toggle" @keydown.esc="open = false"><PlayerAvatar v-if="selectedProfile" :name="selectedProfile.username" /><template v-else>{{ initial }}</template></button>
       <div v-if="open" class="acct-menu" role="menu">
         <div v-if="profiles.length" class="acct-profiles" role="group" :aria-label="profiles.length > 1 ? 'Switch profile' : 'Your profile'">

@@ -60,13 +60,19 @@
       </div>
       <div class="ph-info">
         <div class="ph-namerow">
-          <h1 class="ph-name">{{ player?.displayName || usernameParam }}<PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
+          <h1 class="ph-name">{{ player?.displayName || usernameParam }}<OffHiscoresTag v-if="player?.offHiscores" class="ph-off-tag" :name="player.username" /><PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
           <!-- The one thing an unclaimed profile is waiting for, so it sits by the name and stands out -->
           <button v-if="player && claim && !claim.claimed" class="ph-claim" type="button" @click="openClaim">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" /><path d="M9 12l2 2 4-4" /></svg>
             {{ claim.mine === 'pending' ? 'Finish claim' : 'Claim' }}
           </button>
         </div>
+        <!-- Not found on the hiscores for days in a row: most likely a name change, so say so plainly instead of leaving old numbers looking current -->
+        <p v-if="player?.offHiscores" class="ph-off" role="note">
+          <b>Not on the hiscores</b>
+          <span>We have not been able to find {{ player.displayName }} for {{ player.offHiscores.days }} days in a row, so these numbers are from {{ lastSeenOnHiscores }}. Most likely they changed their name in game; it can also be a ban or a deleted account.</span>
+          <RouterLink v-if="isProfileOwner" class="ph-off-link" :to="{ name: 'account', query: { tab: 'profiles' } }">Changed your name? Rename this profile</RouterLink>
+        </p>
         <AccountBadge :build="page.build" :iron-kind="page.ironKind" />
         <WorldSwitch v-if="hardcore" :switchable="!!mainPlayer" :world="world" :character="hardcore" :rank="Number(hardcorePlayer?.latest?.overallRank) || 0" @update:world="setWorld" />
         <div v-if="followCounts || ownerActivity || (player && !isProfileOwner)" class="pp-meta">
@@ -380,6 +386,7 @@ import { useAuth } from '@/composables/useAuth'
 import { standingInList, standingShown } from '@/utils/claimStanding'
 import ProfileCelebrations from '@/components/profile/ProfileCelebrations.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import OffHiscoresTag from '@/components/OffHiscoresTag.vue'
 import FirekeeperMark from '@/components/campfires/FirekeeperMark.vue'
 import ProfileOverview from '@/components/profile/ProfileOverview.vue'
 import ProfileAchievements from '@/components/profile/ProfileAchievements.vue'
@@ -677,6 +684,8 @@ watch(
   { immediate: true },
 )
 const isProfileOwner = computed(() => claim.value?.mine === 'owner')
+// The last time the hiscores did have them.
+const lastSeenOnHiscores = computed(() => (player.value?.lastCheckedAt ? new Date(player.value.lastCheckedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'the last time they were found'))
 // Claimed profiles only: when the person behind it was last on the site (not when the character last gained XP).
 const ownerActivity = computed(() => siteActivity(claim.value?.lastActiveAt))
 // Development only: ?fake99=agility,firemaking,runecrafting shows a fresh 99 in each of those skills (up to six, in that order) on any profile

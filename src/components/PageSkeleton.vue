@@ -124,26 +124,31 @@
     </div>
   </template>
 
-  <!-- One competition -->
+  <!-- One competition: the poster, who is in front, the chart and the standings -->
   <template v-else-if="kind === 'competition'">
-    <header class="card cmt-hero dash-sk" aria-busy="true" aria-label="Loading the competition">
-      <div class="cmt-hero-top" aria-hidden="true"><span class="cmt-clan sk sk-w140">Clan name</span><span class="cmt-pill-status sk sk-w80">Running</span></div>
-      <div class="cmt-hero-main" aria-hidden="true">
-        <span class="cmt-hero-icon sk" />
-        <div class="cmt-hero-title"><h1 class="sk sk-w300">Competition title</h1><p><span class="cmt-tag sk sk-w80">Skill XP</span> <span class="cmt-tag sk sk-w80">0 members</span> <span class="cmt-tag sk sk-w80">7 days</span></p></div>
-      </div>
-      <div class="cmt-timeline" aria-hidden="true">
-        <div class="cmt-tl-ends">
-          <div class="cmt-tl-end"><span class="sk sk-w40">Starts</span><b class="sk sk-w100">Mon, Jan 1</b><small class="sk sk-w60">6:00 AM</small></div>
-          <div class="cmt-tl-end is-right"><span class="sk sk-w40">Ends</span><b class="sk sk-w100">Mon, Jan 8</b><small class="sk sk-w60">6:00 AM</small></div>
+    <div class="cr dash-sk" aria-busy="true" aria-label="Loading the competition">
+      <header class="cr-hero" aria-hidden="true">
+        <div class="cr-hero-top"><span class="cr-clan sk sk-w140">Clan name</span><span class="cr-status sk sk-w80">Running</span></div>
+        <div class="cr-hero-main">
+          <span class="cr-icon sk" />
+          <div class="cr-title"><h1 class="sk sk-w300">Competition title</h1><p><span class="cr-tag sk sk-w80">Skill XP</span> <span class="cr-tag sk sk-w80">0 players</span> <span class="cr-tag sk sk-w80">7 days</span></p></div>
         </div>
-        <div class="cmt-track"><i class="sk" style="width: 40%" /></div>
-      </div>
-    </header>
-    <section class="card dash-sk" aria-hidden="true">
-      <h2 class="sec-title">Standings</h2>
-      <ol class="disc-board-list"><li v-for="n in 6" :key="n"><a><span class="disc-rank sk">{{ n }}</span><span class="disc-board-main"><span class="disc-board-name sk sk-w140">Player name</span><span class="disc-bar"><span class="sk" :style="{ width: `${100 - n * 12}%` }" /></span></span><span class="disc-board-xp sk sk-w60">+0.0M</span></a></li></ol>
-    </section>
+      </header>
+      <section class="cr-sec cr-now" aria-hidden="true">
+        <div class="cr-now-col">
+          <h2 class="cr-h sk sk-w140">In front right now</h2>
+          <ol class="cr-ladder"><li v-for="n in 3" :key="n" class="cr-rung" :class="{ 'is-lead': n === 1 }"><span class="cr-rung-avatar"><span class="cr-rung-frame sk" /></span><span class="cr-rung-text"><b class="cr-rung-name sk sk-w140">Player name</b></span><b class="cr-rung-gain sk sk-w80">+0.0M</b></li></ol>
+        </div>
+        <div class="cr-now-col">
+          <h2 class="cr-h sk sk-w140">Gained together so far</h2>
+          <p class="cr-total"><b class="sk sk-w140">0.0M XP</b><span class="sk sk-w100">from 0 players</span></p>
+        </div>
+      </section>
+      <section class="cr-sec" aria-hidden="true">
+        <h2 class="cr-h sk sk-w140">Leaderboard</h2>
+        <ol class="cr-board"><li v-for="n in 5" :key="n" class="cr-row"><span class="cr-rank sk">{{ n }}</span><span class="clan-avatar sk" /><span class="cr-who"><span class="cr-name sk sk-w140">Player name</span></span><span class="cr-score"><b class="sk sk-w60">+0.0M</b></span></li></ol>
+      </section>
+    </div>
   </template>
 
   <!-- A bingo: its header and the board -->

@@ -95,6 +95,12 @@ CREATE INDEX IF NOT EXISTS player_milestones_recent_idx ON player_milestones (mi
 -- can't say when we last checked).
 ALTER TABLE players ADD COLUMN IF NOT EXISTS last_checked_at TIMESTAMPTZ;
 
+-- Checks in a row that did not find the player on the hiscores, counted in separate days (see utils/hiscoresMiss.js): not_found_days, when the first
+-- miss was and when the latest was. A successful check resets all three. Three days in a row marks the player as off the hiscores, most likely a name change.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS not_found_days INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS not_found_since TIMESTAMPTZ;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS not_found_at TIMESTAMPTZ;
+
 -- Weekly "Player Spotlight": picked once per period and stored, so the
 -- featured player stays stable all week and isn't repeated back-to-back.
 CREATE TABLE IF NOT EXISTS discover_spotlights (
@@ -565,6 +571,16 @@ CREATE TABLE IF NOT EXISTS competition_members (
   PRIMARY KEY (competition_id, player_id)
 );
 CREATE INDEX IF NOT EXISTS competition_members_player_idx ON competition_members (player_id);
+
+-- The starting number of someone who left the clan while a competition was running, kept so that coming back puts the same start in place: the XP
+-- gained since the competition began still counts (nothing is guessed again from a later snapshot).
+CREATE TABLE IF NOT EXISTS competition_left (
+  competition_id INTEGER NOT NULL REFERENCES competitions(id) ON DELETE CASCADE,
+  player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  start_xp BIGINT NOT NULL,
+  start_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (competition_id, player_id)
+);
 
 -- A clan's Discord channel. The leader pastes a channel webhook; only its id and token are kept ("id/token", never the whole address, and never sent
 -- back to the browser). guild/channel ids come from Discord when it is connected: the guild id is how the /clan commands know which clan a server

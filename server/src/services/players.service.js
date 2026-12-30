@@ -12,6 +12,7 @@ import { checkRecordsSafe } from './recordsNotify.service.js'
 import { recordActivitiesSafe } from './activities.service.js'
 import { currentNameFor, currentNamesFor } from './playerAliases.service.js'
 import { accountTypeOf, buildFromStats, isFreeToPlay } from '../utils/accountKind.js'
+import { isOffHiscores } from '../utils/hiscoresMiss.js'
 
 // Local timezone used to decide where a calendar day starts for "today's" gains.
 const APP_TIMEZONE = process.env.APP_TIMEZONE || 'America/New_York'
@@ -87,6 +88,8 @@ function mapPlayerRow(row, { skillGains = false } = {}) {
     avatarV: row.avatar_v ? Number(row.avatar_v) : null,
     createdAt: row.created_at,
     lastCheckedAt: row.last_checked_at,
+    // Not found on the hiscores for several days in a row (most likely a name change): { days, since }, or null. See utils/hiscoresMiss.js.
+    offHiscores: row.mode !== 'hardcore' && isOffHiscores(row.not_found_days) ? { days: row.not_found_days, since: row.not_found_since } : null,
     latest: row.captured_at
       ? {
           capturedAt: row.captured_at,
@@ -177,7 +180,7 @@ export async function listPlayers({ skillGains = false, ids = null, mode = 'main
 
   const result = await pool.query(
     `
-    SELECT p.id, p.username, p.display_name, p.badge, p.created_at, p.last_checked_at, p.mode, p.hardcore_status, p.account_type,
+    SELECT p.id, p.username, p.display_name, p.badge, p.created_at, p.last_checked_at, p.not_found_days, p.not_found_since, p.mode, p.hardcore_status, p.account_type,
            (SELECT pp.iron_kind FROM profile_pages pp WHERE pp.player_id = p.id) AS iron_kind,
            (SELECT pp.build FROM profile_pages pp WHERE pp.player_id = p.id) AS declared_build,
            EXISTS (SELECT 1 FROM profile_claims pc JOIN players cp ON cp.id = pc.player_id WHERE cp.username = p.username AND pc.status = 'verified') AS claimed,
@@ -366,9 +369,13 @@ function ranksUnchanged(prevRow, stats) {
 export async function recordSnapshot(playerId, stats) {
   // The hiscores fetch already succeeded, note the check even if nothing changed (and that a Hardcore Worlds character was on the table).
   const checked = await pool.query(
-    'UPDATE players SET last_checked_at = now(), hardcore_misses = 0, hardcore_miss_at = NULL WHERE id = $1 RETURNING mode, hardcore_status',
+    `WITH old AS (SELECT not_found_days FROM players WHERE id = $1)
+     UPDATE players SET last_checked_at = now(), hardcore_misses = 0, hardcore_miss_at = NULL, not_found_days = 0, not_found_since = NULL, not_found_at = NULL
+     WHERE id = $1 RETURNING mode, hardcore_status, (SELECT not_found_days FROM old) AS was_missing_days`,
     [playerId],
   )
+  // Found again after being marked as off the hiscores: the cached list drops the mark now.
+  if (isOffHiscores(checked.rows[0]?.was_missing_days)) await updatePlayerInList(playerId)
   const hardcore = checked.rows[0]?.mode === 'hardcore'
   if (hardcore && checked.rows[0].hardcore_status === 'left') await markHardcoreJoined(playerId)
 

@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { SKILL_NAMES, fetchHiscores } from './osrsHiscores.service.js'
 import { recordSnapshot } from './players.service.js'
 import { FINALIZE_DEADLINE_MS, verifiedStart, cleanCompetitionInput, describeCompetition, exploreEntry, freezeResults, gainUnit, metricLabel, metricValue, skillGainsBetween, standings, winnersOf } from '../utils/competitions.js'
+import { buildTrace, groupTotals, traceTimes } from '../utils/competitionTrace.js'
 import { MAX_ACTIVE_COMPETITIONS } from '../utils/clans.js'
 import { listActivityBoards } from './leaderboard.service.js'
 import { competitionRecord } from '../utils/competitionRecord.js'
@@ -136,6 +137,64 @@ export async function getCompetition(id) {
   return { competition, standings: table, entrants: table.length }
 }
 
+const TRACE_ENTRANTS = 12
+
+/**
+ * How each entrant's gain grew over the competition, for the race trace on its page: { times: [ISO], series: [{ username, displayName, values }] },
+ * the biggest finishers first (at most a dozen). Read from the saved hiscores checks, so it needs no new data. Null when there is no such competition;
+ * empty for one that has not begun or was cancelled.
+ */
+export async function getCompetitionTrace(id) {
+  const { rows } = await pool.query('SELECT * FROM competitions WHERE id = $1', [id])
+  const c = rows[0]
+  if (!c) return null
+  const none = { times: [], series: [] }
+  if (c.status === 'scheduled' || c.status === 'cancelled') return none
+  const startMs = new Date(c.starts_at).getTime()
+  const endMs = c.status === 'finished' ? new Date(c.ends_at).getTime() : Math.min(Date.now(), new Date(c.ends_at).getTime())
+  const times = traceTimes(startMs, endMs)
+  if (times.length < 2) return none
+
+  const { rows: ms } = await pool.query(
+    `SELECT cm.player_id, cm.start_xp, cm.start_at, p.username, p.display_name
+     FROM competition_members cm JOIN players p ON p.id = cm.player_id WHERE cm.competition_id = $1`,
+    [id],
+  )
+  if (!ms.length) return none
+  const ids = ms.map((m) => m.player_id)
+  const from = new Date(startMs - 24 * 3_600_000)
+  const to = new Date(endMs + 2 * 60_000)
+  // The one number the race is about, taken out of each saved check in the database (a skill's XP, overall XP, or a boss or clue score).
+  const { rows: reads } =
+    c.metric === 'activity'
+      ? await pool.query(
+          `SELECT player_id, captured_at, (activities -> $4::text ->> 0) AS v FROM activity_snapshots WHERE player_id = ANY($1::int[]) AND captured_at >= $2 AND captured_at <= $3 ORDER BY player_id, captured_at`,
+          [ids, from, to, c.skill],
+        )
+      : c.metric === 'overall_xp'
+        ? await pool.query(
+            `SELECT player_id, captured_at, overall_xp AS v FROM snapshots WHERE player_id = ANY($1::int[]) AND captured_at >= $2 AND captured_at <= $3 ORDER BY player_id, captured_at`,
+            [ids, from, to],
+          )
+        : await pool.query(
+            `SELECT player_id, captured_at, (skills -> $4::text ->> 'xp') AS v FROM snapshots WHERE player_id = ANY($1::int[]) AND captured_at >= $2 AND captured_at <= $3 ORDER BY player_id, captured_at`,
+            [ids, from, to, c.skill],
+          )
+  const readings = new Map()
+  for (const r of reads) {
+    if (!readings.has(r.player_id)) readings.set(r.player_id, [])
+    // A skill or boss the hiscores leave out (unranked) is a score of nothing.
+    readings.get(r.player_id).push({ at: new Date(r.captured_at).getTime(), value: r.v == null ? 0 : Number(r.v) })
+  }
+  const everyone = buildTrace({
+    members: ms.map((m) => ({ playerId: m.player_id, username: m.username, displayName: m.display_name, startValue: m.start_xp == null ? null : Number(m.start_xp), startAtMs: m.start_at ? new Date(m.start_at).getTime() : null })),
+    readings,
+    times,
+  })
+  const series = everyone.slice(0, TRACE_ENTRANTS)
+  return { times: times.map((t) => new Date(t).toISOString()), series: series.map(({ playerId, ...s }) => s), totals: groupTotals(everyone, times.length) }
+}
+
 /**
  * What a shared competition shows (its picture and its link preview): the title, the club, how it stands and the top five. Null when there is none.
  * `cacheKey` changes whenever the standing does, so the link's picture is fetched again when something moved.
@@ -206,6 +265,14 @@ export async function addEntrantToOpenCompetitions(clanId, player) {
 }
 
 export async function removeEntrantFromOpenCompetitions(clanId, playerId) {
+  // In a running competition their starting number is kept, so coming back later puts it back (see setBaseline).
+  await pool.query(
+    `INSERT INTO competition_left (competition_id, player_id, start_xp, start_at)
+     SELECT cm.competition_id, cm.player_id, cm.start_xp, cm.start_at FROM competition_members cm JOIN competitions c ON c.id = cm.competition_id
+     WHERE cm.player_id = $2 AND c.clan_id = $1 AND c.status = 'running' AND cm.start_xp IS NOT NULL AND cm.start_at IS NOT NULL
+     ON CONFLICT (competition_id, player_id) DO UPDATE SET start_xp = EXCLUDED.start_xp, start_at = EXCLUDED.start_at`,
+    [clanId, playerId],
+  )
   await pool.query(
     `DELETE FROM competition_members WHERE player_id = $2 AND competition_id IN (SELECT id FROM competitions WHERE clan_id = $1 AND status IN ('scheduled', 'running'))`,
     [clanId, playerId],
@@ -220,6 +287,12 @@ export async function removeEntrantFromOpenCompetitions(clanId, playerId) {
  * stays "waiting for a start" and the job tries again on its next pass.
  */
 async function setBaseline(c, player) {
+  // Someone coming back to a clan keeps the start they had: whatever they gained since the competition began, in or out of the clan, still counts.
+  const { rows: kept } = await pool.query('DELETE FROM competition_left WHERE competition_id = $1 AND player_id = $2 RETURNING start_xp, start_at', [c.id, player.id])
+  if (kept[0]) {
+    await pool.query('UPDATE competition_members SET start_xp = $3, start_at = $4 WHERE competition_id = $1 AND player_id = $2 AND start_xp IS NULL', [c.id, player.id, kept[0].start_xp, kept[0].start_at])
+    return true
+  }
   if (!(await refreshPlayer(player))) return false
   const snap = await latestSnapshot(player.id, c.metric)
   if (!snap) return false

@@ -8,6 +8,8 @@ export const useAvatarsStore = defineStore('avatars', () => {
   const versions = ref({})
   // Who wears a profile theme: { "<lowercase username>": "<theme key>" }.
   const themes = ref({})
+  // Who the hiscores have not had for days (most likely a name change): { "<lowercase username>": <days in a row> }.
+  const offHiscores = ref({})
   const loaded = ref(false)
   let pending = null
 
@@ -16,6 +18,7 @@ export const useAvatarsStore = defineStore('avatars', () => {
       const res = await profilePageApi.avatars(loaded.value)
       versions.value = res.avatars || {}
       themes.value = res.themes || {}
+      offHiscores.value = res.offHiscores || {}
       loaded.value = true
     } catch {
       // Without it the generated avatars simply stay.
@@ -29,5 +32,5 @@ export const useAvatarsStore = defineStore('avatars', () => {
     return pending
   }
 
-  return { versions, themes, loaded, refresh, ensureLoaded }
+  return { versions, themes, offHiscores, loaded, refresh, ensureLoaded }
 })

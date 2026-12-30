@@ -48,16 +48,6 @@
 .cmt-skills { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; color: var(--muted); font-size: 0.82rem; }
 .cmt-gain { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .cmt-gain b { color: var(--xp-green); font-weight: 700; }
-.cmt-skill-more { color: var(--muted); font-size: 0.8rem; }
-.cmt-byskill { margin: 0; padding: 0; list-style: none; }
-.cmt-byskill li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: baseline; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
-.cmt-bs-skill { display: inline-flex; align-items: center; gap: 8px; }
-.cmt-bs-who { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); }
-.cmt-bs-who .is-lead { color: var(--text); font-weight: 600; }
-.cmt-bs-more { margin-top: 8px; }
-@media (max-width: 560px) {
-.cmt-byskill li { grid-template-columns: minmax(0, 1fr); }
-}
 .cmt-join-text { margin: 0 0 12px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; max-width: 60ch; }
 .cmt-join-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .cmt-past { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }

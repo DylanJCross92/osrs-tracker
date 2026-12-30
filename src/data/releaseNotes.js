@@ -18,6 +18,11 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-30',
     items: [
+      { kind: 'improved', text: 'A competition page is rebuilt: a countdown with the exact end time, your standing and the gap to the players around you, the XP gained together, the players in front, and a feed of what happened, with a clear start for a race where nobody has gained yet.', link: go('Clans', '/clans') },
+      { kind: 'improved', text: 'The race chart opens on the top five players and you, and anyone who has not gained yet is shown as not active, with no rank until they do.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'A player who is not found on the hiscores for three checks in a row is marked Not on hiscores wherever they appear, instead of showing old numbers.' },
+      { kind: 'new', text: 'Hover over a player\'s picture or name anywhere on the site for a short card with their level, XP and recent gains.' },
+      { kind: 'fixed', text: 'A clan leader who left their own clan can add themselves back with one press, and anyone who comes back to a running competition keeps the XP they gained since it began.', link: go('Clans', '/clans') },
       { kind: 'fixed', text: 'On Discover, the number of tracked players is up to date as soon as the page opens, instead of a few minutes behind until you opened the list.', link: go('Discover', '/discover') },
       { kind: 'improved', text: 'In the planner search, the lines to try now have the same sparkle as Pick for me.', link: go('Planner', '/planner') },
       { kind: 'new', text: 'The planner search remembers the lines you made a plan from, like 93 ranged or make 50m, and lists them under the box as Recent so you can use one again or remove it.', link: go('Planner', '/planner') },

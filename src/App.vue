@@ -28,6 +28,7 @@
     <QuickTools />
     <ToastHost />
     <AppTooltip />
+    <PlayerHoverCard />
     <SignInPrompt />
     <AuthModal />
     <ItemModal v-if="modalSlug" :slug="modalSlug" @close="closeItemModal" />
@@ -46,6 +47,7 @@ import TwinNotice from '@/components/TwinNotice.vue'
 import DiscordBotNotice from '@/components/DiscordBotNotice.vue'
 import ResolutionsNotice from '@/components/ResolutionsNotice.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
+import PlayerHoverCard from '@/components/PlayerHoverCard.vue'
 import AuthModal from '@/components/AuthModal.vue'
 import SignInPrompt from '@/components/SignInPrompt.vue'
 import ItemModal from '@/components/ItemModal.vue'

@@ -6,7 +6,7 @@ import { setRequirements, checkPlayer } from '../services/clanRequirements.servi
 import { clanReport } from '../services/clanReport.service.js'
 import { clanWrappedYear, clanWrappedYears, getClanWrapped, historyFilling } from '../services/clanWrapped.service.js'
 import { ClanError, addMemberDirect, approveRequest, setAcceptingRequests, updateClanDetails, canManage, createClan, declineRequest, deleteClan, getClanView, getInviteCardData, listPublicClans, clanBySlug, joinClan, joinClanBySlug, myClans, previewInvite, removeMember, resetInvite, roleOf, setModerator } from '../services/clans.service.js'
-import { CompetitionError, cancelCompetition, createCompetition, getCompetition, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
+import { CompetitionError, cancelCompetition, createCompetition, getCompetition, getCompetitionTrace, exploreCompetitions, getCompetitionShareData, pastWinners } from '../services/competitions.service.js'
 import { weeklyRaceView } from '../services/weeklyRace.service.js'
 import { getClanActivity } from '../services/clanActivity.service.js'
 import { assignPlayer, cancelBingo, createBingo, getBingo, listClanBingo, tickTile, untickTile } from '../services/bingo.service.js'
@@ -311,6 +311,15 @@ clansRouter.post('/clans/:slug/bingo/:id/cancel', attachUser, requireUser, manag
 clansRouter.get('/competitions/explore', handle(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=60')
   res.json(await exploreCompetitions())
+}))
+
+// How each entrant's gain grew over the competition, for the race trace on its page. Public, like the page.
+clansRouter.get('/competitions/:id/trace', handle(async (req, res) => {
+  const id = Number(req.params.id)
+  const trace = Number.isInteger(id) ? await getCompetitionTrace(id) : null
+  if (!trace) return res.status(404).json({ error: 'That competition does not exist.' })
+  res.set('Cache-Control', 'public, max-age=60')
+  res.json(trace)
 }))
 
 clansRouter.get('/competitions/:id', attachUser, handle(async (req, res) => {

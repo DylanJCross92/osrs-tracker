@@ -53,16 +53,21 @@ function start(target, delay) {
 // The nearest thing with something to say: an element with a title, or one with its own note.
 const nearest = (node) => (node instanceof Element ? node.closest('[title], [data-own-tip]') : null)
 const hasOwnNote = (node) => !!nearest(node)?.matches('[data-own-tip]:not([title])')
+// A player's picture or name is the player card's, which shows their numbers: no title tip with it, not its own and not the one of the row it sits in.
+// A badge or button inside the player's link keeps its own.
+const PLAYER = '[data-player], a[href^="/player/"]'
 const find = (node) => {
   const t = nearest(node)
-  return t instanceof HTMLElement && t.hasAttribute('title') ? t : null
+  if (!(t instanceof HTMLElement) || !t.hasAttribute('title')) return null
+  const player = node instanceof Element ? node.closest(PLAYER) : null
+  return player && !(t !== player && player.contains(t)) ? null : t
 }
 const onOver = (e) => {
   if (e.pointerType === 'touch') return
   if (hasOwnNote(e.target)) return release()
   const t = find(e.target)
   if (t) start(t, 250)
-  else if (current && !current.contains(e.target)) release()
+  else if (current && (!current.contains(e.target) || (e.target instanceof Element && e.target.closest(PLAYER)))) release()
 }
 const onOut = (e) => {
   if (current && !current.contains(e.relatedTarget)) release()
