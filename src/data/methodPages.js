@@ -82,11 +82,11 @@ function planParams(m) {
 /** What the search result's title says. "OSRS [Method] Guide" first, since that is how people search; what the page tells them follows
  *  (profit when it makes gp, cost when it spends, plain rates when there is no gp figure), shortened until it fits a result. */
 function searchTitle(m) {
-  const tail = m.gpPerHour == null ? 'XP Rates' : m.gpPerHour > 0 ? 'XP Rates & Profit' : 'XP Rates & GP Cost'
+  const tail = m.gpPerHour == null ? 'XP per Hour' : m.gpPerHour > 0 ? 'XP per Hour & Profit' : 'XP per Hour & GP Cost'
   // A method that trains several skills at once (a crab for Attack, Strength and Defence) needs the skill in it to tell its pages apart.
   const shared = pageMethods().some((o) => o.name === m.name && o.skill !== m.skill)
   const head = shared ? `OSRS ${m.skill}: ${m.name} Guide` : `OSRS ${m.name} Guide`
-  for (const t of [`${head} \u2013 ${tail} | TickGains`, `${head} \u2013 XP Rates | TickGains`, `${head} | TickGains`]) if (t.length <= 62) return t
+  for (const t of [`${head} \u2013 ${tail} | TickGains`, `${head} \u2013 XP per Hour | TickGains`, `${head} | TickGains`]) if (t.length <= 62) return t
   return `${head} | TickGains`
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_QUESTS } from '@/data/quests'
-import { allQuestPages, allQuestContent, questSkillHubs, questXpIndex, questListPage, questPage, WORTH_LEVELS } from '@/data/questPages'
+import { allQuestPages, digitName, allQuestContent, questSkillHubs, questXpIndex, questListPage, questPage, WORTH_LEVELS } from '@/data/questPages'
 import { questForSegment, questPagePath, hasQuestPage } from '@/data/questPaths'
 import { KNOWN_ROUTES, isKnownRoute } from '../../server/src/utils/knownRoutes.js'
 
@@ -17,6 +17,16 @@ describe('quest pages', () => {
       expect(questForSegment(p.slug)?.name).toBe(p.name)
     }
     expect(ALL_QUESTS.filter((q) => q.incomplete).every((q) => !hasQuestPage(q))).toBe(true)
+  })
+
+  it('names a numbered quest the way it is searched, as well as the way it is written', () => {
+    expect(digitName('Rag and Bone Man III')).toBe('Rag and Bone Man 3')
+    expect(digitName('Desert Treasure II')).toBe('Desert Treasure 2')
+    expect(digitName('A New Leaf')).toBe('')
+    const rab = pages.find((p) => p.name === 'Rag and Bone Man III')
+    expect(rab.title).toMatch(/^OSRS Rag and Bone Man 3 \(III\)/)
+    expect(rab.description).toContain('Rag and Bone Man 3')
+    expect(rab.description).toMatch(/^Rag and Bone Man III .*OSRS quest.*about /)
   })
 
   it('writes a title and description a search result can show', () => {

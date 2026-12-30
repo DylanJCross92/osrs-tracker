@@ -332,7 +332,7 @@ const exampleTo = (tab) =>
 const svg = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
 // The three main features live in HomePreview; these are the rest, in a compact list.
 const tools = computed(() => [
-  { key: 'wrapped', title: 'Year in Review', text: 'Your XP, 99s, biggest day and player type, ready to share.', to: { name: 'wrappedLanding' }, icon: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />') },
+  { key: 'wrapped', title: 'OSRS Wrapped', text: 'Your year in review: XP, 99s, biggest day and player type, ready to share.', to: { name: 'wrappedLanding' }, icon: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" />') },
   { key: 'follow', title: 'Follow and celebrate', text: 'See friends level up and send a 🎉.', to: { path: '/discover' }, icon: svg('<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0 1 12 6.6 5.2 5.2 0 0 1 21.3 12C19 16.6 12 21 12 21z" />') },
   { key: 'campfires', title: 'Campfires', text: 'Every skill has a fire that burns with the XP it gets.', to: { name: 'campfires' }, icon: svg('<path d="M12 3c1 3 4 4.6 4 8a4 4 0 0 1-8 0c0-1.6.8-2.4 1.6-3.4C10.4 6.6 11.6 5.4 12 3z" /><path d="M5 21h14" />') },
   { key: 'twin', title: 'Account Twin', text: 'Find whose XP curve matches yours.', to: { name: 'twin' }, icon: svg('<circle cx="9" cy="9" r="5" /><circle cx="15" cy="15" r="5" />') },

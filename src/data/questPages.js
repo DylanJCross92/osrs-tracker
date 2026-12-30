@@ -90,14 +90,23 @@ function opens(q) {
 const timeText = (minutes) => formatHours(minutes / 60)
 const xpWords = (rewards) => Object.entries(rewards).sort((a, b) => b[1] - a[1]).map(([skill, xp]) => `${formatNum(xp)} ${skill} XP`)
 
+/** How people type a numbered quest: "Rag and Bone Man III" is searched as "rag and bone man 3". '' when the name has no Roman numeral at its end. */
+const ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 }
+export function digitName(name) {
+  const m = /^(.+)\s(I|II|III|IV|V|VI|VII|VIII|IX|X)$/.exec(name || '')
+  return m ? `${m[1]} ${ROMAN[m[2]]}` : ''
+}
+
+// The answer first, since that is what a search for a quest asks: how long it takes, then what it needs and gives.
 function describe(q, own, before, chainMinutes, rewards) {
   const kind = [lower(q.difficulty), lower(q.length)].filter(Boolean).join(', ')
-  const head = `${q.name}${kind ? ` (${kind})` : ''}`
-  const needs = own.length ? ` needs ${firstOf(levelsText(own), 2)}.` : ' needs no skill levels.'
+  const alias = digitName(q.name)
+  const head = `${q.name}${alias ? ` (${alias})` : ''} OSRS quest${kind ? `, ${kind}` : ''}:`
+  const time = before.length ? ` about ${timeText(chainMinutes)} with ${plural(before.length, 'quest')} first.` : ` about ${timeText(q.minutes)} on a first run.`
+  const needs = own.length ? ` Needs ${firstOf(levelsText(own), 2)}.` : ' Needs no skill levels.'
   const gives = xpWords(rewards)
   const give = gives.length ? ` Gives ${firstOf(gives, 1)}.` : ''
-  const tail = before.length ? ` About ${timeText(chainMinutes)} with ${plural(before.length, 'quest')} first.` : ` About ${timeText(q.minutes)} on a first run.`
-  return clip(`${head}${needs}${give}${tail}`, 158)
+  return clip(`${head}${time}${needs}${give}`, 158)
 }
 
 function faqFor(q, page) {
@@ -189,6 +198,12 @@ export function questPage(q) {
     lead,
     title: `OSRS ${q.name}: Requirements, Rewards & Time | TickGains`,
     h1: `${q.name}: requirements, rewards and time`,
+  }
+  // A numbered quest leads with the number, which is how it is searched ("rag and bone man 3"), and keeps the Roman numeral beside it.
+  const alias = digitName(q.name)
+  if (alias) {
+    const full = `OSRS ${alias} (${q.name.split(' ').pop()}): Requirements, Rewards & Time | TickGains`
+    page.title = full.length <= 68 ? full : `OSRS ${alias} (${q.name.split(' ').pop()}) Quest Guide | TickGains`
   }
   if (page.title.length > 68) page.title = `OSRS ${q.name} Quest Guide | TickGains`
   page.description = describe(q, own, page.before, chainMinutes, q.rewards)

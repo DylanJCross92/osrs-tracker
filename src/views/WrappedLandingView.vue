@@ -6,7 +6,7 @@
 
       <div class="wl-copy">
         <h1 id="wl-h">Your OSRS year, <span class="wl-shine">wrapped.</span></h1>
-        <p class="wl-sub">Your XP, levels and 99s as a story you can share.</p>
+        <p class="wl-sub">Your free OSRS Wrapped, the RuneScape year in review: your XP, levels and 99s as a story you can share.</p>
 
         <div id="wl-claim" class="wl-claim">
           <PlannerPlayerBox
@@ -169,8 +169,8 @@ const PEEKS = [
   { slide: 'persona', name: 'Who you are' },
 ]
 setPageMeta({
-  title: `OSRS Wrapped ${year} | OSRS Year in Review ${year}`,
-  description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,
+  title: `OSRS Wrapped ${year}: Your RuneScape Year in Review`,
+  description: `Free OSRS Wrapped ${year}, your RuneScape year in review: XP gained, 99s, boss kills, biggest day and streaks as a story to share. Type your name, no sign-up.`,
   path: '/wrapped',
 })
 const { player, loading, error, load, clear } = useTrackerPlayer()

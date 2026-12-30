@@ -880,14 +880,14 @@ if (distExists) {
     const year = seasonYear()
     const faq = fillYear(wrappedFaq, year)
     plainPage(res, {
-      title: `OSRS Wrapped ${year} | OSRS Year in Review ${year} | TickGains`,
-      description: `Your free OSRS Year in Review ${year}: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.`,
+      title: `OSRS Wrapped ${year}: Your RuneScape Year in Review | TickGains`,
+      description: `Free OSRS Wrapped ${year}, your RuneScape year in review: XP gained, 99s, boss kills, biggest day and streaks as a story to share. Type your name, no sign-up.`,
       jsonLd: faq.length ? [faqLd(faq)] : undefined,
       path: '/wrapped',
       image: '/api/wrapped/image.png?v=2',
       h1: `Your ${year} OSRS Wrapped`,
       paragraphs: [
-        `TickGains Wrapped is a free OSRS Year in Review ${year}. It turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
+        `TickGains Wrapped is a free OSRS Wrapped and RuneScape Year in Review ${year}. It turns your ${year} in Old School RuneScape into a story you can share: XP gained, your skill of the year, your biggest day, your longest streak, every 99, your boss kills and clue scrolls, and what kind of player you are.`,
         'No history with TickGains yet? We pull your history from Wise Old Man when it was tracked regularly, and start tracking you from today. Free, no sign-up.',
       ],
       faq,

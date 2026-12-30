@@ -14,8 +14,8 @@ describe('the Wrapped page for search', () => {
   })
 
   it('has a title and description that a search result shows whole', () => {
-    const title = 'OSRS Wrapped 2026 | OSRS Year in Review 2026 | TickGains'
-    const description = 'Your free OSRS Year in Review 2026: XP gained, 99s, boss kills, biggest day, streaks and what kind of player you are. No sign-up.'
+    const title = 'OSRS Wrapped 2026: Your RuneScape Year in Review | TickGains'
+    const description = 'Free OSRS Wrapped 2026, your RuneScape year in review: XP gained, 99s, boss kills, biggest day and streaks as a story to share. Type your name, no sign-up.'
     expect(fitTitle(title)).toBe(title)
     expect(fitDescription(description)).toBe(description)
   })
