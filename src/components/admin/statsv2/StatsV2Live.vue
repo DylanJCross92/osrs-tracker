@@ -32,14 +32,16 @@
         <p v-if="!data.people.length" class="sv2-empty">Nobody has been on the site in the last 30 minutes.</p>
         <ul v-else class="sv2-live-people">
           <li v-for="p in people" :key="p.key">
-            <i class="sv2-dot" :class="{ on: p.here }" aria-hidden="true" />
-            <div class="sv2-live-who">
-              <RouterLink v-if="p.to" :to="p.to"><b>{{ p.label }}</b></RouterLink><b v-else>{{ p.label }}</b>
-              <small v-if="p.sub">{{ p.sub }}</small>
-            </div>
-            <span class="sv2-live-page">{{ p.page || 'No page seen' }}</span>
-            <span class="sv2-live-did">{{ p.did }}</span>
-            <small class="sv2-live-when">{{ p.when }}</small>
+            <component :is="p.to ? 'button' : 'div'" class="sv2-live-row" :type="p.to ? 'button' : undefined" :aria-label="p.to ? `Open everything ${p.label} did` : undefined" @click="p.to && show(p)">
+              <i class="sv2-dot" :class="{ on: p.here }" aria-hidden="true" />
+              <span class="sv2-live-who">
+                <b>{{ p.label }}</b>
+                <small v-if="p.sub">{{ p.sub }}</small>
+              </span>
+              <span class="sv2-live-page">{{ p.page || 'No page seen' }}</span>
+              <span class="sv2-live-did">{{ p.did }}</span>
+              <small class="sv2-live-when">{{ p.when }}</small>
+            </component>
           </li>
         </ul>
         <p v-if="data.untracked" class="sv2-note">{{ fmt(data.untracked) }} more {{ data.untracked === 1 ? 'action' : 'actions' }} in the last 5 minutes came from browsers that asked not to be tracked, so they cannot be counted as people.</p>
@@ -64,6 +66,7 @@
       </section>
 
     </template>
+    <StatsV2VisitorPanel v-if="open" :visitor="panelVisitor" :sessions="journey?.key === open.key ? journey.sessions : null" :error="journeyError" :can-remove="false" @close="open = null" />
   </div>
 </template>
 
@@ -78,6 +81,7 @@ import { num } from './pageLine'
 import StatsV2PageHead from './StatsV2PageHead.vue'
 import StatsV2Ranking from './StatsV2Ranking.vue'
 import StatsV2Skeleton from './StatsV2Skeleton.vue'
+import StatsV2VisitorPanel from './StatsV2VisitorPanel.vue'
 import { liveFeed, livePeople, liveBars, shortAgo } from './liveModel'
 
 // Who is on the site right now and what they are doing: the last 30 minutes, asked for again every few seconds (and straight away on Refresh).
@@ -108,6 +112,17 @@ onBeforeUnmount(() => {
 watch(() => props.round, () => load())
 watch(paused, (p) => { if (!p) load() })
 watch(data, (d) => d && emit('loaded', new Date()))
+
+// Opening a person shows everything they did in the panel on the right, as on the Visitors page, so this page stays where it is.
+const open = ref(null)
+const one = useStatsLoad((key) => statsApi.journey(key, 30), 'Could not load this person.')
+const { data: journey, error: journeyError } = one
+function show(p) {
+  const raw = (data.value?.people || []).find((x) => x.key === p.key)
+  open.value = { key: p.key, kind: p.key.startsWith('a:') ? 'account' : 'visitor', label: p.label, sub: p.sub, last: raw?.last, events: raw?.events || 0, areas: [], did: [], partial: true }
+  one.load(p.key)
+}
+const panelVisitor = computed(() => (journey.value?.key === open.value.key ? { ...open.value, events: journey.value.count ?? open.value.events } : open.value))
 
 const bars = computed(() => liveBars(data.value?.minutes))
 const people = computed(() => livePeople(data.value?.people, now.value, describeEvent))

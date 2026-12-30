@@ -49,7 +49,7 @@
             <p v-else-if="!sessions" class="sv2-empty">Loading…</p>
             <VisitorTimeline v-else :sessions="sessions" :words="words" />
           </section>
-          <button v-if="visitor.kind === 'visitor'" type="button" class="sv2-more sv2-drawer-delete" @click="emit('remove')">Delete this visitor’s records</button>
+          <button v-if="canRemove && visitor.kind === 'visitor'" type="button" class="sv2-more sv2-drawer-delete" @click="emit('remove')">Delete this visitor’s records</button>
         </div>
       </div>
     </div>
@@ -69,6 +69,7 @@ const props = defineProps({
   sessions: { type: Array, default: null },
   error: { type: String, default: '' },
   words: { type: Array, default: () => [] },
+  canRemove: { type: Boolean, default: true },
 })
 const emit = defineEmits(['close', 'remove'])
 

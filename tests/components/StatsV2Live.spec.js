@@ -1,7 +1,7 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ live: vi.fn() }))
+const api = vi.hoisted(() => ({ live: vi.fn(), journey: vi.fn() }))
 vi.mock('@/api/stats', () => ({ statsApi: api }))
 
 import StatsV2Live from '@/components/admin/statsv2/StatsV2Live.vue'
@@ -26,6 +26,7 @@ const live = () => ({
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
   api.live.mockReset().mockResolvedValue(live())
+  api.journey.mockReset().mockResolvedValue({ key: 'a:7', kind: 'account', label: 'Zezima', count: 5, sessions: [] })
 })
 afterEach(() => vi.useRealTimers())
 
@@ -46,12 +47,26 @@ describe('StatsV2Live', () => {
     expect(w.text()).toContain('Searched for Zezima')
     expect(w.text()).toContain('2 more actions')
   })
-  it('marks only people seen in the last two minutes as here, and links each to their visitor page', async () => {
+  it('marks only people seen in the last two minutes as here', async () => {
     const w = await run()
     const dots = w.findAll('.sv2-live-people li .sv2-dot')
     expect(dots[0].classes()).toContain('on')
     expect(dots[1].classes()).not.toContain('on')
-    expect(w.findComponent(RouterLinkStub).props('to')).toMatchObject({ query: { s: 'visitors' } })
+  })
+  it('opens a person in the side panel without leaving the page, and closes it again', async () => {
+    const w = await run()
+    expect(document.querySelector('.sv2-drawer')).toBeNull()
+    await w.findAll('.sv2-live-row')[1].trigger('click')
+    await flushPromises()
+    expect(api.journey).toHaveBeenCalledWith('a:7', 30)
+    const panel = document.querySelector('.sv2-drawer')
+    expect(panel.textContent).toContain('Zezima')
+    expect(panel.textContent).toContain('Step by step')
+    expect(panel.textContent).not.toContain('Delete this visitor')
+    document.querySelector('.sv2-drawer-close').click()
+    await flushPromises()
+    expect(document.querySelector('.sv2-drawer')).toBeNull()
+    w.unmount()
   })
   it('asks again every few seconds, and stops while paused', async () => {
     const w = await run()
