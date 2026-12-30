@@ -29,7 +29,7 @@
         </label>
         <label class="cmf-field">
           <span>Level needed</span>
-          <NumberInput :model-value="modelValue.minLevel" :min="1" :max="99" commit="blur" placeholder="Optional" @update:model-value="update({ minLevel: $event })" />
+          <NumberInput :model-value="modelValue.minLevel" :min="1" :max="99" commit="blur" allow-empty placeholder="Optional" @update:model-value="update({ minLevel: $event })" />
         </label>
       </div>
       <label class="cmf-field cmf-note">

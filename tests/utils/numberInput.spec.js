@@ -45,4 +45,26 @@ describe('NumberInput', () => {
     await w.find('input').trigger('blur')
     expect(w.emitted('update:modelValue').map((e) => e[0])).toEqual([2])
   })
+
+  it('puts the minimum in an emptied box on blur, unless the box is allowed to stay empty', async () => {
+    const strict = mount(NumberInput, { props: { modelValue: null, min: 1, max: 99 } })
+    await strict.find('input').trigger('blur')
+    expect(strict.find('input').element.value).toBe('1')
+    expect(strict.emitted('update:modelValue').map((e) => e[0])).toEqual([1])
+
+    const optional = mount(NumberInput, { props: { modelValue: null, min: 1, max: 99, allowEmpty: true } })
+    await optional.find('input').trigger('blur')
+    expect(optional.find('input').element.value).toBe('')
+    expect(optional.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('an allowed-empty box says so once when a typed number is cleared, and still clamps a number', async () => {
+    const w = mount(NumberInput, { props: { modelValue: 40, min: 1, max: 99, allowEmpty: true, commit: 'blur' } })
+    await type(w, '')
+    await w.find('input').trigger('blur')
+    expect(w.emitted('update:modelValue').map((e) => e[0])).toEqual([null])
+    await type(w, '0')
+    await w.find('input').trigger('blur')
+    expect(w.find('input').element.value).toBe('1')
+  })
 })

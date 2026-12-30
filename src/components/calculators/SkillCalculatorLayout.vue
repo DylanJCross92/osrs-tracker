@@ -88,7 +88,7 @@
         </div>
         <template v-if="methodChoice === 'custom'">
           <label><span>XP per hour</span><NumberInput v-model="customXp" :min="1" :max="10000000" /></label>
-          <label><span>GP per hour (optional)</span><NumberInput v-model="customGp" :min="0" :max="1000000000" /></label>
+          <label><span>GP per hour (optional)</span><NumberInput v-model="customGp" :min="0" :max="1000000000" allow-empty /></label>
         </template>
       </div>
       <p v-if="method" class="planner-hint">

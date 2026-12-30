@@ -83,6 +83,7 @@ import { calculatorCard, goalCard, methodCard, methodHubCard, planGuideCard, res
 import { renderPageCardPng } from './services/cardImage.service.js'
 import { createLoadWatch } from './utils/loadWatch.js'
 import { processRole, runsJobs, runsWeb } from './utils/role.js'
+import { warmDailyXp } from './services/stats.service.js'
 import { startWorkerStatePublisher } from './services/workerState.service.js'
 import { wornThemeOf } from './services/wornThemes.service.js'
 
@@ -2244,4 +2245,6 @@ if (runsWeb()) {
     .catch(() => {})
     .then(() => getWrappedHighlights())
     .catch(() => {})
+  // The XP chart's totals (the days that are over, and the last few) are worked out here too, so opening it never waits for them.
+  warmDailyXp().catch(() => {})
 }

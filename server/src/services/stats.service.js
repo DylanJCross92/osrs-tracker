@@ -1,6 +1,7 @@
 import { pool } from '../db.js'
 import { playersByPeriod, summarize, summarizeSignups, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
-import { APP_TIMEZONE, localDay } from '../utils/dates.js'
+import { APP_TIMEZONE, addDays, localDay } from '../utils/dates.js'
+import { staleCache } from '../utils/staleCache.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { SQL_HOUR_START, isHourly, sqlSince, sqlStatsHour } from '../utils/statsRange.js'
 import { fillDailyXp } from '../utils/dailyXp.js'
@@ -232,29 +233,62 @@ export async function dailyPlayers(days = 30) {
 /**
  * XP gained across every tracked player on each of the last `days` game days (6 AM to 6 AM Eastern), oldest first, ending with
  * today so far. Worked out from the gains between saved snapshots, so a day's figure is what players gained during it.
+ *
+ * Adding up two months of snapshots takes seconds, so it is not done for each visitor. The days that are over cannot change, so they are
+ * worked out once in a while (and handed out stale while that happens); only the last few days, which are still filling up, are worked out
+ * every few minutes, from a much smaller slice of snapshots. Any number of days is then cut from those two, in memory.
  */
-export async function dailyXp(days = 30) {
-  const n = isHourly(days) ? 1 : Math.min(Math.max(Math.floor(Number(days)) || 30, 7), 60)
+const DAILY_XP_MAX_DAYS = 60
+const DAILY_XP_RECENT_DAYS = 4
+
+async function queryDailyXp(n, { fromDay = null, beforeDay = null } = {}) {
+  const hourly = isHourly(n)
   const { rows } = await pool.query(
     `WITH tracked AS (
        SELECT s.player_id, s.captured_at, s.overall_xp
        FROM snapshots s JOIN players p ON p.id = s.player_id
        -- A few days of padding, so the first snapshot in the window still has one before it to measure against.
-       WHERE s.captured_at >= now() - (${isHourly(n) ? '$1' : '$2'}::int + 10) * interval '1 day'
+       WHERE s.captured_at >= now() - (${hourly ? '$1' : '$2'}::int + 10) * interval '1 day'
          AND s.captured_at >= p.created_at - interval '1 minute'
          AND p.mode = 'main'
      ), deltas AS (
        SELECT player_id,
-              ${isHourly(n) ? `CASE WHEN captured_at >= ${SQL_HOUR_START} THEN ${sqlStatsHour('captured_at')} END` : `to_char((captured_at AT TIME ZONE $1) - interval '6 hours', 'YYYY-MM-DD')`} AS day,
+              ${hourly ? `CASE WHEN captured_at >= ${SQL_HOUR_START} THEN ${sqlStatsHour('captured_at')} END` : `to_char((captured_at AT TIME ZONE $1) - interval '6 hours', 'YYYY-MM-DD')`} AS day,
               overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS delta
        FROM tracked
      )
      SELECT day, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players
-     FROM deltas WHERE delta IS NOT NULL AND day IS NOT NULL GROUP BY day`,
+     FROM deltas WHERE delta IS NOT NULL AND day IS NOT NULL${hourly ? '' : ' AND ($3::text IS NULL OR day >= $3::text) AND ($4::text IS NULL OR day < $4::text)'} GROUP BY day`,
     // The hourly view names no timezone parameter, so it is not given one.
-    isHourly(n) ? [n] : [APP_TIMEZONE, n],
+    hourly ? [n] : [APP_TIMEZONE, n, fromDay, beforeDay],
   )
-  return { days: fillDailyXp(rows, n, localDay(Date.now())) }
+  return rows
+}
+
+const dailyXpHours = staleCache({ build: () => queryDailyXp(1), ttl: 300_000, maxStale: 3_600_000 })
+// The days that are over: everything before the last few days, as of when it was worked out.
+const dailyXpClosed = staleCache({
+  build: () => queryDailyXp(DAILY_XP_MAX_DAYS, { beforeDay: addDays(localDay(Date.now()), -(DAILY_XP_RECENT_DAYS - 2)) }),
+  ttl: 6 * 3_600_000,
+  // Still good for the next game day too, because the recent slice reaches back one day further than this one's end needs.
+  maxStale: 20 * 3_600_000,
+})
+const dailyXpRecent = staleCache({
+  build: () => queryDailyXp(DAILY_XP_RECENT_DAYS, { fromDay: addDays(localDay(Date.now()), -(DAILY_XP_RECENT_DAYS - 1)) }),
+  ttl: 300_000,
+  maxStale: 3_600_000,
+})
+
+/** Works the cached pieces out ahead of the first visitor. */
+export const warmDailyXp = () => Promise.all([dailyXpClosed(), dailyXpRecent(), dailyXpHours()])
+
+export async function dailyXp(days = 30) {
+  if (isHourly(days)) return { days: fillDailyXp(await dailyXpHours(), 1, localDay(Date.now())) }
+  const n = Math.min(Math.max(Math.floor(Number(days)) || 30, 7), DAILY_XP_MAX_DAYS)
+  const [closed, recent] = await Promise.all([dailyXpClosed(), dailyXpRecent()])
+  const today = localDay(Date.now())
+  const from = addDays(today, -(DAILY_XP_RECENT_DAYS - 1))
+  return { days: fillDailyXp([...closed.filter((r) => r.day < from), ...recent.filter((r) => r.day >= from)], n, today) }
 }
 
 /** Every plan accounts have saved (and the planner left in progress), grouped by player name. For the site owner only. */

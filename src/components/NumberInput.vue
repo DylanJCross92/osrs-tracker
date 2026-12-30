@@ -19,11 +19,14 @@ import { ref, watch } from 'vue'
 // min on blur so you can still clear the box and retype.
 // `commit` says when the new value is passed on: 'input' (every keystroke, the default) or 'blur' (when the person leaves the box or presses
 // Enter), for fields where the page changes under them as they type (a level that rebuilds the route).
+// `allowEmpty` leaves an emptied box empty when the person leaves it (the value is null), for a filter where "nothing typed" means no filter,
+// instead of putting `min` in.
 const props = defineProps({
   modelValue: { type: Number, default: null },
   min: { type: Number, default: 0 },
   max: { type: Number, default: Number.MAX_SAFE_INTEGER },
   commit: { type: String, default: 'input' },
+  allowEmpty: { type: Boolean, default: false },
 })
 const emit = defineEmits(['update:modelValue'])
 
@@ -66,6 +69,12 @@ function onInput(e) {
 
 function onBlur() {
   const typed = parseInt(display.value.replace(/,/g, ''), 10)
+  if (Number.isNaN(typed) && props.allowEmpty) {
+    display.value = ''
+    if (el.value) el.value.value = ''
+    if (props.modelValue != null) emit('update:modelValue', null)
+    return
+  }
   const n = Math.min(Math.max(Number.isNaN(typed) ? props.min : typed, props.min), props.max)
   display.value = fmt(n)
   if (el.value) el.value.value = display.value

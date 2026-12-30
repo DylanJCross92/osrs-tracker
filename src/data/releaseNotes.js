@@ -16,6 +16,14 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-30',
+    items: [
+      { kind: 'fixed', text: 'The XP gained on TickGains chart opens right away instead of showing a grey block for several seconds.', link: go('Discover', '/discover') },
+      { kind: 'fixed', text: 'The level box on the AFK pages and the method lists no longer turns into 1 when you click out of it empty, so the full list stays shown.', link: go('AFK training', '/afk') },
+      { kind: 'improved', text: 'If you are sent to log in to get your RuneLite sync key, the log-in page now says so.', link: go('RuneLite', '/account?tab=runelite') },
+    ],
+  },
+  {
     date: '2026-12-29',
     items: [
       { kind: 'improved', text: 'Magic training methods now have prices: enchanting jewellery and the Grand Library show what they cost or earn an hour, from live Grand Exchange prices.', link: go('Magic methods', '/methods/magic') },

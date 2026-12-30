@@ -32,7 +32,7 @@
         <button type="button" :class="{ on: unlockedOnly }" :aria-pressed="unlockedOnly" @click="unlockedOnly = !unlockedOnly">Unlocked</button>
       </div>
       <div class="tr-filters">
-        <label><span>Level</span><NumberInput v-model="levelFilter" :min="1" :max="99" /></label>
+        <label><span>Level</span><NumberInput v-model="levelFilter" :min="1" :max="99" allow-empty /></label>
         <label>
           <span>Effort</span>
           <select v-model="effort"><option value="">Any</option><option v-for="e in EFFORTS" :key="e" :value="e">{{ e }}</option></select>

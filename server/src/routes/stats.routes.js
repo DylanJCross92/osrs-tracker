@@ -371,16 +371,13 @@ statsRouter.get('/admin/stats/recent-players', ...adminOnly, async (req, res, ne
 })
 
 // XP gained across the whole site on each recent day (the chart in the XP total on Discover). Public: it is a site-wide total with nothing
-// about any one person. The query reads a lot of snapshots, so each answer is kept for five minutes and the endpoint is limited.
-const DAILY_XP_TTL_MS = 300_000
-const dailyXpCache = new Map()
+// about any one person. The service keeps the heavy work ready (see dailyXp), so an answer is quick; the endpoint is still limited.
 statsRouter.get('/stats/daily-xp', rateLimit({ windowMs: 60_000, max: 30 }), async (req, res, next) => {
   try {
     const n = Number(req.query.days) === 1 ? 1 : Math.min(Math.max(Math.floor(Number(req.query.days)) || 30, 7), 60)
-    const hit = dailyXpCache.get(n)
-    if (!hit || Date.now() - hit.at > DAILY_XP_TTL_MS) dailyXpCache.set(n, { at: Date.now(), body: await dailyXp(n) })
+    const body = await dailyXp(n)
     res.set('Cache-Control', 'public, max-age=300')
-    res.json(dailyXpCache.get(n).body)
+    res.json(body)
   } catch (err) {
     next(err)
   }

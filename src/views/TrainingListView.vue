@@ -17,7 +17,7 @@
           <span>Skill</span>
           <select v-model="skill"><option value="">All skills</option><option v-for="s in skills" :key="s" :value="s">{{ s }}</option></select>
         </label>
-        <label><span>Your level</span><NumberInput v-model="level" :min="1" :max="99" /></label>
+        <label><span>Your level</span><NumberInput v-model="level" :min="1" :max="99" allow-empty /></label>
         <label v-if="page.kind === 'money'" class="tr-check"><input v-model="afkOnly" type="checkbox" /> <span>AFK only</span></label>
       </div>
       <p class="planner-hint" role="status">Showing {{ rows.length }} of {{ page.rows.length }} methods.</p>
