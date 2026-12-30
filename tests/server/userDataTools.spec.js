@@ -18,7 +18,7 @@ describe('the account data the devices share', () => {
 
   it('joins the tools a device sends with the ones the account has, so a timer from another device is not lost', async () => {
     const saved = { tools: { value: { timers: [timer('herbs', -5, 75)] }, updatedAt: iso(-5) } }
-    query.mockResolvedValueOnce({ rows: [{ data: saved }] }) // the account's copy
+    query.mockResolvedValueOnce({ rows: [{ tools: saved.tools }] }) // the account's copy of the tools
     query.mockImplementationOnce(async (_sql, params) => ({ rows: [{ data: { tools: JSON.parse(params[1]).tools } }] }))
     const result = await saveUserData(1, { tools: { value: { timers: [timer('oak', -1, 160)] }, updatedAt: iso(0) } })
     expect(result.tools.value.timers.map((t) => t.id).sort()).toEqual(['herbs', 'oak'])
@@ -26,7 +26,7 @@ describe('the account data the devices share', () => {
 
   it('keeps a removal: a timer taken off on this device stays off', async () => {
     const saved = { tools: { value: { timers: [timer('herbs', -30, 50)] }, updatedAt: iso(-30) } }
-    query.mockResolvedValueOnce({ rows: [{ data: saved }] })
+    query.mockResolvedValueOnce({ rows: [{ tools: saved.tools }] })
     query.mockImplementationOnce(async (_sql, params) => ({ rows: [{ data: { tools: JSON.parse(params[1]).tools } }] }))
     const result = await saveUserData(1, { tools: { value: { timers: [], gone: { herbs: iso(-1) } }, updatedAt: iso(0) } })
     expect(result.tools.value.timers).toEqual([])

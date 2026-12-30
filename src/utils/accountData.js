@@ -35,7 +35,14 @@ export const SYNCED_EVENT = 'tickgains:data-synced'
 let enabled = false
 let applying = false
 let timer = null
+let lastFlushAt = 0
 const dirty = new Set()
+// What each piece looked like when it was last sent (or taken from the account): a piece written again with the same content is not sent again.
+const lastSent = new Map()
+// A change is sent a few seconds after the last one, and never more than once in this long, so something that saves often (a timer, a list that
+// refreshes) does not become a request every couple of seconds.
+const PUSH_DELAY_MS = 3000
+const PUSH_GAP_MS = 10_000
 
 // --- local storage helpers (all safe when storage is blocked) ---------------------------------------------------------
 
@@ -48,6 +55,7 @@ function readRaw(name) {
   }
 }
 function writeRaw(name, value) {
+  lastSent.delete(name)
   applying = true
   try {
     if (value == null) localStorage.removeItem(KEYS[name])
@@ -114,7 +122,7 @@ function patchStorage() {
 function schedulePush(name) {
   dirty.add(name)
   clearTimeout(timer)
-  timer = setTimeout(flush, 1200)
+  timer = setTimeout(flush, Math.max(PUSH_DELAY_MS, lastFlushAt + PUSH_GAP_MS - Date.now()))
 }
 
 /** Sends the pieces that changed locally to the account. */
@@ -122,17 +130,25 @@ export async function flush() {
   if (!enabled || !dirty.size) return
   const names = [...dirty]
   dirty.clear()
+  lastFlushAt = Date.now()
   const meta = readMeta()
   const payload = {}
+  const sentText = {}
   for (const name of names) {
     const value = readRaw(name)
     // An emptied piece is still sent, so clearing it on one device clears it everywhere.
-    payload[name] = { value: value ?? (name === 'planner' ? { goals: [] } : name === 'requirements' || name === 'plannerProfile' || name === 'plannerPrefs' || name === 'tools' ? {} : []), updatedAt: meta[name]?.ts || nowIso() }
+    const shown = value ?? (name === 'planner' ? { goals: [] } : name === 'requirements' || name === 'plannerProfile' || name === 'plannerPrefs' || name === 'tools' ? {} : [])
+    const text = JSON.stringify(shown)
+    if (lastSent.get(name) === text) continue
+    sentText[name] = text
+    payload[name] = { value: shown, updatedAt: meta[name]?.ts || nowIso() }
   }
+  if (!Object.keys(payload).length) return
   try {
     const sentAt = Date.now()
     const res = await authApi.saveData(payload)
     noteServerTime(res?.now, sentAt)
+    for (const [name, text] of Object.entries(sentText)) lastSent.set(name, text)
     // The account joined what was sent with what it had (timers started on another device, say): this browser takes the joined copy.
     applyJoinedTools(res?.data?.tools)
   } catch {
@@ -322,6 +338,7 @@ export async function linkAccountData() {
 /** Stops syncing and clears the synced pieces from this browser (used on sign-out, so a shared computer keeps nothing). */
 export function unlinkAccountData() {
   enabled = false
+  lastSent.clear()
   clearTimeout(timer)
   dirty.clear()
   for (const name of NAMES) writeRaw(name, null)

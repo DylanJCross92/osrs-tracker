@@ -174,7 +174,8 @@ export async function saveUserData(userId, input) {
   // The Quick tools: what a device sends is joined with what the account already has, so a timer started on a phone is not lost when a computer
   // that did not know about it saves. (Timers are joined by id, and a removal beats an older timer.)
   if (patch.tools) {
-    const existing = (await getUserData(userId)).tools?.value
+    const { rows: had } = await pool.query(`SELECT data->'tools' AS tools FROM users WHERE id = $1`, [userId])
+    const existing = had[0]?.tools?.value
     patch.tools = { ...patch.tools, value: mergeTools(existing, patch.tools.value, { preferB: true }) }
   }
   const { rows } = await pool.query(`UPDATE users SET data = data || $2::jsonb WHERE id = $1 RETURNING data`, [userId, JSON.stringify(patch)])

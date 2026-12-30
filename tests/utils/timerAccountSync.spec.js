@@ -52,7 +52,7 @@ describe('timers across devices', () => {
     const acc = await signedIn()
     const now = Date.now()
     localStorage.setItem(KEY, JSON.stringify({ timers: [timer('oak', now - 1000, now + 9_000_000)] }))
-    await vi.waitFor(() => expect(server.data.tools?.value.timers.map((t) => t.id)).toEqual(['oak']), { timeout: 3000 })
+    await vi.waitFor(() => expect(server.data.tools?.value.timers.map((t) => t.id)).toEqual(['oak']), { timeout: 6000 })
     phoneSaves({ timers: [timer('herbs', now - 2000, now + 4_800_000)] })
     await acc.pullTools()
     await flushPromises()

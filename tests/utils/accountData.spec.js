@@ -20,6 +20,24 @@ beforeEach(() => {
   api.saveData.mockClear()
 })
 
+describe('saving to the account', () => {
+  it('does not send a piece again when it is written with the same content', async () => {
+    const { flush } = await import('@/utils/accountData')
+    api.getData.mockResolvedValue({ data: {} })
+    await linkAccountData()
+    api.saveData.mockClear()
+    put('planner', planner('a'))
+    await flush()
+    expect(api.saveData).toHaveBeenCalledTimes(1)
+    put('planner', planner('a'))
+    await flush()
+    expect(api.saveData).toHaveBeenCalledTimes(1)
+    put('planner', planner('b'))
+    await flush()
+    expect(api.saveData).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('linkAccountData', () => {
   it('sends this browser\'s planner up when the account has none', async () => {
     put('planner', planner('a'))

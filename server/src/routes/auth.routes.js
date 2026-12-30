@@ -220,7 +220,9 @@ authRouter.put(
   '/data',
   requireUser,
   handle(async (req, res) => {
-    res.json({ data: await saveUserData(req.user.id, req.body?.data), now: new Date().toISOString() })
+    const saved = await saveUserData(req.user.id, req.body?.data)
+    // A device only needs the Quick tools back (they are joined with what the account had); sending every saved piece again on each save was most of the cost.
+    res.json({ data: saved.tools ? { tools: saved.tools } : {}, now: new Date().toISOString() })
   }),
 )
 

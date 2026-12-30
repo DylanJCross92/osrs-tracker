@@ -1,7 +1,8 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { brotliCompressSync, gzipSync, constants as zlib } from 'node:zlib'
 
 // After the build, write the calculator page text (titles, descriptions, guides) next to the bundle so the
 // server can bake them into the HTML crawlers see. src/data/skillInfo.js stays the single source of truth.
@@ -89,8 +90,27 @@ function calculatorMeta() {
   }
 }
 
+// After the build, write a brotli and a gzip copy of every JS and CSS file next to it (name.js.br, name.js.gz). The server sends those as they are
+// (server/src/utils/precompressed.js) instead of compressing each file again for every visitor.
+function precompressAssets() {
+  return {
+    name: 'tickgains-precompress',
+    apply: 'build',
+    closeBundle() {
+      const dir = fileURLToPath(new URL('./dist/assets', import.meta.url))
+      if (!existsSync(dir)) return
+      for (const file of readdirSync(dir)) {
+        if (!/\.(js|css)$/.test(file)) continue
+        const body = readFileSync(`${dir}/${file}`)
+        writeFileSync(`${dir}/${file}.br`, brotliCompressSync(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11, [zlib.BROTLI_PARAM_SIZE_HINT]: body.length } }))
+        writeFileSync(`${dir}/${file}.gz`, gzipSync(body, { level: 9 }))
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), calculatorMeta()],
+  plugins: [vue(), calculatorMeta(), precompressAssets()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

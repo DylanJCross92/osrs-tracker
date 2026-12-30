@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import compression from 'compression'
+import { precompressedAssets } from './utils/precompressed.js'
 import cors from 'cors'
 import { playersRouter } from './routes/players.routes.js'
 import { cardsRouter } from './routes/cards.routes.js'
@@ -2115,6 +2116,8 @@ if (distExists) {
   // Built files have a hash in their name, so they never change and can be cached for good. index.html is the one
   // file that points at the current hashes, so it must always be re-checked, otherwise a browser keeps asking for
   // files from an older deploy.
+  // The JS and CSS were compressed when the site was built: they go out as they are, without being compressed again for each visitor.
+  app.use(precompressedAssets(distPath))
   app.use(
     express.static(distPath, {
       index: false,
