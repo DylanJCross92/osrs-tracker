@@ -996,7 +996,7 @@ if (distExists) {
           imageUrl: `${SITE_URL}/og-default.png`,
           pageUrl,
           jsonLd: [faqLd(page.faq)],
-          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>What it will do</h2>${list(page.features.map((f) => `${f.title}: ${f.text}`))}<h2>How it will work</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>${escapeHtml(page.private.heading)}</h2><p>${escapeHtml(page.private.lead)}</p><h3>What it sends</h3>${list(page.private.sends)}<h3>What it never sends</h3>${list(page.private.never)}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)} ${escapeHtml(page.status)}</p><h2>What it will do</h2>${list(page.features.map((f) => `${f.title}: ${f.text}`))}<h2>How it will work</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>${escapeHtml(page.private.heading)}</h2><p>${escapeHtml(page.private.lead)}</p><h3>What it sends</h3>${list(page.private.sends)}<h3>What it never sends</h3>${list(page.private.never)}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
             .map(([href, label]) => `<a href="${href}">${label}</a>`)
             .join(' ')}</nav></main>`,
         }),

@@ -18,11 +18,17 @@ describe('the RuneLite plugin page for search', () => {
     expect(P.badge).toBe('Coming soon')
     expect(P.title.toLowerCase()).toContain('coming soon')
     expect(P.description.toLowerCase()).toContain('coming soon')
-    expect(P.lead.toLowerCase()).toContain('not on the plugin hub yet')
+    expect(P.status.toLowerCase()).toContain('not on the plugin hub yet')
+  })
+
+  it('shows where the plugin is up to as four steps, on one of them', () => {
+    expect(P.stages).toHaveLength(4)
+    expect(Number.isInteger(P.stage) && P.stage >= 0 && P.stage < P.stages.length).toBe(true)
+    for (const s of P.stages) expect(s.title && s.text).toBeTruthy()
   })
 
   it('describes the five things the plugin does, each with a short line for small mentions', () => {
-    expect(P.features.map((f) => f.key)).toEqual(['quests', 'timers', 'stats', 'claim', 'rename'])
+    expect(P.features.map((f) => f.key)).toEqual(['quests', 'claim', 'rename', 'timers', 'stats'])
     for (const f of P.features) {
       expect(f.title && f.text && f.soon, f.key).toBeTruthy()
       expect(f.soon, f.key).toMatch(/\bwill\b/)

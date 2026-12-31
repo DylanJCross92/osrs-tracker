@@ -10,7 +10,7 @@ import { QUEST_LIST } from '@/data/questList'
 import { TRAINING_METHODS } from '@/data/trainingMethods'
 import { SKILL_NAMES } from '@/utils/osrsSkills'
 import { xpAtLevel } from '@/utils/planner'
-import { searchIntent } from '@/utils/searchIntent'
+import { AFK_WORDS, LOW_EFFORT, searchIntent } from '@/utils/searchIntent'
 import { goalText } from '@/utils/smartProfile'
 import { amountFor, goalTokens, parseTypedGoals, skillsFor } from '@/utils/typedGoals'
 
@@ -239,10 +239,10 @@ const describedTokens = (m) => {
   return describedIndex.get(m.id)
 }
 // More than one method fits: they are all listed, each with the line to type to pick it, so the player decides. Better too many than too few.
-function chooseMethod(skill, rest, methods, amountWords) {
+function chooseMethod(skill, rest, methods, amountWords, idle) {
   const label = skill || (new Set(methods.map((m) => m.skill)).size === 1 ? methods[0].skill : '')
   return {
-    problem: `More than one ${label ? `${label} ` : ''}method fits "${rest.join(' ')}". Pick the one you want.`,
+    problem: idle && !rest.length ? `Pick an AFK or low effort ${label ? `${label} ` : ''}way to train.` : `More than one ${label ? `${label} ` : ''}method fits "${rest.join(' ')}". Pick the one you want.`,
     choices: methods.map((m) => ({ id: m.id, name: m.name, skill: m.skill, say: `${amountWords.join(' ')} ${m.skill} with ${m.name}`.trim() })),
   }
 }
@@ -254,11 +254,13 @@ function methodFrom(text) {
   const exact = TRAINING_METHODS.filter((m) => nameKey(m.name) === nameKey(text.replace(/\b(?:via|using|with)\b/g, ' ')))
   if (exact.length === 1) return { skill: exact[0].skill, method: exact[0].id, via: exact[0].name, minLevel: exact[0].minLevel }
   if (exact.length > 1) return null
-  const words = goalTokens(text.replace(/\b(?:via|using|with)\b/g, ' '))
+  const words = goalTokens(text.replace(/\b(?:via|using|with)\b/g, ' ').replace(LOW_EFFORT, ' afk '))
   const amounts = []
   const amountWords = []
   const skills = []
   const rest = []
+  // "afk" (or "low effort", "idle") asks for the ways that need little attention: the AFK ones and the low effort ones.
+  let idle = false
   for (const w of words) {
     const amount = amountFor(w)
     if (amount) {
@@ -266,15 +268,22 @@ function methodFrom(text) {
       amountWords.push(w)
     }
     else if (METHOD_FILLER.has(w)) continue
+    else if (AFK_WORDS.has(w)) idle = true
     else {
       const named = skillsFor(w)
       if (named?.length === 1 && !skills.includes(named[0])) skills.push(named[0])
       else rest.push(w)
     }
   }
-  if (!rest.length || amounts.length > 1 || skills.length > 1) return null
+  if ((!rest.length && !(idle && skills.length === 1)) || amounts.length > 1 || skills.length > 1) return null
   const asked = rest.map((w) => stem(w))
-  const pool = TRAINING_METHODS.filter((m) => !skills.length || m.skill === skills[0])
+  let pool = TRAINING_METHODS.filter((m) => !skills.length || m.skill === skills[0])
+  if (idle) {
+    pool = pool.filter((m) => m.intensity === 'AFK' || m.intensity === 'Low')
+    if (!pool.length) return null
+    // Only the words of the line: "99 mining afk" lists every idle way, "99 mining afk motherlode" the idle ones that fit the rest.
+    if (!asked.length) return pool.length === 1 ? { skill: pool[0].skill, ...(amounts[0] || {}), method: pool[0].id, via: pool[0].name, minLevel: pool[0].minLevel } : chooseMethod(skills[0], rest, pool, amountWords, true)
+  }
   const fits = pool.filter((m) => asked.every((w) => wordFits(w, methodTokens(m))))
   // The words may be in what the method is, not in its name ("crossbow" for the bolts): with a skill named, every method that mentions them is offered to choose from.
   if (!fits.length) {

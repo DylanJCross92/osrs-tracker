@@ -31,6 +31,10 @@ const HARD = new Set(['hard', 'hardest', 'difficult', 'master', 'grandmaster', '
 const SHORT = new Set(['short', 'shortest', 'quick', 'quickest', 'fast', 'fastest'])
 const LONG = new Set(['long', 'longest'])
 
+/** "afk", "low effort", "idle"...: the words that ask for a way to train that takes little attention. */
+export const AFK_WORDS = new Set(MODES.afk)
+export const LOW_EFFORT = /\b(low|no|minimal)[\s-]+(effort|attention|intensity|clicks?|click intensity)\b/g
+
 /** The words that ask for a kind of training (afk, profit, cheap, fast...). */
 export const intentWords = () => Object.values(MODES).flat()
 

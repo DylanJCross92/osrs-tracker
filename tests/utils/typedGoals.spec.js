@@ -11,6 +11,7 @@ describe('parseTypedGoals', () => {
     for (const text of ['99 ranged', '99 range', 'ranged 99', 'ranged to 99', 'get level 99 ranged', '99ranged', 'Ranged99', 'lvl 99 range', 'max ranged', '99 rang', '99 ranged.']) expect(goals(text), text).toEqual([{ skill: 'Ranged', level: 99 }])
     expect(goals('70 wc')).toEqual([{ skill: 'Woodcutting', level: 70 }])
     expect(goals('50 rune crafting')).toEqual([{ skill: 'Runecraft', level: 50 }])
+    expect(goals('99 rcing')).toEqual([{ skill: 'Runecraft', level: 99 }])
     for (const skill of SKILL_NAMES) expect(goals(`93 ${skill}`), skill).toEqual([{ skill, level: 93 }])
   })
 

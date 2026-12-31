@@ -69,6 +69,22 @@ describe('a way to train', () => {
     expect(parseCommand('motherlode mine, 70 attack').goals.map((g) => g.skill)).toEqual(['Mining', 'Attack'])
   })
 
+  it('reads afk and low effort as the ways that need little attention', () => {
+    for (const line of ['99 rcing afk', '99 runecrafting low effort', '99 rc afk']) {
+      const c = parseCommand(line)
+      expect(c, line).not.toBeNull()
+      const picked = c.choices ? c.choices : [{ id: c.goals[0].method }]
+      expect(picked.length, line).toBeGreaterThan(0)
+      if (c.choices) {
+        expect(c.problem).toMatch(/AFK or low effort Runecraft/)
+        for (const x of c.choices) expect(x.skill).toBe('Runecraft')
+        expect(parseCommand(c.choices[0].say).goals[0]).toMatchObject({ skill: 'Runecraft', level: 99 })
+      } else expect(c.goals[0]).toMatchObject({ skill: 'Runecraft', level: 99 })
+    }
+    // Several words still narrow it, and a skill is still needed.
+    expect(parseCommand('afk')).toBeNull()
+  })
+
   it('says so when more than one way fits', () => {
     const c = parseCommand('99 agility rooftop')
     expect(c.problem).toMatch(/More than one Agility method fits/)

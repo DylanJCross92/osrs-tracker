@@ -2,9 +2,12 @@
   <article class="rlp">
     <header class="rlp-head">
       <div class="rlp-head-text">
-        <p class="rlp-badge"><i aria-hidden="true" />{{ page.badge }}</p>
-        <h1>{{ page.h1 }}</h1>
-        <p class="rlp-lead">{{ page.lead }}</p>
+        <div class="rlp-eyebrow">
+          <p class="rlp-badge"><i aria-hidden="true" />{{ page.badge }}</p>
+          <span class="rlp-status">{{ page.status }}</span>
+        </div>
+        <h1>{{ headStart }} <span>{{ headEnd }}</span></h1>
+        <p class="rlp-lead">{{ page.hook }}</p>
         <div class="rlp-cta">
           <button class="btn btn-primary" type="button" @click="jump('rlp-do', 'top')">What it will do <span aria-hidden="true">↓</span></button>
           <a class="rlp-link" href="#rlp-notify" @click.prevent="jump('rlp-notify', 'top_notify')">Tell me when it is out</a>
@@ -14,31 +17,35 @@
         </ul>
       </div>
 
-      <!-- The plugin's job in one picture: the game on one side, TickGains on the other. Only an example, so it is hidden from screen readers. -->
+      <!-- The plugin's job in one picture: what happens in the game, and what shows up on TickGains. Only an example, so it is hidden from screen readers. -->
       <figure class="rlp-flow" aria-hidden="true">
-        <div class="rlp-flow-game">
+        <div class="rlp-flow-head">
           <p class="rlp-flow-label">In the game</p>
-          <ul>
-            <li><img :src="CAPES[0]" alt="" /><span>Quest finished</span></li>
-            <li><img :src="skillIconSrc('Farming')" alt="" width="24" height="24" /><span>Crop planted</span></li>
-            <li><img :src="skillIconSrc('Overall')" alt="" width="24" height="24" /><span>Logged out</span></li>
-          </ul>
-        </div>
-        <div class="rlp-flow-pipe"><span class="rlp-flow-chip">RuneLite</span><i /><i /><i /></div>
-        <div class="rlp-flow-site">
+          <span class="rlp-flow-chip">RuneLite</span>
           <p class="rlp-flow-label is-gold">On TickGains</p>
-          <ul>
-            <li><b>✓</b><span>Quest ticked</span></li>
-            <li><b>✓</b><span>Timer started</span></li>
-            <li><b>✓</b><span>Stats fetched</span></li>
-          </ul>
         </div>
+        <ul class="rlp-flow-rows">
+          <li v-for="(r, i) in FLOW" :key="r.game" :style="{ '--i': i }">
+            <div class="rlp-flow-in">
+              <img v-if="r.cape" :src="CAPES[0]" alt="" />
+              <i v-else class="rlp-flow-glyph">{{ r.glyph }}</i>
+              <span><b>{{ r.game }}</b><small>{{ r.gameSub }}</small></span>
+            </div>
+            <i class="rlp-flow-link" />
+            <div class="rlp-flow-out">
+              <em>✓</em>
+              <span><b>{{ r.site }}</b><small>{{ r.siteSub }}</small></span>
+            </div>
+          </li>
+        </ul>
       </figure>
     </header>
 
     <section id="rlp-do" class="rlp-shows" aria-labelledby="rlp-do-h">
-      <h2 id="rlp-do-h">What it will do</h2>
-
+      <header class="rlp-intro">
+        <h2 id="rlp-do-h">What it will do</h2>
+        <p class="rlp-intro-lead">{{ page.featuresLead }}</p>
+      </header>
       <div v-for="(f, i) in page.features" :key="f.key" class="rlp-show" :class="{ 'is-flip': i % 2 === 1 }">
         <div class="rlp-show-text">
           <span class="rlp-n" aria-hidden="true">{{ i + 1 }}</span>
@@ -126,7 +133,10 @@
     </section>
 
     <section aria-labelledby="rlp-how-h">
-      <h2 id="rlp-how-h">How it will work</h2>
+      <header class="rlp-intro">
+        <h2 id="rlp-how-h">How it will work</h2>
+        <p class="rlp-intro-lead">{{ page.intros.how }}</p>
+      </header>
       <ol class="rlp-steps">
         <li v-for="(s, i) in page.steps" :key="s.title">
           <span class="rlp-n" aria-hidden="true">{{ i + 1 }}</span>
@@ -137,8 +147,11 @@
     </section>
 
     <section aria-labelledby="rlp-priv-h">
-      <h2 id="rlp-priv-h">{{ page.private.heading }}</h2>
-      <p class="rlp-sub">{{ page.private.lead }}</p>
+      <header class="rlp-intro">
+        <h2 id="rlp-priv-h">{{ page.private.heading }}</h2>
+        <p class="rlp-intro-lead">{{ page.intros.private }}</p>
+        <p class="rlp-intro-sub">{{ page.private.lead }}</p>
+      </header>
       <div class="rlp-data">
         <div>
           <h3>What it sends</h3>
@@ -149,11 +162,14 @@
           <ul class="rlp-no"><li v-for="t in page.private.never" :key="t">{{ t }}</li></ul>
         </div>
       </div>
-      <p class="rlp-sub">More in the <RouterLink :to="{ name: 'privacy' }">privacy policy</RouterLink>.</p>
+      <p class="rlp-sub rlp-priv-note">More in the <RouterLink :to="{ name: 'privacy' }">privacy policy</RouterLink>.</p>
     </section>
 
     <section class="rlp-faq" aria-labelledby="rlp-faq-h">
-      <h2 id="rlp-faq-h">Common questions</h2>
+      <header class="rlp-intro">
+        <h2 id="rlp-faq-h">Common questions</h2>
+        <p class="rlp-intro-lead">{{ page.intros.faq }}</p>
+      </header>
       <details v-for="f in page.faq" :key="f.q">
         <summary>{{ f.q }}</summary>
         <p>{{ f.a }}</p>
@@ -161,7 +177,19 @@
     </section>
 
     <section id="rlp-notify" class="rlp-end" aria-labelledby="rlp-end-h">
-      <h2 id="rlp-end-h">Be the first to know</h2>
+      <header class="rlp-intro">
+        <h2 id="rlp-end-h">Be the first to know</h2>
+        <p class="rlp-intro-lead">{{ page.intros.end }}</p>
+      </header>
+      <!-- Where it is up to: done steps filled in, the one it is on marked -->
+      <ol class="rlp-road" aria-label="Where the plugin is up to">
+        <li v-for="(s, i) in page.stages" :key="s.title" :class="{ 'is-done': i < stageNow, 'is-now': i === stageNow }" :aria-current="i === stageNow ? 'step' : null">
+          <span class="rlp-road-dot" aria-hidden="true">{{ i < stageNow ? '✓' : i + 1 }}</span>
+          <b>{{ s.title }}</b>
+          <small>{{ s.text }}</small>
+          <em v-if="i === stageNow">We are here</em>
+        </li>
+      </ol>
       <EmailSignup source="runelite" variant="card" heading="Tell me when the plugin is out" blurb="One email the day it is on the Plugin Hub, and news of new features after that." />
       <p v-if="loggedIn" class="rlp-sub">You are signed in, so the RuneLite tab in <RouterLink :to="{ name: 'account' }">My account</RouterLink> is where it will appear, and you can follow the <RouterLink :to="{ name: 'releaseNotes' }">release notes</RouterLink> for the day it opens.</p>
       <p class="rlp-sub">Until then you can tick quests and diaries by hand in the <RouterLink :to="{ name: 'quests' }" @click="track('runelite_page_cta', { where: 'quests' })">quest tracker</RouterLink>, and everything else on TickGains works the same without it.</p>
@@ -179,6 +207,12 @@ import { skillIconSrc } from '@/utils/osrsSkills'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
 
+// The hero picture: one thing that happens in the game beside what it does on TickGains.
+const FLOW = [
+  { cape: true, game: 'Quest finished', gameSub: 'Dragon Slayer II', site: 'Quest ticked', siteSub: '188 of 213 quests' },
+  { glyph: '::', game: 'Claim it', gameSub: '::tickgains claim', site: 'Profile claimed', siteSub: 'No password' },
+  { glyph: 'Aa', game: 'Name changed', gameSub: 'oldname → new', site: 'Profile moved', siteSub: 'History kept' },
+]
 const CAPES = [gameImage('render', 'Quest_point_cape_detail.png'), gameImage('render', 'Achievement_diary_cape_detail.png')]
 // The examples drawn on the page. Names are placeholders: nothing here is anyone's real data.
 const QUESTS = [
@@ -200,6 +234,12 @@ const GAINS = [
 ]
 
 const page = RUNELITE_PLUGIN
+// Every step is done once it is on the Plugin Hub.
+const stageNow = page.live ? page.stages.length : page.stage
+// The heading with its last word set apart, so it can wear the gold.
+const headWords = page.h1.split(' ')
+const headEnd = headWords.pop()
+const headStart = headWords.join(' ')
 const { loggedIn } = useAuth()
 setPageMeta({ title: page.title.replace(' | TickGains', ''), description: page.description, path: page.path })
 

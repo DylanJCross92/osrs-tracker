@@ -1,7 +1,7 @@
 /* Used by: views/RunelitePluginView.vue (as wide as the rest of the site: .app-main sets the width) */
 .rlp { display: grid; gap: 0; width: 100%; padding: 8px 0 48px; }
 .rlp > * { padding-top: 56px; }
-.rlp > .rlp-head { padding-top: 0; padding-bottom: 56px; }
+.rlp > .rlp-head { padding-top: 0; padding-bottom: 48px; }
 .rlp h1, .rlp h2, .rlp h3 { margin: 0; overflow-wrap: break-word; }
 .rlp h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -0.02em; }
 .rlp h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.15; }
@@ -14,11 +14,16 @@
 .rlp > section:last-child { padding-bottom: 0; }
 .rlp-sub { margin: 0; max-width: 72ch; color: var(--muted); line-height: 1.6; }
 .rlp-sub a { color: var(--gold-bright); }
+/* The closing notes under the signup and the privacy list sit in the middle, like the headings above them */
+.rlp-end .rlp-sub, .rlp-priv-note { justify-self: center; max-width: 62ch; text-align: center; }
 
 /* ---------- top: the pitch and the plugin's job in one picture ---------- */
 .rlp-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 32px 56px; }
-.rlp-head-text { display: grid; gap: 18px; min-width: 0; }
-.rlp-lead { margin: 0; max-width: 60ch; color: var(--muted); font-size: 1.1rem; line-height: 1.6; }
+.rlp-head-text { display: grid; gap: 20px; min-width: 0; }
+.rlp-lead { margin: 0; max-width: 34ch; color: var(--text); font-size: 1.4rem; line-height: 1.4; font-weight: 500; }
+.rlp-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rlp h1 { color: var(--text); }
+.rlp h1 span { background: linear-gradient(90deg, var(--gold-bright), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .rlp-badge { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin: 0; padding: 3px 12px 3px 10px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .rlp-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(var(--gold-rgb), 0.18); }
 .rlp-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
@@ -27,25 +32,53 @@
 .rlp-ticks { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; }
 .rlp-ticks li::before { content: '✓'; margin-right: 7px; color: var(--xp-green); font-weight: 800; }
 
-.rlp-flow { display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); align-items: stretch; gap: 0; margin: 0; padding: 22px 18px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(180deg, var(--panel-alt), var(--panel)); }
-.rlp-flow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.rlp-flow li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-size: 0.9rem; font-weight: 600; }
-.rlp-flow li span { min-width: 0; overflow-wrap: anywhere; }
-.rlp-flow li img { flex: none; width: 24px; height: 24px; object-fit: contain; }
-.rlp-flow-label { margin: 0 0 10px; color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-.rlp-flow-label.is-gold { color: var(--gold); }
-.rlp-flow-site li b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.16); color: var(--gold-bright); font-size: 0.74rem; }
-.rlp-flow-pipe { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
-.rlp-flow-pipe::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, var(--border-strong), var(--gold), var(--border-strong)); }
-.rlp-flow-chip { position: relative; z-index: 1; padding: 3px 9px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); color: var(--gold-bright); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; }
-.rlp-flow-pipe i { position: relative; z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: 0.5; animation: rlp-pulse 2.4s ease-in-out infinite; }
-.rlp-flow-pipe i:nth-of-type(2) { animation-delay: 0.3s; }
-.rlp-flow-pipe i:nth-of-type(3) { animation-delay: 0.6s; }
+.rlp-status { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.rlp-flow { position: relative; display: grid; gap: 12px; margin: 0; padding: 18px 18px 18px; border: 1px solid var(--border-strong); border-radius: 18px; background: radial-gradient(120% 80% at 100% 0%, rgba(var(--gold-rgb), 0.07), transparent 60%), linear-gradient(180deg, var(--panel-alt), var(--panel)); }
+.rlp-flow-head { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); align-items: center; }
+.rlp-flow-label { margin: 0; color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.rlp-flow-label.is-gold { grid-column: 3; color: var(--gold); }
+.rlp-flow-chip { justify-self: center; white-space: nowrap; padding: 3px 9px; border: 1px solid var(--gold); border-radius: 999px; background: var(--panel); color: var(--gold-bright); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; }
+.rlp-flow-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rlp-flow-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); align-items: center; }
+.rlp-flow-in, .rlp-flow-out { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 54px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); }
+.rlp-flow-out { border-color: rgba(var(--gold-rgb), 0.38); background: linear-gradient(180deg, rgba(var(--gold-rgb), 0.08), var(--bg)); }
+.rlp-flow-in > span, .rlp-flow-out > span { display: grid; gap: 1px; min-width: 0; }
+/* Two lines in every box: a title and one small line, never more */
+.rlp-flow b { font-size: 0.92rem; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rlp-flow small { color: var(--muted); font-size: 0.76rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rlp-flow-glyph { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); font-size: 0.8rem; font-style: normal; font-weight: 800; }
+.rlp-flow-in img { flex: none; width: 30px; height: 30px; object-fit: contain; }
+.rlp-flow-out em { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--gold-rgb), 0.18); color: var(--gold-bright); font-size: 0.85rem; font-style: normal; font-weight: 800; }
+/* The line between the two, with a dot that travels along it */
+.rlp-flow-link { position: relative; display: block; height: 1px; margin: 0 4px; background: linear-gradient(90deg, var(--border-strong), var(--gold), var(--border-strong)); }
+.rlp-flow-link::after { content: ''; position: absolute; top: -3px; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 10px rgba(var(--gold-rgb), 0.8); animation: rlp-travel 2.8s ease-in-out infinite; animation-delay: calc(var(--i) * 0.5s); }
+@keyframes rlp-travel { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 7px); opacity: 0; } }
+/* Where the plugin is up to: a path of four steps, the done ones in gold and the current one glowing */
+.rlp-road { list-style: none; margin: 0; padding: 8px 0 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rlp-road li { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0 10px; text-align: center; }
+.rlp-road li:not(:last-child)::before { content: ''; position: absolute; top: 19px; left: calc(50% + 28px); right: calc(-50% + 28px); height: 2px; border-radius: 2px; background: var(--border-strong); }
+.rlp-road li.is-done:not(:last-child)::before { background: linear-gradient(90deg, var(--gold), var(--gold)); }
+.rlp-road li.is-now:not(:last-child)::before { background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 12px); }
+.rlp-road-dot { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border: 2px solid var(--border-strong); border-radius: 50%; background: var(--bg); color: var(--muted); font-weight: 800; }
+.rlp-road .is-done .rlp-road-dot { border-color: var(--gold); background: var(--gold); color: #1a1408; }
+.rlp-road .is-now .rlp-road-dot { border-color: var(--gold-bright); color: var(--gold-bright); box-shadow: 0 0 0 5px rgba(var(--gold-rgb), 0.16); animation: rlp-glow 2.4s ease-in-out infinite; }
+.rlp-road b { font-size: 1rem; }
+.rlp-road small { max-width: 22ch; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.rlp-road li:not(.is-done):not(.is-now) b { color: var(--muted); }
+.rlp-road em { margin-top: 4px; padding: 2px 10px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-bright); font-size: 0.7rem; font-style: normal; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+@keyframes rlp-glow { 0%, 100% { box-shadow: 0 0 0 4px rgba(var(--gold-rgb), 0.1); } 50% { box-shadow: 0 0 0 9px rgba(var(--gold-rgb), 0.22); } }
 @keyframes rlp-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 
 /* ---------- what it does: one row each, text beside a drawn example ---------- */
 .rlp-shows { gap: 0; }
-.rlp-shows > h2 { margin-bottom: 8px; }
+.rlp-intro { display: grid; justify-items: center; gap: 12px; padding-bottom: 12px; text-align: center; }
+.rlp-intro + .rlp-show { border-top: 0; padding-top: 28px; }
+.rlp > .rlp-shows { padding-top: 44px; }
+/* A small gold label over one bold line, centred, so the part reads as an introduction and not a fourth heading */
+.rlp-intro h2 { color: var(--gold); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
+.rlp-intro-sub { margin: 0; max-width: 62ch; color: var(--muted); line-height: 1.6; }
+.rlp-intro-lead { margin: 0; max-width: 22ch; color: var(--text); font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.rlp-show { scroll-margin-top: 90px; }
 .rlp-show { padding: 40px 0; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 24px 64px; }
 .rlp-show.is-flip .rlp-show-text { order: 2; }
 .rlp-show-text { display: grid; gap: 10px; align-content: center; min-width: 0; }
@@ -127,7 +160,6 @@
 .rlp-yes li::before { content: '✓'; color: #6fcf8e; background: rgba(111, 207, 142, 0.14); }
 .rlp-no li::before { content: '✕'; color: var(--muted); background: rgba(255, 255, 255, 0.06); }
 
-.rlp-faq h2 { margin-bottom: 8px; }
 .rlp-faq details { border-top: 1px solid var(--border); }
 .rlp-faq details:last-of-type { border-bottom: 1px solid var(--border); }
 .rlp-faq summary { position: relative; padding: 16px 36px 16px 0; font-weight: 700; cursor: pointer; list-style: none; }
@@ -154,14 +186,29 @@
 }
 @media (max-width: 480px) {
   .rlp-show { padding: 32px 0; }
-  .rlp-flow { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); padding: 16px 10px; }
-  .rlp-flow li { padding: 8px 6px; gap: 6px; font-size: 0.8rem; }
-  .rlp-flow li img { width: 20px; height: 20px; }
-  .rlp-flow-chip { font-size: 0.6rem; padding: 2px 6px; }
+  .rlp-flow { padding: 16px 10px; }
+  .rlp-flow-head, .rlp-flow-rows > li { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); }
+  .rlp-flow-in, .rlp-flow-out { gap: 8px; padding: 8px; min-height: 64px; }
+  .rlp-flow-in img, .rlp-flow-glyph, .rlp-flow-out em { display: none; }
+  .rlp-flow b { font-size: 0.82rem; }
+  .rlp-flow small { font-size: 0.7rem; }
+  .rlp-flow-chip { display: none; }
+  .rlp-flow-link { margin: 0 2px; }
   .rlp-vis { padding: 14px 14px; }
   .rlp-vis-head { flex-wrap: wrap; }
   .rlp-big { font-size: 1.7rem; }
 }
+@media (max-width: 700px) {
+  /* One under another, the line running down beside the dots */
+  .rlp-road { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-left: 4px; }
+  .rlp-road li { grid-template-columns: 40px minmax(0, 1fr); justify-items: start; column-gap: 16px; padding: 0; text-align: left; }
+  .rlp-road li:not(:last-child)::before { top: 44px; bottom: -20px; left: 19px; right: auto; width: 2px; height: auto; }
+  .rlp-road-dot { grid-row: span 3; margin: 0; }
+  .rlp-road em { justify-self: start; }
+}
+@media (max-width: 480px) {
+  .rlp-lead { font-size: 1.1rem; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .rlp-flow-pipe i, .rlp-live i, .rlp-rows li.is-new .rlp-tick, .rlp-chat-input i { animation: none; }
+  .rlp-road .is-now .rlp-road-dot, .rlp-flow-link::after, .rlp-live i, .rlp-rows li.is-new .rlp-tick, .rlp-chat-input i { animation: none; }
 }
