@@ -414,7 +414,11 @@ export async function pendingRequestCounts(userId) {
   return rows
 }
 
-/** Takes a member out. Owners and moderators can remove anyone (only the owner a moderator); the account that owns an RSN can remove its own. */
+/**
+ * Takes a member out. Owners and moderators can remove anyone except the owner (only the owner a moderator); the account that owns an RSN can remove its
+ * own. The owner's own profile is never taken out, by anyone, the owner included: a clan without its owner has nobody to run it, so an owner who is done
+ * deletes the clan instead.
+ */
 export async function removeMember(user, clan, username) {
   const player = await getPlayerByUsername(username)
   if (!player) throw new ClanError('That player is not in this clan.', 404)
@@ -423,9 +427,8 @@ export async function removeMember(user, clan, username) {
   const role = await roleOf(clan, user.id)
   const owned = await ownedPlayerIds(user.id)
   const isSelf = owned.includes(player.id)
-  // The owner's own profile can only be taken out by the owner, never by a moderator.
   const ownersProfile = (await ownedPlayerIds(clan.owner_user_id)).includes(player.id)
-  if (ownersProfile && role !== 'owner') throw new ClanError('The clan owner cannot be removed.', 403)
+  if (ownersProfile) throw new ClanError(role === 'owner' ? 'The owner cannot leave the clan. Delete the clan if you are done with it.' : 'The clan owner cannot be removed.', 403)
   const allowed = isSelf || role === 'owner' || (role === 'mod' && rows[0].role !== 'mod')
   if (!allowed) throw new ClanError('Only the clan owner or a moderator can remove members.', 403)
   await pool.query('DELETE FROM clan_members WHERE clan_id = $1 AND player_id = $2', [clan.id, player.id])

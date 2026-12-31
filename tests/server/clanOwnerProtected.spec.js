@@ -47,8 +47,13 @@ describe('removing members from a clan', () => {
     expect(deleted()).toBe(true)
   })
 
-  it('lets the owner take their own profile out', async () => {
-    await removeMember({ id: 100 }, CLAN, 'owner')
-    expect(deleted()).toBe(true)
+  it('never lets the owner leave their own clan (they delete it instead)', async () => {
+    await expect(removeMember({ id: 100 }, CLAN, 'owner')).rejects.toMatchObject({ status: 403, message: expect.stringContaining('cannot leave') })
+    expect(deleted()).toBe(false)
+  })
+
+  it('does not let a moderator or anyone else take the owner out either', async () => {
+    await expect(removeMember({ id: 200 }, CLAN, 'owner')).rejects.toMatchObject({ status: 403 })
+    expect(deleted()).toBe(false)
   })
 })
