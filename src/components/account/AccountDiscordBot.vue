@@ -57,6 +57,7 @@ const COMMANDS = [
   { name: '/price', text: 'Live Grand Exchange prices and how they moved, with item names suggested as you type.' },
   { name: '/xp', text: 'The XP to any level and how long it takes at your own recent pace.' },
   { name: '/compare', text: 'Two players side by side.' },
+  { name: '/invite', text: 'A message with your invite link to post in a channel. Friends who join from it and claim their profile follow you back.' },
   { name: '/me', text: 'Link or forget your player name (set, show, clear).' },
 ]
 

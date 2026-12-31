@@ -98,6 +98,7 @@ const DEFINITIONS = [
       { type: SUB_COMMAND, name: 'info', description: 'Members, XP this week, who runs it and what is on.', options: [clanOption()] },
     ],
   },
+  { name: 'invite', description: 'Share your TickGains invite link. Friends who join and claim their profile follow you back.', options: [playerOption('Your player. Leave it out to use yours (set with /me set).')] },
   {
     name: 'me',
     description: 'Link your player name, so the other commands work without typing it.',
@@ -182,6 +183,24 @@ export function notice(text) {
 
 /** The year new year's resolutions are for: next year from November on, else this one (the same rule as the page). */
 export const resolutionsYear = (now = new Date()) => now.getFullYear() + (now.getMonth() >= 10 ? 1 : 0)
+
+/** The invite link for a player: opens the head-to-head with them and, once a friend signs up and claims a profile, connects the two. */
+export const inviteLink = (player) => `${SITE()}/invite/${encodeURIComponent(player.username)}${player.mode === 'hardcore' ? '?world=hardcore' : ''}`
+
+/** /invite: a message to post in a channel. `weekXp` is the player's XP gained this week, when known. */
+export function inviteReply(player, { weekXp = 0 } = {}) {
+  const name = escapeMd(player.displayName)
+  const url = inviteLink(player)
+  const e = {
+    color: GOLD,
+    url,
+    footer,
+    title: `${player.displayName} invited you to TickGains`,
+    description: `${name} tracks their Old School RuneScape gains on TickGains. Open the link to see how you stack up${weekXp > 0 ? `, ${name} gained **${compact(weekXp)} XP** this week` : ''}. Create a free account and claim your profile and you follow each other.\n\n[Join ${name} on TickGains](${url})`,
+  }
+  if (weekXp > 0) e.image = { url: `${SITE()}/api/players/${encodeURIComponent(player.username)}/challenge/image.png${player.mode === 'hardcore' ? '?mode=hardcore' : ''}` }
+  return { embeds: [e] }
+}
 
 /** /resolutions: a link to the page, opened on the player when there is one. The hours are worked out on the page, from the planner. */
 export function resolutionsReply(player = null, { now = new Date(), saved = null } = {}) {

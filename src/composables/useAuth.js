@@ -6,9 +6,10 @@ import { notificationsApi } from '@/api/notifications'
 import { linkAccountData, unlinkAccountData } from '@/utils/accountData'
 import { useRivals } from '@/composables/useRivals'
 import { useGainPeriod } from '@/composables/useGainPeriod'
-import { setAccountInternal } from '@/utils/analytics'
+import { setAccountInternal, track } from '@/utils/analytics'
 import { meForProfiles } from '@/utils/identity'
 import { useProfileSettings } from '@/composables/useProfileSettings'
+import { forgetInvite, readInvite } from '@/utils/invite'
 
 // Accounts keep a few preferences (your OSRS name, your rivals, the gain period) so they follow you between devices.
 // Everything still works with no account: the same values live in this browser's localStorage as before. When you are
@@ -251,7 +252,13 @@ export function initAuth() {
 
 /** Creates the account. It does not sign anyone in: the email has to be confirmed first. Returns { email, emailSent }. */
 export async function signUp({ email, password, confirmPassword, newsletter, website }) {
+  const invite = readInvite()
   const res = await authApi.signup({ email, password, confirmPassword, newsletter, website, settings: snapshot() })
+  // The invite went along with the sign-up, so this browser does not need to remember it any more.
+  if (invite) {
+    forgetInvite()
+    track('invite_signup', { source: invite.source })
+  }
   // On a developer's own machine the server confirms the account and signs it in at once (no email can be sent there).
   if (res.signedIn && res.user) await setUser(res.user, { fresh: true })
   return res

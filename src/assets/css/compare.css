@@ -277,3 +277,4 @@
 .cmp-challenge { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: rgba(var(--gold-bright-rgb), 0.08); color: var(--text); font-size: 0.95rem; }
 .cmp-challenge svg { flex: none; color: var(--gold); }
 .cmp-challenge b { color: var(--gold-bright); }
+.cmp-invite-link { padding: 0; color: var(--gold-bright); background: none; border: 0; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }

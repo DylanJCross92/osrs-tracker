@@ -21,6 +21,7 @@ import { challengesRouter } from './routes/challenges.routes.js'
 import { wantedMode } from './routes/cards.routes.js'
 import { parsePlanLink, planLinkText } from './utils/planLink.js'
 import { followsRouter } from './routes/follows.routes.js'
+import { friendsRouter } from './routes/friends.routes.js'
 import { campfiresRouter } from './routes/campfires.routes.js'
 import { profilePagesRouter } from './routes/profilePages.routes.js'
 import { goalsRouter } from './routes/goals.routes.js'
@@ -131,6 +132,7 @@ app.use('/api', adminPlayersRouter)
 app.use('/api', notificationsRouter)
 app.use('/api', challengesRouter)
 app.use('/api', followsRouter)
+app.use('/api', friendsRouter)
 app.use('/api', campfiresRouter)
 app.use('/api', profilePagesRouter)
 app.use('/api', goalsRouter)
@@ -791,6 +793,28 @@ if (distExists) {
             : `${name} is challenging you in Old School RuneScape. Compare your stats head to head on TickGains, no sign-up needed.`,
           imageUrl: weekly ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/challenge/image.png${player.mode === 'hardcore' ? '?mode=hardcore' : ''}` : `${SITE_URL}/og-default.png`,
           pageUrl: `${SITE_URL}/challenge/${encodeURIComponent(player.username)}${player.mode === 'hardcore' ? '?world=hardcore' : ''}`,
+          noindex: true,
+        }),
+      )
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // An invite link from a claimed player ("add me on TickGains"). The SPA sends the visitor on to Compare; this gives the link its preview.
+  // Invite pages are noindex, they exist to be sent to a friend.
+  app.get('/invite/:username', async (req, res, next) => {
+    try {
+      const player = await getPlayerByUsername(req.params.username, wantedMode(req))
+      if (!player) return res.sendFile(path.join(distPath, 'index.html'))
+      const weekly = await getWeeklyCardData(player.id, 'Overall', 'week').catch(() => null)
+      const name = player.displayName
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: `${name} invited you to TickGains`,
+          description: `${name} tracks their Old School RuneScape gains on TickGains. See how you stack up against them and follow each other's progress, free and no sign-up needed.`,
+          imageUrl: weekly?.xpGained > 0 ? `${SITE_URL}/api/players/${encodeURIComponent(player.username)}/challenge/image.png${player.mode === 'hardcore' ? '?mode=hardcore' : ''}` : `${SITE_URL}/og-default.png`,
+          pageUrl: `${SITE_URL}/invite/${encodeURIComponent(player.username)}${player.mode === 'hardcore' ? '?world=hardcore' : ''}`,
           noindex: true,
         }),
       )

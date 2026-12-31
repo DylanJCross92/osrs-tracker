@@ -31,6 +31,12 @@ const KINDS = {
   cheer: { icon: 'heart', tone: 'rose' },
   new_follower: { icon: 'userPlus', tone: 'green' },
   challenge_accepted: { icon: 'bolt', tone: 'blue' },
+  // A friend who came from your invite link claimed their profile, and you now follow each other.
+  friend_joined: { icon: 'userPlus', tone: 'green' },
+  friend_linked: { icon: 'userPlus', tone: 'green' },
+  // Someone asked to be your friend (answer it in the Friends tab), and someone said yes to your request.
+  friend_request: { icon: 'userPlus', tone: 'gold', action: 'Respond' },
+  friend_accepted: { icon: 'userPlus', tone: 'green' },
   claim_approved: { icon: 'shieldCheck', tone: 'green' },
   // RuneLite saw a name change in the game and moved the owner's profile to the new name.
   profile_renamed: { icon: 'shieldCheck', tone: 'green' },

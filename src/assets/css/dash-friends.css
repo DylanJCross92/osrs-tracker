@@ -1,0 +1,21 @@
+/* The Friends card on the logged-in home page (components/dashboard/DashFriends.vue). */
+.dfr { font-size: 0.85rem; }
+.dfr .dfr-empty { margin: 0; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.dfr .btn { padding: 6px 12px; font-size: 0.82rem; }
+.dfr .dash-more { font-size: 0.82rem; }
+.dfr .dash-card-head { align-items: center; }
+.dfr-dots { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: -4px -6px -4px 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background 0.12s ease, color 0.12s ease; }
+.dfr-dots:hover, .dfr-dots:focus-visible { background: var(--panel-alt); color: var(--gold-bright); }
+.dfr-req { display: block; margin: 0 0 10px; padding: 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+.dfr-req:hover { filter: brightness(1.12); text-decoration: none; }
+.dfr-list { list-style: none; margin: 0 0 4px; padding: 0; }
+.dfr-list li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.dfr-list li:first-child { border-top: 0; padding-top: 0; }
+.dfr-av { flex: none; display: block; width: 28px; height: 28px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; box-sizing: border-box; }
+.dfr-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; }
+.dfr-xp { flex: none; color: var(--gold-bright); font-variant-numeric: tabular-nums; font-weight: 600; }
+.dfr-xp.is-zero { color: var(--muted); font-weight: 400; }
+.dfr-more { margin: 0 0 4px; color: var(--muted); font-size: 0.78rem; }
+.dfr-invite { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.dfr-invite small { color: var(--muted); font-size: 0.76rem; }
+.dfr-sk { height: 28px; margin: 0 0 12px; }

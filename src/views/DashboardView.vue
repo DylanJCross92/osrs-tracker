@@ -109,6 +109,8 @@
         </div>
 
         <aside class="dash-side">
+          <!-- Friends: the ones who joined from your invite link, ranked by this week, and the link. Needs a claimed profile. -->
+          <DashFriends v-if="profiles.length" />
           <FollowingStrip v-if="following.length" />
           <section v-else class="card dash-card">
             <h2 class="sec-title">Following</h2>
@@ -171,6 +173,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CampfireFact from '@/components/campfires/CampfireFact.vue'
 import DashClans from '@/components/dashboard/DashClans.vue'
+import DashFriends from '@/components/dashboard/DashFriends.vue'
 import DashGetStarted from '@/components/dashboard/DashGetStarted.vue'
 import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
@@ -194,7 +197,7 @@ import { goalsApi } from '@/api/goals'
 import { playersApi } from '@/api/players'
 import { recordsApi } from '@/api/records'
 import { useAuth } from '@/composables/useAuth'
-import { useFollowing } from '@/composables/useFollowing'
+import { useFollowingOutsideFriends } from '@/composables/useFriends'
 import { useToast } from '@/composables/useToast'
 import { useRequirements } from '@/composables/useRequirements'
 import { useAccountType } from '@/composables/useAccountType'
@@ -221,7 +224,7 @@ const router = useRouter()
 const store = usePlayersStore()
 const { profiles, profilesReady, loggedIn } = useAuth()
 const { me, clearMe } = useRivals()
-const { following } = useFollowing()
+const { names: following } = useFollowingOutsideFriends()
 const { confirmations, respect, setCharacter } = useRequirements()
 const { members, build } = useAccountType()
 

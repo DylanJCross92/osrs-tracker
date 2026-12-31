@@ -8,6 +8,7 @@ import { linkVisitor, noteActivity, recordLogin } from '../services/events.servi
 import { askedNotToTrack, cleanVisitorId } from '../utils/events.js'
 import { subscribe } from '../services/subscribers.service.js'
 import { notifyNewAccount } from '../services/notify.service.js'
+import { recordInvite } from '../services/friends.service.js'
 import {
   AuthError,
   SESSION_DAYS,
@@ -133,6 +134,8 @@ authRouter.post(
     const user = await signUp(body.email, body.password, body.confirmPassword, body.settings)
     const token = await createVerification(user.id, body.newsletter === true)
     linkBrowser(req, user, { keepPlans: true })
+    // Which claimed player's invite or challenge link this person came through, if any (see friends.service.js).
+    recordInvite(user.id, body.invite).catch(() => {})
     // Tell the owner right away; the visitor is not kept waiting on it.
     countUsers()
       .then((total) => notifyNewAccount({ email: user.email, total }))

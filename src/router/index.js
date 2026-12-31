@@ -85,6 +85,18 @@ const routes = [
       return { name: 'compare', query: { vs: them, from: 'challenge', ...hw } }
     },
   },
+  // An invite link from a claimed player. The same as a challenge link, but it opens a friendly "invited you" banner instead of a dare.
+  {
+    path: '/invite/:username',
+    redirect: (to) => {
+      const them = to.params.username
+      const { me } = useRivals()
+      const hw = to.query.world === 'hardcore' ? { bw: 'hardcore' } : {}
+      if (me.value && me.value.toLowerCase() === String(them).toLowerCase() && !hw.bw) return { name: 'playerDetail', params: { username: them } }
+      if (me.value) return { name: 'compare', params: { a: me.value, b: them }, query: { from: 'invite', ...hw } }
+      return { name: 'compare', query: { vs: them, from: 'invite', ...hw } }
+    },
+  },
   // Accounts. Logging in, signing up and resetting a password share one view; the account page needs a login.
   { path: '/login', name: 'login', component: () => import('@/views/AuthView.vue'), props: { mode: 'login' }, meta: { guestOnly: true } },
   { path: '/signup', name: 'signup', component: () => import('@/views/AuthView.vue'), props: { mode: 'signup' }, meta: { guestOnly: true } },

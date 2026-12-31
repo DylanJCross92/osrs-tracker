@@ -19,6 +19,9 @@
         <button v-if="canNativeShare" class="btn btn-ghost" type="button" @click="nativeShare"><ShareIcon name="share" />More…</button>
       </div>
       <p class="empty-hint share-modal-hint">Paste the link into Discord, a clan chat or a text. It shows this card, and your friend sees the two of you side by side after typing their RSN. No sign-up. The numbers update as you play.</p>
+      <p v-if="selectedProfile?.username" class="empty-hint share-modal-hint rec-share-invite">
+        Want them to join and follow you back? <CopyButton class="btn-text" :action="copyInvite">Copy my invite link</CopyButton>
+      </p>
     </div>
   </div>
 </template>
@@ -31,6 +34,8 @@ import ShareIcon from '@/components/ShareIcon.vue'
 import { useToast } from '@/composables/useToast'
 import { challengeImageUrl, challengeText, challengeUrl } from '@/utils/challenge'
 import { track } from '@/utils/analytics'
+import { useAuth } from '@/composables/useAuth'
+import { inviteUrl } from '@/utils/invite'
 
 const props = defineProps({
   username: { type: String, required: true },
@@ -43,6 +48,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['close'])
 const { showToast } = useToast()
+const { selectedProfile } = useAuth()
 
 const imageUrl = computed(() => challengeImageUrl(props.username, props.mode))
 const link = computed(() => challengeUrl(props.username, props.mode))
@@ -71,6 +77,12 @@ function copyLink() {
 function copyMessage() {
   sent('copy_message')
   return copy(`${text.value} ${link.value}`, 'Message copied!')
+}
+
+// Your own invite link (it is made from the profile you own), next to the challenge for this card.
+function copyInvite() {
+  track('invite_share', { method: 'copy_link', source: 'challenge_modal' })
+  return copy(inviteUrl(selectedProfile.value.username, selectedProfile.value.mode), 'Invite link copied! Send it to a friend.')
 }
 
 async function copyImage() {

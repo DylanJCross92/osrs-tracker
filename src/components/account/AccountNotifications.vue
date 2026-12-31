@@ -60,7 +60,7 @@ const GROUPS = [
   { id: 'mine', label: 'My goals and milestones', hint: 'When you reach a goal you set, a milestone like a new 99, or unlock a profile theme.' },
   { id: 'prices', label: 'Item price alerts', hint: 'When an item you set a price alert on reaches your price.' },
   { id: 'following', label: 'Players I follow', hint: 'When someone you follow reaches a goal or milestone.' },
-  { id: 'social', label: 'Followers, challenges and congratulations', hint: 'When someone follows you, accepts your challenge or congratulates you.' },
+  { id: 'social', label: 'Followers, friends, challenges and congratulations', hint: 'When someone follows you, joins from your invite link, accepts your challenge or congratulates you.' },
 ]
 
 const items = ref([])

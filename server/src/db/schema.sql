@@ -1103,3 +1103,31 @@ CREATE TABLE IF NOT EXISTS clan_activity_cache (
   value       JSONB NOT NULL,
   computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Who brought whom. A visitor who arrived through a claimed player's invite (or challenge) link and then signed up is recorded here, one row per
+-- new account (the first link wins). claimed_at is when that account's profile claim first became verified, which is when the two accounts follow
+-- each other; unlinked_at is when either of them undid that. See friends.service.js.
+CREATE TABLE IF NOT EXISTS friend_invites (
+  invitee_user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  inviter_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source          TEXT NOT NULL DEFAULT 'invite' CHECK (source IN ('invite', 'challenge')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  claimed_at      TIMESTAMPTZ,
+  unlinked_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS friend_invites_inviter_idx ON friend_invites (inviter_user_id, created_at DESC);
+
+-- A friend request from one claimed player's account to another's. Accepting makes the two accounts follow each other (see friends.service.js).
+-- One row per ordered pair; a declined one is kept so the same person cannot send the request again straight away.
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id           SERIAL PRIMARY KEY,
+  from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  to_user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined')),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_at   TIMESTAMPTZ,
+  UNIQUE (from_user_id, to_user_id)
+);
+CREATE INDEX IF NOT EXISTS friend_requests_to_idx ON friend_requests (to_user_id, status);
+-- Which of the sender's profiles the request was sent as (an account can own several), so the person asked sees the name the sender is playing as.
+ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS from_player_id INTEGER REFERENCES players(id) ON DELETE SET NULL;

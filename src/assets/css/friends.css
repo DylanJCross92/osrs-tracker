@@ -1,0 +1,43 @@
+/* The Friends window opened from the home page (components/friends/FriendsPanel.vue). Flat: space and hairlines, no boxes. */
+.frn { max-width: 100%; }
+.frn-top { padding-bottom: 14px; }
+.frn-part { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.frn-part h3 { margin: 0 0 10px; font-size: 0.95rem; }
+.frn-part h3 small { margin-left: 4px; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.frn-invite { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.frn-url { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-edge); color: var(--muted); font-size: 0.8rem; }
+.frn-sm { padding: 7px 14px; }
+.frn-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+.frn-fine { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; }
+.frn-list { list-style: none; margin: 0; padding: 0; }
+.frn-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+.frn-row:first-child { border-top: 0; padding-top: 0; }
+.frn-av { flex: none; display: block; width: 28px; height: 28px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; box-sizing: border-box; }
+.frn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; }
+.frn-xp { flex: none; color: var(--gold-bright); font-variant-numeric: tabular-nums; font-weight: 600; }
+.frn-xp.is-zero { color: var(--muted); font-weight: 400; }
+.frn-unfriend { flex: none; padding: 4px 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.frn-unfriend:hover { color: var(--text); text-decoration: none; }
+.frn-unfriend:disabled { opacity: 0.5; cursor: default; }
+.frn-add { margin: 0; }
+.frn-nohint { display: block; margin-top: 4px; color: var(--muted); font-size: 0.8rem; }
+.frn-nohint:empty { display: none; }
+.frn-result { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; }
+.frn-result p { margin: 0 0 10px; }
+.frn-result b { color: var(--text); }
+.frn-reqs { list-style: none; margin: 0; padding: 0; }
+.frn-reqs li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.frn-reqs li:first-child { border-top: 0; padding-top: 0; }
+.frn-ask { flex: none; color: var(--muted); font-size: 0.85rem; }
+.frn-btn { padding: 5px 14px; font-size: 0.85rem; }
+.frn-sk-line { height: 84px; margin: 0 0 18px; }
+.frn-sk-row { height: 28px; margin: 0 0 14px; }
+@media (max-width: 480px) {
+  .frn-row { flex-wrap: wrap; row-gap: 2px; }
+  .frn-name { flex-basis: calc(100% - 100px); }
+  .frn-xp { margin-left: 40px; }
+  .frn-reqs li { flex-wrap: wrap; row-gap: 4px; }
+  .frn-reqs .frn-name { flex-basis: calc(100% - 44px); }
+  .frn-reqs .frn-btn { margin-left: 40px; }
+}
+.frn-modal.modal-card { width: min(640px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 48px); overflow-y: auto; }

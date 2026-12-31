@@ -3,7 +3,7 @@ import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  COMMANDS, SKILLS, cleanPlayerName, compact, compareReply, escapeMd, findItem, findQuest, gainsReply, levelGrid, matchItems, matchQuests, percent, planReply, plus, priceReply, questReply, readInteraction, resolutionsReply, resolutionsYear, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
+  COMMANDS, SKILLS, inviteReply, cleanPlayerName, compact, compareReply, escapeMd, findItem, findQuest, gainsReply, levelGrid, matchItems, matchQuests, percent, planReply, plus, priceReply, questReply, readInteraction, resolutionsReply, resolutionsYear, statsReply, verifyDiscordRequest, wrappedReply, xpReply,
 } from '../../server/src/utils/discordBot.js'
 
 // Express lives with the server's own packages.
@@ -74,7 +74,7 @@ describe('the command list follows Discord rules', () => {
     expect(gains.options.find((o) => o.name === 'skill').choices.map((c) => c.value)).toEqual(['Overall', ...SKILLS])
     expect(gains.options.find((o) => o.name === 'player').max_length).toBe(12)
     expect(COMMANDS.find((c) => c.name === 'clan').options.map((o) => o.name)).toEqual(['top', 'competition', 'bingo', 'info'])
-    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['clan', 'compare', 'gains', 'me', 'plan', 'price', 'quest', 'resolutions', 'stats', 'wrapped', 'xp'])
+    expect(COMMANDS.map((c) => c.name).sort()).toEqual(['clan', 'compare', 'gains', 'invite', 'me', 'plan', 'price', 'quest', 'resolutions', 'stats', 'wrapped', 'xp'])
   })
 })
 
@@ -407,3 +407,22 @@ describe('/resolutions', () => {
     expect(resolutionsReply(null, { now: dec, saved: withSummary }).embeds[0].title).toBe('Your 2027 OSRS resolutions')
   })
 })
+
+describe('/invite', () => {
+  it('is a message to post, with the link that opens the head-to-head and connects the two once a friend joins', () => {
+    const e = inviteReply({ username: 'Zezima', displayName: 'Zezima', mode: 'main' }, { weekXp: 1_500_000 }).embeds[0]
+    expect(e.title).toBe('Zezima invited you to TickGains')
+    expect(e.url).toBe('https://tickgains.com/invite/Zezima')
+    expect(e.description).toContain('[Join Zezima on TickGains](https://tickgains.com/invite/Zezima)')
+    expect(e.description).toContain('1.5M XP')
+    expect(e.description).toContain('claim your profile and you follow each other')
+    expect(e.image.url).toBe('https://tickgains.com/api/players/Zezima/challenge/image.png')
+  })
+  it('leaves out the week and the picture when there is nothing gained, and points a Hardcore Worlds character at its world', () => {
+    const e = inviteReply({ username: 'a b', displayName: 'a b', mode: 'hardcore' }).embeds[0]
+    expect(e.image).toBeUndefined()
+    expect(e.description).not.toContain('gained')
+    expect(e.url).toBe('https://tickgains.com/invite/a%20b?world=hardcore')
+  })
+})
+

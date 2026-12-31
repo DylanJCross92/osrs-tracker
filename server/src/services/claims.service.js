@@ -4,6 +4,7 @@ import { parseAvailability, pingWaitMinutes } from '../utils/claimAvailability.j
 import { addNotification } from './inbox.service.js'
 import { mailConfigured } from '../utils/mailer.js'
 import { CLAIM_EMAIL_AFTER_HOURS } from '../utils/claimExpiryEmail.js'
+import { onInviteeClaimed } from './friends.service.js'
 
 // Who to message in game. Change it with CLAIM_CONTACT_RSN if the account ever changes.
 export const claimContact = () => process.env.CLAIM_CONTACT_RSN || 'Dylanz297'
@@ -212,6 +213,7 @@ export async function approveByCode(admin, rawCode) {
   if (claim.provisionalUntil) {
     // Already the owner for now: the code check makes it permanent.
     await pool.query(`UPDATE profile_claims SET provisional_until = NULL, decided_at = now(), decided_by = $2 WHERE id = $1 AND status = 'verified'`, [claim.id, admin.id])
+    onInviteeClaimed(claim.userId)
     return { ...claim, provisionalUntil: null }
   }
   const client = await pool.connect()
@@ -228,6 +230,8 @@ export async function approveByCode(admin, rawCode) {
   } finally {
     client.release()
   }
+  // If this account came from a friend's invite, the two now follow each other (never awaited, never throws).
+  onInviteeClaimed(claim.userId)
   return { ...claim, status: 'verified' }
 }
 
@@ -253,6 +257,7 @@ export async function grantProvisional(admin, id) {
       [id, admin.id, PROVISIONAL_DAYS],
     )
     await client.query('COMMIT')
+    onInviteeClaimed(c.user_id)
     const { rows: full } = await pool.query(`${CLAIM_SELECT} WHERE c.id = $1`, [id])
     // `code` is for the claimant's notice only: the route keeps it out of what the owner's page gets back.
     return { ...shape(full[0]), email: full[0].email, userId: full[0].user_id, code: full[0].code, provisionalUntil: done[0].provisional_until, extended: Boolean(temporary) }

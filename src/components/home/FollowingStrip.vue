@@ -65,12 +65,12 @@ import DashSkeleton from '@/components/dashboard/DashSkeleton.vue'
 import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
 import { followsApi } from '@/api/follows'
-import { useFollowing } from '@/composables/useFollowing'
+import { useFollowingOutsideFriends } from '@/composables/useFriends'
 import { addGameDays, formatGameDay } from '@/utils/gameDay'
 import { formatXp } from '@/utils/osrsSkills'
 
-// The players you follow: what happened to them lately, or the week's XP ranking. Hidden until you follow someone.
-const { following } = useFollowing()
+// The players you follow (not your friends, who have their own card): what happened to them lately, or the week's XP ranking. Hidden until you follow someone.
+const { names: following, waiting } = useFollowingOutsideFriends()
 const players = ref([])
 // Starts loading when there is anyone to load, so the skeleton shows from the first paint.
 const loading = ref(following.value.length > 0)
@@ -137,6 +137,8 @@ async function celebrate(item) {
 let stamp = 0
 // quiet: a refresh of what is already shown, so no loading state.
 async function load({ quiet = false } = {}) {
+  // The friends are left out, so the first read waits until they are known (the skeleton shows meanwhile).
+  if (waiting.value) return
   const names = following.value.slice(-200)
   if (!names.length) {
     players.value = []
@@ -168,7 +170,7 @@ onBeforeUnmount(() => {
   clearInterval(refreshTimer)
   document.removeEventListener('visibilitychange', refreshIfVisible)
 })
-watch(() => following.value.join('|'), () => load())
+watch(() => `${waiting.value}|${following.value.join('|')}`, () => load())
 
 const daysSince = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
 // A milestone is worth a line for a couple of days.

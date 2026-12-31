@@ -8,7 +8,7 @@ import { profileGoals } from './goals.service.js'
 import { getWrapped, seasonYear, wantedYear } from './wrapped.service.js'
 import { getItemIndex, GeUnavailableError } from './ge.service.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, readInteraction, resolutionsReply, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
+import { cleanPlayerName, compareReply, escapeMd, findItem, findQuest, gainsReply, matchItems, matchQuests, notice, planReply, priceReply, questReply, inviteReply, readInteraction, resolutionsReply, SKILLS, statsReply, wrappedReply, xpReply } from '../utils/discordBot.js'
 import { loadMembers } from './clans.service.js'
 import { recordPlayerLookup } from './discordUsage.service.js'
 import { getBingo, listClanBingo } from './bingo.service.js'
@@ -129,6 +129,17 @@ const handlers = {
     // Your own player (none typed): the goals you set up on the site, when you have claimed that player and left them on for Discord.
     const saved = player && !options.player ? await savedResolutionsFor(player.id).catch(() => null) : null
     return resolutionsReply(player, { saved })
+  },
+
+  async invite({ options }, userId) {
+    const player = await playerFor(options.player, userId)
+    // Only a claimed profile has an owner to follow back, so the link is only useful for one.
+    const { rows } = await pool.query(`SELECT 1 FROM profile_claims c JOIN players p ON p.id = c.player_id WHERE c.status = 'verified' AND lower(p.username) = lower($1) LIMIT 1`, [player.username])
+    if (!rows.length) {
+      throw new Sorry(`${escapeMd(player.displayName)} has not been claimed on TickGains yet. Claim it at ${process.env.SITE_URL || 'https://tickgains.com'}/player/${encodeURIComponent(player.username)}, then \`/invite\` gives you a link that makes friends who join follow you back.`)
+    }
+    const week = await getWeeklyCardData(player.id, 'Overall', 'week').catch(() => null)
+    return inviteReply(player, { weekXp: week?.xpGained > 0 ? week.xpGained : 0 })
   },
 
   async price({ options }) {

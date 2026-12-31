@@ -5,6 +5,15 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in SWORDS" :key="d" :d="d" /></svg>
         <span><b>{{ challenger }}</b> challenged you. {{ hasNames ? 'Here is how the week stacks up.' : 'Enter your RSN to see who gained more this week.' }}</span>
       </p>
+      <p v-if="inviter" class="cmp-challenge" role="status">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></svg>
+        <span>
+          <b>{{ inviter }}</b> invited you to TickGains. {{ hasNames ? 'Here is how the two of you stack up.' : 'Enter your RSN to see how you stack up.' }}
+          <template v-if="!loggedIn"><RouterLink class="cmp-invite-link" :to="{ name: 'signup', query: { next: route.fullPath } }">Create a free account</RouterLink> and claim your profile to follow each other.</template>
+          <button v-else-if="!isFollowing(inviter)" type="button" class="cmp-invite-link" @click="followInviter">Follow {{ inviter }}</button>
+          <template v-else>You follow {{ inviter }}.</template>
+        </span>
+      </p>
       <h1>Compare OSRS players</h1>
       <p class="cmp-sub">Put two accounts side by side: XP gained, levels, rank movement and how consistently each one trains.</p>
       <form class="cmp-form" @submit.prevent="submit">
@@ -137,6 +146,7 @@ import { highestSkill } from '@/utils/profile'
 import { trackedSnapshots, dailyXp, compareSkills, compareHeadline, skillLeads, topGainSkill, bestDay } from '@/utils/compare'
 import { setPageMeta } from '@/utils/pageMeta'
 import { track } from '@/utils/analytics'
+import { rememberInvite } from '@/utils/invite'
 import CompareSuggest from '@/components/compare/CompareSuggest.vue'
 import { useRecentPlayers, recordRecent } from '@/composables/useRecentPlayers'
 import { playersApi } from '@/api/players'
@@ -188,6 +198,19 @@ const hasNames = computed(() => !!(nameA.value && nameB.value))
 // Arriving from a friend's challenge link: they are filled in as player two and your own box is next.
 const fromChallenge = computed(() => route.query.from === 'challenge')
 const challenger = computed(() => (fromChallenge.value ? String(route.query.vs || nameB.value || '').trim() : ''))
+// Arriving from a friend's invite link: the same, with a welcome instead of a dare.
+const fromInvite = computed(() => route.query.from === 'invite')
+const inviter = computed(() => (fromInvite.value ? String(route.query.vs || nameB.value || '').trim() : ''))
+// Remember who sent this visitor (the first link wins) so signing up later connects the two of them, once the new account claims its profile.
+watch(
+  [challenger, inviter, loggedIn],
+  ([c, i, signedIn]) => {
+    if (i) track('invite_open')
+    if (!signedIn && (i || c)) rememberInvite(i || c, i ? 'invite' : 'challenge')
+  },
+  { immediate: true },
+)
+const followInviter = () => follow(inviter.value)
 const SWORDS = ['M14.5 17.5L3 6V3h3l11.5 11.5', 'M13 19l6-6', 'M16 16l4 4', 'M19 21l2-2', 'M14.5 6.5L18 3h3v3l-3.5 3.5', 'M5 14l4 4', 'M7 17l-3 3', 'M3 19l2 2']
 
 const inputA = ref(nameA.value || me.value || '')

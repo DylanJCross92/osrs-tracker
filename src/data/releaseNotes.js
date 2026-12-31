@@ -16,6 +16,14 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2026-12-31',
+    items: [
+      { kind: 'new', text: 'Friends: on your home page, add a friend by name and they get a request to accept. Friends follow each other and show up ranked by this week\'s XP.', link: go('Home', '/') },
+      { kind: 'new', text: 'Every claimed profile has an invite link. A friend who opens it, signs up and claims their profile becomes your friend, and you are told when they join.', link: go('Home', '/') },
+      { kind: 'improved', text: 'The Following list on the home page now leaves out your friends, who have their own card.', link: go('Home', '/') },
+    ],
+  },
+  {
     date: '2026-12-30',
     items: [
       { kind: 'improved', text: 'The RuneLite page is redone: claiming your profile in the game and keeping it through name changes are up top, and it shows where the plugin is up to on its way to the Plugin Hub.', link: go('RuneLite plugin', '/runelite') },

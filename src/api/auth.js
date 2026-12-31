@@ -1,5 +1,6 @@
 import { api } from './client'
 import { getVisitorId } from '@/utils/visitorId'
+import { readInvite } from '@/utils/invite'
 
 // The browser's random visitor number goes with signing up, signing in and confirming, so what this browser did before it had an
 // account joins the account in the statistics (see server linkVisitor). null when the browser asks not to be tracked.
@@ -10,7 +11,7 @@ export const authApi = {
   me: () => api.get('/auth/me'),
   // website is the hidden honeypot field: always empty for a real visitor.
   // Resolves to { pending: true, email, emailSent }: the account exists but cannot be used until the email is confirmed.
-  signup: ({ email, password, confirmPassword, newsletter, settings, website = '' }) => api.post('/auth/signup', { email, password, confirmPassword, newsletter, settings, website, vid: vid() }),
+  signup: ({ email, password, confirmPassword, newsletter, settings, website = '' }) => api.post('/auth/signup', { email, password, confirmPassword, newsletter, settings, website, vid: vid(), invite: readInvite() || undefined }),
   verify: (token) => api.post('/auth/verify', { token, vid: vid() }),
   resend: (email) => api.post('/auth/resend', { email }),
   login: (email, password) => api.post('/auth/login', { email, password, vid: vid() }),

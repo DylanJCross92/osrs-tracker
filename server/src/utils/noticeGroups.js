@@ -5,7 +5,7 @@ export const NOTICE_GROUPS = {
   mine: ['goal_reached', 'milestone', 'hardcore_reset', 'theme_unlocked'],
   prices: ['price_alert'],
   following: ['follow_goal', 'follow_milestone', 'follow_hardcore_reset'],
-  social: ['new_follower', 'challenge_accepted', 'cheer'],
+  social: ['new_follower', 'challenge_accepted', 'cheer', 'friend_joined', 'friend_linked', 'friend_request', 'friend_accepted'],
 }
 
 export const NOTICE_GROUP_IDS = Object.keys(NOTICE_GROUPS)

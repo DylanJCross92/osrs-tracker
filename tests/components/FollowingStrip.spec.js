@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia } from 'pinia'
 import { ref } from 'vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
+import { resetFriends, useFriends } from '@/composables/useFriends'
 
 const feed = vi.fn()
 const activity = vi.fn()
@@ -36,6 +37,22 @@ describe('Following list', () => {
     gz.mockReset()
     sessionStorage.clear()
     localStorage.clear()
+  })
+
+  it('leaves friends out: they have their own card on the home page', async () => {
+    resetFriends()
+    const { data, loading } = useFriends()
+    loading.value = false
+    data.value = { ...data.value, friends: [{ username: 'Pal', displayName: 'Pal' }] }
+    const w = await open([player('pal', 5), player('other', 9)])
+    expect(feed).toHaveBeenCalledWith(['other'])
+    expect(activity).toHaveBeenCalledWith(['other'])
+    w.unmount()
+    // Only friends followed: nothing is left for the strip to show.
+    const w2 = await open([player('pal', 5)])
+    expect(w2.find('.fol-who').exists()).toBe(false)
+    w2.unmount()
+    resetFriends()
   })
 
   it("ranks everyone by the week's XP, whoever gained today", async () => {

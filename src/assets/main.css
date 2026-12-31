@@ -106,6 +106,8 @@ button:focus-visible {
   text-decoration: none;
   transition: background 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
 }
+/* An icon beside a button's label sits on the text's middle, not on its baseline (which left it floating above the words). */
+.btn svg, .copy-btn svg { vertical-align: -0.22em; flex: none; }
 .btn-primary {
   background: linear-gradient(180deg, var(--gold-bright), var(--gold));
   border-color: var(--gold);

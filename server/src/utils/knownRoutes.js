@@ -33,6 +33,7 @@ export const KNOWN_ROUTES = [
   '/campfires/:skill?',
   '/leaderboard',
   '/challenge/:username',
+  '/invite/:username',
   '/login',
   '/signup',
   '/forgot-password',
