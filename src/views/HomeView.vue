@@ -113,6 +113,7 @@
     <!-- What is new: clans and competitions, and the Discord bot -->
     <HomeClans :competitions="competitions" />
     <HomeDiscord />
+    <HomeRunelite />
 
 
     <!-- 5. The other tools, compact -->
@@ -250,6 +251,7 @@ import CheerPill from '@/components/CheerPill.vue'
 import HomePreview from '@/components/home/HomePreview.vue'
 import HomeClans from '@/components/home/HomeClans.vue'
 import HomeDiscord from '@/components/home/HomeDiscord.vue'
+import HomeRunelite from '@/components/home/HomeRunelite.vue'
 import { vTabComplete } from '@/directives/tabComplete'
 
 const router = useRouter()

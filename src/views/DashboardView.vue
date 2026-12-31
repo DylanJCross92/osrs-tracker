@@ -105,6 +105,7 @@
 
           <!-- The quest tracker and what to do next in it: in the wide column, so the sidebar stays short -->
           <TrackerLink place="dashboard" :pick="questPick" />
+          <RuneliteSoonLine place="dashboard" />
         </div>
 
         <aside class="dash-side">
@@ -174,6 +175,7 @@ import DashGetStarted from '@/components/dashboard/DashGetStarted.vue'
 import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import TrackerLink from '@/components/planner/TrackerLink.vue'
+import RuneliteSoonLine from '@/components/RuneliteSoonLine.vue'
 import ClaimTeaser from '@/components/dashboard/ClaimTeaser.vue'
 import DashHead from '@/components/dashboard/DashHead.vue'
 import DashWatchlist from '@/components/dashboard/DashWatchlist.vue'

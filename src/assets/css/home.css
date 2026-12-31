@@ -397,3 +397,24 @@
 .hwd-cmds { grid-template-columns: minmax(0, 1fr); }
 .hwc-board { gap: 4px; }
 }
+
+/* ---------- homepage: the RuneLite plugin, coming soon (one flat section: text and a pair of faint capes) ---------- */
+.hrl { display: flex; align-items: center; justify-content: space-between; gap: 28px 56px; }
+.hrl-copy { min-width: 0; }
+.hrl-eyebrow { margin: 0 0 6px; color: var(--gold); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.hrl-h { margin: 0 0 10px; font-size: 1.9rem; letter-spacing: -0.015em; line-height: 1.15; }
+.hrl-lead { margin: 0 0 14px; color: var(--muted); max-width: 52ch; line-height: 1.55; }
+.hrl-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; max-width: 60ch; }
+.hrl-list li { position: relative; padding-left: 20px; color: var(--muted); line-height: 1.5; }
+.hrl-list li::before { content: ''; position: absolute; left: 3px; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); opacity: 0.8; }
+.hrl-more { color: var(--gold-bright); font-weight: 700; text-decoration: none; }
+.hrl-more:hover { color: var(--gold); text-decoration: none; }
+.hrl-art { position: relative; flex: none; display: flex; width: 150px; height: 112px; opacity: 0.85; }
+.hrl-art::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(var(--gold-rgb), 0.14), transparent 70%); }
+.hrl-art img { position: relative; width: 50%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55)); }
+.hrl-art img:first-child { transform: rotate(-7deg); }
+.hrl-art img:last-child { transform: rotate(7deg); }
+@media (max-width: 700px) {
+.hrl-art { display: none; }
+.hrl-h { font-size: 1.6rem; }
+}

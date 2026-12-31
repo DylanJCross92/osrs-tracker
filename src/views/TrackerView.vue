@@ -10,6 +10,7 @@
         <AccountTypeToggle :model-value="members" @update:model-value="setMembersPref" />
       </div>
     </header>
+    <RuneliteSoonLine place="quests" />
     <TrackerPanel v-model:tab="tab" />
   </article>
 </template>
@@ -22,6 +23,7 @@ import { setPageMeta } from '@/utils/pageMeta'
 import { useRequirements } from '@/composables/useRequirements'
 import { useTrackerPlayer } from '@/composables/useTrackerPlayer'
 import TrackerPanel from '@/components/tracker/TrackerPanel.vue'
+import RuneliteSoonLine from '@/components/RuneliteSoonLine.vue'
 import AccountTypeToggle from '@/components/AccountTypeToggle.vue'
 import { useAccountType } from '@/composables/useAccountType'
 

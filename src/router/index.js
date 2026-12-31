@@ -143,6 +143,7 @@ const routes = [
   { path: '/osrs-wrapped-alternatives', name: 'wrappedAlternatives', component: () => import('@/views/WrappedAlternativesView.vue') },
   // The OSRS bingo maker: what clan bingo is and how to run one, for people searching for it.
   { path: '/osrs-bingo', name: 'osrsBingo', component: () => import('@/views/OsrsBingoView.vue') },
+  { path: '/runelite', name: 'runelitePlugin', component: () => import('@/views/RunelitePluginView.vue') },
   { path: '/wise-old-man-clan-import', name: 'clanImport', component: () => import('@/views/ClanImportView.vue') },
   // The front door for a clan's year in review: paste a Wise Old Man group, log in, import, and land on the clan's Wrapped.
   { path: '/clan-wrapped', name: 'clanWrappedLanding', component: () => import('@/views/ClanWrappedLandingView.vue') },

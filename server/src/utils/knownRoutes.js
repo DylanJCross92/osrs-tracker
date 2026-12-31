@@ -69,6 +69,7 @@ export const KNOWN_ROUTES = [
   '/twin/:username?',
   '/osrs-wrapped-alternatives',
   '/osrs-bingo',
+  '/runelite',
   '/wise-old-man-clan-import',
   '/clan-wrapped',
   '/wrapped/vs/:a/:b?',

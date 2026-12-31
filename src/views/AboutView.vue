@@ -12,6 +12,7 @@
       <li><b>Imports history.</b> Where Wise Old Man has older data, TickGains brings it in so a new profile isn't blank.</li>
       <li><b>Plans your goals.</b> The Account Planner turns XP targets into training routes, hours and GP estimates.</li>
       <li><b>Helps you discover players.</b> Leaderboards, achievements and recent activity across tracked players.</li>
+      <li><b>Connects to RuneLite.</b> A free plugin is coming that ticks off your quests and diaries, starts farm timers and updates your stats when you log out. <RouterLink to="/runelite">See what it will do</RouterLink>.</li>
     </ul>
     <h2>Good to know</h2>
     <p>

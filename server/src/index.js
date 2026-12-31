@@ -286,6 +286,8 @@ const wrappedFaq = readBuilt('wrapped-faq.json', [])
 const wrappedAlternatives = readBuilt('wrapped-alternatives.json', null)
 // The OSRS bingo maker page (/osrs-bingo), written at build time from src/data/osrsBingo.js.
 const osrsBingo = readBuilt('osrs-bingo.json', null)
+// The RuneLite plugin page (/runelite), written at build time from src/data/runelitePlugin.js.
+const runelitePlugin = readBuilt('runelite-plugin.json', null)
 // The clan import page (/wise-old-man-clan-import), written at build time from src/data/clanImport.js.
 const clanImportPage = readBuilt('clan-import.json', null)
 // The clan Wrapped front door (/clan-wrapped), written at build time from src/data/clanWrappedPage.js.
@@ -374,6 +376,7 @@ app.get('/sitemap.xml', async (req, res) => {
     { path: '/twin', changefreq: 'monthly', priority: '0.6', lastmod: builtOn },
     ...(wrappedAlternatives ? [{ path: wrappedAlternatives.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     ...(osrsBingo ? [{ path: osrsBingo.path, changefreq: 'monthly', priority: '0.8', lastmod: builtOn }] : []),
+    ...(runelitePlugin ? [{ path: runelitePlugin.path, changefreq: 'weekly', priority: '0.7', lastmod: builtOn }] : []),
     ...(clanImportPage ? [{ path: clanImportPage.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     ...(clanWrappedPage ? [{ path: clanWrappedPage.path, changefreq: 'monthly', priority: '0.7', lastmod: builtOn }] : []),
     { path: '/about', changefreq: 'monthly', priority: '0.3' },
@@ -836,6 +839,7 @@ if (distExists) {
     ['/resolutions', 'New year resolutions'],
     ['/osrs-wrapped-alternatives', 'OSRS Wrapped alternatives'],
     ['/osrs-bingo', 'OSRS bingo maker'],
+    ['/runelite', 'RuneLite plugin'],
     ['/wise-old-man-clan-import', 'Import a clan from Wise Old Man'],
     ['/clan-wrapped', 'Clan Wrapped'],
   ]
@@ -974,6 +978,25 @@ if (distExists) {
             faqLd(page.faq),
           ],
           bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>How to run an OSRS bingo</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>What a tile can be</h2>${list(page.tileKinds.map((k) => `${k.name} (${k.example}): ${k.text}`))}<h2>${escapeHtml(page.presets.heading)}</h2><p>${escapeHtml(page.presets.lead)}</p>${list(page.presets.themes.map((t) => `${t.name}: ${t.text}`))}<p>${escapeHtml(page.presets.levels)}</p><h2>${escapeHtml(page.ideas.heading)}</h2>${list(page.ideas.items.map((i) => `${i.name}: ${i.text}`))}<h2>${escapeHtml(page.fair.heading)}</h2>${list(page.fair.points)}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<p><a href="/clans/mine">${escapeHtml(page.cta.label)}</a> · <a href="/clans">${escapeHtml(page.more.label)}</a></p><nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
+            .map(([href, label]) => `<a href="${href}">${label}</a>`)
+            .join(' ')}</nav></main>`,
+        }),
+      )
+    })
+  }
+  if (runelitePlugin) {
+    app.get(runelitePlugin.path, (req, res) => {
+      const page = runelitePlugin
+      const pageUrl = `${SITE_URL}${page.path}`
+      const list = (items) => `<ul>${items.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`
+      res.send(
+        injectCardMeta(indexHtmlTemplate, {
+          title: page.title,
+          description: page.description,
+          imageUrl: `${SITE_URL}/og-default.png`,
+          pageUrl,
+          jsonLd: [faqLd(page.faq)],
+          bodyHtml: `<main><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p><h2>What it will do</h2>${list(page.features.map((f) => `${f.title}: ${f.text}`))}<h2>How it will work</h2><ol>${page.steps.map((s) => `<li><b>${escapeHtml(s.title)}.</b> ${escapeHtml(s.text)}</li>`).join('')}</ol><h2>${escapeHtml(page.private.heading)}</h2><p>${escapeHtml(page.private.lead)}</p><h3>What it sends</h3>${list(page.private.sends)}<h3>What it never sends</h3>${list(page.private.never)}<h2>Common questions</h2>${page.faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}<nav>${OTHER_PAGES.filter(([href]) => href !== page.path)
             .map(([href, label]) => `<a href="${href}">${label}</a>`)
             .join(' ')}</nav></main>`,
         }),

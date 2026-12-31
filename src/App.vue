@@ -38,6 +38,7 @@
 <script setup>
 import { track } from '@/utils/analytics'
 import { DISCORD_BOT_URL, DISCORD_URL } from '@/config'
+import { RUNELITE_PLUGIN } from '@/data/runelitePlugin'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import MyPlayerBar from '@/components/MyPlayerBar.vue'
@@ -113,6 +114,7 @@ const footerCols = computed(() => [
       { label: 'Start tracking', to: { name: 'players' } },
       { label: 'Features', to: { name: 'players', hash: '#features' } },
       { label: 'How it works', to: { name: 'players', hash: '#how-it-works' } },
+      { label: RUNELITE_PLUGIN.live ? 'RuneLite plugin' : 'RuneLite plugin (soon)', to: { name: 'runelitePlugin' } },
     ],
   },
   {

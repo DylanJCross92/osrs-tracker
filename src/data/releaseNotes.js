@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-30',
     items: [
+      { kind: 'new', text: 'A RuneLite plugin is on its way and with RuneLite for review. It will tick off your quests and diaries, start your farm and bird house timers, update your stats when you log out and move your profile to your new name when you change it in the game. There is a page with what it will do and how it keeps your data private.', link: go('RuneLite plugin', '/runelite') },
       { kind: 'new', text: 'On a player\'s Stats tab, the XP over time chart can be drawn for any one skill, not only the total: pick a skill above it.' },
       { kind: 'new', text: 'A finished plan keeps its graph, drawn from the skill\'s XP when the plan started to where it ended, with how much was gained, and you can share or download it as a picture.', link: go('Planner', '/planner') },
       { kind: 'new', text: 'A finished skill in a plan keeps the path you trained open, so you can look back at the steps you used.', link: go('Planner', '/planner') },

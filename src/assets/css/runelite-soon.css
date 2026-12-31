@@ -1,0 +1,12 @@
+/* Used by: components/RuneliteSoonLine.vue (a single quiet line, no box) */
+.rsoon { display: flex; align-items: baseline; gap: 6px 10px; margin: 0; padding: 10px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+.rsoon-tag { flex: none; color: var(--gold); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.rsoon-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rsoon-text a { color: var(--gold-bright); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.rsoon-text a:hover { color: var(--gold); text-decoration: none; }
+.rsoon-x { flex: none; align-self: center; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.rsoon-x:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+@media (max-width: 480px) {
+  .rsoon { flex-wrap: wrap; }
+  .rsoon-text { flex-basis: calc(100% - 40px); }
+}
