@@ -2,6 +2,7 @@ import { pool } from '../db.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
 import { dayLabels, growthItems, mergeFeed } from '../utils/siteOverview.js'
 import { isHourly, sqlBucket, sqlSince } from '../utils/statsRange.js'
+import { COUNTED_PLAYER } from './stats.service.js'
 
 // Days are midnight to midnight Eastern, like the events (utils/statsDay.js).
 const today = () => statsDay()
@@ -10,7 +11,8 @@ const STATS_TODAY = SQL_STATS_TODAY
 // What the site keeps growing, and where each thing's creation time lives. These are fixed strings (nothing from a request).
 const SOURCES = [
   { key: 'accounts', label: 'Accounts', table: 'users', ts: 'created_at', where: 'email_verified_at IS NOT NULL' },
-  { key: 'players', label: 'Tracked players', table: 'players', ts: 'created_at' },
+  // Counted by name, like Discover and the player lists: a name with more than one row (a main and a Hardcore Worlds one) is one player.
+  { key: 'players', label: 'Tracked players', table: 'players p', ts: 'created_at', where: COUNTED_PLAYER },
   { key: 'claims', label: 'Claimed profiles', table: 'profile_claims', ts: 'decided_at', where: "status = 'verified'" },
   { key: 'follows', label: 'Follows', table: 'follows', ts: 'created_at' },
   { key: 'goals', label: 'Goals set', table: 'profile_goals', ts: 'created_at' },
