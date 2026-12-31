@@ -16,7 +16,7 @@
 
     <ol v-if="data.friends.length" class="dfr-list">
       <li v-for="f in shown" :key="f.username">
-        <PlayerAvatar class="dfr-av" :name="f.username" />
+        <span class="dfr-av"><PlayerAvatar :name="f.username" /></span>
         <RouterLink class="dfr-name" :to="{ name: 'playerDetail', params: { username: f.username }, query: f.mode === 'hardcore' ? { mode: 'hardcore' } : {} }">{{ f.displayName }}</RouterLink>
         <span class="dfr-xp" :class="{ 'is-zero': !f.weekGain }" title="Overall XP gained in the last 7 days">{{ f.weekGain ? `+${formatXp(f.weekGain)}` : '0' }}</span>
       </li>

@@ -45,7 +45,7 @@
         <h3 id="frn-req-h">Requests</h3>
         <ul class="frn-reqs">
           <li v-for="q in data.requests.incoming" :key="q.id">
-            <PlayerAvatar class="frn-av" :name="q.username" />
+            <span class="frn-av"><PlayerAvatar :name="q.username" /></span>
             <RouterLink class="frn-name" :to="{ name: 'playerDetail', params: { username: q.username } }">{{ q.displayName }}</RouterLink>
             <button type="button" class="btn btn-primary frn-btn" :disabled="busy === `q${q.id}`" @click="answer(q, true)">Accept</button>
             <button type="button" class="frn-unfriend" :disabled="busy === `q${q.id}`" @click="answer(q, false)">Decline</button>
@@ -57,7 +57,7 @@
         <h3 id="frn-sent-h">Sent</h3>
         <ul class="frn-reqs">
           <li v-for="q in data.requests.outgoing" :key="q.id">
-            <PlayerAvatar class="frn-av" :name="q.username" />
+            <span class="frn-av"><PlayerAvatar :name="q.username" /></span>
             <RouterLink class="frn-name" :to="{ name: 'playerDetail', params: { username: q.username } }">{{ q.displayName }}</RouterLink>
             <span class="frn-ask">waiting</span>
             <button type="button" class="frn-unfriend" :disabled="busy === `q${q.id}`" @click="takeBack(q)">Cancel</button>
@@ -69,7 +69,7 @@
         <h3 id="frn-week-h">Friends <small v-if="data.friends.length">{{ data.friends.length }}</small></h3>
         <ol v-if="data.friends.length" class="frn-list">
           <li v-for="f in data.friends" :key="f.username" class="frn-row">
-            <PlayerAvatar class="frn-av" :name="f.username" />
+            <span class="frn-av"><PlayerAvatar :name="f.username" /></span>
             <RouterLink class="frn-name" :to="{ name: 'playerDetail', params: { username: f.username }, query: f.mode === 'hardcore' ? { mode: 'hardcore' } : {} }">{{ f.displayName }}</RouterLink>
             <span class="frn-xp" :class="{ 'is-zero': !f.weekGain }" title="Overall XP gained in the last 7 days">{{ f.weekGain ? `+${formatXp(f.weekGain)} XP` : 'No gains yet' }}</span>
             <button type="button" class="frn-unfriend" :title="`Stop following each other (${f.displayName} is not told)`" :aria-label="`Unfriend ${f.displayName}`" :disabled="busy === f.username" @click="unfriend(f)">Unfriend</button>
