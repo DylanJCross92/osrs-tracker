@@ -12,8 +12,9 @@ export class FriendError extends Error {
 }
 
 // Friends and invites. A claimed player shares an invite link (/invite/<name>); a visitor who arrives through it and later signs up is recorded in
-// friend_invites, and when their own profile claim becomes verified the two accounts follow each other. "Friends" are not stored: two accounts are
-// friends when each follows the other's claimed player, so the follows table is the one source of truth and Unfriend simply undoes both follows.
+// friend_invites, and when their own profile claim becomes verified the two accounts become friends. Friendship is its own thing, stored in
+// friendships and made only by accepting a friend request or by joining through an invite link: following someone (or each other) never makes
+// two players friends. Becoming friends also makes the two follow each other, but Unfriend only ends the friendship and leaves follows alone.
 
 const NAME_RE = /^[A-Za-z0-9 _-]{1,12}$/
 const SOURCES = ['invite', 'challenge']
@@ -75,10 +76,13 @@ export async function recordInvite(inviteeId, { from, source } = {}) {
 }
 
 const follow = (userId, playerId) => pool.query('INSERT INTO follows (user_id, player_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [userId, playerId])
+// One row per pair of accounts, the smaller id first, so the pair is the same whichever of them asked.
+const makeFriends = (aUser, bUser) =>
+  pool.query('INSERT INTO friendships (user_a, user_b) VALUES (LEAST($1::int, $2::int), GREATEST($1::int, $2::int)) ON CONFLICT DO NOTHING', [aUser, bUser])
 
 /**
- * Called when an account's profile claim becomes verified. If that account came from an invite, the two accounts now follow each other (directly, so
- * the plain "started following you" notice does not appear on top) and each hears about it once, with a way to undo it on the Friends tab. It only ever
+ * Called when an account's profile claim becomes verified. If that account came from an invite, the two accounts become friends and follow each other (directly, so
+ * the plain "started following you" notice does not appear on top) and each hears about it once, with a way to undo it in the Friends window. It only ever
  * acts the first time: the invite row remembers when. Never throws. Returns true when the two were linked.
  */
 export async function onInviteeClaimed(userId) {
@@ -91,18 +95,18 @@ export async function onInviteeClaimed(userId) {
     if (!inviterId) return false
     const [invitee, inviter] = await Promise.all([claimedPlayerOf(userId), claimedPlayerOf(inviterId)])
     if (!invitee || !inviter) return false
-    await Promise.all([follow(userId, inviter.id), follow(inviterId, invitee.id)])
+    await Promise.all([makeFriends(userId, inviterId), follow(userId, inviter.id), follow(inviterId, invitee.id)])
     await Promise.all([
       addNotification(inviterId, {
         type: 'friend_joined',
-        text: `${invitee.displayName} joined TickGains from your link. You now follow each other.`,
+        text: `${invitee.displayName} joined TickGains from your link. You are now friends.`,
         link: `/player/${encodeURIComponent(invitee.username)}`,
         dedupeKey: `friend:${inviterId}:${userId}`,
         subject: invitee.username,
       }),
       addNotification(userId, {
         type: 'friend_linked',
-        text: `You and ${inviter.displayName} now follow each other.`,
+        text: `You and ${inviter.displayName} are now friends.`,
         link: '/?friends=1',
         dedupeKey: `friend-linked:${userId}:${inviterId}`,
         subject: inviter.username,
@@ -115,19 +119,14 @@ export async function onInviteeClaimed(userId) {
   }
 }
 
-// The accounts that follow, and are followed by, this one: one row per friend, as the profile they own.
+// The accounts this one is friends with: one row per friend, as the profile they own (their main one when they own several).
 const FRIENDS_SQL = `
-  WITH mine AS (
-    SELECT lower(p.username) AS name FROM profile_claims c JOIN players p ON p.id = c.player_id WHERE c.user_id = $1 AND c.status = 'verified'
-  ), theirs AS (
-    SELECT c.user_id, lower(p.username) AS name, p.id, p.username, p.display_name, p.mode
-    FROM profile_claims c JOIN players p ON p.id = c.player_id WHERE c.status = 'verified' AND c.user_id <> $1
+  WITH pals AS (
+    SELECT CASE WHEN user_a = $1 THEN user_b ELSE user_a END AS user_id FROM friendships WHERE user_a = $1 OR user_b = $1
   )
-  SELECT DISTINCT ON (t.user_id) t.user_id, t.id, t.username, t.display_name, t.mode
-  FROM theirs t
-  WHERE EXISTS (SELECT 1 FROM follows f JOIN players fp ON fp.id = f.player_id WHERE f.user_id = $1 AND lower(fp.username) = t.name)
-    AND EXISTS (SELECT 1 FROM follows f JOIN players fp ON fp.id = f.player_id WHERE f.user_id = t.user_id AND lower(fp.username) IN (SELECT name FROM mine))
-  ORDER BY t.user_id, (t.mode = 'main') DESC, t.id
+  SELECT DISTINCT ON (pl.user_id) pl.user_id, p.id, p.username, p.display_name, p.mode
+  FROM pals pl JOIN profile_claims c ON c.user_id = pl.user_id AND c.status = 'verified' JOIN players p ON p.id = c.player_id
+  ORDER BY pl.user_id, (p.mode = 'main') DESC, p.id
   LIMIT ${FRIENDS_LISTED}`
 
 async function friendsOf(userId) {
@@ -176,21 +175,15 @@ export async function listFriends(userId, as = null) {
 }
 
 /**
- * Undoes a friendship: both follows are removed (this account's follow of them, and theirs of this account) and the invite row, if there is one, notes
- * it. Only works on an actual friend, so it can never remove someone else's follow. Returns true when it did something.
+ * Ends a friendship. Only the friendship goes: nobody's follow is removed (each can unfollow on their own). Only works on an actual friend, so it can
+ * never touch anyone else's. The invite row, if there is one, notes it. Returns true when it did something.
  */
 export async function unlink(userId, rawName) {
   const name = String(rawName || '').trim()
   if (!NAME_RE.test(name)) return false
   const friend = (await friendsOf(userId)).find((f) => f.username.toLowerCase() === name.toLowerCase())
   if (!friend) return false
-  await pool.query('DELETE FROM follows WHERE user_id = $1 AND player_id IN (SELECT id FROM players WHERE lower(username) = lower($2))', [userId, friend.username])
-  await pool.query(
-    `DELETE FROM follows WHERE user_id = $2 AND player_id IN (
-       SELECT p.id FROM players p WHERE lower(p.username) IN (
-         SELECT lower(mp.username) FROM profile_claims c JOIN players mp ON mp.id = c.player_id WHERE c.user_id = $1 AND c.status = 'verified'))`,
-    [userId, friend.userId],
-  )
+  await pool.query('DELETE FROM friendships WHERE user_a = LEAST($1::int, $2::int) AND user_b = GREATEST($1::int, $2::int)', [userId, friend.userId])
   await pool.query(
     `UPDATE friend_invites SET unlinked_at = now() WHERE unlinked_at IS NULL AND ((inviter_user_id = $1 AND invitee_user_id = $2) OR (inviter_user_id = $2 AND invitee_user_id = $1))`,
     [userId, friend.userId],
@@ -232,7 +225,7 @@ export function requestEmail(fromName) {
   const message = renderEmail({
     preheader: text,
     title: 'You have a friend request',
-    paragraphs: [`${fromName} requested to be your friend on TickGains.`, 'Accept it and you follow each other, and see how your weeks compare.'],
+    paragraphs: [`${fromName} requested to be your friend on TickGains.`, 'Accept it and you become friends, and see how your weeks compare.'],
     button: { label: 'See the request', url: `${site}/?friends=1` },
     note: 'You get this because another TickGains player sent you a friend request. Switch these off under Notifications in your account.',
   })
@@ -252,9 +245,9 @@ async function emailRequest(toUserId, fromName) {
   }
 }
 
-/** Makes two accounts follow each other and records it on the invite row, if there is one. */
+/** Makes two accounts friends, and have each follow the other's profile. */
 async function befriend(aUser, aPlayer, bUser, bPlayer) {
-  await Promise.all([follow(aUser, bPlayer.id), follow(bUser, aPlayer.id)])
+  await Promise.all([makeFriends(aUser, bUser), follow(aUser, bPlayer.id), follow(bUser, aPlayer.id)])
 }
 
 /**
@@ -328,7 +321,7 @@ export async function listRequests(userId) {
   }
 }
 
-/** Accepts or declines a request that was sent to this account. Accepting makes the two follow each other and tells the sender; declining tells no one. */
+/** Accepts or declines a request that was sent to this account. Accepting makes the two friends (who follow each other) and tells the sender; declining tells no one. */
 export async function respond(userId, requestId, accept, as = null) {
   const { rows } = await pool.query(`SELECT id, from_user_id, from_player_id FROM friend_requests WHERE id = $1 AND to_user_id = $2 AND status = 'pending'`, [requestId, userId])
   if (!rows[0]) throw new FriendError('That request is no longer waiting.', 404)
@@ -342,7 +335,7 @@ export async function respond(userId, requestId, accept, as = null) {
   await befriend(userId, me, fromId, them)
   await addNotification(fromId, {
     type: 'friend_accepted',
-    text: `${me.displayName} accepted your friend request. You now follow each other.`,
+    text: `${me.displayName} accepted your friend request. You are now friends.`,
     link: `/player/${encodeURIComponent(me.username)}`,
     dedupeKey: `friend-accepted:${fromId}:${userId}:${dayStamp()}`,
     subject: me.username,

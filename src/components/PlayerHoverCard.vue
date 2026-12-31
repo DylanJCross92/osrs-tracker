@@ -17,7 +17,7 @@
         <div class="is-wide"><dt>Today</dt><dd :class="{ 'is-gain': gain('day') }">{{ gain('day') || '–' }}</dd></div>
         <div><dt>7 days</dt><dd :class="{ 'is-gain': gain('week') }">{{ gain('week') || '–' }}</dd></div>
         <div><dt>30 days</dt><dd :class="{ 'is-gain': gain('month') }">{{ gain('month') || '–' }}</dd></div>
-        <div><dt>Top skill</dt><dd>{{ topSkill || '–' }}</dd></div>
+        <div><dt>Top skill</dt><dd class="phc-skill"><img v-if="topSkill && SKILL_ICON_FILES[topSkill]" class="phc-skill-ic" :src="skillIconSrc(topSkill)" alt="" width="18" height="18" /><span>{{ topSkill || '–' }}</span></dd></div>
       </dl>
       <p v-else class="phc-none">No stats yet</p>
     </template>
@@ -33,7 +33,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import { combatLevel } from '@/utils/combat'
 import { formatRelative } from '@/utils/time'
-import { formatXp } from '@/utils/osrsSkills'
+import { formatXp, SKILL_ICON_FILES, skillIconSrc } from '@/utils/osrsSkills'
 import { loadQuick, peekQuick } from '@/utils/playerQuick'
 import { tooltipPosition } from '@/utils/tooltipPosition'
 

@@ -72,7 +72,7 @@
             <span class="frn-av"><PlayerAvatar :name="f.username" /></span>
             <RouterLink class="frn-name" :to="{ name: 'playerDetail', params: { username: f.username }, query: f.mode === 'hardcore' ? { mode: 'hardcore' } : {} }">{{ f.displayName }}</RouterLink>
             <span class="frn-xp" :class="{ 'is-zero': !f.weekGain }" title="Overall XP gained in the last 7 days">{{ f.weekGain ? `+${formatXp(f.weekGain)} XP` : 'No gains yet' }}</span>
-            <button type="button" class="frn-unfriend" :title="`Stop following each other (${f.displayName} is not told)`" :aria-label="`Unfriend ${f.displayName}`" :disabled="busy === f.username" @click="unfriend(f)">Unfriend</button>
+            <button type="button" class="frn-unfriend" :title="`End the friendship (${f.displayName} is not told)`" :aria-label="`Unfriend ${f.displayName}`" :disabled="busy === f.username" @click="unfriend(f)">Unfriend</button>
           </li>
         </ol>
         <p v-else class="acc-empty">No friends yet.</p>
@@ -93,14 +93,12 @@ import { friendsApi } from '@/api/friends'
 import { useFriends } from '@/composables/useFriends'
 import { playersApi } from '@/api/players'
 import { ApiError } from '@/api/client'
-import { useRivals } from '@/composables/useRivals'
 import { useToast } from '@/composables/useToast'
 import { formatXp } from '@/utils/osrsSkills'
 import { inviteText, inviteUrl } from '@/utils/invite'
 import { track } from '@/utils/analytics'
 
 const { showToast } = useToast()
-const { removeRival } = useRivals()
 
 const { data, loading, failed, load, as } = useFriends()
 const busy = ref('')
@@ -111,7 +109,8 @@ const link = computed(() => (data.value.me ? inviteUrl(data.value.me.username, d
 const text = inviteText()
 const xUrl = computed(() => `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link.value)}&hashtags=OSRS,OldSchoolRuneScape`)
 const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-const sent = (method) => track('invite_share', { method, source: 'friends_window' })
+// `item` is whose invite link it is, so the owner's Sharing page can say how many people each person's link brought.
+const sent = (method) => track('invite_share', { method, source: 'friends_window', item: data.value.me?.username })
 
 async function copy(value, done) {
   try {
@@ -212,7 +211,7 @@ async function answer(q, accept) {
   busy.value = `q${q.id}`
   try {
     data.value = await (accept ? friendsApi.accept(q.id, as()) : friendsApi.decline(q.id, as()))
-    showToast(accept ? `You and ${q.displayName} now follow each other.` : 'Request declined.')
+    showToast(accept ? `You and ${q.displayName} are now friends.` : 'Request declined.')
     track(accept ? 'friend_accept' : 'friend_decline')
   } catch (err) {
     showToast(err instanceof ApiError ? err.message : 'Could not do that right now.')
@@ -237,10 +236,8 @@ async function unfriend(f) {
   busy.value = f.username
   try {
     data.value = await friendsApi.unlink(f.username, as())
-    // This browser's own copy of the follow list drops them too, so the home page agrees straight away.
-    removeRival(f.username)
     track('friend_unlinked')
-    showToast(`You and ${f.displayName} no longer follow each other.`)
+    showToast(`You and ${f.displayName} are no longer friends.`)
   } catch (err) {
     showToast(err instanceof ApiError ? err.message : 'Could not do that right now.')
   } finally {

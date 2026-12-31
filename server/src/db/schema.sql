@@ -1117,7 +1117,7 @@ CREATE TABLE IF NOT EXISTS friend_invites (
 );
 CREATE INDEX IF NOT EXISTS friend_invites_inviter_idx ON friend_invites (inviter_user_id, created_at DESC);
 
--- A friend request from one claimed player's account to another's. Accepting makes the two accounts follow each other (see friends.service.js).
+-- A friend request from one claimed player's account to another's. Accepting makes the two accounts friends (see friends.service.js).
 -- One row per ordered pair; a declined one is kept so the same person cannot send the request again straight away.
 CREATE TABLE IF NOT EXISTS friend_requests (
   id           SERIAL PRIMARY KEY,
@@ -1131,3 +1131,30 @@ CREATE TABLE IF NOT EXISTS friend_requests (
 CREATE INDEX IF NOT EXISTS friend_requests_to_idx ON friend_requests (to_user_id, status);
 -- Which of the sender's profiles the request was sent as (an account can own several), so the person asked sees the name the sender is playing as.
 ALTER TABLE friend_requests ADD COLUMN IF NOT EXISTS from_player_id INTEGER REFERENCES players(id) ON DELETE SET NULL;
+
+-- Who is friends with whom: one row per pair of accounts, the smaller user id first. A friendship is made only by accepting a friend request or by
+-- joining through an invite link; following each other does not make one. The first time this table is created, the friends that already exist
+-- (an invite that linked two accounts, an accepted request) are carried over, so nobody loses a friend; after that it is never filled in again.
+DO $$
+BEGIN
+  IF to_regclass('public.friendships') IS NULL THEN
+    CREATE TABLE friendships (
+      user_a     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      user_b     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_a, user_b),
+      CHECK (user_a < user_b)
+    );
+    INSERT INTO friendships (user_a, user_b)
+      SELECT DISTINCT LEAST(a, b), GREATEST(a, b) FROM (
+        SELECT invitee_user_id AS a, inviter_user_id AS b FROM friend_invites WHERE claimed_at IS NOT NULL AND unlinked_at IS NULL
+        UNION ALL
+        SELECT from_user_id, to_user_id FROM friend_requests WHERE status = 'accepted'
+      ) pairs
+      WHERE a <> b
+        AND EXISTS (SELECT 1 FROM follows f JOIN profile_claims c ON c.player_id = f.player_id AND c.status = 'verified' WHERE f.user_id = a AND c.user_id = b)
+        AND EXISTS (SELECT 1 FROM follows f JOIN profile_claims c ON c.player_id = f.player_id AND c.status = 'verified' WHERE f.user_id = b AND c.user_id = a)
+      ON CONFLICT DO NOTHING;
+    CREATE INDEX friendships_b_idx ON friendships (user_b);
+  END IF;
+END $$;

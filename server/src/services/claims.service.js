@@ -230,7 +230,7 @@ export async function approveByCode(admin, rawCode) {
   } finally {
     client.release()
   }
-  // If this account came from a friend's invite, the two now follow each other (never awaited, never throws).
+  // If this account came from a friend's invite, the two are now friends (never awaited, never throws).
   onInviteeClaimed(claim.userId)
   return { ...claim, status: 'verified' }
 }

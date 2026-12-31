@@ -36,11 +36,37 @@
             <td class="is-num sv2-wide">{{ fmt(k.shares) }}</td>
             <td class="is-num sv2-wide">{{ fmt(k.visitors) }}</td>
             <td class="is-num">{{ fmt(k.fresh) }}</td>
-            <td class="is-num">{{ fmt(k.signups) }}<small v-if="k.signups && k.fresh"> {{ pct(k.signups, k.fresh) }}</small></td>
+            <td class="is-num">{{ fmt(k.signups) }}<small v-if="k.signups && k.fresh" class="sv2-pct">{{ pct(k.signups, k.fresh) }}</small></td>
           </tr>
         </tbody>
       </table>
       <p class="sv2-note">Each person is counted once, under the first shared link they opened. New means they had never been on the site before that link.</p>
+    </section>
+
+    <section v-if="data?.invites" class="sv2-sec" aria-labelledby="sv2-sh-inv">
+      <div class="sv2-sec-head"><h2 id="sv2-sh-inv" class="sv2-h">Friend invite links</h2><span>{{ inviteLead }}</span></div>
+      <p v-if="!invitePeople.length" class="sv2-empty">No friend invite link has been shared or opened in this time yet.</p>
+      <table v-else class="sv2-table sv2-pgt">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th class="is-num sv2-wide">Shares</th>
+            <th class="is-num">Opened</th>
+            <th class="is-num">Signed up</th>
+            <th class="is-num">Claimed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="p in invitePeople" :key="p.player">
+            <th scope="row"><RouterLink class="sv2-pgt-name" :to="{ name: 'playerDetail', params: { username: p.player } }">{{ p.player }}</RouterLink></th>
+            <td class="is-num sv2-wide">{{ fmt(p.shares) }}</td>
+            <td class="is-num">{{ fmt(p.visits) }}</td>
+            <td class="is-num">{{ fmt(p.signups) }}</td>
+            <td class="is-num">{{ fmt(p.claimed) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sv2-note">Each person's own link (/invite/their name). Signed up and claimed are exact: they come from the accounts the link brought in. Opened counts a browser once a day, so it is a floor.</p>
     </section>
 
     <section v-if="drivers" class="sv2-sec sv2-two" aria-label="Where they came from and whether they stay">
@@ -134,6 +160,12 @@ const pct = (part, whole) => {
   const p = (part / whole) * 100
   return `${p > 0 && p < 1 ? '<1' : Math.round(p)}%`
 }
+const invitePeople = computed(() => data.value?.invites?.people || [])
+const inviteLead = computed(() => {
+  const t = data.value?.invites?.totals
+  if (!t || !t.people) return ''
+  return `${fmt(t.signups)} signed up, ${fmt(t.claimed)} claimed`
+})
 const t = computed(() => drivers.value.totals)
 const headline = computed(() => {
   if (!t.value.sharers && !t.value.visitors) return 'Nobody has shared a link and no shared link has been opened.'

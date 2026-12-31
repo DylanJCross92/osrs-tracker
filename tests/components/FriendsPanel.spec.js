@@ -81,14 +81,14 @@ describe('the Friends window', () => {
     expect(w.text()).toContain('No friends yet')
   })
 
-  it('unfriending removes them from the list and from this browser\'s follows', async () => {
+  it('unfriending removes them from the list and leaves follows alone', async () => {
     list.mockResolvedValue(full())
     unlink.mockResolvedValue({ ...full(), friends: [full().friends[1]] })
     const w = await mountIt()
     await w.find('.frn-unfriend').trigger('click')
     await flushPromises()
     expect(unlink).toHaveBeenCalledWith('mira', '')
-    expect(removeRival).toHaveBeenCalledWith('mira')
+    expect(removeRival).not.toHaveBeenCalled()
     expect(w.findAll('.frn-row')).toHaveLength(1)
   })
 

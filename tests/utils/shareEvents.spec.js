@@ -51,6 +51,13 @@ describe('sharedLinkKind', () => {
     expect(sharedLinkKind('/player/Zezima/card/weekly/abc123')).toBe('weekly_card')
     expect(sharedLinkKind('/plan/my-plan')).toBe('plan')
     expect(sharedLinkKind('/join/bEYPONY4aTuUMmZgGBx-TA')).toBe('clan')
+    expect(sharedLinkKind('/invite/Zezima')).toBe('invite')
+    expect(sharedLinkKind('/invite')).toBeNull()
+    expect(sharedLinkItem('/invite/Le%20Myth')).toBe('le myth')
+  })
+  it('counts a copied or posted invite link as a share of that player\'s invite', () => {
+    expect(shareFromEvent('invite_share', { method: 'copy_link', item: 'Zezima' })).toEqual({ kind: 'invite', method: 'link', item: 'Zezima' })
+    expect(shareFromEvent('invite_share', { method: 'x', item: 'Zezima' })).toEqual({ kind: 'invite', method: 'social', item: 'Zezima' })
   })
   it('counts marked planner, compare and calculator links only when they carry from=share', () => {
     expect(sharedLinkKind('/planner', { from: 'share' })).toBe('plan')

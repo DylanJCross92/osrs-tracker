@@ -13,7 +13,7 @@
 .dfr-list li:first-child { border-top: 0; padding-top: 0; }
 .dfr-av { flex: none; display: block; width: 28px; height: 28px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; box-sizing: border-box; }
 .dfr-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; }
-.dfr-xp { flex: none; color: var(--gold-bright); font-variant-numeric: tabular-nums; font-weight: 600; }
+.dfr-xp { flex: none; color: var(--xp-green); font-variant-numeric: tabular-nums; font-weight: 600; }
 .dfr-xp.is-zero { color: var(--muted); font-weight: 400; }
 .dfr-more { margin: 0 0 4px; color: var(--muted); font-size: 0.78rem; }
 .dfr-invite { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }

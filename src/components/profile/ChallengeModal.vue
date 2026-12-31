@@ -81,7 +81,7 @@ function copyMessage() {
 
 // Your own invite link (it is made from the profile you own), next to the challenge for this card.
 function copyInvite() {
-  track('invite_share', { method: 'copy_link', source: 'challenge_modal' })
+  track('invite_share', { method: 'copy_link', source: 'challenge_modal', item: selectedProfile.value.username })
   return copy(inviteUrl(selectedProfile.value.username, selectedProfile.value.mode), 'Invite link copied! Send it to a friend.')
 }
 

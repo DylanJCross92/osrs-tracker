@@ -77,7 +77,7 @@ describe('linking the two accounts when the invited one claims a profile', () =>
     expect(calls.some((c) => c.sql.includes('INSERT INTO follows'))).toBe(false)
     expect(notices).toHaveLength(0)
   })
-  it('makes both follow each other and tells each of them once', async () => {
+  it('makes them friends, has both follow each other and tells each of them once', async () => {
     answer('UPDATE friend_invites SET claimed_at', [{ inviter_user_id: 7 }])
     handlers.push({ text: 'FROM profile_claims c JOIN players p ON p.id = c.player_id\n  WHERE c.user_id', rows: [], rowCount: 0 })
     const { pool } = await import('../../server/src/db.js')
@@ -97,6 +97,11 @@ describe('linking the two accounts when the invited one claims a profile', () =>
     expect(await onInviteeClaimed(9)).toBe(true)
     const follows = calls.filter((c) => c.sql.includes('INSERT INTO follows')).map((c) => c.params)
     expect(follows).toEqual([[9, 1], [7, 2]])
+    // Joining through an invite is what makes them friends, as one row for the pair whichever way round.
+    const made = calls.filter((c) => c.sql.includes('INSERT INTO friendships'))
+    expect(made).toHaveLength(1)
+    expect(made[0].params).toEqual([9, 7])
+    expect(notices[0].text).toContain('You are now friends')
     expect(notices.map((n) => [n.id, n.type])).toEqual([[7, 'friend_joined'], [9, 'friend_linked']])
     expect(notices[0].text).toContain('Mira joined TickGains from your link')
     expect(notices[0].dedupeKey).toBe('friend:7:9')
@@ -140,13 +145,14 @@ describe('unfriending', () => {
     expect(await unlink(7, 'not a valid name!!!')).toBe(false)
     expect(calls.some((c) => c.sql.startsWith('DELETE'))).toBe(false)
   })
-  it('removes both follows and marks the invite', async () => {
-    answer('WITH mine AS', [{ user_id: 9, id: 3, username: 'mira', display_name: 'Mira', mode: 'main' }])
+  it('ends only the friendship (nobody\'s follow is removed) and marks the invite', async () => {
+    answer('WITH pals AS', [{ user_id: 9, id: 3, username: 'mira', display_name: 'Mira', mode: 'main' }])
     expect(await unlink(7, 'MIRA')).toBe(true)
-    const deletes = calls.filter((c) => c.sql.startsWith('DELETE FROM follows'))
-    expect(deletes).toHaveLength(2)
-    expect(deletes[0].params).toEqual([7, 'mira'])
-    expect(deletes[1].params).toEqual([7, 9])
+    const deletes = calls.filter((c) => c.sql.startsWith('DELETE'))
+    expect(deletes).toHaveLength(1)
+    expect(deletes[0].sql).toContain('DELETE FROM friendships')
+    expect(deletes[0].params).toEqual([7, 9])
+    expect(calls.some((c) => c.sql.includes('FROM follows') && c.sql.startsWith('DELETE'))).toBe(false)
     expect(calls.some((c) => c.sql.includes('UPDATE friend_invites SET unlinked_at'))).toBe(true)
   })
 })
@@ -225,6 +231,7 @@ describe('asking someone to be friends', () => {
     const out = await requestFriend(7, 'Mira')
     expect(out.status).toBe('accepted')
     expect(calls.filter((c) => c.sql.includes('INSERT INTO follows'))).toHaveLength(2)
+    expect(calls.filter((c) => c.sql.includes('INSERT INTO friendships'))).toHaveLength(1)
     expect(sentTo()).toHaveLength(0)
   })
 
@@ -249,7 +256,7 @@ describe('asking someone to be friends', () => {
 
 describe('answering a request', () => {
   const MY_CLAIM = "c.user_id = $1 AND c.status = 'verified' ORDER BY"
-  it('accepting makes the two follow each other and tells the sender', async () => {
+  it('accepting makes the two friends who follow each other, and tells the sender', async () => {
     answer("FROM friend_requests WHERE id = $1 AND to_user_id = $2 AND status = 'pending'", [{ id: 5, from_user_id: 9 }])
     const { pool } = await import('../../server/src/db.js')
     const take = (rows) => pool.query.mockImplementationOnce(async (sql, params) => (calls.push({ sql: String(sql), params }), { rows, rowCount: rows.length }))
@@ -259,13 +266,14 @@ describe('answering a request', () => {
     take([{ id: 3, username: 'mira', display_name: 'Mira', mode: 'main' }])
     expect(await respond(7, 5, true)).toBe(true)
     expect(calls.filter((c) => c.sql.includes('INSERT INTO follows')).map((c) => c.params)).toEqual([[7, 3], [9, 1]])
+    expect(calls.filter((c) => c.sql.includes('INSERT INTO friendships')).map((c) => c.params)).toEqual([[7, 9]])
     expect(notices.map((n) => [n.id, n.type])).toEqual([[9, 'friend_accepted']])
     expect(notices[0].text).toContain('Dylan accepted your friend request')
   })
   it('declining tells no one and follows no one', async () => {
     answer("FROM friend_requests WHERE id = $1 AND to_user_id = $2 AND status = 'pending'", [{ id: 5, from_user_id: 9 }])
     expect(await respond(7, 5, false)).toBe(false)
-    expect(calls.some((c) => c.sql.includes('INSERT INTO follows'))).toBe(false)
+    expect(calls.some((c) => c.sql.includes('INSERT INTO follows') || c.sql.includes('INSERT INTO friendships'))).toBe(false)
     expect(notices).toHaveLength(0)
     expect(calls.some((c) => c.sql.includes('UPDATE friend_requests SET status') && c.params[1] === 'declined')).toBe(true)
   })
@@ -320,3 +328,14 @@ describe('an account that owns several profiles', () => {
   })
 })
 
+describe('who counts as a friend', () => {
+  it('reads the friendships table, never the follows, so following each other does not make friends', async () => {
+    const { pool } = await import('../../server/src/db.js')
+    const sqls = []
+    pool.query.mockImplementationOnce(async (sql) => (sqls.push(String(sql)), { rows: [], rowCount: 0 }))
+    await unlink(7, 'Mira')
+    const read = sqls.find((q) => q.includes('WITH pals AS'))
+    expect(read).toContain('FROM friendships')
+    expect(read).not.toContain('follows')
+  })
+})

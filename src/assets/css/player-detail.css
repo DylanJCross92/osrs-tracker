@@ -467,6 +467,12 @@
 .pp-follow-act:hover, .pp-follow-act:focus-visible { color: var(--text); }
 .pp-follow-act.is-following { color: var(--muted); }
 .pp-follow-act.is-following svg:first-child { fill: currentColor; color: var(--gold-bright); }
+.pp-friend { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-bright); font-size: 0.86rem; font-weight: 700; }
+.pp-friend svg { flex: none; }
+.pp-friend-ask { display: inline-flex; align-items: center; }
+.pp-friend.is-waiting { color: var(--muted); }
+.pp-friend-btn { color: var(--gold-bright); }
+.pp-friend-btn:disabled { opacity: 0.6; cursor: default; }
 .pp-follow-act .btn-lock { opacity: 0.7; }
 .pp-follow-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(224, 180, 85, 0.45); text-underline-offset: 4px; }
 .pp-follow-btn:hover, .pp-follow-btn:focus-visible { color: var(--gold-bright); text-decoration-color: currentColor; }

@@ -14,7 +14,7 @@
 .frn-row:first-child { border-top: 0; padding-top: 0; }
 .frn-av { flex: none; display: block; width: 28px; height: 28px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; box-sizing: border-box; }
 .frn-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; }
-.frn-xp { flex: none; color: var(--gold-bright); font-variant-numeric: tabular-nums; font-weight: 600; }
+.frn-xp { flex: none; color: var(--xp-green); font-variant-numeric: tabular-nums; font-weight: 600; }
 .frn-xp.is-zero { color: var(--muted); font-weight: 400; }
 .frn-unfriend { flex: none; padding: 4px 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
 .frn-unfriend:hover { color: var(--text); text-decoration: none; }

@@ -58,6 +58,8 @@ describe('the player card', () => {
     expect(text).toContain('Hardcore ironman')
     expect(text).toContain('+50K XP')
     expect(text).toContain('Mining')
+    // The top skill carries its own icon.
+    expect(document.querySelector('.phc-skill img').getAttribute('src')).toBe('/icons/skills/mining.gif')
   })
 
   it('works for anything marked with a name, and goes when the mouse leaves', async () => {

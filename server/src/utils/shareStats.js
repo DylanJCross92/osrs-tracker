@@ -22,6 +22,7 @@ export const KIND_LABELS = {
   pace: 'Pace chart',
   route: 'Route',
   twin: 'Account twin',
+  invite: 'Friend invite',
 }
 export const KINDS = Object.keys(KIND_LABELS)
 
@@ -95,7 +96,7 @@ export function cleanVisit(body) {
 }
 
 // The kinds whose link names a player (the item starts with the player's name, a record also with its type after " · ").
-export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped', 'campfire', 'level99', 'milestone', 'top_gainer']
+export const PLAYER_KINDS = ['weekly_card', 'record', 'goal', 'challenge', 'wrapped', 'campfire', 'level99', 'milestone', 'top_gainer', 'invite']
 /** The player a line names, or '' when it is not a kind that names one. */
 export const playerOf = (kind, item) => (PLAYER_KINDS.includes(kind) ? String(item).split(' · ')[0].trim() : '')
 
@@ -229,6 +230,44 @@ export function summarizeSignups(rows = [], shareRows = []) {
       shared: [...l.shared.values()].sort((a, b) => b.signups - a.signups || b.claimed - a.claimed || a.label.localeCompare(b.label)),
     }))
   return out
+}
+
+/**
+ * How well each person's friend invite link works. itemRows ({ type, kind, item, n }) are the site's own share and visit tallies; the invite ones
+ * (kind 'invite') are named by the player the link belongs to. inviters: one row per account whose invite link brought a new account in the range,
+ * { signups, claimed, names: [{ u: username, d: display name }] } where `names` are the profiles that account owns. Sign-ups and claims are exact (they
+ * come from the invite records); shares and opens are counted as the site counts them, one open per browser per day. An account that owns several
+ * profiles is shown under the one whose link was shared or opened, else its first.
+ * { totals: { people, shares, visits, signups, claimed }, people: [{ player, shares, visits, signups, claimed }] }, those whose link brought the most
+ * claimed profiles first.
+ */
+export function summarizeInvites(itemRows = [], inviters = [], limit = 30) {
+  const lines = new Map()
+  const lineFor = (key, name) => {
+    const line = lines.get(key) || { key, player: name, shares: 0, visits: 0, signups: 0, claimed: 0 }
+    lines.set(key, line)
+    return line
+  }
+  for (const r of itemRows) {
+    if (r.kind !== 'invite' || !r.item) continue
+    const line = lineFor(String(r.item).toLowerCase(), String(r.item))
+    line[r.type === 'share' ? 'shares' : 'visits'] += Number(r.n) || 0
+  }
+  for (const who of inviters) {
+    const names = (who.names || []).filter((n) => n?.u)
+    const named = names.find((n) => lines.has(String(n.u).toLowerCase())) || names[0]
+    if (!named) continue
+    const line = lineFor(String(named.u).toLowerCase(), named.d || named.u)
+    line.player = named.d || line.player
+    line.signups += Number(who.signups) || 0
+    line.claimed += Number(who.claimed) || 0
+  }
+  const people = [...lines.values()].sort((a, b) => b.claimed - a.claimed || b.signups - a.signups || b.visits - a.visits || b.shares - a.shares || a.player.localeCompare(b.player))
+  const sum = (key) => people.reduce((n, p) => n + p[key], 0)
+  return {
+    totals: { people: people.length, shares: sum('shares'), visits: sum('visits'), signups: sum('signups'), claimed: sum('claimed') },
+    people: people.slice(0, limit).map(({ key, ...p }) => p),
+  }
 }
 
 /**

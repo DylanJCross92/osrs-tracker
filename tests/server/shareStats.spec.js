@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, playersByPeriod, summarizePlayers, summarizeSignups, summarizeTraffic } from '../../server/src/utils/shareStats.js'
+import { cleanHost, cleanItem, cleanShare, cleanVisit, playerOf, summarize, summarizeItems, playersByPeriod, summarizePlayers, summarizeInvites, summarizeSignups, summarizeTraffic } from '../../server/src/utils/shareStats.js'
 
 describe('request cleaning', () => {
   it('accepts only known shares', () => {
@@ -238,5 +238,32 @@ describe('link tags', () => {
     expect(cleanVisit({ kind: 'utm', source: 'other', item: '  ' })).toBeNull()
     const out = summarizeTraffic([], [], 7, '2026-12-13', 0, [{ item: 'chatgpt.com', n: 3 }, { item: 'newsletter', n: 5 }])
     expect(out.tags).toEqual([{ tag: 'newsletter', visits: 5 }, { tag: 'chatgpt.com', visits: 3 }])
+  })
+})
+
+describe('friend invite links, person by person', () => {
+  const items = [
+    { type: 'share', kind: 'invite', item: 'Mira', n: 3 },
+    { type: 'visit', kind: 'invite', item: 'mira', n: 6 },
+    { type: 'visit', kind: 'invite', item: 'zezima', n: 4 },
+    { type: 'share', kind: 'record', item: 'mira', n: 9 },
+  ]
+  it('adds each person\'s shares and opens (ignoring other kinds of link) and their exact sign-ups and claims', () => {
+    const out = summarizeInvites(items, [{ signups: 2, claimed: 1, names: [{ u: 'mira', d: 'Mira' }] }])
+    expect(out.people).toEqual([
+      { player: 'Mira', shares: 3, visits: 6, signups: 2, claimed: 1 },
+      { player: 'zezima', shares: 0, visits: 4, signups: 0, claimed: 0 },
+    ])
+    expect(out.totals).toEqual({ people: 2, shares: 3, visits: 10, signups: 2, claimed: 1 })
+  })
+  it('puts an account that owns several profiles under the one whose link was opened, else its first', () => {
+    const own = [{ u: 'old main', d: 'Old Main' }, { u: 'zezima', d: 'Zezima' }]
+    expect(summarizeInvites(items, [{ signups: 1, claimed: 1, names: own }]).people.find((p) => p.signups).player).toBe('Zezima')
+    expect(summarizeInvites([], [{ signups: 1, claimed: 0, names: own }]).people[0].player).toBe('Old Main')
+  })
+  it('lists the most claimed first and is empty when nothing happened', () => {
+    const out = summarizeInvites(items, [{ signups: 1, claimed: 1, names: [{ u: 'zezima', d: 'Zezima' }] }])
+    expect(out.people[0].player).toBe('Zezima')
+    expect(summarizeInvites()).toEqual({ totals: { people: 0, shares: 0, visits: 0, signups: 0, claimed: 0 }, people: [] })
   })
 })

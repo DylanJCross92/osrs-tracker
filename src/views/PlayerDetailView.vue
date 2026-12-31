@@ -88,6 +88,13 @@
               {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
               <svg v-if="!loggedIn && !isFollowing(player.displayName)" class="btn-lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a free account"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
             </button>
+            <!-- Friends is its own thing, made by a request or an invite, so it is shown beside Following and never in place of it. -->
+            <span v-if="player && !isProfileOwner && isFriend(player.username || player.displayName)" class="pp-friend" title="You and this player are friends"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>Friends</span>
+            <!-- On a claimed profile, anyone who is not yet friends can ask. A waiting request shows as sent. -->
+            <span v-else-if="canAskFriend" class="pp-friend-ask">
+              <span v-if="friendPending(player.username)" class="pp-friend is-waiting" title="They have been asked. You are told when they answer."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Request sent</span>
+              <button v-else class="pp-follow-act pp-friend-btn" type="button" :disabled="askingFriend" @click="askFriend"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>Send friend request</button>
+            </span>
           </p>
           <p v-if="ownerActivity" class="pp-active" :class="{ 'is-now': ownerActivity.now }" title="When the owner of this claimed profile was last on TickGains"><i aria-hidden="true" />{{ ownerActivity.text }}</p>
         </div>
@@ -399,6 +406,7 @@ import { goalsApi } from '@/api/goals'
 import { profilePageApi } from '@/api/profilePage'
 import { claimsApi } from '@/api/claims'
 import { useFollowing } from '@/composables/useFollowing'
+import { useFriendRequest, useIsFriend } from '@/composables/useFriends'
 import { useAuth } from '@/composables/useAuth'
 import { standingInList, standingShown } from '@/utils/claimStanding'
 import ProfileCelebrations from '@/components/profile/ProfileCelebrations.vue'
@@ -635,6 +643,22 @@ const shareModalOpen = ref(false)
 const wrappedOn = wrappedSeason().open ? wrappedSeason() : null
 const shareSkill = ref('Overall')
 const { isFollowing, toggle: toggleFollowing } = useFollowing()
+// A friend's profile says so beside Follow / Following (being friends is separate from following).
+const isFriend = useIsFriend()
+const { pending: friendPending, send: sendFriend } = useFriendRequest()
+const askingFriend = ref(false)
+// Only a claimed profile has someone to ask, and not your own or one you are already friends with.
+const canAskFriend = computed(() => !!player.value && claim.value?.claimed === true && !isProfileOwner.value)
+async function askFriend() {
+  const name = player.value?.username
+  if (!name || askingFriend.value) return
+  // Asking needs an account with a claimed profile of its own (the request says who it is from).
+  if (!loggedIn.value) return router.push({ name: 'signup', query: { next: route.fullPath } })
+  askingFriend.value = true
+  const status = await sendFriend(name)
+  askingFriend.value = false
+  if (status) track('friend_request', { status, source: 'profile' })
+}
 async function toggleFollow() {
   const name = player.value?.displayName
   if (!name) return

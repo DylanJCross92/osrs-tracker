@@ -415,7 +415,7 @@ describe('/invite', () => {
     expect(e.url).toBe('https://tickgains.com/invite/Zezima')
     expect(e.description).toContain('[Join Zezima on TickGains](https://tickgains.com/invite/Zezima)')
     expect(e.description).toContain('1.5M XP')
-    expect(e.description).toContain('claim your profile and you follow each other')
+    expect(e.description).toContain('claim your profile and you become friends')
     expect(e.image.url).toBe('https://tickgains.com/api/players/Zezima/challenge/image.png')
   })
   it('leaves out the week and the picture when there is nothing gained, and points a Hardcore Worlds character at its world', () => {

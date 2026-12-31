@@ -18,9 +18,11 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-31',
     items: [
-      { kind: 'new', text: 'Friends: on your home page, add a friend by name and they get a request to accept. Friends follow each other and show up ranked by this week\'s XP.', link: go('Home', '/') },
+      { kind: 'new', text: 'Friends: on your home page, add a friend by name and they get a request to accept. Friends show up ranked by this week\'s XP.', link: go('Home', '/') },
       { kind: 'new', text: 'Every claimed profile has an invite link. A friend who opens it, signs up and claims their profile becomes your friend, and you are told when they join.', link: go('Home', '/') },
       { kind: 'improved', text: 'The Following list on the home page now leaves out your friends, who have their own card.', link: go('Home', '/') },
+      { kind: 'improved', text: 'Friends are marked "Friend" in player search and on their profile, and their XP gains show in green. Following each other does not make you friends: only accepting a request or joining from an invite link does.', link: go('Home', '/') },
+      { kind: 'new', text: 'Claimed profiles have a Send friend request button, and the player card shows an icon beside the top skill.', link: go('Home', '/') },
       { kind: 'fixed', text: 'A friend with an uploaded profile picture no longer shows it at full size on the home page.', link: go('Home', '/') },
     ],
   },

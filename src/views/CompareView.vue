@@ -9,7 +9,7 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 00-3-3.87" /><path d="M16 3.13a4 4 0 010 7.75" /></svg>
         <span>
           <b>{{ inviter }}</b> invited you to TickGains. {{ hasNames ? 'Here is how the two of you stack up.' : 'Enter your RSN to see how you stack up.' }}
-          <template v-if="!loggedIn"><RouterLink class="cmp-invite-link" :to="{ name: 'signup', query: { next: route.fullPath } }">Create a free account</RouterLink> and claim your profile to follow each other.</template>
+          <template v-if="!loggedIn"><RouterLink class="cmp-invite-link" :to="{ name: 'signup', query: { next: route.fullPath } }">Create a free account</RouterLink> and claim your profile to become friends.</template>
           <button v-else-if="!isFollowing(inviter)" type="button" class="cmp-invite-link" @click="followInviter">Follow {{ inviter }}</button>
           <template v-else>You follow {{ inviter }}.</template>
         </span>

@@ -105,7 +105,7 @@ async function award(proof) {
     else await client.query(`INSERT INTO profile_claims (user_id, player_id, code, status, expires_at, decided_at, method) VALUES ($1, $2, $3, 'verified', now(), now(), 'runelite')`, [proof.user_id, proof.player_id, generateClaimCode()])
     await client.query(`UPDATE runelite_claim_proofs SET status = 'verified', message = '' WHERE id = $1`, [proof.id])
     await client.query('COMMIT')
-    // If this account came from a friend's invite, the two now follow each other (never awaited, never throws).
+    // If this account came from a friend's invite, the two are now friends (never awaited, never throws).
     onInviteeClaimed(proof.user_id)
     return true
   } catch (err) {

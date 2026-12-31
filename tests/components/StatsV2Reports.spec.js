@@ -33,7 +33,7 @@ beforeEach(() => {
   api.themes.mockResolvedValue({ wearing: 4, claimed: 40, tried: { people: 10, visitors: 6, owners: 4 }, steps: [{ key: 'opened', label: 'Opened the themes', people: 20 }, { key: 'tried', label: 'Tried one', people: 10 }, { key: 'claimed', label: 'Started a claim', people: 2 }], worn: [{ theme: 'classic', n: 3 }], triedThemes: [{ theme: 'classic', n: 5 }], players: [{ username: 'zezima', displayName: 'Zezima', theme: 'classic' }] })
   const group = { fresh: 5, signups: 1, cameBack: { n: 1, of: 4 }, pages: 3, ms: 90000 }
   api.shareDrivers.mockResolvedValue({ totals: { sharers: 4, shares: 6, visitors: 9, fresh: 5, signups: 1, claimed: 1 }, daily: days.map((day) => ({ day, sharers: 1, visitors: 2 })), kinds: [{ kind: 'record', label: 'Record', sharers: 2, shares: 3, visitors: 5, fresh: 4, signups: 1, methods: { link: 3 } }], all: group, others: { ...group, fresh: 20 } })
-  api.shares.mockResolvedValue({ totals: { siteVisits: 100, visits: 9 }, items: [{ kind: 'record', item: 'zezima', label: 'Record', player: 'zezima', visits: 5, shares: 3, methods: { link: 3 }, sources: [] }], sources: [{ source: 'direct', label: 'Direct or app', visits: 9 }], players: [], playersBy: {}, signups: { accounts: 4, fromShares: 1, claimed: 1, lines: [] } })
+  api.shares.mockResolvedValue({ totals: { siteVisits: 100, visits: 9 }, items: [{ kind: 'record', item: 'zezima', label: 'Record', player: 'zezima', visits: 5, shares: 3, methods: { link: 3 }, sources: [] }], sources: [{ source: 'direct', label: 'Direct or app', visits: 9 }], players: [], playersBy: {}, signups: { accounts: 4, fromShares: 1, claimed: 1, lines: [] }, invites: { totals: { people: 2, shares: 5, visits: 9, signups: 3, claimed: 2 }, people: [{ player: 'Mira', shares: 3, visits: 6, signups: 2, claimed: 2 }, { player: 'Zezima', shares: 2, visits: 3, signups: 1, claimed: 0 }] } })
   api.overview.mockResolvedValue({ growth: [{ key: 'accounts', label: 'Accounts', total: 50, added: 3, daily: [0, 1, 2] }], feed: [] })
   api.dailyXp.mockResolvedValue({ days: days.map((day) => ({ day, xp: 1000 })) })
   api.followers.mockResolvedValue({ days: 30, totals: { follows: 20, accounts: 8 }, players: [{ username: 'zezima', displayName: 'Zezima', followers: 12, added: 2, mode: 'main', badge: null, claimed: true }] })
@@ -93,6 +93,24 @@ describe('the rest of the new statistics reports', () => {
     expect(w.find('.sv2-pghead .sv2-headline').text()).toContain('4 people shared a link')
     expect(w.findAll('.sv2-vsum-figs > div')).toHaveLength(4)
     expect(w.text()).toContain('Which links bring people in')
+    w.unmount()
+  })
+
+  it('Sharing lists how each person\'s friend invite link did: opened, signed up and claimed', async () => {
+    const w = await run(StatsV2Sharing)
+    const rows = w.findAll('section[aria-labelledby="sv2-sh-inv"] tbody tr')
+    expect(w.find('#sv2-sh-inv').text()).toContain('Friend invite links')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('Mira')
+    expect(rows[0].findAll('td').map((td) => td.text())).toEqual(['3', '6', '2', '2'])
+    w.unmount()
+  })
+
+  it('Sharing keeps a sign-up percentage apart from its count', async () => {
+    const w = await run(StatsV2Sharing)
+    const pct = w.find('.sv2-table td small.sv2-pct')
+    expect(pct.exists()).toBe(true)
+    expect(pct.text()).toMatch(/%$/)
     w.unmount()
   })
 

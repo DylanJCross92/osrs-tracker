@@ -368,6 +368,8 @@ button.sv2-vis-row:hover, button.sv2-vis-row:focus-visible { background: rgba(va
 .sv2-pgt-page b { font-size: 0.9rem; font-weight: 600; }
 .sv2-pgt-page small { max-width: 100%; overflow: hidden; color: var(--muted); font-size: 0.72rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .sv2-pgt-page:hover b, .sv2-pgt-page[aria-expanded='true'] b { color: var(--gold-bright); }
+/* A percentage beside a count in a table cell: its own gap and a smaller, quieter size, so the two never run together ("1" and "11%" must not read as "111%"). */
+.sv2-pct { margin-left: 8px; color: var(--muted); font-size: 0.74rem; font-weight: 500; }
 .sv2-pgt-figs { display: none; color: var(--muted); font-size: 0.72rem; font-weight: 500; }
 .sv2-pgt-spark { display: flex; align-items: flex-end; gap: 2px; width: 80px; height: 22px; }
 .sv2-pgt-spark i { flex: 1 1 0; min-width: 1px; border-radius: 1px; background: var(--gold); opacity: 0.55; }

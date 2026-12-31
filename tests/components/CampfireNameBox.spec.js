@@ -4,7 +4,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import CampfireNameBox from '@/components/campfires/CampfireNameBox.vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 
-const setMe = vi.fn()
+const setMe = vi.hoisted(() => vi.fn())
 const store = { players: [], loadPlayer: vi.fn(), addPlayer: vi.fn() }
 vi.mock('@/stores/players', () => ({ usePlayersStore: () => store }))
 vi.mock('@/composables/useRivals', () => ({ useRivals: () => ({ setMe }) }))

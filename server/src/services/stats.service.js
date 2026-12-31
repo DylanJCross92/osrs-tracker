@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { playersByPeriod, summarize, summarizeSignups, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
+import { playersByPeriod, summarize, summarizeSignups, summarizeInvites, summarizeItems, summarizePlayers, summarizeTraffic } from '../utils/shareStats.js'
 import { APP_TIMEZONE, addDays, localDay } from '../utils/dates.js'
 import { staleCache } from '../utils/staleCache.js'
 import { SQL_STATS_TODAY, statsDay } from '../utils/statsDay.js'
@@ -119,6 +119,23 @@ async function shareSignups(days) {
   return summarizeSignups(rows.map((r) => ({ kind: r.kind, item: r.item, source: r.source, claimStarted: r.claim_started, claimed: r.claimed })), shareRows)
 }
 
+/**
+ * The accounts whose friend invite link brought a new account in the last `days` days: how many signed up and how many of those have claimed a
+ * profile, with the profiles each account owns (the link is named by one of them). Counted from the invite records, so it is exact.
+ */
+async function inviteSignups(days) {
+  const { rows } = await pool.query(
+    `SELECT fi.inviter_user_id, count(*)::int AS signups, count(*) FILTER (WHERE fi.claimed_at IS NOT NULL)::int AS claimed,
+            (SELECT json_agg(json_build_object('u', p.username, 'd', p.display_name) ORDER BY c.decided_at, c.id)
+               FROM profile_claims c JOIN players p ON p.id = c.player_id WHERE c.user_id = fi.inviter_user_id AND c.status = 'verified') AS names
+       FROM friend_invites fi
+      WHERE fi.source = 'invite' AND ${sqlSince(days, 'fi.created_at')}
+      GROUP BY fi.inviter_user_id`,
+    [days],
+  )
+  return rows
+}
+
 /** Shares and shared-link visits for the last `days` days (including today). */
 export async function shareOverview(days) {
   const hourly = isHourly(days)
@@ -137,6 +154,7 @@ export async function shareOverview(days) {
     players: summarizePlayers(itemRows, detailRows),
     playersBy: playersByPeriod(weekItems, weekDetail),
     signups: await shareSignups(days),
+    invites: summarizeInvites(itemRows, await inviteSignups(days)),
     ...(hourly ? await partial(24) : {}),
   }
 }

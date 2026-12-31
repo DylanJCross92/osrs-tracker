@@ -196,7 +196,7 @@ export function inviteReply(player, { weekXp = 0 } = {}) {
     url,
     footer,
     title: `${player.displayName} invited you to TickGains`,
-    description: `${name} tracks their Old School RuneScape gains on TickGains. Open the link to see how you stack up${weekXp > 0 ? `, ${name} gained **${compact(weekXp)} XP** this week` : ''}. Create a free account and claim your profile and you follow each other.\n\n[Join ${name} on TickGains](${url})`,
+    description: `${name} tracks their Old School RuneScape gains on TickGains. Open the link to see how you stack up${weekXp > 0 ? `, ${name} gained **${compact(weekXp)} XP** this week` : ''}. Create a free account and claim your profile and you become friends.\n\n[Join ${name} on TickGains](${url})`,
   }
   if (weekXp > 0) e.image = { url: `${SITE()}/api/players/${encodeURIComponent(player.username)}/challenge/image.png${player.mode === 'hardcore' ? '?mode=hardcore' : ''}` }
   return { embeds: [e] }
