@@ -1,6 +1,8 @@
 /* The Friends window opened from the home page (components/friends/FriendsPanel.vue). Flat: space and hairlines, no boxes. */
 .frn { max-width: 100%; }
 .frn-top { padding-bottom: 14px; }
+/* The window scrolls, so a floating list would be cut off at its edge: here the suggestions and recent players sit in the flow under the box and push the rest down. */
+.frn-top .suggest-wrap .search-suggest { position: static; margin-top: 8px; box-shadow: none; }
 .frn-part { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
 .frn-part h3 { margin: 0 0 10px; font-size: 0.95rem; }
 .frn-part h3 small { margin-left: 4px; color: var(--muted); font-size: 0.8rem; font-weight: 500; }

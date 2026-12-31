@@ -24,6 +24,7 @@ export const RELEASE_NOTES = [
       { kind: 'improved', text: 'Friends are marked "Friend" in player search and on their profile, and their XP gains show in green. Following each other does not make you friends: only accepting a request or joining from an invite link does.', link: go('Home', '/') },
       { kind: 'new', text: 'Claimed profiles have a Send friend request button, and the player card shows an icon beside the top skill.', link: go('Home', '/') },
       { kind: 'fixed', text: 'The owner of a clan can no longer leave it, which left the clan with nobody to run it. Owners who are done with a clan can delete it instead.', link: go('Clans', '/clans') },
+      { kind: 'fixed', text: 'In the Friends window, the recent players and the matches while you type are no longer cut off at the bottom of the window.', link: go('Home', '/') },
       { kind: 'fixed', text: 'A friend with an uploaded profile picture no longer shows it at full size on the home page.', link: go('Home', '/') },
     ],
   },

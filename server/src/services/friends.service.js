@@ -229,7 +229,7 @@ export function requestEmail(fromName) {
     button: { label: 'See the request', url: `${site}/?friends=1` },
     note: 'You get this because another TickGains player sent you a friend request. Switch these off under Notifications in your account.',
   })
-  return { subject: `TickGains: ${fromName} requested to be your friend`.slice(0, 120), ...message }
+  return { subject: `${fromName} sent you a friend request`.slice(0, 120), ...message }
 }
 
 /** Emails a request to its recipient: only to a confirmed address, a few a day at most. Never throws. */

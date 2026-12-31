@@ -200,7 +200,7 @@ describe('asking someone to be friends', () => {
     await new Promise((res) => setTimeout(res, 0))
     expect(mail).toHaveLength(1)
     expect(mail[0].to).toBe('mira@example.test')
-    expect(mail[0].subject).toBe('TickGains: Dylan requested to be your friend')
+    expect(mail[0].subject).toBe('Dylan sent you a friend request')
     expect(mail[0].text + mail[0].html).toContain('Dylan requested to be your friend on TickGains.')
   })
 
@@ -293,7 +293,7 @@ describe('answering a request', () => {
   })
   it('the email says who requested it and links to the Friends tab', () => {
     const m = requestEmail('Dylan')
-    expect(m.subject).toBe('TickGains: Dylan requested to be your friend')
+    expect(m.subject).toBe('Dylan sent you a friend request')
     expect(m.html).toContain('/?friends=1')
   })
 })
