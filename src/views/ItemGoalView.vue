@@ -143,7 +143,7 @@ watch(
   item,
   (it) => {
     if (!it) return router.replace({ name: 'planner' })
-    setPageMeta({ title: `${it.name.replace(' (uncharged)', '')} goal | TickGains`, description: `Your odds, pace and what it takes for ${it.name}.`, path: `/planner/item/${it.id}`, noindex: true })
+    setPageMeta({ title: `${(it.label || it.name).replace(' (uncharged)', '')} goal | TickGains`, description: `Your odds, pace and what it takes for ${it.name}.`, path: `/planner/item/${it.id}`, noindex: true })
   },
   { immediate: true },
 )
@@ -151,7 +151,7 @@ watch(
 const goal = computed(() => goals.value.find((g) => g.id === item.value?.id) || null)
 // The page works for an item that is not a goal yet, with nothing saved against it.
 const row = computed(() => itemGoalRows([goal.value || { id: item.value?.id, startKc: null, kills: null }], { activities: activities.value, prices: prices.value, hasPlayer: !!player.value })[0])
-const name = computed(() => item.value.name.replace(' (uncharged)', ''))
+const name = computed(() => (item.value.label || item.value.name).replace(' (uncharged)', ''))
 const gotText = computed(() => (goal.value?.gotAt ? new Date(goal.value.gotAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''))
 
 const setGoal = () => add(item.value.id, item.value.activity && player.value ? activityScore(activities.value, item.value.activity) : null, 'item-page')

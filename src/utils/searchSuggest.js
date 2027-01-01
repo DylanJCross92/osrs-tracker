@@ -19,7 +19,7 @@ let vocab = null
 function words() {
   if (vocab) return vocab
   const set = new Set([...skillWords(), ...intentWords(), ...COMMAND_WORDS])
-  for (const text of [...QUEST_LIST.map((q) => q.name), ...ITEM_GOALS.map((i) => i.name), ...TRAINING_METHODS.map((m) => m.name)]) {
+  for (const text of [...QUEST_LIST.map((q) => q.name), ...ITEM_GOALS.filter((i) => !i.variantOf).map((i) => i.name), ...TRAINING_METHODS.map((m) => m.name)]) {
     for (const w of nameKey(text).split(' ')) if (w.length >= 4 && !/^\d/.test(w)) set.add(w)
   }
   vocab = set
@@ -63,7 +63,7 @@ function nearest(word) {
 const quiet = (text) => {
   const found = nameKey(text).split(' ').filter(Boolean)
   if (!found.length) return false
-  const names = [...QUEST_LIST.map((q) => nameKey(q.name)), ...ITEM_GOALS.map((i) => nameKey(i.name))]
+  const names = [...QUEST_LIST.map((q) => nameKey(q.name)), ...ITEM_GOALS.filter((i) => !i.variantOf).map((i) => nameKey(i.name))]
   return names.some((n) => found.every((w) => n.includes(w)))
 }
 

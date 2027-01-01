@@ -48,6 +48,7 @@ function names() {
   quests.set('quest cape', { name: 'Quest cape', slug: QUEST_CAPE })
   const items = new Map()
   for (const i of ITEM_GOALS) {
+    if (i.variantOf) continue
     items.set(nameKey(i.name), i)
     items.set(nameKey(i.name.replace(/\s*\(.*?\)\s*/g, ' ')), i)
   }

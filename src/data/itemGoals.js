@@ -4,6 +4,8 @@
 //
 //   id        the address-style key a saved goal keeps
 //   name      the Grand Exchange name, so the price and the picture come from the item index (an untradeable item simply has no price)
+//   label     what to show when it is not the name: one item that drops from two bosses is two goals with the same name, told apart by it
+//   variantOf the id of the goal this is another source of (the solo version of a boss), so typed searches still find the first one
 //   icon      the wiki's picture file when it is not spelled like the name (capital letters differ)
 //   activity  the hiscores' name for the boss or raid, so the player's own kill count is used; null when the hiscores do not count what `rate` is per
 //   unit      what `rate` is per when it is not a kill or a raid ('offering', 'permit'...), so the page asks for that count
@@ -22,6 +24,7 @@ const DT2_NOTE = 'Normal mode. The Awakened fight gives three times the chance.'
 const ELDRIC_NOTE = 'Only when you loot Eldric the Ice King. The hiscores count every Royal Titans kill.'
 const BRANDA_NOTE = 'Only when you loot Branda the Fire Queen. The hiscores count every Royal Titans kill.'
 const PHOSANI_NOTE = "Phosani's Nightmare, the solo fight. The group Nightmare has its own rates."
+const SOLO_NOTE = (multi) => `The easier, safer version of ${multi}, with lower rates (the wiki's estimate from recorded kills). ${multi} itself is 1 in 512 for the ring and 1 in 360 for the Voidwaker piece.`
 const GWD = 'God Wars Dungeon'
 const SKILLING = 'Skilling & minigames'
 
@@ -152,6 +155,13 @@ export const ITEM_GOALS = [
   { id: 'voidwaker-hilt', name: 'Voidwaker hilt', group: 'Wilderness', source: 'Callisto', activity: 'Callisto', rate: 360 },
   { id: 'voidwaker-blade', name: 'Voidwaker blade', group: 'Wilderness', source: "Vet'ion", activity: "Vet'ion", rate: 360 },
   { id: 'voidwaker-gem', name: 'Voidwaker gem', group: 'Wilderness', source: 'Venenatis', activity: 'Venenatis', rate: 360 },
+  // The solo versions of those three: the same rings and Voidwaker pieces, at lower rates, with their own kill counts on the hiscores.
+  { id: 'tyrannical-ring-artio', name: 'Tyrannical ring', label: 'Tyrannical ring (Artio)', variantOf: 'tyrannical-ring', group: 'Wilderness', source: 'Artio', activity: 'Artio', rate: 716, approx: true, note: SOLO_NOTE('Callisto') },
+  { id: 'voidwaker-hilt-artio', name: 'Voidwaker hilt', label: 'Voidwaker hilt (Artio)', variantOf: 'voidwaker-hilt', group: 'Wilderness', source: 'Artio', activity: 'Artio', rate: 912, approx: true, note: SOLO_NOTE('Callisto') },
+  { id: 'treasonous-ring-spindel', name: 'Treasonous ring', label: 'Treasonous ring (Spindel)', variantOf: 'treasonous-ring', group: 'Wilderness', source: 'Spindel', activity: 'Spindel', rate: 716, approx: true, note: SOLO_NOTE('Venenatis') },
+  { id: 'voidwaker-gem-spindel', name: 'Voidwaker gem', label: 'Voidwaker gem (Spindel)', variantOf: 'voidwaker-gem', group: 'Wilderness', source: 'Spindel', activity: 'Spindel', rate: 912, approx: true, note: SOLO_NOTE('Venenatis') },
+  { id: 'ring-of-the-gods-calvarion', name: 'Ring of the gods', label: "Ring of the gods (Calvar'ion)", variantOf: 'ring-of-the-gods', group: 'Wilderness', source: "Calvar'ion", activity: "Calvar'ion", rate: 716, approx: true, note: SOLO_NOTE("Vet'ion") },
+  { id: 'voidwaker-blade-calvarion', name: 'Voidwaker blade', label: "Voidwaker blade (Calvar'ion)", variantOf: 'voidwaker-blade', group: 'Wilderness', source: "Calvar'ion", activity: "Calvar'ion", rate: 912, approx: true, note: SOLO_NOTE("Vet'ion") },
   { id: 'dragon-pickaxe', name: 'Dragon pickaxe', group: 'Wilderness', source: 'Chaos Elemental', activity: 'Chaos Elemental', rate: 256, note: 'Other bosses drop it too, at other rates. This counts Chaos Elemental kills.' },
 
   // --- ordinary monsters: the hiscores do not count these, so the kills are typed in ---

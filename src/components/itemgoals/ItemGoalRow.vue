@@ -4,7 +4,7 @@
 
     <div class="ig-main">
       <p class="ig-name">
-        <ItemWiki :item="row.item"><RouterLink v-if="to" class="iw-go" :to="to">{{ row.item.name.replace(' (uncharged)', '') }}</RouterLink><span v-else>{{ row.item.name.replace(' (uncharged)', '') }}</span></ItemWiki>
+        <ItemWiki :item="row.item"><RouterLink v-if="to" class="iw-go" :to="to">{{ (row.item.label || row.item.name).replace(' (uncharged)', '') }}</RouterLink><span v-else>{{ (row.item.label || row.item.name).replace(' (uncharged)', '') }}</span></ItemWiki>
         <ItemDifficulty v-if="!row.got" :item="row.item" />
         <span v-if="row.got" class="ig-gotflag">Completed<template v-if="gotText"> · {{ gotText }}</template></span>
       </p>

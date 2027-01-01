@@ -106,7 +106,7 @@ const items = computed(() =>
     .map((id) => {
       const item = itemGoalById(id)
       const goal = itemGoals.value.find((g) => g.id === id)
-      return goal && item ? { id, item, got: !!goal.got, name: item.name.replace(' (uncharged)', ''), source: `${item.source}${item.rate ? ` · ${rateText(item.rate, item.approx)}` : ''}`, image: itemImage(item.icon || '', item.name) } : null
+      return goal && item ? { id, item, got: !!goal.got, name: (item.label || item.name).replace(' (uncharged)', ''), source: `${item.source}${item.rate ? ` · ${rateText(item.rate, item.approx)}` : ''}`, image: itemImage(item.icon || '', item.name) } : null
     })
     .filter(Boolean),
 )

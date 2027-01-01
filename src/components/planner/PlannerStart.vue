@@ -497,7 +497,7 @@ function questRow(q) {
   }
 }
 
-const itemName = (i) => i.name.replace(' (uncharged)', '')
+const itemName = (i) => (i.label || i.name).replace(' (uncharged)', '')
 const itemRow = (i) => ({
   key: `item-${i.id}`,
   kind: 'item',

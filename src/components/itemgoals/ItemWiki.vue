@@ -26,8 +26,7 @@ let count = 0
 <script setup>
 import '@/assets/css/item-wiki.css'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
-import { ITEM_WIKI } from '@/data/itemWiki.generated'
-import { itemWikiUrl } from '@/utils/itemWiki'
+import { itemWikiInfo, itemWikiUrl } from '@/utils/itemWiki'
 import { tooltipPosition } from '@/utils/tooltipPosition'
 
 const props = defineProps({
@@ -46,7 +45,7 @@ const open = ref(false)
 const pos = ref({ left: 0, top: 0 })
 let timer = 0
 
-const info = computed(() => ITEM_WIKI[props.item.id])
+const info = computed(() => itemWikiInfo(props.item))
 const name = computed(() => props.item.name.replace(/ \((uncharged|full)\)/, ''))
 const url = computed(() => itemWikiUrl(props.item))
 

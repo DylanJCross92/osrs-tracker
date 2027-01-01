@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import { ITEM_GOALS, itemGoalById } from '@/data/itemGoals'
 import { ITEM_WIKI } from '@/data/itemWiki.generated'
-import { itemGoalTo, itemWikiUrl } from '@/utils/itemWiki'
+import { itemGoalTo, itemWikiInfo, itemWikiUrl } from '@/utils/itemWiki'
 
 const mouse = (el, type) => el.dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse' }))
 
@@ -18,8 +18,8 @@ describe('item wiki links and descriptions', () => {
   it('has a wiki page and a short description for every item goal', () => {
     for (const item of ITEM_GOALS) {
       expect(itemGoalTo(item)).toEqual({ name: 'plannerItem', params: { item: item.id } })
-      expect(ITEM_WIKI[item.id]?.text, `${item.id}: run node scripts/build-item-wiki.mjs`).toBeTruthy()
-      expect(ITEM_WIKI[item.id].text.length).toBeLessThan(400)
+      expect(itemWikiInfo(item)?.text, `${item.id}: run node scripts/build-item-wiki.mjs`).toBeTruthy()
+      expect(itemWikiInfo(item).text.length).toBeLessThan(400)
       expect(itemWikiUrl(item)).toMatch(/^https:\/\/oldschool\.runescape\.wiki\/w\/[^ ]+$/)
     }
   })

@@ -207,7 +207,7 @@ export function describeResolution(id) {
   const ir = itemOfResolution(id)
   if (ir) {
     const completion = ir.item.kind === 'completion'
-    return { id, title: ir.item.name.replace(/ \((uncharged|empty)\)$/, ''), blurb: completion ? difficultyOf(ir.item).label : `${rateText(ir.item.rate, ir.item.approx)} per ${unitOf(ir.item)}`, kind: 'item', item: ir.item, own: true }
+    return { id, title: (ir.item.label || ir.item.name).replace(/ \((uncharged|empty)\)$/, ''), blurb: completion ? difficultyOf(ir.item).label : `${rateText(ir.item.rate, ir.item.approx)} per ${unitOf(ir.item)}`, kind: 'item', item: ir.item, own: true }
   }
   const p = PRESET_BY_ID.get(id)
   return p ? { id, title: p.title, blurb: p.blurb, cape: p.cape || null } : null

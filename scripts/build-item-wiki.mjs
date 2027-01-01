@@ -44,6 +44,8 @@ function shorten(text) {
 
 const out = {}
 for (const item of ITEM_GOALS) {
+  // The solo version of a boss is the same item as the first goal, and shares its text (utils/itemWiki.js).
+  if (item.variantOf) continue
   const asked = item.name.replace(/ \((uncharged|empty|10)\)/, '')
   await sleep(DELAY_MS)
   const url = `${API}?action=parse&page=${encodeURIComponent(asked)}&prop=text&redirects=1&format=json&formatversion=2`

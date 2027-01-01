@@ -70,6 +70,39 @@ describe('the item list', () => {
   })
 })
 
+describe('the solo wilderness bosses', () => {
+  const solo = ITEM_GOALS.filter((i) => i.variantOf)
+
+  it('has a ring and a Voidwaker piece for Artio, Spindel and Calvar\'ion, each counted by its own hiscores kills', () => {
+    expect(solo.map((i) => `${i.label}|${i.activity}|${i.rate}`)).toEqual([
+      'Tyrannical ring (Artio)|Artio|716',
+      'Voidwaker hilt (Artio)|Artio|912',
+      'Treasonous ring (Spindel)|Spindel|716',
+      'Voidwaker gem (Spindel)|Spindel|912',
+      "Ring of the gods (Calvar'ion)|Calvar'ion|716",
+      "Voidwaker blade (Calvar'ion)|Calvar'ion|912",
+    ])
+  })
+
+  it('keeps the item\'s own name for its price and picture, and points at the goal it is another source of, which has better odds', () => {
+    for (const i of solo) {
+      const first = itemGoalById(i.variantOf)
+      expect(first, i.id).toBeTruthy()
+      expect(i.name).toBe(first.name)
+      expect(i.group).toBe('Wilderness')
+      // The solo fight is easier, so its rates are lower than the multi-combat boss's.
+      expect(i.rate).toBeGreaterThan(first.rate)
+      expect(i.label).toBe(`${i.name} (${i.source})`)
+    }
+  })
+
+  it('reads a solo boss\'s own kill count from the hiscores', () => {
+    const items = [{ name: 'Artio', score: 88 }, { name: 'Callisto', score: 400 }]
+    expect(killsFor({}, itemGoalById('tyrannical-ring-artio'), items)).toBe(88)
+    expect(killsFor({}, itemGoalById('tyrannical-ring'), items)).toBe(400)
+  })
+})
+
 describe('how hard an item is to get', () => {
   it('rates by the drop rate, harder the rarer', () => {
     const lvl = (id) => difficultyOf(itemGoalById(id)).level

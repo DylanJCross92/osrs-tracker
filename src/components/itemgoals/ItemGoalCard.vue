@@ -93,7 +93,7 @@ const act = (what) => {
   emit(what)
 }
 
-const name = computed(() => props.row.item.name.replace(' (uncharged)', ''))
+const name = computed(() => (props.row.item.label || props.row.item.name).replace(' (uncharged)', ''))
 // "1 in 381", "about 1 in 870"; nothing for a challenge.
 const rate = computed(() => (props.row.item.rate ? rateText(props.row.item.rate, props.row.item.approx) : ''))
 const short = computed(() => (props.row.got || !props.levels ? [] : itemNeeds(props.row.item).filter((n) => (props.levels[n.skill] || 1) < n.level)))
