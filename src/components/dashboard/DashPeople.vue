@@ -32,7 +32,7 @@
           </li>
         </ul>
         <p v-if="data.friends.length > shownFriends.length" class="dfr-more">and {{ data.friends.length - shownFriends.length }} more</p>
-        <p v-else-if="!data.friends.length" class="dfr-empty">No friends yet. A friend is someone you and they both agreed on, so you can compare skills.</p>
+        <p v-else-if="!data.friends.length" class="dfr-empty">No friends yet. Send a friend request, and once they accept you can compare skills.</p>
         <div v-if="!data.friends.length || data.invited.waiting" class="dfr-invite">
           <button v-if="!data.friends.length" type="button" class="btn btn-primary" @click="open = true">Add a friend</button>
           <small v-if="data.invited.waiting">{{ data.invited.waiting === 1 ? '1 friend has' : `${data.invited.waiting} friends have` }} signed up and not claimed yet</small>
