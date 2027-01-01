@@ -12,6 +12,7 @@
     </header>
 
     <div class="ov-week-body">
+      <div class="ov-chart">
       <div class="ov-bars" role="list">
         <button v-for="d in bars" :key="d.key" type="button" role="listitem" class="ov-bar" :class="{ 'is-best': d.best, 'is-empty': d.xp === 0, 'is-today': d.today, 'is-unavailable': d.unavailable }" :title="d.unavailable ? 'Not on the hiscores, so TickGains could not track this day' : null" :aria-label="`${d.label}: ${d.unavailable ? 'unavailable, not on the hiscores' : d.xp > 0 ? '+' + d.xp.toLocaleString('en-US') + ' XP' : 'no XP'}${d.top.length ? ', mostly ' + d.top.map((s) => s.skill).join(', ') : ''}${d.today && usualLine ? '. ' + usualLine.text : ''}. Open day recap`" @click="$emit('day', openDay(d))">
           <span class="ov-bar-xp">{{ d.xp > 0 ? formatXp(d.xp) : d.unavailable ? 'n/a' : '-' }}</span>
@@ -25,6 +26,9 @@
           </span>
           <svg v-if="d.best" class="ov-bar-star" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.3 6L12 16.4 6.6 19.4l1.3-6L3.4 9.3l6-.7z" /></svg>
         </button>
+      </div>
+      <!-- The XP that came in while the player could not be tracked: not on any one day, so it is said here, with how long ago they were last seen. -->
+      <p v-if="gapNote" class="ov-gap"><b class="stat-gain">+{{ gapNote.xp.toLocaleString('en-US') }} XP</b> gained since last tracked {{ gapNote.ago }}, so it is not counted on any one day.</p>
       </div>
 
       <div class="ov-facts">
@@ -45,8 +49,6 @@
         <slot name="facts" />
       </div>
     </div>
-    <!-- The XP that came in while the player could not be tracked: not on any one day, so it is said here, with how long ago they were last seen. -->
-    <p v-if="gapNote" class="ov-gap"><b class="stat-gain">+{{ gapNote.xp.toLocaleString('en-US') }} XP</b> gained since last tracked {{ gapNote.ago }}, so it is not counted on any one day.</p>
     <slot name="foot" />
     <button v-if="!hideChallenge && !flat" type="button" class="ov-challenge" title="Send them your week and see who gained more" @click="$emit('challenge')">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>

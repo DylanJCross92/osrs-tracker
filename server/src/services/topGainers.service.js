@@ -16,12 +16,12 @@ export async function backfillTopGainers() {
   if (rows.length) return
   await pool.query(
     `WITH tracked AS (
-       SELECT s.player_id, s.captured_at, s.overall_xp,
+       SELECT s.player_id, s.captured_at, s.overall_xp, s.gap_from,
               (date_trunc('day', (s.captured_at AT TIME ZONE $1) - interval '6 hours'))::date AS day
        FROM snapshots s JOIN players p ON p.id = s.player_id
        WHERE s.captured_at >= p.created_at - interval '1 minute' AND p.mode = 'main'
      ), deltas AS (
-       SELECT player_id, day, overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS delta
+       SELECT player_id, day, CASE WHEN gap_from IS NULL THEN overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) END AS delta
        FROM tracked
      ), per_day AS (
        SELECT player_id, day, SUM(GREATEST(delta, 0))::bigint AS xp

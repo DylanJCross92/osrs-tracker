@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 import { pool } from '../db.js'
-import { getPlayer } from './players.service.js'
+import { gapFloorSql, getPlayer } from './players.service.js'
 import { SKILL_NAMES } from './osrsHiscores.service.js'
 import { localDay, addDays, diffDays, weekdayShort, APP_TIMEZONE } from '../utils/dates.js'
 import { MAX_XP, xpAtLevel } from '../utils/xp.js'
@@ -174,13 +174,13 @@ export async function getWeeklyCardData(playerId, skill = 'Overall', period = 'w
       (
         SELECT overall_xp, skills, captured_at
         FROM snapshots
-        WHERE player_id = $1 AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = $1) AND captured_at < ${cutoff}
+        WHERE player_id = $1 AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = $1) AND captured_at < ${cutoff} AND ${gapFloorSql(cutoff, '$1')}
         ORDER BY captured_at DESC LIMIT 1
       )
       UNION ALL
       (
         SELECT overall_xp, skills, captured_at
-        FROM snapshots WHERE player_id = $1 AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = $1)
+        FROM snapshots WHERE player_id = $1 AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = $1) AND ${gapFloorSql(cutoff, '$1')}
         ORDER BY captured_at ASC LIMIT 1
       )
       LIMIT 1

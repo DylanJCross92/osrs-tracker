@@ -43,13 +43,13 @@ export async function getWrapped(player, year, { fresh = false, keep = true } = 
 
   // From the last snapshot before the year (what it is measured from) to the end of it, with a day of slack either side for the 6 AM game day.
   const { rows } = await pool.query(
-    `SELECT captured_at, overall_xp, overall_level, skills FROM snapshots
+    `SELECT captured_at, overall_xp, overall_level, skills, gap_from FROM snapshots
      WHERE player_id = $1 AND captured_at < make_timestamptz($2, 1, 1, 0, 0, 0, 'America/New_York') + interval '1 year' + interval '1 day'
      ORDER BY captured_at ASC`,
     [player.id, year],
   )
   const data = computeWrapped(
-    rows.map((r) => ({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills })),
+    rows.map((r) => ({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills, gapFrom: r.gap_from })),
     { year, createdAt: player.createdAt },
   )
   let value = null

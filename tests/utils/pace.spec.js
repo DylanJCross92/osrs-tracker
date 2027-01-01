@@ -20,6 +20,20 @@ const steadyHistory = (upTo) => {
   return snaps
 }
 
+describe('paceRates after a gap in tracking', () => {
+  it('leaves what was gained while the player could not be tracked out of the pace', () => {
+    const snaps = steadyHistory(sixAm + 5 * 60_000)
+    // Seen 4 days before the end, back with a million more than the pace explains.
+    const i = snaps.length - 9
+    const jumped = snaps.map((s, k) => (k < i ? s : { ...s, overallXp: s.overallXp + 1_000_000, skills: { Slayer: { ...s.skills.Slayer, xp: s.skills.Slayer.xp + 1_000_000 } } }))
+    jumped[i] = { ...jumped[i], gapFrom: snaps[i - 1].capturedAt }
+    const normal = paceRates(snaps, sixAm + 5 * 60_000).rates.get('Slayer')
+    const withGap = paceRates(jumped, sixAm + 5 * 60_000).rates.get('Slayer')
+    expect(withGap).toBeGreaterThan(0)
+    expect(withGap).toBeLessThan(normal * 1.2)
+  })
+})
+
 describe('paceSpanDays', () => {
   it('is the real time between the starting snapshot and the newest one, not a count of days', () => {
     const snaps = steadyHistory(sixAm + 5 * 60_000)

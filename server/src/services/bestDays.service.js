@@ -15,7 +15,7 @@ export async function recentBestDays(ids, today) {
   const { rows } = await pool.query(
     `WITH steps AS (
        SELECT s.player_id, ${GAME_DAY} AS day,
-              GREATEST(s.overall_xp - lag(s.overall_xp) OVER (PARTITION BY s.player_id ORDER BY s.captured_at), 0) AS gained
+              GREATEST(CASE WHEN s.gap_from IS NULL THEN s.overall_xp - lag(s.overall_xp) OVER (PARTITION BY s.player_id ORDER BY s.captured_at) END, 0) AS gained
        FROM snapshots s JOIN players p ON p.id = s.player_id
        WHERE s.player_id = ANY($1::int[]) AND ${TRACKED}
      ), days AS (

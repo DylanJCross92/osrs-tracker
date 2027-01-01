@@ -73,6 +73,19 @@ describe('xpGain', () => {
     expect(xpGain(snapshots, 'Overall', 'month')).toBe(1000)
   })
 
+  it('does not count what was gained while the player could not be tracked: the window is measured from when they were back', () => {
+    const back = [
+      { capturedAt: new Date(now - 10 * day).toISOString(), overallXp: 1000, skills: {} },
+      // Last seen 10 days ago, back 2 days ago with 5 million more.
+      { capturedAt: new Date(now - 2 * day).toISOString(), overallXp: 5_001_000, skills: {}, gapFrom: new Date(now - 10 * day).toISOString() },
+      { capturedAt: new Date(now).toISOString(), overallXp: 5_001_400, skills: {} },
+    ]
+    expect(xpGain(back, 'Overall', 'week')).toBe(400)
+    expect(xpGain(back, 'Overall', 'month')).toBe(400)
+    // A gap before the window changes nothing.
+    expect(xpGain(back, 'Overall', 'day')).toBe(400)
+  })
+
   it('returns 0 for an empty history', () => {
     expect(xpGain([], 'Overall', 'day')).toBe(0)
   })

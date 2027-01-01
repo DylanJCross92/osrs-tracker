@@ -22,6 +22,11 @@ describe('activityEvents', () => {
     expect(events.every((e) => e.days === 5)).toBe(true)
   })
 
+  it('does not report a big gain for a snapshot that came back from a gap in tracking', () => {
+    const events = activityEvents([row(3, 1_000_000, 83), { ...row(0.01, 6_000_000, 83), gap_from: at(3) }], byId, windowStart)
+    expect(events.filter((e) => e.kind === 'gain')).toEqual([])
+  })
+
   it('compares the first snapshot inside the window with the last one from before it', () => {
     const events = activityEvents([row(9, 1_000_000, 83), row(1, 1_500_000, 84)], byId, windowStart)
     expect(events.some((e) => e.kind === 'levelup')).toBe(true)

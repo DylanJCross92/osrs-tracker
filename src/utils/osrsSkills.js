@@ -138,6 +138,13 @@ function baselineSnapshot(snapshots, period) {
     if (new Date(s.capturedAt).getTime() < cutoff) baseline = s
     else break
   }
+  // A snapshot inside the window that came back from a gap in tracking (gapFrom): what was gained meanwhile is not gained in this window, so it is measured
+  // from the moment the player was back.
+  for (let i = snapshots.length - 1; i >= 0; i--) {
+    const t = new Date(snapshots[i].capturedAt).getTime()
+    if (t < cutoff) break
+    if (snapshots[i].gapFrom) return t > new Date(baseline.capturedAt).getTime() ? snapshots[i] : baseline
+  }
   return baseline
 }
 

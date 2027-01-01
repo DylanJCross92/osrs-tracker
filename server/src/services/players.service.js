@@ -140,6 +140,19 @@ export const BASELINE_CUTOFF_SQL = {
 // use snapshots TickGains tracked itself.
 const TRACKED_SQL = `captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = %ID%)`
 
+// Not checked for this long means it could not be tracked (the checks come about daily at the slowest, see jobs/sync.js), so what was gained meanwhile
+// is not counted on any day.
+export const GAP_AFTER_MS = 36 * 3_600_000
+
+/**
+ * A condition for a baseline's `captured_at`: not before the newest snapshot inside the window (after `cutoff`, and not after `upTo` when given) that came
+ * back from a gap in tracking (see schema.sql, snapshots.gap_from). What a player gained while they could not be tracked is not gained in the window, so
+ * the window is measured from the moment they were back. `id` is the SQL for the player's id.
+ */
+export function gapFloorSql(cutoff, id = 'p.id', upTo = null) {
+  return `captured_at >= COALESCE((SELECT max(g.captured_at) FROM snapshots g WHERE g.player_id = ${id} AND g.gap_from IS NOT NULL AND g.captured_at > ${cutoff}${upTo ? ` AND g.captured_at <= ${upTo}` : ''}), '-infinity'::timestamptz)`
+}
+
 export function baselineJoinSql(period) {
   return baselineBeforeSql(period, BASELINE_CUTOFF_SQL[period])
 }
@@ -147,12 +160,13 @@ export function baselineJoinSql(period) {
 /** The same join for a window that starts at `cutoff` (SQL): the campfires use it for a day that has finished. Joined as `b_<period>`. */
 export function baselineBeforeSql(period, cutoff) {
   const tracked = TRACKED_SQL.replace('%ID%', 'p.id')
+  const floor = gapFloorSql(cutoff, 'p.id', 's.captured_at')
   return `
     LEFT JOIN LATERAL (
       (
         SELECT captured_at, overall_xp, skills
         FROM snapshots
-        WHERE player_id = p.id AND life = s.life AND ${tracked} AND captured_at < ${cutoff}
+        WHERE player_id = p.id AND life = s.life AND ${tracked} AND captured_at < ${cutoff} AND ${floor}
         ORDER BY captured_at DESC
         LIMIT 1
       )
@@ -160,7 +174,7 @@ export function baselineBeforeSql(period, cutoff) {
       (
         SELECT captured_at, overall_xp, skills
         FROM snapshots
-        WHERE player_id = p.id AND life = s.life AND ${tracked}
+        WHERE player_id = p.id AND life = s.life AND ${tracked} AND ${floor}
         ORDER BY captured_at ASC
         LIMIT 1
       )
@@ -383,8 +397,10 @@ export async function recordSnapshot(playerId, stats) {
     await updatePlayerInList(playerId)
     await clearNameMissing(playerId)
   }
-  // Two or more days of not being found: what it gained since is not a day's XP, so the snapshot saved now remembers when the player was last seen.
-  const gapFrom = (checked.rows[0]?.was_missing_days ?? 0) >= 2 ? checked.rows[0].was_checked_at || null : null
+  // Not found for two or more days, or not checked for more than a day and a half (the checks come about daily at the slowest): what it gained since is
+  // not a day's XP, so the snapshot saved now remembers when the player was last seen.
+  const lastSeen = checked.rows[0]?.was_checked_at || null
+  const gapFrom = lastSeen && ((checked.rows[0].was_missing_days ?? 0) >= 2 || Date.now() - new Date(lastSeen).getTime() > GAP_AFTER_MS) ? lastSeen : null
   const hardcore = checked.rows[0]?.mode === 'hardcore'
   if (hardcore && checked.rows[0].hardcore_status === 'left') await markHardcoreJoined(playerId)
 

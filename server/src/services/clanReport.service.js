@@ -18,9 +18,9 @@ export async function clanReport(clan) {
   const { rows: gains } = rows.length
     ? await pool.query(
         `SELECT player_id, max(captured_at) AS last_gain FROM (
-           SELECT player_id, captured_at, overall_xp, lag(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS prev
+           SELECT player_id, captured_at, overall_xp, gap_from, lag(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS prev
            FROM snapshots WHERE player_id = ANY($1::int[]) AND captured_at > now() - make_interval(days => $2)
-         ) t WHERE prev IS NOT NULL AND overall_xp > prev GROUP BY player_id`,
+         ) t WHERE prev IS NOT NULL AND overall_xp > prev AND gap_from IS NULL GROUP BY player_id`,
         [rows.map((r) => r.player_id), QUIET_WINDOW_DAYS + 7],
       )
     : { rows: [] }

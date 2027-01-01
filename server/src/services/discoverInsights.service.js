@@ -129,7 +129,9 @@ async function loadHistory(now) {
     xpAt(now - 28 * DAY, 2 * DAY),
     xpAt(now - 35 * DAY, 2 * DAY),
   ])
-  return { x0, x24, x7, x14, x21, x28, x35 }
+  // Players who came back from a gap in tracking in the last five weeks: what they gained meanwhile is not a week's pace, so they are left out of the pace lists.
+  const gapped = new Set((await pool.query(`SELECT DISTINCT player_id FROM snapshots WHERE gap_from IS NOT NULL AND captured_at > now() - interval '36 days'`)).rows.map((r) => r.player_id))
+  return { x0, x24, x7, x14, x21, x28, x35, gapped }
 }
 
 // ---------------------------------------------------------------------------
@@ -143,6 +145,7 @@ export function mostImproved(players, h) {
   const out = []
   let withHistory = 0
   for (const p of players) {
+    if (h.gapped?.has(p.id)) continue
     const a = h.x0.get(p.id)
     const b = h.x7.get(p.id)
     const c = h.x35.get(p.id)
@@ -176,6 +179,7 @@ export async function trending(players, h) {
   const milestones = new Map(ms.rows.map((r) => [r.player_id, r.n]))
   const out = []
   for (const p of players) {
+    if (h.gapped?.has(p.id)) continue
     const a = h.x0.get(p.id)
     const d24 = a != null && h.x24.has(p.id) ? a - h.x24.get(p.id) : null
     const d7 = a != null && h.x7.has(p.id) ? a - h.x7.get(p.id) : p.gains?.week?.xp ?? null

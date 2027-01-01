@@ -32,7 +32,8 @@ export function activityEvents(rows, byId, windowStart = null) {
         }
       }
       const gained = Number(row.overall_xp) - Number(prev.overall_xp)
-      if (gap <= GAIN_GAP_MS && gained >= BIG_GAIN_XP) events.push({ id: `gain:${row.player_id}:${at.getTime()}`, kind: 'gain', playerId: p.id, xp: gained, at, ...(days ? { days } : {}) })
+      // A snapshot that came back from a gap in tracking (gap_from) gained its XP at some unknown time, so it is never reported as a big gain.
+      if (gap <= GAIN_GAP_MS && !row.gap_from && gained >= BIG_GAIN_XP) events.push({ id: `gain:${row.player_id}:${at.getTime()}`, kind: 'gain', playerId: p.id, xp: gained, at, ...(days ? { days } : {}) })
     }
     prev = row
   }

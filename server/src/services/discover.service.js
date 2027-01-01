@@ -104,14 +104,14 @@ async function getActivity(byId) {
   // Each player's newest snapshot from before the window comes first, as what the first newer one is compared with (a player who trains rarely
   // or updates by hand can have days between snapshots).
   const snaps = await pool.query(
-    `SELECT player_id, captured_at, overall_xp, overall_level, skills FROM (
-       SELECT DISTINCT ON (player_id) player_id, captured_at, overall_xp, overall_level, skills
+    `SELECT player_id, captured_at, overall_xp, overall_level, skills, gap_from FROM (
+       SELECT DISTINCT ON (player_id) player_id, captured_at, overall_xp, overall_level, skills, gap_from
        FROM snapshots
        WHERE captured_at < now() - ($1::int * interval '1 day') AND captured_at >= now() - ($2::int * interval '1 day')
        ORDER BY player_id, captured_at DESC
      ) base
      UNION ALL
-     SELECT player_id, captured_at, overall_xp, overall_level, skills
+     SELECT player_id, captured_at, overall_xp, overall_level, skills, gap_from
      FROM snapshots
      WHERE captured_at >= now() - ($1::int * interval '1 day')
      ORDER BY player_id ASC, captured_at ASC`,

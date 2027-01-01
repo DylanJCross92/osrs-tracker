@@ -263,7 +263,7 @@ async function queryDailyXp(n, { fromDay = null, beforeDay = null } = {}) {
   const hourly = isHourly(n)
   const { rows } = await pool.query(
     `WITH tracked AS (
-       SELECT s.player_id, s.captured_at, s.overall_xp
+       SELECT s.player_id, s.captured_at, s.overall_xp, s.gap_from
        FROM snapshots s JOIN players p ON p.id = s.player_id
        -- A few days of padding, so the first snapshot in the window still has one before it to measure against.
        WHERE s.captured_at >= now() - (${hourly ? '$1' : '$2'}::int + 10) * interval '1 day'
@@ -272,7 +272,7 @@ async function queryDailyXp(n, { fromDay = null, beforeDay = null } = {}) {
      ), deltas AS (
        SELECT player_id,
               ${hourly ? `CASE WHEN captured_at >= ${SQL_HOUR_START} THEN ${sqlStatsHour('captured_at')} END` : `to_char((captured_at AT TIME ZONE $1) - interval '6 hours', 'YYYY-MM-DD')`} AS day,
-              overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) AS delta
+              CASE WHEN gap_from IS NULL THEN overall_xp - LAG(overall_xp) OVER (PARTITION BY player_id ORDER BY captured_at) END AS delta
        FROM tracked
      )
      SELECT day, SUM(GREATEST(delta, 0))::bigint AS xp, COUNT(DISTINCT player_id) FILTER (WHERE delta > 0)::int AS players

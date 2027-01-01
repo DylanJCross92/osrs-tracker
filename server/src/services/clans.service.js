@@ -1,6 +1,6 @@
 import { pool } from '../db.js'
 import { HiscoresUnavailableError, PlayerNotFoundError } from './osrsHiscores.service.js'
-import { addPlayer, getPlayerByUsername } from './players.service.js'
+import { addPlayer, gapFloorSql, getPlayerByUsername } from './players.service.js'
 import { addNotification, ownerOfPlayer } from './inbox.service.js'
 import { addEntrantToOpenCompetitions, getCompetition, listClanCompetitions, removeEntrantFromOpenCompetitions } from './competitions.service.js'
 import { MAX_CLANS_PER_USER, MAX_MEMBERS, MAX_PENDING_REQUESTS, cleanClanInput, cleanRsn, newInviteToken, newSlug, summarizeClans } from '../utils/clans.js'
@@ -88,8 +88,8 @@ export async function loadMembers(clan) {
      FROM clan_members gm
      JOIN players p ON p.id = gm.player_id
      LEFT JOIN LATERAL (SELECT overall_level, overall_xp FROM snapshots WHERE player_id = p.id ORDER BY captured_at DESC LIMIT 1) ls ON true
-     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND captured_at <= (date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2 ORDER BY captured_at DESC LIMIT 1) ws ON true
-     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) ORDER BY captured_at ASC LIMIT 1) fs ON true
+     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND captured_at <= (date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2 AND ${gapFloorSql(`((date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2)`)} ORDER BY captured_at DESC LIMIT 1) ws ON true
+     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND ${gapFloorSql(`((date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2)`)} ORDER BY captured_at ASC LIMIT 1) fs ON true
      WHERE gm.clan_id = $1
      ORDER BY week_gain DESC, p.username`,
     [clanId, APP_TIMEZONE],
@@ -527,8 +527,8 @@ async function summarize(clans) {
      FROM clan_members gm
      JOIN players p ON p.id = gm.player_id
      LEFT JOIN LATERAL (SELECT overall_level, overall_xp FROM snapshots WHERE player_id = p.id ORDER BY captured_at DESC LIMIT 1) ls ON true
-     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND captured_at <= (date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2 ORDER BY captured_at DESC LIMIT 1) ws ON true
-     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) ORDER BY captured_at ASC LIMIT 1) fs ON true
+     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND captured_at <= (date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2 AND ${gapFloorSql(`((date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2)`)} ORDER BY captured_at DESC LIMIT 1) ws ON true
+     LEFT JOIN LATERAL (SELECT overall_xp FROM snapshots WHERE player_id = p.id AND captured_at >= (SELECT created_at - interval '1 minute' FROM players WHERE id = p.id) AND ${gapFloorSql(`((date_trunc('day', (now() AT TIME ZONE $2) - interval '6 hours') - interval '6 days' + interval '6 hours') AT TIME ZONE $2)`)} ORDER BY captured_at ASC LIMIT 1) fs ON true
      WHERE gm.clan_id = ANY($1::int[])`,
     [ids, APP_TIMEZONE],
   )

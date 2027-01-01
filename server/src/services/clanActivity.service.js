@@ -56,14 +56,14 @@ async function compute(clan) {
   for (let i = 0; i < people.length; i += RECORD_CHUNK) {
     const chunk = people.slice(i, i + RECORD_CHUNK)
     const { rows } = await pool.query(
-      `SELECT player_id, captured_at, overall_xp, overall_level, skills FROM snapshots
+      `SELECT player_id, captured_at, overall_xp, overall_level, skills, gap_from FROM snapshots
        WHERE player_id = ANY($1::int[]) AND captured_at > now() - ($2 * interval '1 day') ORDER BY player_id, captured_at`,
       [chunk.map((p) => p.id), RECORD_HISTORY_DAYS],
     )
     const byId = new Map()
     for (const r of rows) {
       if (!byId.has(r.player_id)) byId.set(r.player_id, [])
-      byId.get(r.player_id).push({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills })
+      byId.get(r.player_id).push({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills, gapFrom: r.gap_from })
     }
     for (const p of chunk) personal.push({ who: who.get(p.id), records: computeRecords(byId.get(p.id) || [], { createdAt: p.created_at }).records })
     await new Promise((resolve) => setImmediate(resolve)) // let other requests through between chunks

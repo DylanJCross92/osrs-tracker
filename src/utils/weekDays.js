@@ -98,7 +98,12 @@ export function paceRates(snapshots, now = Date.now()) {
   }
   const edge = at(todayStart)
   // Where each of the seven complete game days began, and where today did: edges[0] is today's start, edges[7] the oldest day's.
-  const edges = [edge, ...[1, 2, 3, 4, 5, 6, 7].map((back) => at(startOfGameDay(new Date(`${addGameDays(gameDay(now), -back)}T12:00:00Z`).getTime())))]
+  // What was gained while the player could not be tracked is not part of their pace: the days before the newest snapshot that came back from such a gap
+  // are measured from that snapshot instead.
+  const gapSnap = [...list].reverse().find((s) => s.gapFrom && new Date(s.capturedAt).getTime() <= new Date(edge.capturedAt).getTime())
+  const gapAt = gapSnap ? new Date(gapSnap.capturedAt).getTime() : -Infinity
+  const clamp = (s) => (new Date(s.capturedAt).getTime() < gapAt ? gapSnap : s)
+  const edges = [edge, ...[1, 2, 3, 4, 5, 6, 7].map((back) => clamp(at(startOfGameDay(new Date(`${addGameDays(gameDay(now), -back)}T12:00:00Z`).getTime()))))]
   const first = edges[7]
   const newest = list[list.length - 1]
   const spanMs = new Date(edge.capturedAt).getTime() - new Date(first.capturedAt).getTime()
