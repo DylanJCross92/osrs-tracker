@@ -1158,3 +1158,15 @@ BEGIN
     CREATE INDEX friendships_b_idx ON friendships (user_b);
   END IF;
 END $$;
+
+-- A snapshot saved after the player could not be tracked for days (off the hiscores, most likely a name change): when it was last seen before. The XP between that
+-- point and this snapshot was gained at some unknown time, so daily totals skip that jump and the days in between show as unavailable.
+ALTER TABLE snapshots ADD COLUMN IF NOT EXISTS gap_from TIMESTAMPTZ;
+-- Profiles renamed before this existed: the first snapshot under the new name, when it came more than a day and a half after the one before it.
+UPDATE snapshots s SET gap_from = g.prev_at
+FROM (
+  SELECT DISTINCT ON (pn.id) s2.id, (SELECT max(x.captured_at) FROM snapshots x WHERE x.player_id = s2.player_id AND x.captured_at < s2.captured_at) AS prev_at, s2.captured_at
+  FROM player_names pn JOIN snapshots s2 ON s2.player_id = pn.player_id AND s2.captured_at >= pn.changed_at
+  ORDER BY pn.id, s2.captured_at
+) g
+WHERE s.id = g.id AND s.gap_from IS NULL AND g.prev_at IS NOT NULL AND g.captured_at - g.prev_at > interval '36 hours';

@@ -13,8 +13,8 @@
 
     <div class="ov-week-body">
       <div class="ov-bars" role="list">
-        <button v-for="d in bars" :key="d.key" type="button" role="listitem" class="ov-bar" :class="{ 'is-best': d.best, 'is-empty': d.xp === 0, 'is-today': d.today }" :aria-label="`${d.label}: ${d.xp > 0 ? '+' + d.xp.toLocaleString('en-US') + ' XP' : 'no XP'}${d.top.length ? ', mostly ' + d.top.map((s) => s.skill).join(', ') : ''}${d.today && usualLine ? '. ' + usualLine.text : ''}. Open day recap`" @click="$emit('day', openDay(d))">
-          <span class="ov-bar-xp">{{ d.xp > 0 ? formatXp(d.xp) : '-' }}</span>
+        <button v-for="d in bars" :key="d.key" type="button" role="listitem" class="ov-bar" :class="{ 'is-best': d.best, 'is-empty': d.xp === 0, 'is-today': d.today, 'is-unavailable': d.unavailable }" :title="d.unavailable ? 'Not on the hiscores, so TickGains could not track this day' : null" :aria-label="`${d.label}: ${d.unavailable ? 'unavailable, not on the hiscores' : d.xp > 0 ? '+' + d.xp.toLocaleString('en-US') + ' XP' : 'no XP'}${d.top.length ? ', mostly ' + d.top.map((s) => s.skill).join(', ') : ''}${d.today && usualLine ? '. ' + usualLine.text : ''}. Open day recap`" @click="$emit('day', openDay(d))">
+          <span class="ov-bar-xp">{{ d.xp > 0 ? formatXp(d.xp) : d.unavailable ? 'n/a' : '-' }}</span>
           <span class="ov-bar-track"><i v-if="d.usualPct != null" class="ov-bar-usual" :style="{ height: `${d.usualPct}%` }" aria-hidden="true" /><i :style="{ height: `${d.pct}%` }" /></span>
           <span class="ov-bar-day">{{ d.today ? 'Today' : d.label }}</span>
           <span class="ov-bar-skills" aria-hidden="true"><img v-for="s in d.top" :key="s.skill" :src="skillIconSrc(s.skill)" :title="`${s.skill} +${s.xp.toLocaleString('en-US')} XP`" alt="" width="20" height="20" /></span>
@@ -87,6 +87,7 @@ const bars = computed(() =>
     key: d.key,
     label: d.label,
     xp: d.xp,
+    unavailable: Boolean(d.unavailable),
     raw: d,
     // The four skills that gained the most that day (days come with their skills sorted, biggest first).
     top: (d.skills || []).filter((s) => s.xp > 0).slice(0, 4),

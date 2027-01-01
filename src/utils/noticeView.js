@@ -40,6 +40,8 @@ const KINDS = {
   claim_approved: { icon: 'shieldCheck', tone: 'green' },
   // RuneLite saw a name change in the game and moved the owner's profile to the new name.
   profile_renamed: { icon: 'shieldCheck', tone: 'green' },
+  // A claimed profile's name was not found on the hiscores for days in a row: most likely a name change, so the owner is pointed at renaming it.
+  profile_missing: { icon: 'bell', tone: 'gold', action: 'Rename' },
   claim_granted: { icon: 'shieldCheck', tone: 'gold', action: 'Finish' },
   claim_message: { icon: 'chat', tone: 'gold', action: 'Reply' },
   claim_message_in: { icon: 'chat', tone: 'gold', action: 'Reply' },

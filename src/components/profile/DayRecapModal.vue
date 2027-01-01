@@ -61,6 +61,10 @@
         </ul>
       </template>
 
+      <template v-else-if="day.unavailable">
+        <p class="empty-hint dr-empty">Unavailable. {{ displayName || 'This player' }} was not on the hiscores, so TickGains could not track this day. What was gained meanwhile is not counted on any one day.</p>
+      </template>
+
       <template v-else>
         <p class="empty-hint dr-empty">{{ isToday ? 'No XP gained yet today. It shows here after the next save.' : 'No XP gained on this day.' }}</p>
         <!-- The same comparison the hover on today's bar gives: what a usual day has by now, so an empty morning still says something. -->

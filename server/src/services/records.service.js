@@ -12,11 +12,11 @@ export async function getPlayerRecords(player, { fresh = false } = {}) {
   if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.value
 
   const { rows } = await pool.query(
-    'SELECT captured_at, overall_xp, overall_level, skills FROM snapshots WHERE player_id = $1 ORDER BY captured_at ASC',
+    'SELECT captured_at, overall_xp, overall_level, skills, gap_from FROM snapshots WHERE player_id = $1 ORDER BY captured_at ASC',
     [player.id],
   )
   const value = computeRecords(
-    rows.map((r) => ({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills })),
+    rows.map((r) => ({ capturedAt: r.captured_at, overallXp: Number(r.overall_xp), overallLevel: r.overall_level, skills: r.skills, gapFrom: r.gap_from })),
     { createdAt: player.createdAt },
   )
   cache.set(player.id, { at: Date.now(), value })

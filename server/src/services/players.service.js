@@ -13,6 +13,7 @@ import { recordActivitiesSafe } from './activities.service.js'
 import { currentNameFor, currentNamesFor } from './playerAliases.service.js'
 import { accountTypeOf, buildFromStats, isFreeToPlay } from '../utils/accountKind.js'
 import { isOffHiscores } from '../utils/hiscoresMiss.js'
+import { clearNameMissing } from './nameChangeNotice.service.js'
 
 // Local timezone used to decide where a calendar day starts for "today's" gains.
 const APP_TIMEZONE = process.env.APP_TIMEZONE || 'America/New_York'
@@ -115,6 +116,8 @@ function mapSnapshotRow(row) {
     overallRank: row.overall_rank,
     skills: row.skills,
     life: row.life ?? 1,
+    // When the player was last seen before this snapshot, if tracking had a gap (see schema.sql); null otherwise.
+    gapFrom: row.gap_from || null,
   }
 }
 
@@ -369,13 +372,19 @@ function ranksUnchanged(prevRow, stats) {
 export async function recordSnapshot(playerId, stats) {
   // The hiscores fetch already succeeded, note the check even if nothing changed (and that a Hardcore Worlds character was on the table).
   const checked = await pool.query(
-    `WITH old AS (SELECT not_found_days FROM players WHERE id = $1)
+    `WITH old AS (SELECT not_found_days, last_checked_at FROM players WHERE id = $1)
      UPDATE players SET last_checked_at = now(), hardcore_misses = 0, hardcore_miss_at = NULL, not_found_days = 0, not_found_since = NULL, not_found_at = NULL
-     WHERE id = $1 RETURNING mode, hardcore_status, (SELECT not_found_days FROM old) AS was_missing_days`,
+     WHERE id = $1 RETURNING mode, hardcore_status, (SELECT not_found_days FROM old) AS was_missing_days, (SELECT last_checked_at FROM old) AS was_checked_at`,
     [playerId],
   )
-  // Found again after being marked as off the hiscores: the cached list drops the mark now.
-  if (isOffHiscores(checked.rows[0]?.was_missing_days)) await updatePlayerInList(playerId)
+  // Found again after being marked as off the hiscores (by coming back, or because the owner renamed the profile): the cached list drops the mark now,
+  // and the notice that its name went missing goes from the bell.
+  if (isOffHiscores(checked.rows[0]?.was_missing_days)) {
+    await updatePlayerInList(playerId)
+    await clearNameMissing(playerId)
+  }
+  // Two or more days of not being found: what it gained since is not a day's XP, so the snapshot saved now remembers when the player was last seen.
+  const gapFrom = (checked.rows[0]?.was_missing_days ?? 0) >= 2 ? checked.rows[0].was_checked_at || null : null
   const hardcore = checked.rows[0]?.mode === 'hardcore'
   if (hardcore && checked.rows[0].hardcore_status === 'left') await markHardcoreJoined(playerId)
 
@@ -401,9 +410,9 @@ export async function recordSnapshot(playerId, stats) {
   }
 
   await pool.query(
-    `INSERT INTO snapshots (player_id, overall_xp, overall_level, overall_rank, skills, life)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [playerId, stats.overall.xp, stats.overall.level, stats.overall.rank, JSON.stringify(stats.skills), life],
+    `INSERT INTO snapshots (player_id, overall_xp, overall_level, overall_rank, skills, life, gap_from)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [playerId, stats.overall.xp, stats.overall.level, stats.overall.rank, JSON.stringify(stats.skills), life, gapFrom],
   )
   // Seeing xp go up (or the very first snapshot) is what keeps a player in the
   // hourly sync tier, see jobs/sync.js. Starting again counts as being active too.
@@ -699,7 +708,7 @@ async function importWomHistory(playerId, username, beforeDate, meta) {
 
 export async function getSnapshots(playerId) {
   const result = await pool.query(
-    `SELECT captured_at, overall_xp, overall_level, overall_rank, skills, life
+    `SELECT captured_at, overall_xp, overall_level, overall_rank, skills, life, gap_from
      FROM snapshots
      WHERE player_id = $1
      ORDER BY captured_at ASC`,
@@ -714,7 +723,7 @@ export async function getSnapshots(playerId) {
  */
 export async function getRecentTrackedSnapshots(playerId, days = 10) {
   const result = await pool.query(
-    `SELECT captured_at, overall_xp, overall_level, overall_rank, skills, life
+    `SELECT captured_at, overall_xp, overall_level, overall_rank, skills, life, gap_from
      FROM snapshots
      WHERE player_id = $1
        AND captured_at >= GREATEST(

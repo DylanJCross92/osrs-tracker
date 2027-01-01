@@ -1,6 +1,7 @@
 // XP gained per game day (6 AM to 6 AM Eastern) over the last 7 days, oldest first, shared by the profile's Overview and the
 // dashboard. Each snapshot's gain is credited to its own day, starting from the newest snapshot before the window, so the
-// days add up to the same 7-day total as the stats table and a gap in older data can never be dumped onto one day.
+// days add up to the same 7-day total as the stats table and a gap in older data can never be dumped onto one day. A gap in tracking itself (`gapFrom` on a snapshot) is
+// skipped the same way, and the days it covered come back as `unavailable`.
 // `snapshots` are the player's tracked snapshots, oldest first. Returns [] when there is not enough to draw.
 import { addGameDays, gameDay, recentGameDays, startOfGameDay } from '@/utils/gameDay'
 import { SKILL_NAMES, levelForSkill, xpForSkill } from '@/utils/osrsSkills'
@@ -32,8 +33,15 @@ export function weekDaysFrom(snapshots, now = Date.now()) {
   if (windowSnaps.length < 2) return []
   const byDay = new Map()
   const skillsByDay = new Map()
+  const unavailable = new Set()
   for (let i = 1; i < windowSnaps.length; i++) {
     const k = gameDay(windowSnaps[i].capturedAt)
+    // The first snapshot after the player could not be tracked (off the hiscores for days, most likely a name change): what it gained since was not
+    // gained on this day, so no day is credited with it, and the days in between show as unavailable.
+    if (windowSnaps[i].gapFrom) {
+      for (let d = addGameDays(gameDay(windowSnaps[i].gapFrom), 1); d < k; d = addGameDays(d, 1)) unavailable.add(d)
+      continue
+    }
     byDay.set(k, (byDay.get(k) || 0) + Math.max(windowSnaps[i].overallXp - windowSnaps[i - 1].overallXp, 0))
     const per = skillsByDay.get(k) || {}
     for (const name of SKILL_NAMES) {
@@ -55,7 +63,7 @@ export function weekDaysFrom(snapshots, now = Date.now()) {
   const skillsOf = (k) => Object.values(skillsByDay.get(k) || {}).filter((x) => x.xp > 0 || x.levels > 0).sort((a, b) => b.xp - a.xp)
   return days.map((d) => {
     const skills = skillsOf(d.key)
-    return { key: d.key, label: d.label, xp: byDay.get(d.key) || 0, skills, topSkills: skills.slice(0, 2) }
+    return { key: d.key, label: d.label, xp: byDay.get(d.key) || 0, skills, topSkills: skills.slice(0, 2), unavailable: unavailable.has(d.key) }
   })
 }
 

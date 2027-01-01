@@ -52,6 +52,8 @@ function dayTotals(rows) {
   for (let i = 1; i < rows.length; i++) {
     const prev = rows[i - 1]
     const cur = rows[i]
+    // The first snapshot after the player could not be tracked for days: its jump was not gained on this day, so no day gets it.
+    if (cur.gapFrom) continue
     const key = localDay(cur.capturedAt)
     const day = days.get(key) || { xp: 0, levels: 0, skills: {} }
     day.xp += Math.max(cur.overallXp - prev.overallXp, 0)

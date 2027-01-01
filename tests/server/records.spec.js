@@ -95,3 +95,19 @@ describe('computeRecords', () => {
     expect(computeRecords([], { now: NOW }).records).toEqual([])
   })
 })
+
+describe('a gap in tracking', () => {
+  it('does not turn what was gained while the player could not be tracked into one record day', () => {
+    // Seen Jan 3, off the hiscores until Jan 8 (a name change): 5M XP came in between, saved as the first snapshot back.
+    const rows = [
+      snap('2026-01-01', 10_000, { Attack: [5000, 40] }),
+      snap('2026-01-03', 11_000, { Attack: [6000, 40] }),
+      { ...snap('2026-01-08', 5_011_000, { Attack: [5_006_000, 90] }), gapFrom: at('2026-01-03') },
+      snap('2026-01-09', 5_011_500, { Attack: [5_006_500, 90] }),
+    ]
+    const res = computeRecords(rows, { now: Date.parse(at('2026-01-10')) })
+    expect(by(res, 'best-day').value).toBe(1000)
+    expect(by(res, 'skill-attack').value).toBe(1000)
+    expect(by(res, 'most-levels-day')).toBeUndefined()
+  })
+})

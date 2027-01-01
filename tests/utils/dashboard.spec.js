@@ -96,6 +96,23 @@ describe('weekDaysFrom', () => {
     expect(days).toHaveLength(7)
     expect(days.reduce((a, d) => a + d.xp, 0)).toBe(1000)
     expect(days.some((d) => d.skills.some((s) => s.skill === 'Mining'))).toBe(true)
+    expect(days.some((d) => d.unavailable)).toBe(false)
+  })
+  it('does not put the XP gained while the player could not be tracked on the day they came back', () => {
+    // Seen 5 days ago, off the hiscores, found again 0.2 days ago (a name change): a million XP came in between.
+    const back = { ...snap(0.2, 1_001_000, 1_000_500), gapFrom: daysAgo(5) }
+    const days = weekDaysFrom([snap(5, 1000, 500), back, { ...snap(0.1, 1_001_400, 1_000_900) }], now.getTime())
+    expect(days.reduce((a, d) => a + d.xp, 0)).toBe(400)
+    expect(Math.max(...days.map((d) => d.xp))).toBe(400)
+  })
+  it('marks the days between the last time the player was seen and their return as unavailable', () => {
+    const back = { ...snap(0.2, 1_001_000, 1_000_500), gapFrom: daysAgo(5) }
+    const days = weekDaysFrom([snap(5, 1000, 500), back], now.getTime())
+    const flagged = days.filter((d) => d.unavailable)
+    // Last seen on Nov 9, back at 5 AM Eastern on Nov 14 (still the game day of Nov 13): only the days fully in between count, Nov 10 to 12.
+    expect(flagged.map((d) => d.key)).toEqual(['2026-11-10', '2026-11-11', '2026-11-12'])
+    // Today is never unavailable.
+    expect(days[days.length - 1].unavailable).toBe(false)
   })
 })
 

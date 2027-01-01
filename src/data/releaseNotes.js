@@ -18,6 +18,8 @@ export const RELEASE_NOTES = [
   {
     date: '2027-01-01',
     items: [
+      { kind: 'new', text: 'If the name of a profile you own cannot be found on the hiscores for three days in a row, you now get a notification and an email with the steps to rename the profile after a name change in game.', link: go('Your profiles', '/account?tab=profiles') },
+      { kind: 'fixed', text: 'After a profile was off the hiscores for days (for example after a name change), all the XP gained in the meantime was counted as one huge day. It is now left out of daily totals and records, and those days show as unavailable in the week chart.' },
       { kind: 'new', text: 'Item goals now include the solo wilderness bosses: the tyrannical ring and Voidwaker hilt from Artio, the treasonous ring and Voidwaker gem from Spindel, and the ring of the gods and Voidwaker blade from Calvar\'ion. Each uses that boss\'s own kill count and its lower drop rate.', link: go('Tyrannical ring (Artio)', '/planner/item/tyrannical-ring-artio') },
       { kind: 'new', text: 'A small icon now shows beside a player\'s name when you follow them (an eye) or are friends with them (two people), in search, on profiles, leaderboards, Discover, Campfires, the player card that appears when you hover a name, and your follower lists.', link: go('Leaderboard', '/leaderboard') },
     ],
