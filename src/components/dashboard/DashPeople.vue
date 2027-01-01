@@ -55,7 +55,6 @@
       </ul>
       <button v-if="players.length > LIMIT" class="btn-text fol-toggle" type="button" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Show fewer' : `Show all ${players.length}` }}</button>
       <RouterLink v-if="!watched.length" class="dpl-link" :to="{ name: 'discover' }">Find players <span aria-hidden="true">→</span></RouterLink>
-      <RouterLink v-else class="dpl-link" :to="{ name: 'compare' }">Compare players <span aria-hidden="true">→</span></RouterLink>
     </template>
   </section>
   <FriendsModal v-if="open" @close="open = false" />
@@ -81,8 +80,9 @@ const TABS = [
   { key: 'friends', label: 'Friends' },
   { key: 'following', label: 'Following' },
 ]
-const SHOWN = 5
-const LIMIT = 5
+// How many rows a tab shows before "and N more" / "Show all".
+const SHOWN = 3
+const LIMIT = 3
 const route = useRoute()
 const router = useRouter()
 const { data, loading, failed, load } = useFriends()
@@ -99,9 +99,9 @@ const showAll = ref(false)
 const ranked = computed(() => [...players.value].sort((a, b) => b.weekGain - a.weekGain || b.dayGain - a.dayGain))
 const shownWatched = computed(() => (showAll.value ? ranked.value : ranked.value.slice(0, LIMIT)))
 
-// Opens on Friends, or on Following when there are none yet but you follow someone; a click picks one for the visit.
+// Always opens on Friends; a click picks the other for the visit.
 const picked = ref(null)
-const view = computed(() => picked.value || (data.value?.friends?.length || !watched.value.length ? 'friends' : 'following'))
+const view = computed(() => picked.value || 'friends')
 watch(picked, () => (showAll.value = false))
 
 let stamp = 0

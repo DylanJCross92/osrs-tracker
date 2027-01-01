@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-31',
     items: [
+      { kind: 'improved', text: 'On the home page the Social card now comes first and always opens on Friends, and Friends and Following each show your top three.', link: go('Home', '/') },
       { kind: 'new', text: 'Friends compared: one table with all your skills, your friends\' levels, XP or this week\'s gains side by side, and a green or red arrow where a friend is ahead of you or behind.', link: go('Friends compared', '/friends') },
       { kind: 'new', text: 'The home page has an Activity card: what your friends and the players you follow have been up to, as a timeline with their picture, the XP they gained and the skills it went into.', link: go('Home', '/') },
       { kind: 'improved', text: 'Friends and Following are now two tabs in one Social card, so it is clear who agreed to be your friend and who you only follow.', link: go('Home', '/') },

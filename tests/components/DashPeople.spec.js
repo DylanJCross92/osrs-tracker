@@ -85,13 +85,12 @@ describe('the Friends and Following card on the home page', () => {
     list.mockResolvedValue({ me, requests: none, invited: { total: 2, waiting: 1, joined: [] }, friends: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((n, i) => friend(n, i === 6 ? 0 : 7000 - i * 1000)) })
     const w = await mountIt()
     expect(tab(w, 'friends').attributes('aria-pressed')).toBe('true')
-    expect(w.findAll('.fol-list li')).toHaveLength(5)
+    expect(w.findAll('.fol-list li')).toHaveLength(3)
     expect(w.find('.fol-list li .fol-gain').text()).toBe('+7K')
-    expect(w.find('.dfr-more').text()).toBe('and 2 more')
+    expect(w.find('.dfr-more').text()).toBe('and 4 more')
     expect(w.text()).toContain('1 friend has signed up and not claimed yet')
     // The card has no link to the compared page (it is in the Friends window)
     expect(w.text()).not.toContain('Compare skills with your friends')
-    // The seventh friend (gained nothing) is past the first five, so check the dash on a short list below.
   })
 
   it('keeps following separate: only players who are not friends, with a line saying what following is when there are none', async () => {
@@ -133,6 +132,19 @@ describe('the Friends and Following card on the home page', () => {
     await tab(w, 'following').trigger('click')
     expect(w.find('.fol-list li a').classes()).toContain('fol-card')
     expect(w.find('.dpl-sub').exists()).toBe(false)
+  })
+
+  it('always opens on Friends, shows three players a tab, and has no compare link', async () => {
+    list.mockResolvedValue({ me, requests: none, invited, friends: [] })
+    following.value = ['a', 'b', 'c', 'd', 'e']
+    feed.mockResolvedValue({ players: ['a', 'b', 'c', 'd', 'e'].map((n, i) => player(n, 5000 - i * 100)) })
+    const w = await mountIt()
+    // Follows but no friends: still the Friends tab first.
+    expect(tab(w, 'friends').attributes('aria-pressed')).toBe('true')
+    await tab(w, 'following').trigger('click')
+    expect(w.findAll('.fol-list li')).toHaveLength(3)
+    expect(w.find('.fol-toggle').text()).toBe('Show all 5')
+    expect(w.text()).not.toContain('Compare players')
   })
 
   it('points to friend requests that are waiting, and opens the window from it', async () => {

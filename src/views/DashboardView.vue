@@ -109,10 +109,10 @@
         </div>
 
         <aside class="dash-side">
-          <!-- What is happening to your friends and the players you follow, then the two groups (different things, told apart in their own card). Friends need a claimed profile. -->
+          <!-- Your friends and the players you follow (different things, told apart in one card), then what they have been up to. Friends need a claimed profile. -->
           <template v-if="profiles.length">
-            <DashActivity />
             <DashPeople />
+            <DashActivity />
           </template>
           <FollowingStrip v-else-if="following.length" />
           <section v-else class="card dash-card">
