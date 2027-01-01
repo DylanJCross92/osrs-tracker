@@ -15,7 +15,7 @@ const stubs = { PlayerAvatar: true, OverallLevel: true, PlayerBadge: true, Hardc
 const row = (username) => ({ username, displayName: username, overallLevel: 1500, overallXp: 1000, weekGain: 0, mode: 'main' })
 const friends = { me: { username: 'dylan' }, requests: { incoming: [], outgoing: [] }, invited: { total: 0, waiting: 0, joined: [] }, friends: [{ username: 'mira', displayName: 'Mira', weekGain: 0 }] }
 
-describe('the Friend mark in search results', () => {
+describe('the friend icon in search results', () => {
   beforeEach(() => {
     resetFriends()
     list.mockReset()
@@ -27,8 +27,9 @@ describe('the Friend mark in search results', () => {
     const a = mount(PlayerSuggestRow, { props: { player: row('mira') }, global: { stubs } })
     const b = mount(PlayerSuggestRow, { props: { player: row('stranger') }, global: { stubs } })
     await flushPromises()
-    expect(a.find('.sg-friend').text()).toBe('Friend')
-    expect(b.find('.sg-friend').exists()).toBe(false)
+    expect(a.find('.is-relation').classes()).toContain('is-friend')
+    expect(a.find('.is-relation').attributes('data-tip')).toBe('Friend')
+    expect(b.find('.is-relation').exists()).toBe(false)
   })
 
   it('reads the friends once for all the rows, not once per row', async () => {
@@ -45,7 +46,7 @@ describe('the Friend mark in search results', () => {
     const w = mount(PlayerSuggestRow, { props: { player: row('mira') }, global: { stubs } })
     await flushPromises()
     expect(list).not.toHaveBeenCalled()
-    expect(w.find('.sg-friend').exists()).toBe(false)
+    expect(w.find('.is-relation').exists()).toBe(false)
   })
 
   it('does not ask again after a failed read', async () => {

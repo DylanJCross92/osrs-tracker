@@ -1508,6 +1508,12 @@ a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none;
 .player-badge.is-claimed { color: var(--xp-green); margin-left: 4px; }
 .player-badge.is-claimed svg { filter: drop-shadow(0 0 5px rgba(124, 184, 105, 0.4)); }
 .player-badge.is-claimed::after { border-color: var(--xp-green); color: var(--xp-green); }
+/* How you stand with a player (components/RelationMark.vue): a friend in gold, one you follow in quiet grey. Plain outlines, no glow, so it never competes with the name. */
+.player-badge.is-relation { margin-left: 5px; cursor: default; }
+.player-badge.is-relation svg { width: 16px; height: 16px; filter: none; }
+.player-badge.is-friend { color: var(--gold-bright); }
+.player-badge.is-following { color: var(--muted); }
+.player-badge.is-following::after { border-color: var(--border-strong); color: var(--text); }
 /* Notifications: a red badge on the avatar, and a red number on the menu items it points to. */
 .acct-badge { position: absolute; top: -8px; right: -8px; min-width: 23px; height: 23px; padding: 0 6px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--bg); border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.82rem; font-weight: 800; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); }
 .acct-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -2983,7 +2989,6 @@ body:has(.gsb) .fb { bottom: calc(54px + env(safe-area-inset-bottom)); }
 /* A name with both characters keeps the header the same height on either side (the Hardcore Worlds one has a rank chip that makes the chips wrap). */
 .sg-main-tag { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; color: var(--muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; line-height: 1.5; vertical-align: middle; }
 /* A suggestion row's name shrinks (with an ellipsis) before its tags do, so Main / HC Worlds is never cut off. */
-.sg-friend { flex: none; margin-left: 8px; padding: 1px 8px; border: 1px solid rgba(var(--gold-rgb), 0.5); border-radius: 999px; background: rgba(var(--gold-rgb), 0.1); color: var(--gold-bright); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
 .sg-name.is-rich { display: flex; align-items: center; overflow: visible; text-overflow: clip; min-width: 0; }
 .sg-name.is-rich .sg-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sg-name.is-rich > .hw-tag, .sg-name.is-rich > .sg-main-tag, .sg-name.is-rich > .player-badge { flex: none; }

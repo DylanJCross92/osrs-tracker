@@ -7,6 +7,7 @@ vi.mock('@/api/profilePage', () => ({ profilePageApi: { avatars: vi.fn(async () 
 import { playersApi } from '@/api/players'
 import PlayerHoverCard from '@/components/PlayerHoverCard.vue'
 import { _resetQuick } from '@/utils/playerQuick'
+import { useRivals } from '@/composables/useRivals'
 
 const ann = {
   username: 'Ann',
@@ -127,6 +128,25 @@ describe('the player card', () => {
     over(badge)
     await flushPromises()
     expect(document.querySelector('.phc')).toBe(null)
+  })
+
+  it('shows the following icon beside the name of a player you follow', async () => {
+    useRivals().addRival('Ann')
+    const a = link('/player/Ann', 'Ann')
+    over(a)
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPromises()
+    expect(document.querySelector('.phc-name .is-relation.is-following')).not.toBe(null)
+    useRivals().removeRival('Ann')
+  })
+
+  it('shows no icon for a player you neither follow nor are friends with', async () => {
+    const a = link('/player/Ann', 'Ann')
+    over(a)
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPromises()
+    expect(document.querySelector('.phc-name')).not.toBe(null)
+    expect(document.querySelector('.phc-name .is-relation')).toBe(null)
   })
 
   it('does not show for a quick pass over a name', async () => {

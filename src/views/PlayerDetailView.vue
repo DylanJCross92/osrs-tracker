@@ -60,7 +60,7 @@
       </div>
       <div class="ph-info">
         <div class="ph-namerow">
-          <h1 class="ph-name">{{ player?.displayName || usernameParam }}<OffHiscoresTag v-if="player?.offHiscores" class="ph-off-tag" :name="player.username" /><PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /></h1>
+          <h1 class="ph-name">{{ player?.displayName || usernameParam }}<OffHiscoresTag v-if="player?.offHiscores" class="ph-off-tag" :name="player.username" /><PlayerBadge :label="player?.badge" :claimed="!!claim?.claimed" :mine="claim?.mine === 'owner'" /><RelationMark :name="player?.username || usernameParam" /></h1>
           <!-- The one thing an unclaimed profile is waiting for, so it sits by the name and stands out -->
           <button v-if="player && claim && !claim.claimed" class="ph-claim" type="button" @click="openClaim">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3z" /><path d="M9 12l2 2 4-4" /></svg>
@@ -88,10 +88,8 @@
               {{ isFollowing(player.displayName) ? 'Following' : 'Follow' }}
               <svg v-if="!loggedIn && !isFollowing(player.displayName)" class="btn-lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Needs a free account"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
             </button>
-            <!-- Friends is its own thing, made by a request or an invite, so it is shown beside Following and never in place of it. -->
-            <span v-if="player && !isProfileOwner && isFriend(player.username || player.displayName)" class="pp-friend" title="You and this player are friends"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>Friends</span>
-            <!-- On a claimed profile, anyone who is not yet friends can ask. A waiting request shows as sent. -->
-            <span v-else-if="canAskFriend" class="pp-friend-ask">
+                        <!-- On a claimed profile, anyone who is not yet friends can ask. A waiting request shows as sent. -->
+            <span v-if="canAskFriend" class="pp-friend-ask">
               <span v-if="friendPending(player.username)" class="pp-friend is-waiting" title="They have been asked. You are told when they answer."><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>Request sent</span>
               <button v-else class="pp-follow-act pp-friend-btn" type="button" :disabled="askingFriend" @click="askFriend"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg>Send friend request</button>
             </span>
@@ -411,6 +409,7 @@ import { useAuth } from '@/composables/useAuth'
 import { standingInList, standingShown } from '@/utils/claimStanding'
 import ProfileCelebrations from '@/components/profile/ProfileCelebrations.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import OffHiscoresTag from '@/components/OffHiscoresTag.vue'
 import FirekeeperMark from '@/components/campfires/FirekeeperMark.vue'
 import ProfileOverview from '@/components/profile/ProfileOverview.vue'
@@ -648,7 +647,8 @@ const isFriend = useIsFriend()
 const { pending: friendPending, send: sendFriend } = useFriendRequest()
 const askingFriend = ref(false)
 // Only a claimed profile has someone to ask, and not your own or one you are already friends with.
-const canAskFriend = computed(() => !!player.value && claim.value?.claimed === true && !isProfileOwner.value)
+// Anyone on a claimed profile who is not yet a friend can be asked (a friend is shown by the icon beside the name).
+const canAskFriend = computed(() => !!player.value && claim.value?.claimed === true && !isProfileOwner.value && !isFriend(player.value.username || player.value.displayName))
 async function askFriend() {
   const name = player.value?.username
   if (!name || askingFriend.value) return

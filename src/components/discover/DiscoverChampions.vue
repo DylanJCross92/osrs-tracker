@@ -20,7 +20,7 @@
             <span class="dsc-row-main">
               <span class="dsc-row-name">
                 <RouterLink class="dsc-cover" :to="profileTo(r.p)" @click="visit">{{ r.p.displayName }}</RouterLink>
-                <PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" />
+                <PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" /><RelationMark :name="r.p.username || r.p.displayName" />
               </span>
               <small class="dsc-row-sub">
                 <span v-if="topSkill(r, col.key)" class="dsc-row-skill" :title="`${topSkill(r, col.key).skill} +${formatXp(topSkill(r, col.key).xp)}`"><img :src="skillIconSrc(topSkill(r, col.key).skill)" alt="" width="14" height="14" />{{ topSkill(r, col.key).skill }}</span>
@@ -39,6 +39,7 @@
 import { computed } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import CheerPill from '@/components/CheerPill.vue'
 import { BOARD_PERIODS, ranked } from '@/utils/discoverBoard'
 import { formatXp, skillIconSrc } from '@/utils/osrsSkills'

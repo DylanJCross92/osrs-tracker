@@ -11,7 +11,7 @@
     <p v-if="!everyone.length" class="fol-empty">Add friends or follow players, and what they get up to shows here.</p>
     <p v-else-if="feedLoading && !activity.items.length" class="sk dfr-sk" aria-busy="true">Someone gained some XP today</p>
     <p v-else-if="!activity.items.length" class="fol-empty">Nothing new from your friends or the players you follow this week.</p>
-    <FollowActivityList v-else :activity="activity" :friends="friendSet" />
+    <FollowActivityList v-else :activity="activity" />
   </section>
 </template>
 
@@ -26,7 +26,7 @@ import { useFriends, usePeople } from '@/composables/useFriends'
 // What happened lately to your friends and the players you follow, together, as its own card (components/home/FollowActivityList.vue draws the list). Friends
 // carry a small "Friend" mark. Read once the friends are known, since they are part of who it covers, and again every minute while the page is open.
 const { loading, load } = useFriends()
-const { friendSet, everyone } = usePeople()
+const { everyone } = usePeople()
 const activity = ref({ today: '', items: [] })
 const feedLoading = ref(true)
 

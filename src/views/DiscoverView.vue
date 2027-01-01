@@ -113,7 +113,7 @@
         <ol v-if="improvedList.length" class="disc-rank-list">
           <li v-for="(t, i) in improvedList" :key="t.id"><RouterLink :to="profileTo(t.username)">
             <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
-            <span class="disc-board-main"><span class="disc-board-name">{{ t.displayName }}<PlayerBadge :label="t.badge" :claimed="t.claimed" /></span><small>+{{ formatXp(t.currentWeek) }} in the last 7 days vs. {{ formatXp(t.previousAvg) }} usual</small></span>
+            <span class="disc-board-main"><span class="disc-board-name">{{ t.displayName }}<PlayerBadge :label="t.badge" :claimed="t.claimed" /><RelationMark :name="t.username || t.displayName" /></span><small>+{{ formatXp(t.currentWeek) }} in the last 7 days vs. {{ formatXp(t.previousAvg) }} usual</small></span>
             <span class="disc-board-xp">+{{ t.pct }}%</span>
           </RouterLink></li>
         </ol>
@@ -153,6 +153,7 @@ import { useLivePoll } from '@/composables/useLivePoll'
 import { groupActivity, levelsText as groupLevelsText } from '@/utils/activityGroups'
 import { useRoute } from 'vue-router'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import { useMyPlayer } from '@/composables/useMyPlayer'
 import CheerPill from '@/components/CheerPill.vue'
 import { playersApi } from '@/api/players'

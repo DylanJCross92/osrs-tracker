@@ -79,7 +79,7 @@
                   <span class="cf-place"><span class="cf-rank" :class="`is-${c.place}`">{{ ordinal(c.place) }}</span></span>
                   <RouterLink class="cf-ava" :to="{ name: 'playerDetail', params: { username: c.username } }" tabindex="-1" aria-hidden="true"><PlayerAvatar :name="c.username" /></RouterLink>
                   <span class="cf-who">
-                    <span class="cf-name"><RouterLink :to="{ name: 'playerDetail', params: { username: c.username } }">{{ c.displayName }}</RouterLink><PlayerBadge :label="c.badge || ''" :claimed="c.claimed" /><span v-if="isKeeper(c)" class="cf-kept" title="Yesterday’s Firekeeper"><FlameIcon /></span></span>
+                    <span class="cf-name"><RouterLink :to="{ name: 'playerDetail', params: { username: c.username } }">{{ c.displayName }}</RouterLink><PlayerBadge :label="c.badge || ''" :claimed="c.claimed" /><RelationMark :name="c.username" /><span v-if="isKeeper(c)" class="cf-kept" title="Yesterday’s Firekeeper"><FlameIcon /></span></span>
                     <small>{{ c.level > c.startLevel ? `Reached level ${c.level} today` : `Level ${c.level}` }}</small>
                     <span class="cf-part" aria-hidden="true"><i :style="{ width: `${Math.max(partOf(c), 2)}%` }" /></span>
                   </span>
@@ -142,6 +142,7 @@ import CampfireYesterday from '@/components/campfires/CampfireYesterday.vue'
 import FlameIcon from '@/components/campfires/FlameIcon.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import ShareIcon from '@/components/ShareIcon.vue'
 import { campfiresApi } from '@/api/campfires'
 import { ApiError } from '@/api/client'

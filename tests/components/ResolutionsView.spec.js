@@ -14,6 +14,7 @@ vi.mock('@/composables/useDoneQuests', () => ({ useDoneQuests: () => ref([]) }))
 vi.mock('@/utils/resolutionImage', () => ({ drawResolutionImage: vi.fn(), resolutionFileName: () => 'x.png' }))
 
 import ResolutionsView from '@/views/ResolutionsView.vue'
+import { resolutionYear } from '@/utils/resolutionYear'
 
 // Every page mounted is taken down after its test, so a save that was waiting for its moment never lands in the next test.
 const mounted = []
@@ -348,7 +349,7 @@ describe('the resolutions page', () => {
     const w = mountView()
     await pick(w, 'Slayer')
     await choose(w, '90')
-    const day = `${new Date().getFullYear() + 1}-06-01`
+    const day = `${resolutionYear()}-06-01`
     await w.find('.rsl-pop-date input').setValue(day)
     expect(w.find('.rsl-pop-preview').exists()).toBe(true)
     await w.find('.rsl-pop').trigger('submit')
@@ -361,7 +362,7 @@ describe('the resolutions page', () => {
 
   it('the same goal with another date replaces the old one', async () => {
     const w = mountView()
-    const y = new Date().getFullYear() + 1
+    const y = resolutionYear()
     for (const d of [`${y}-06-01`, `${y}-09-01`]) {
       await pick(w, 'Slayer')
       await choose(w, '90')

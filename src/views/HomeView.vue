@@ -145,7 +145,7 @@
             <li v-for="(g, i) in community.topGainers" :key="g.username">
               <RouterLink :to="{ name: 'playerDetail', params: { username: g.username } }">
                 <span class="disc-rank" :class="`r${i + 1}`">{{ i + 1 }}</span>
-                <span class="hm-list-name">{{ g.displayName }}<PlayerBadge :label="g.badge" :claimed="g.claimed" /></span>
+                <span class="hm-list-name">{{ g.displayName }}<PlayerBadge :label="g.badge" :claimed="g.claimed" /><RelationMark :name="g.username" /></span>
                 <span class="stat-gain">+{{ formatXp(g.xp) }}</span>
               </RouterLink>
             </li>
@@ -237,6 +237,7 @@ import { formatRelative } from '@/utils/time'
 import { ApiError } from '@/api/client'
 import { setPageMeta } from '@/utils/pageMeta'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import CampFire from '@/components/campfires/CampFire.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'
 import PlayerSuggestRow from '@/components/PlayerSuggestRow.vue'

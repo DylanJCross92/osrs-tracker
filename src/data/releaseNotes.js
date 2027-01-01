@@ -16,6 +16,12 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2027-01-01',
+    items: [
+      { kind: 'new', text: 'A small icon now shows beside a player\'s name when you follow them (an eye) or are friends with them (two people), in search, on profiles, leaderboards, Discover, Campfires, the player card that appears when you hover a name, and your follower lists.', link: go('Leaderboard', '/leaderboard') },
+    ],
+  },
+  {
     date: '2026-12-31',
     items: [
       { kind: 'improved', text: 'With no friends yet, the Social card now tells you to send a friend request instead of explaining what a friend is.', link: go('Home', '/') },

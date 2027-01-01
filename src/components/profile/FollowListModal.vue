@@ -17,7 +17,7 @@
             <RouterLink class="fl-row" :to="profileLocation(p)" @click="$emit('close')">
               <span class="adm-av" aria-hidden="true"><PlayerAvatar :name="p.username" /></span>
               <span class="adm-main">
-                <b><span class="adm-name">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /><HardcoreTag v-if="p.mode === 'hardcore'" short /></b>
+                <b><span class="adm-name">{{ p.displayName }}</span><PlayerBadge :label="p.badge" :claimed="p.claimed" /><RelationMark :name="p.username" /><HardcoreTag v-if="p.mode === 'hardcore'" short /></b>
                 <small v-if="p.overallLevel">Total level {{ fmt(p.overallLevel) }}</small>
               </span>
               <span class="fl-go" aria-hidden="true">›</span>
@@ -36,6 +36,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import { playersApi } from '@/api/players'
 import { characterKey, profileLocation } from '@/utils/characters'

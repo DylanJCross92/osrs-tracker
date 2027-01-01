@@ -11,7 +11,7 @@
         <div class="fol-main">
           <div class="ftl-head">
             <p class="ftl-what">
-              <RouterLink class="fol-line" :to="{ name: 'playerDetail', params: { username: item.username } }"><b>{{ item.displayName }}</b><span v-if="isFriend(item.username)" class="sg-friend" title="You and this player are friends">Friend</span> <template v-for="(part, i) in gains(item.text)" :key="i"><span v-if="part.up" class="fol-up">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></RouterLink>
+              <RouterLink class="fol-line" :to="{ name: 'playerDetail', params: { username: item.username } }"><b>{{ item.displayName }}</b> <template v-for="(part, i) in gains(item.text)" :key="i"><span v-if="part.up" class="fol-up">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></RouterLink>
               <time v-if="item.at" class="ftl-ago" :datetime="item.at">{{ ago(item.at) }}</time>
               <span v-else class="ftl-ago">{{ dayLabel(item.day) }}</span>
             </p>
@@ -37,14 +37,10 @@ import { followsApi } from '@/api/follows'
 import { addGameDays, formatGameDay } from '@/utils/gameDay'
 import { SKILL_NAMES, formatXp, skillIconSrc } from '@/utils/osrsSkills'
 
-// The activity lines of the Following card and of the people card on the home page: `activity` is { today, items } as the server sends it, and `friends`
-// (lowercase names) says whose lines carry the small "Friend" mark, so a friend and someone you only follow are told apart at a glance.
+// The activity lines of the Activity card and of the Following card on the home page: `activity` is { today, items } as the server sends it.
 const props = defineProps({
   activity: { type: Object, required: true },
-  friends: { type: Object, default: () => new Set() },
 })
-
-const isFriend = (name) => props.friends.has(String(name).trim().toLowerCase())
 
 function dayLabel(day) {
   const { today } = props.activity

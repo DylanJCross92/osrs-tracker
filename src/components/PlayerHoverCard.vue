@@ -4,7 +4,7 @@
       <header class="phc-head">
         <ThemedAvatar :name="row.username" frame="phc-avatar" />
         <span class="phc-who">
-          <b class="phc-name">{{ row.displayName }}</b>
+          <b class="phc-name">{{ row.displayName }}<RelationMark :name="row.username" /></b>
           <small>{{ row.offHiscores ? `Not on the hiscores for ${row.offHiscores.days} days` : kind }}</small>
         </span>
         <small v-if="updated" class="phc-foot">{{ updated }}</small>
@@ -30,6 +30,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import RelationMark from '@/components/RelationMark.vue'
 import ThemedAvatar from '@/components/ThemedAvatar.vue'
 import { combatLevel } from '@/utils/combat'
 import { formatRelative } from '@/utils/time'

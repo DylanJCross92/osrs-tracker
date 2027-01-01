@@ -52,7 +52,7 @@ describe('the Activity card on the home page', () => {
     expect(activity).not.toHaveBeenCalled()
   })
 
-  it('mixes friends and followed players in one feed, and marks only the friends', async () => {
+  it('mixes friends and followed players in one feed', async () => {
     list.mockResolvedValue({ me, requests: none, invited, friends: [friend('Mira')] })
     following.value = ['Mira', 'Stranger']
     activity.mockResolvedValue({ today: TODAY, items: [line('Mira', 'reached 70 Crafting'), line('Stranger', 'gained +1.2M XP', { ref: { type: 'xp_day', skill: '', value: 1 } })] })
@@ -61,8 +61,8 @@ describe('the Activity card on the home page', () => {
     expect(activity).toHaveBeenCalledWith(['Mira', 'Stranger'])
     const rows = w.findAll('.fol-act')
     expect(rows).toHaveLength(2)
-    expect(rows[0].find('.sg-friend').exists()).toBe(true)
-    expect(rows[1].find('.sg-friend').exists()).toBe(false)
+    // The lines carry no friend or following icon (they sit by names elsewhere, not in the timeline).
+    expect(w.find('.is-relation').exists()).toBe(false)
     expect(rows[1].text()).toContain('+1.2M XP')
   })
 

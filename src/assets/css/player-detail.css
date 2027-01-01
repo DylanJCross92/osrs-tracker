@@ -1091,3 +1091,5 @@ html.theme-picking .ph-main { scroll-margin-top: calc(var(--topbar-h, 110px) + 1
 .skill-pick-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text); }
 .skill-pick-btn.is-on { border-color: rgba(var(--gold-rgb), 0.6); background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); }
 .skill-pick-btn img { display: block; }
+.ph-name .player-badge.is-relation { margin-left: 8px; }
+.ph-name .player-badge.is-relation svg { width: 24px; height: 24px; }

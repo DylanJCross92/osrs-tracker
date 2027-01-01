@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { friendsApi } from '@/api/friends'
 import { useAuth } from '@/composables/useAuth'
 import { useFollowing } from '@/composables/useFollowing'
+import { useRivals } from '@/composables/useRivals'
 import { ApiError } from '@/api/client'
 import { useToast } from '@/composables/useToast'
 
@@ -152,4 +153,27 @@ export function usePeople() {
   const watched = computed(() => following.value.filter((n) => !friendSet.value.has(lower(n))))
   const everyone = computed(() => [...new Map([...(data.value?.friends || []).map((f) => f.username), ...following.value].map((n) => [lower(n), n])).values()])
   return { friendSet, watched, everyone, lower }
+}
+
+// One set of each kind for the whole page, so a long list of players (a leaderboard) costs one lookup per name and not one set per row.
+const friendNames = computed(() => new Set(data.value.friends.map((f) => String(f.username).toLowerCase())))
+let followNames = null
+
+/**
+ * How you stand with a player, for the small icon by their name wherever they show up: `'friend'` (agreed both ways, so it wins), `'following'` (you watch
+ * them, they need not know) or `''`. Reads the friends once, like `useIsFriend`, and only for an account that owns a profile.
+ */
+export function useRelation() {
+  const { profiles } = useAuth()
+  useFriends()
+  readOnce(profiles)
+  if (!followNames) {
+    const { rivals } = useRivals()
+    followNames = computed(() => new Set(rivals.value.map((n) => String(n).trim().toLowerCase())))
+  }
+  return (name) => {
+    const n = String(name || '').trim().toLowerCase()
+    if (!n) return ''
+    return friendNames.value.has(n) ? 'friend' : followNames.value.has(n) ? 'following' : ''
+  }
 }

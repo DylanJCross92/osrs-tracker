@@ -83,7 +83,7 @@
                 <span class="lb-av"><PlayerAvatar :name="champion.p.username" /></span>
                 <span class="lb-who lb-champ-name">
                   <small>{{ crowd === 'Everyone' ? 'Leading everyone' : `Leading ${crowd.toLowerCase()}` }}</small>
-                  <span class="lb-name">{{ champion.p.displayName }}<PlayerBadge :label="champion.p.badge" :claimed="champion.p.claimed" /><HardcoreTag v-if="isHardcore" short /></span>
+                  <span class="lb-name">{{ champion.p.displayName }}<PlayerBadge :label="champion.p.badge" :claimed="champion.p.claimed" /><RelationMark :name="champion.p.username || champion.p.displayName" /><HardcoreTag v-if="isHardcore" short /></span>
                   <BoardDetail :player="champion.p" :detail="detailOf(champion.p, view)" />
                 </span>
                 <span class="lb-bar" aria-hidden="true"><i style="width: 100%" /></span>
@@ -95,7 +95,7 @@
                 <span class="lb-rank">{{ r.rank > scoring ? '–' : r.rank.toLocaleString('en-US') }}</span>
                 <span class="lb-av"><PlayerAvatar :name="r.p.username" /></span>
                 <span class="lb-who">
-                  <span class="lb-name">{{ r.p.displayName }}<PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" /><HardcoreTag v-if="isHardcore" short /></span>
+                  <span class="lb-name">{{ r.p.displayName }}<PlayerBadge :label="r.p.badge" :claimed="r.p.claimed" /><RelationMark :name="r.p.username || r.p.displayName" /><HardcoreTag v-if="isHardcore" short /></span>
                   <BoardDetail :player="r.p" :detail="detailOf(r.p, view)" />
                 </span>
                 <span class="lb-bar" aria-hidden="true"><i :style="{ width: `${(r.value / max) * 100}%` }" /></span>
@@ -124,6 +124,7 @@ import HardcoreTag from '@/components/HardcoreTag.vue'
 import PageSkeleton from '@/components/PageSkeleton.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlayerBadge from '@/components/PlayerBadge.vue'
+import RelationMark from '@/components/RelationMark.vue'
 import BoardDetail from '@/components/leaderboard/BoardDetail.vue'
 import BoardKinds from '@/components/leaderboard/BoardKinds.vue'
 import BoardWord from '@/components/leaderboard/BoardWord.vue'
