@@ -78,6 +78,8 @@ export function useRecentPlayers() {
         mode,
         hasBoth: other,
         badge: p.badge ?? null,
+        // The Claimed tick beside the name, the same as in the search results.
+        claimed: Boolean(p.claimed),
         overallLevel: p.latest?.overallLevel ?? null,
         overallXp: p.latest?.overallXp ?? null,
         topSkill: p.latest ? highestSkill(p.latest)?.skill ?? null : null,
