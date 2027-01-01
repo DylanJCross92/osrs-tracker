@@ -45,6 +45,8 @@
         <slot name="facts" />
       </div>
     </div>
+    <!-- The XP that came in while the player could not be tracked: not on any one day, so it is said here, with how long ago they were last seen. -->
+    <p v-if="gapNote" class="ov-gap"><b class="stat-gain">+{{ gapNote.xp.toLocaleString('en-US') }} XP</b> gained since last tracked {{ gapNote.ago }}, so it is not counted on any one day.</p>
     <slot name="foot" />
     <button v-if="!hideChallenge && !flat" type="button" class="ov-challenge" title="Send them your week and see who gained more" @click="$emit('challenge')">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg>
@@ -77,6 +79,13 @@ const props = defineProps({
 })
 
 const inviteInFacts = computed(() => props.flat && !props.hideChallenge)
+const gapNote = computed(() => {
+  const gaps = props.days.filter((d) => d.gap && d.gap.xp > 0).map((d) => d.gap)
+  if (!gaps.length) return null
+  const xp = gaps.reduce((s, g) => s + g.xp, 0)
+  const n = Math.max(1, Math.round((Date.now() - new Date(gaps[0].since).getTime()) / 86_400_000))
+  return { xp, ago: `${n} ${n === 1 ? 'day' : 'days'} ago` }
+})
 const total = computed(() => props.days.reduce((s, d) => s + d.xp, 0))
 const activeDays = computed(() => props.days.filter((d) => d.xp > 0).length)
 const max = computed(() => Math.max(...props.days.map((d) => d.xp), props.usual?.expected || 0, 1))

@@ -1290,6 +1290,7 @@ a.lb-row:hover { background: rgba(var(--gold-rgb), 0.06); text-decoration: none;
 /* A day the player could not be tracked (off the hiscores): a faint hatched stub instead of the flat one, and the label says n/a. */
 .ov-bar.is-unavailable .ov-bar-track i:not(.ov-bar-usual) { height: 14px !important; background: repeating-linear-gradient(135deg, var(--border) 0 3px, transparent 3px 6px); border-radius: 3px; opacity: 0.8; }
 .ov-bar.is-unavailable .ov-bar-xp { color: var(--muted); }
+.ov-gap { margin: 10px 0 0; font-size: 0.88rem; color: var(--muted); }
 .ov-bar-day { font-size: 0.72rem; color: var(--muted); }
 .ov-bar.is-today .ov-bar-day { color: var(--text); font-weight: 600; }
 .ov-bar.is-best { border-color: var(--gold); background: linear-gradient(180deg, rgba(var(--gold-bright-rgb), 0.14), var(--bg)); }

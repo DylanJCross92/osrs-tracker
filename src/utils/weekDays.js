@@ -34,12 +34,16 @@ export function weekDaysFrom(snapshots, now = Date.now()) {
   const byDay = new Map()
   const skillsByDay = new Map()
   const unavailable = new Set()
+  const gaps = new Map()
   for (let i = 1; i < windowSnaps.length; i++) {
     const k = gameDay(windowSnaps[i].capturedAt)
     // The first snapshot after the player could not be tracked (off the hiscores for days, most likely a name change): what it gained since was not
     // gained on this day, so no day is credited with it, and the days in between show as unavailable.
     if (windowSnaps[i].gapFrom) {
       for (let d = addGameDays(gameDay(windowSnaps[i].gapFrom), 1); d < k; d = addGameDays(d, 1)) unavailable.add(d)
+      // What was gained meanwhile, and when the player was last seen, for the line under the chart. Several gaps on one day add up (the earliest start stays).
+      const was = gaps.get(k)
+      gaps.set(k, { xp: (was?.xp || 0) + Math.max(windowSnaps[i].overallXp - windowSnaps[i - 1].overallXp, 0), since: was?.since || windowSnaps[i].gapFrom })
       continue
     }
     byDay.set(k, (byDay.get(k) || 0) + Math.max(windowSnaps[i].overallXp - windowSnaps[i - 1].overallXp, 0))
@@ -63,7 +67,7 @@ export function weekDaysFrom(snapshots, now = Date.now()) {
   const skillsOf = (k) => Object.values(skillsByDay.get(k) || {}).filter((x) => x.xp > 0 || x.levels > 0).sort((a, b) => b.xp - a.xp)
   return days.map((d) => {
     const skills = skillsOf(d.key)
-    return { key: d.key, label: d.label, xp: byDay.get(d.key) || 0, skills, topSkills: skills.slice(0, 2), unavailable: unavailable.has(d.key) }
+    return { key: d.key, label: d.label, xp: byDay.get(d.key) || 0, skills, topSkills: skills.slice(0, 2), unavailable: unavailable.has(d.key), gap: gaps.get(d.key) || null }
   })
 }
 

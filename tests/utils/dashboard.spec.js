@@ -105,6 +105,14 @@ describe('weekDaysFrom', () => {
     expect(days.reduce((a, d) => a + d.xp, 0)).toBe(400)
     expect(Math.max(...days.map((d) => d.xp))).toBe(400)
   })
+  it('says what was gained since the player was last tracked, on the day they came back', () => {
+    const back = { ...snap(0.2, 1_001_000, 1_000_500), gapFrom: daysAgo(5) }
+    const days = weekDaysFrom([snap(5, 1000, 500), back], now.getTime())
+    const withGap = days.filter((d) => d.gap)
+    expect(withGap).toHaveLength(1)
+    expect(withGap[0].gap).toEqual({ xp: 1_000_000, since: daysAgo(5) })
+    expect(days.filter((d) => !d.gap).every((d) => d.gap === null)).toBe(true)
+  })
   it('marks the days between the last time the player was seen and their return as unavailable', () => {
     const back = { ...snap(0.2, 1_001_000, 1_000_500), gapFrom: daysAgo(5) }
     const days = weekDaysFrom([snap(5, 1000, 500), back], now.getTime())
