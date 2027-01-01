@@ -1567,10 +1567,6 @@ input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='
 @container (max-width: 420px) { .fol .fol-head > h2.sec-title:not(#sec)::after { content: none; } }
 .fol-tabs button { padding: 4px 10px; font-size: 0.76rem; white-space: nowrap; }
 .fol-acts { max-height: min(420px, 60vh); overflow-y: auto; margin: 0 -10px 0 -8px; padding: 0 12px 0 8px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-/* A day is a divider across the card with its name in the middle, so it never reads as a row's own text. No row draws a line directly under it. */
-.fol-day { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 0 2px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); }
-.fol-day::before, .fol-day::after { content: ""; flex: 1; border-top: 1px solid var(--border-strong); }
-.fol-day:first-child { padding-top: 4px; }
 .fol-acts .fol-list { clip-path: inset(2px -4px -4px); }
 /* Words on the left, the celebrate button centred on the right of every row. The title's press area is the whole row. */
 .fol-act { position: relative; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 0; transition: background-color 0.15s; }

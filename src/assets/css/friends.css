@@ -10,6 +10,7 @@
 .frn-url { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-edge); color: var(--muted); font-size: 0.8rem; }
 .frn-sm { padding: 7px 14px; }
 .frn-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+.frn-compare { display: inline-block; margin-top: 12px; color: var(--gold-bright); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
 .frn-fine { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; }
 .frn-list { list-style: none; margin: 0; padding: 0; }
 .frn-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }

@@ -174,6 +174,42 @@ export async function listFriends(userId, as = null) {
   }
 }
 
+// How many friends the comparison table has room for (after you): the most active this week.
+export const COMPARE_FRIENDS = 8
+
+/**
+ * You and your most active friends, skill by skill, for the friends comparison table:
+ * { me, total, people: [{ username, displayName, mode, overallLevel, overallXp, weekGain, skills: { Mining: { level, xp, week } } }] }
+ * with you first. `total` is how many friends there are in all, `week` the XP gained in the skill over the last 7 days (0 when none). `me` is null
+ * (and `people` empty) for an account that owns no profile.
+ */
+export async function compareFriends(userId, as = null) {
+  const [me, friends] = await Promise.all([claimedPlayerOf(userId, as), friendsOf(userId)])
+  if (!me) return { me: null, total: 0, people: [] }
+  const players = await listPlayers({ ids: [me.id, ...friends.map((f) => f.id)], skillGains: true })
+  const byId = new Map(players.map((p) => [p.id, p]))
+  const person = (f) => {
+    const p = byId.get(f.id)
+    const week = p?.skillGains?.week || {}
+    const skills = {}
+    for (const [name, sk] of Object.entries(p?.latest?.skills || {})) skills[name] = { level: sk.level ?? 0, xp: sk.xp ?? 0, week: week[name] || 0 }
+    return {
+      username: f.username,
+      displayName: f.displayName,
+      mode: f.mode,
+      overallLevel: p?.latest?.overallLevel ?? null,
+      overallXp: p?.latest?.overallXp ?? 0,
+      weekGain: p?.gains?.week?.xp > 0 ? p.gains.week.xp : 0,
+      skills,
+    }
+  }
+  const others = friends
+    .map(person)
+    .sort((a, b) => b.weekGain - a.weekGain || a.displayName.localeCompare(b.displayName))
+    .slice(0, COMPARE_FRIENDS)
+  return { me: { username: me.username, displayName: me.displayName, mode: me.mode }, total: friends.length, people: [person(me), ...others] }
+}
+
 /**
  * Ends a friendship. Only the friendship goes: nobody's follow is removed (each can unfollow on their own). Only works on an actual friend, so it can
  * never touch anyone else's. The invite row, if there is one, notes it. Returns true when it did something.

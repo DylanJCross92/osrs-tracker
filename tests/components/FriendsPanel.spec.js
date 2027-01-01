@@ -71,6 +71,13 @@ describe('the Friends window', () => {
     expect(w.find('.frn-joined').exists()).toBe(false)
     expect(w.text()).toContain('1 friend has signed up and not claimed yet')
     expect(w.html()).not.toMatch(/\S+@\S+/)
+    expect(w.find('.frn-compare').text()).toContain('Compare skills with your friends')
+  })
+
+  it('has nothing to compare until there is a friend', async () => {
+    list.mockResolvedValue({ ...full(), friends: [] })
+    const w = await mountIt()
+    expect(w.find('.frn-compare').exists()).toBe(false)
   })
 
   it('asks someone with no claimed profile to claim one, with no link to copy', async () => {

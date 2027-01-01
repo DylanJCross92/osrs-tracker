@@ -32,6 +32,7 @@ export const KNOWN_ROUTES = [
   '/calculators/:skill/:goal',
   '/campfires/:skill?',
   '/leaderboard',
+  '/friends',
   '/challenge/:username',
   '/invite/:username',
   '/login',

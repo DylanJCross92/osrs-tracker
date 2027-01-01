@@ -122,6 +122,8 @@ const routes = [
   { path: '/clans/:slug/start', name: 'clanStart', component: () => import('@/views/ClanStartView.vue'), meta: { requiresAuth: true, authReason: 'Log in to set up your clan.' } },
   { path: '/competitions/:id', name: 'competition', component: () => import('@/views/CompetitionView.vue') },
   { path: '/join/:token', name: 'clanJoin', component: () => import('@/views/ClanJoinView.vue') },
+  // You and your friends skill by skill, opened from the Friends window on the home page.
+  { path: '/friends', name: 'friendsCompare', component: () => import('@/views/FriendsCompareView.vue'), meta: { requiresAuth: true, authReason: 'Log in to compare yourself with your friends.' } },
   { path: '/account', name: 'account', component: () => import('@/views/AccountView.vue'), meta: { requiresAuth: true, authReason: 'Log in to open your account.' } },
   { path: '/compare/:a?/:b?', name: 'compare', component: () => import('@/views/CompareView.vue') },
   // The planner: /planner is the overview of your plans (or the way to start one), /planner/new starts one, and each saved plan

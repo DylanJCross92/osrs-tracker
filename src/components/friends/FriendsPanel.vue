@@ -76,6 +76,7 @@
           </li>
         </ol>
         <p v-else class="acc-empty">No friends yet.</p>
+        <RouterLink v-if="data.friends.length" class="frn-compare" :to="{ name: 'friendsCompare' }" @click="track('friends_compare_click')">Compare skills with your friends <span aria-hidden="true">→</span></RouterLink>
         <p v-if="data.invited.waiting" class="frn-fine">{{ data.invited.waiting === 1 ? '1 friend has' : `${data.invited.waiting} friends have` }} signed up and not claimed yet.</p>
       </section>
     </template>

@@ -146,9 +146,10 @@ export function boardTitle({ metric, period = 'day', skill = 'Overall', activity
   return 'Highest total level'
 }
 
-/** Who is being compared, e.g. "Ironmen · level 3 skillers". */
-export function boardCrowd({ type = 'all', build = 'all' }) {
+/** Who is being compared, e.g. "Ironmen · level 3 skillers"; `friends` narrows it to you and your friends. */
+export function boardCrowd({ type = 'all', build = 'all', friends = false }) {
   const words = [TYPES.find((t) => t.key === type)?.words, BUILD_FILTERS.find((b) => b.key === build)?.words].filter(Boolean).join(' · ')
+  if (friends) return `You and your friends${words ? ` · ${words}` : ''}`
   return words ? words[0].toUpperCase() + words.slice(1) : 'Everyone'
 }
 

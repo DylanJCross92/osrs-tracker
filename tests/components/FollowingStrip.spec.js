@@ -80,9 +80,46 @@ describe('Following list', () => {
     w.unmount()
   })
 
-  it('labels the first day only when it is not from today', async () => {
-    const w = await open([player('mo', 5)], [line('jake', { day: '2026-12-09', text: 'reached a goal' }), line('lyr', { day: '2026-12-07' })])
-    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Yesterday', 'Monday'])
+  it('has no day headings: each line says how long ago, or the day when it has no exact time', async () => {
+    const w = await open([player('mo', 5)], [
+      line('mo', { at: new Date(Date.now() - 3 * 3_600_000).toISOString() }),
+      line('jake', { day: '2026-12-09', text: 'had their biggest day yet', at: null }),
+      line('lyr', { day: '2026-12-07', at: null }),
+    ])
+    expect(w.find('.fol-day').exists()).toBe(false)
+    expect(w.findAll('.ftl-ago').map((a) => a.text())).toEqual(['3 hours ago', 'Yesterday', 'Monday'])
+    // One list, so one rail runs through everything.
+    expect(w.findAll('.fol-acts .fol-list')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it("is a timeline: the player's picture sits on the rail, with how long ago or the day beside what happened", async () => {
+    const hoursAgo = (h) => new Date(Date.now() - h * 3_600_000).toISOString()
+    const w = await open([player('mo', 5)], [
+      line('mo', { text: 'gained +1.2M XP', ref: { type: 'xp_day', skill: '', value: 1 }, at: hoursAgo(2) }),
+      line('lyr', { text: 'reached a goal', ref: { type: 'goal', skill: '', value: 2 }, at: new Date(Date.now() - 20_000).toISOString() }),
+      line('jake', { text: 'had their biggest day yet', ref: { type: 'best_day', skill: '', value: 3 }, at: null }),
+    ])
+    expect(w.findAll('.fol-act .ftl-node')).toHaveLength(3)
+    // One picture for each line, and none beside the name.
+    expect(w.findAll('.fol-act .ftl-head .tav').length).toBe(0)
+    expect(w.findAll('.ftl-ago').map((a) => a.text())).toEqual(['2 hours ago', 'just now', 'Today'])
+    w.unmount()
+  })
+
+  it("names the skills an XP day went into, with an icon and the XP for each, and falls back to the wording without them", async () => {
+    const w = await open([player('mo', 5)], [
+      line('mo', { text: 'gained +1.2M XP', detail: 'Mostly Attack, +700K', skills: [{ name: 'Attack', xp: 700_000 }, { name: 'Fishing', xp: 300_000 }, { name: 'Mining', xp: 150_000 }], ref: { type: 'xp_day', skill: '', value: 1 } }),
+      line('lyr', { text: 'gained +1M XP', detail: 'Mostly Slayer, +600K', ref: { type: 'xp_day', skill: '', value: 2 } }),
+    ])
+    const [first, second] = w.findAll('.fol-act')
+    expect(first.findAll('.ftl-skill').map((s) => s.text())).toEqual(['+700K', '+300K', '+150K'])
+    expect(first.findAll('.ftl-skill img').map((i) => i.attributes('alt'))).toEqual(['Attack', 'Fishing', 'Mining'])
+    expect(first.find('.ftl-skill').attributes('title')).toBe('Attack: +700K XP')
+    // The wording it replaces is not shown beside them.
+    expect(first.text()).not.toContain('Mostly')
+    expect(second.find('.ftl-skill').exists()).toBe(false)
+    expect(second.find('.fol-sub').text()).toBe('Mostly Slayer, +600K')
     w.unmount()
   })
 
@@ -97,7 +134,6 @@ describe('Following list', () => {
 
   it('opens on the activity when something happened lately, a day at a time', async () => {
     const w = await open([player('mo', 5)], [line('mo', { detail: 'Also 80 Fishing' }), line('jake', { day: '2026-12-09', text: 'reached a goal' }), line('lyr', { day: '2026-12-07' })])
-    expect(w.findAll('.fol-day').map((d) => d.text())).toEqual(['Yesterday', 'Monday'])
     expect(w.findAll('.fol-line')[0].text()).toBe('mo reached 70 Crafting')
     expect(w.find('.fol-sub').text()).toBe('Also 80 Fishing')
     expect(w.find('.fol-gain').exists()).toBe(false)

@@ -1,0 +1,7 @@
+/* The Friends and Following card on the logged-in home page (components/dashboard/DashPeople.vue); its friends list and request line use dash-friends.css. */
+.dpl .dpl-tabs { margin: 0 0 12px; }
+.dpl .dpl-tabs button { white-space: nowrap; }
+.dpl .dpl-link { display: inline-block; margin-top: 10px; color: var(--gold-bright); font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+.dpl .dpl-link:hover { text-decoration: none; filter: brightness(1.12); }
+/* The "Friend" mark on an activity line: small enough to stay inside the sentence */
+.dpl .fol-line .sg-friend { margin-left: 6px; padding: 0 6px; font-size: 0.6rem; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; }

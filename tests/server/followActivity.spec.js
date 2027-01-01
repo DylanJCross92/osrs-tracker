@@ -84,6 +84,14 @@ describe('following activity', () => {
       const [item] = buildActivity({ players, today: TODAY, xp: days })
       expect([item.text, item.detail]).toEqual(['gained +450K XP', 'Mostly Slayer, +400K'])
       expect(item.ref).toEqual({ type: 'xp_day', skill: '', value: 20261210 })
+      // Where the day's XP went, biggest first.
+      expect(item.skills).toEqual([{ name: 'Slayer', xp: 400_000 }, { name: 'Hitpoints', xp: 50_000 }])
+    })
+    it('names only the skills with a real share of the day, three at most', () => {
+      const days = xpDays([reading(yesterday, 22, { Overall: 9e6, Attack: 1e6, Mining: 1e6, Fishing: 1e6, Cooking: 1e6, Smithing: 1e6 }), reading(TODAY, 22, { Overall: 9e6, Attack: 1_500_000, Mining: 1_400_000, Fishing: 1_300_000, Cooking: 1_200_000, Smithing: 1_000_300 })], activityDays(TODAY))
+      // Smithing gained 300 XP of 1.4M: too little to name. Attack, Mining and Fishing are the top three of the rest.
+      expect(days[0].tops.map((t) => t.name)).toEqual(['Attack', 'Mining', 'Fishing'])
+      expect(xpDays([reading(yesterday, 22, { Overall: 9e6, Attack: 1e6, Smithing: 1e6 }), reading(TODAY, 22, { Overall: 9e6, Attack: 1_400_000, Smithing: 1_000_300 })], activityDays(TODAY))[0].tops.map((t) => t.name)).toEqual(['Attack'])
     })
     it('leaves out a quiet day, and a gain across a long gap that is really a whole break', () => {
       expect(xpDays([reading(yesterday, 22, { Slayer: 1_000_000 }), reading(TODAY, 22, { Slayer: 1_050_000 })], activityDays(TODAY))).toEqual([])

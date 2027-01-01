@@ -34,6 +34,11 @@
           with
         </template>
         <BoardWord name="build" label="Build" :text="buildWord" :model-value="build" :groups="filterGroups('build')" @update:model-value="build = $event" />
+        <!-- Only for an account that has friends -->
+        <template v-if="hasFriends && !isHardcore">
+          from
+          <BoardWord name="circle" label="Who" :text="circleWord" :model-value="circle" :groups="circleGroups" @update:model-value="circle = $event" />
+        </template>
         <CopyButton class="lb-copy" :action="copyLink">Copy link</CopyButton>
       </p>
     </div>
@@ -59,7 +64,7 @@
         <p v-else-if="!ready" class="empty-hint">Loading {{ metric === 'boss' ? 'the scores' : skill }}…</p>
         <template v-else>
           <div v-if="!rows.length" class="lb-empty">
-            <p>No {{ crowd === 'Everyone' ? 'players' : crowd.toLowerCase() }} tracked yet.</p>
+            <p>{{ emptyHead }}</p>
             <p v-if="emptyNote" class="lb-empty-note">{{ emptyNote }}</p>
             <button v-if="filtered" type="button" class="lb-more" @click="showEveryone">Show everyone</button>
           </div>
@@ -125,6 +130,7 @@ import BoardWord from '@/components/leaderboard/BoardWord.vue'
 import BoardNameBox from '@/components/leaderboard/BoardNameBox.vue'
 import { playersApi } from '@/api/players'
 import { useDiscoverSkills } from '@/composables/useDiscoverSkills'
+import { useFriendCircle } from '@/composables/useFriends'
 import { useViewerName } from '@/composables/useViewerLine'
 import { activityIcon, activityLabel } from '@/utils/hiscoreActivities'
 import { BUILD_FILTERS, METRICS, METRIC_WORDS, PERIODS, TYPES, accountTags, activityChoices, boardCrowd, boardTitle, detailOf, gapText, kindLeaders, matchesBuild, matchesType, rankPlayers, scoringCount, standingOf, valueText } from '@/utils/leaderboard'
@@ -156,6 +162,10 @@ const skill = ref(pick(route.query.skill, ['Overall', ...SKILL_NAMES], 'Overall'
 const type = ref(world.value === 'hardcore' ? 'all' : pick(route.query.type, keys(TYPES), 'all'))
 const build = ref(pick(route.query.build, keys(BUILD_FILTERS), 'all'))
 const activity = ref(typeof route.query.activity === 'string' ? route.query.activity : '')
+// 'friends' narrows the board to you and your friends (only for an account that has friends; anyone else's link just shows everyone).
+const circle = ref(route.query.who === 'friends' ? 'friends' : 'all')
+const { available: hasFriends, waiting: friendsWaiting, has: inCircle } = useFriendCircle()
+const friendsOnly = computed(() => circle.value === 'friends' && hasFriends.value && !isHardcore.value)
 // The player picked out on the board: from a shared link, or from the name box.
 const focus = ref(typeof route.query.u === 'string' ? route.query.u : '')
 let periodTouched = !!route.query.period
@@ -170,13 +180,14 @@ const query = computed(() => {
   if (isHardcore.value) q.world = 'hardcore'
   if (type.value !== 'all') q.type = type.value
   if (build.value !== 'all') q.build = build.value
+  if (friendsOnly.value) q.who = 'friends'
   if (focus.value) q.u = focus.value
   return q
 })
 watch(query, (q) => router.replace({ query: q }))
-watch([metric, period, skill, type, build, activity, world], () => {
+watch([metric, period, skill, type, build, activity, world, friendsOnly], () => {
   limit.value = 0
-  track('leaderboard_view', { mode: metric.value, period: period.value, skill: skill.value, account: type.value, build: build.value })
+  track('leaderboard_view', { mode: metric.value, period: period.value, skill: skill.value, account: type.value, build: build.value, who: friendsOnly.value ? 'friends' : 'everyone' })
 })
 
 function setPeriod(key) {
@@ -196,6 +207,7 @@ function setWorld(next) {
 function showEveryone() {
   type.value = 'all'
   build.value = 'all'
+  circle.value = 'all'
 }
 
 // ---------- the players ----------
@@ -258,12 +270,16 @@ const now = ref(Date.now())
 const view = computed(() => ({ metric: metric.value, period: period.value, skill: skill.value, activity: activity.value, scores: scores.value[activity.value] || {}, now: now.value }))
 const ready = computed(() => {
   if (loading.value || error.value) return false
+  // A board opened on your friends waits until they are known.
+  if (circle.value === 'friends' && friendsWaiting.value) return false
   if (metric.value === 'boss') return Boolean(scores.value[activity.value]) || (boardsAsked.value && !boards.value.length)
   return !usesSkill.value || skillReady(skill.value)
 })
-const filtered = computed(() => type.value !== 'all' || build.value !== 'all')
+const filtered = computed(() => type.value !== 'all' || build.value !== 'all' || friendsOnly.value)
 // Every account type and build with whoever leads it; the words in the headline take their counts from here.
-const leaders = computed(() => kindLeaders(players.value, view.value, { type: type.value, build: build.value }))
+// The players on the board: everyone, or you and your friends.
+const pool = computed(() => (friendsOnly.value ? players.value.filter((p) => inCircle(p.username)) : players.value))
+const leaders = computed(() => kindLeaders(pool.value, view.value, { type: type.value, build: build.value }))
 const kinds = computed(() => [
   // Hardcore Worlds characters are all one account type.
   ...(isHardcore.value ? [] : [{ key: 'type', label: 'Account', chosen: type.value, kinds: leaders.value.type }]),
@@ -277,7 +293,7 @@ async function narrow(group, key) {
   if (headline && headline.getBoundingClientRect().bottom < 0) headline.scrollIntoView?.({ block: 'start' })
 }
 // Ranks are within the group on screen.
-const rows = computed(() => rankPlayers(players.value.filter((p) => matchesType(p, type.value) && matchesBuild(p, build.value)), view.value))
+const rows = computed(() => rankPlayers(pool.value.filter((p) => matchesType(p, type.value) && matchesBuild(p, build.value)), view.value))
 const scoring = computed(() => scoringCount(rows.value, metric.value))
 const max = computed(() => Math.max(rows.value[0]?.value || 0, 1))
 
@@ -302,7 +318,8 @@ function showMore() {
 }
 
 const title = computed(() => boardTitle(view.value))
-const crowd = computed(() => boardCrowd({ type: type.value, build: build.value }))
+const crowd = computed(() => boardCrowd({ type: type.value, build: build.value, friends: friendsOnly.value }))
+const emptyHead = computed(() => (friendsOnly.value ? 'None of you or your friends are in this group yet.' : `No ${crowd.value === 'Everyone' ? 'players' : crowd.value.toLowerCase()} tracked yet.`))
 
 // ---------- the headline ----------
 const words = computed(() => METRIC_WORDS[metric.value])
@@ -310,6 +327,11 @@ const PERIOD_WORDS = { day: 'today', week: 'over 7 days', month: 'over 30 days' 
 const METRIC_NOTES = { gains: 'XP gained', xp: 'Total XP', level: 'Total level', boss: 'Bosses and clues', life: 'Longest life', resets: 'Most resets' }
 const periodWord = computed(() => PERIOD_WORDS[period.value])
 const typeWord = computed(() => TYPES.find((t) => t.key === type.value)?.words || 'all accounts')
+const circleWord = computed(() => (circle.value === 'friends' ? 'you and your friends' : 'everyone'))
+const circleGroups = computed(() => one([
+  { key: 'all', label: 'Everyone', count: loading.value ? undefined : players.value.length },
+  { key: 'friends', label: 'You and your friends', count: loading.value ? undefined : players.value.filter((p) => inCircle(p.username)).length },
+]))
 const buildWord = computed(() => BUILD_FILTERS.find((b) => b.key === build.value)?.words || 'any build')
 const one = (items) => [{ label: '', items }]
 const metricGroups = computed(() => one(shownMetrics.value.map((m) => ({ key: m.key, label: METRIC_NOTES[m.key] }))))

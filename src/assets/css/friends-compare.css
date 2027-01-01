@@ -1,0 +1,83 @@
+/* Friends compared (views/FriendsCompareView.vue): three things worth knowing, then a quiet table of skills by person, a line for each skill. Flat: hairlines, no boxes, no filled cells.
+   The numbers are plain; the only colour is the small arrow beside a friend's figure. */
+.frc { --frc-red: #e2685a; --frc-up: var(--xp-green); max-width: 1180px; margin: 0 auto; padding: 4px 0 40px; }
+.frc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.frc-head h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.02em; }
+.frc-lead { margin: 0; max-width: none; color: var(--muted); font-size: 0.9rem; }
+.frc .is-up { color: var(--frc-up); }
+.frc .is-down { color: var(--frc-red); }
+/* Only the arrow is coloured; the words and numbers beside it stay quiet */
+.frc .frc-vs.is-up, .frc .frc-vs.is-down, .frc .frc-spot-line.is-up, .frc .frc-spot-line.is-down { color: var(--muted); }
+.frc .is-up > .frc-arrow { color: var(--frc-up); }
+.frc .is-down > .frc-arrow { color: var(--frc-red); }
+.frc-arrow { display: inline-block; flex: none; fill: currentColor; vertical-align: -1px; }
+.frc-arrow.is-down { transform: rotate(180deg); }
+
+/* Three things worth knowing, on a line each */
+.frc-spots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.frc-spot { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 10px 16px 10px 0; }
+.frc-spot + .frc-spot { padding-left: 16px; border-left: 1px solid var(--border); }
+.frc-spot-label { color: var(--muted); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.frc-spot-main { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.frc-spot-main img { flex: none; image-rendering: pixelated; }
+.frc-spot-skill { font-size: 1rem; font-weight: 700; }
+.frc-spot-line { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.82rem; }
+.frc-spot-line b { color: var(--text); font-weight: 600; }
+
+.frc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 6px; }
+.frc-modes { display: inline-flex; padding: 2px; border: 1px solid var(--border-strong); border-radius: 999px; background: rgba(var(--bg-edge-rgb), 0.5); }
+.frc-modes button { height: 26px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: color 0.15s, background 0.15s; }
+.frc-modes button:hover { color: var(--text); }
+.frc-modes button.on { background: rgba(var(--gold-rgb), 0.16); color: var(--gold-bright); }
+.frc-note { color: var(--muted); font-size: 0.76rem; }
+
+/* The table: one line for each skill, a column for each person */
+.frc-table { width: 100%; max-width: calc(190px + var(--frc-n, 3) * 150px); table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.frc-table th, .frc-table td { padding: 3px 8px; border-top: 1px solid rgba(var(--bg-edge-rgb), 0.9); text-align: right; vertical-align: middle; white-space: nowrap; }
+.frc-table tbody tr + tr th, .frc-table tbody tr + tr td { border-top-color: rgba(92, 78, 42, 0.32); }
+.frc-table thead th { position: sticky; top: var(--topbar-h, 65px); z-index: 2; padding: 6px 8px; border-top: 0; border-bottom: 1px solid var(--border); background: var(--bg); font-weight: 600; }
+.frc-table .frc-skill-h, .frc-table tbody th { width: 190px; text-align: left; }
+.frc-skill-h { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.frc-who a { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; max-width: 100%; color: var(--muted); text-decoration: none; }
+.frc-av { flex: none; display: block; width: 22px; height: 22px; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 7px; box-sizing: border-box; }
+.frc-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; font-weight: 600; }
+.frc-who.is-me a { color: var(--text); }
+.frc-sk-name { display: inline-flex; align-items: center; gap: 9px; color: var(--text); font-size: 0.88rem; font-weight: 500; }
+.frc-sk-name img { image-rendering: pixelated; }
+.frc-ic-all { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+
+.frc-val { display: inline-block; min-width: 50px; color: var(--text); font-size: 0.9rem; font-weight: 400; }
+.frc-table td.is-none .frc-val { color: var(--muted); opacity: 0.6; }
+.frc-table td.is-gain .frc-val { color: var(--xp-green); }
+/* The leader of the row is just a little heavier */
+.frc-table td.is-best .frc-val { font-weight: 700; }
+/* Beside a friend's figure: a small arrow, nothing else (the gap is in its hover text) */
+.frc-vs { display: inline-flex; align-items: center; justify-content: center; width: 16px; margin-left: 6px; }
+.frc-vs .frc-arrow { width: 11px; height: 11px; }
+.frc-table tbody tr:hover th .frc-sk-name { color: var(--gold-bright); }
+.frc-table tbody tr.is-overall th, .frc-table tbody tr.is-overall td { padding-top: 7px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.frc-table tbody tr.is-overall .frc-sk-name { font-weight: 700; }
+.frc-table tbody tr.is-overall .frc-val { font-weight: 600; }
+
+.frc-sk-line { margin: 0 0 10px; }
+
+@media (max-width: 900px) {
+  .frc-spots { grid-template-columns: 1fr; }
+  .frc-spot, .frc-spot + .frc-spot { padding: 8px 0; border-left: 0; }
+  .frc-spot + .frc-spot { border-top: 1px solid var(--border); }
+}
+
+/* Too narrow for a column each: every skill becomes a few short lines (no sideways scroll). */
+@media (max-width: 760px) {
+  .frc-table, .frc-table tbody, .frc-table tr, .frc-table th, .frc-table td { display: block; width: auto; max-width: none; white-space: normal; }
+  .frc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .frc-table tbody tr { padding: 8px 0; border-top: 1px solid rgba(92, 78, 42, 0.32); }
+  .frc-table th, .frc-table td, .frc-table tbody tr.is-overall th, .frc-table tbody tr.is-overall td { padding: 0; border: 0; text-align: left; }
+  .frc-table tbody th { width: auto; margin-bottom: 2px; }
+  .frc-table td { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; column-gap: 10px; padding: 2px 4px; font-size: 0.88rem; }
+  .frc-table td::before { content: attr(data-label); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 400; }
+  .frc-table td.is-me::before { color: var(--text); }
+  .frc-val { grid-column: 2; min-width: 0; text-align: right; }
+  .frc-vs { grid-column: 3; margin: 0; }
+  .frc-table tbody tr.is-overall { border-top: 0; }
+}

@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { friendsApi } from '@/api/friends'
 import { useAuth } from '@/composables/useAuth'
 import { useFollowing } from '@/composables/useFollowing'
@@ -67,6 +67,14 @@ export function useFollowingOutsideFriends() {
   return { names, waiting }
 }
 
+/** Starts the one read of the list for pages that only mark friends, as soon as the account is known to own a profile. */
+function readOnce(profiles) {
+  if (!attempted && !loaded && profiles?.value?.length) {
+    attempted = true
+    loadFriends({ quiet: true })
+  }
+}
+
 /**
  * Whether a player is one of your friends, for the small "Friend" marks on profiles and in search results. The list is read once, the first time anything
  * asks, and only for an account that owns a profile (nobody else has friends), so a signed-out visitor costs nothing.
@@ -74,10 +82,7 @@ export function useFollowingOutsideFriends() {
 export function useIsFriend() {
   const { profiles } = useAuth()
   useFriends()
-  if (!attempted && !loaded && profiles?.value?.length) {
-    attempted = true
-    loadFriends({ quiet: true })
-  }
+  readOnce(profiles)
   const names = computed(() => new Set(data.value.friends.map((f) => String(f.username).toLowerCase())))
   return (name) => !!name && names.value.has(String(name).trim().toLowerCase())
 }
@@ -110,4 +115,41 @@ export function useFriendRequest() {
     }
   }
   return { pending, send }
+}
+
+/**
+ * You and your friends as one group, for narrowing a ranking to it. `available` says whether there is anyone to narrow to (an account with no friends never
+ * sees the choice), `waiting` is true while the list is still being read for an account that has one (so a board opened from a link holds back instead of
+ * flashing everyone), and `has(name)` says whether a player is you or one of your friends. The list is read once; a page opened before the account is
+ * known reads it as soon as it is.
+ */
+export function useFriendCircle() {
+  const { profiles } = useAuth()
+  useFriends()
+  readOnce(profiles)
+  watch(() => profiles?.value?.length, () => readOnce(profiles))
+  const names = computed(() => {
+    const all = new Set(data.value.friends.map((f) => String(f.username).toLowerCase()))
+    if (data.value.me?.username) all.add(String(data.value.me.username).toLowerCase())
+    return all
+  })
+  return {
+    available: computed(() => data.value.friends.length > 0),
+    waiting: computed(() => !!profiles?.value?.length && loading.value),
+    size: computed(() => names.value.size),
+    has: (name) => !!name && names.value.has(String(name).trim().toLowerCase()),
+  }
+}
+
+/**
+ * Everyone on the home page's social cards, from the friends list and the follows: `friendSet` (lowercase names of friends), `watched` (followed players who
+ * are not also friends, so nobody is listed twice) and `everyone` (friends and follows once each, for the activity feed).
+ */
+export function usePeople() {
+  const { following } = useFollowing()
+  const lower = (n) => String(n).trim().toLowerCase()
+  const friendSet = computed(() => new Set((data.value?.friends || []).map((f) => lower(f.username))))
+  const watched = computed(() => following.value.filter((n) => !friendSet.value.has(lower(n))))
+  const everyone = computed(() => [...new Map([...(data.value?.friends || []).map((f) => f.username), ...following.value].map((n) => [lower(n), n])).values()])
+  return { friendSet, watched, everyone, lower }
 }

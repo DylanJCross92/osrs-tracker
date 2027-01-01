@@ -109,9 +109,12 @@
         </div>
 
         <aside class="dash-side">
-          <!-- Friends: the ones who joined from your invite link, ranked by this week, and the link. Needs a claimed profile. -->
-          <DashFriends v-if="profiles.length" />
-          <FollowingStrip v-if="following.length" />
+          <!-- What is happening to your friends and the players you follow, then the two groups (different things, told apart in their own card). Friends need a claimed profile. -->
+          <template v-if="profiles.length">
+            <DashActivity />
+            <DashPeople />
+          </template>
+          <FollowingStrip v-else-if="following.length" />
           <section v-else class="card dash-card">
             <h2 class="sec-title">Following</h2>
             <p class="dash-empty">Follow players to see their gains and milestones here. Open any profile and press Follow<template v-if="!loggedIn"> (it needs a free account: <RouterLink :to="{ name: 'signup', query: { next: '/' } }">create one</RouterLink> or <RouterLink :to="{ name: 'login', query: { next: '/' } }">log in</RouterLink>)</template>.</p>
@@ -173,7 +176,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CampfireFact from '@/components/campfires/CampfireFact.vue'
 import DashClans from '@/components/dashboard/DashClans.vue'
-import DashFriends from '@/components/dashboard/DashFriends.vue'
+import DashActivity from '@/components/dashboard/DashActivity.vue'
+import DashPeople from '@/components/dashboard/DashPeople.vue'
 import DashGetStarted from '@/components/dashboard/DashGetStarted.vue'
 import DashOpenClaims from '@/components/dashboard/DashOpenClaims.vue'
 import FollowingStrip from '@/components/home/FollowingStrip.vue'

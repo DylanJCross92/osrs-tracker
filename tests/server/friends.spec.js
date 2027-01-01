@@ -23,7 +23,7 @@ vi.mock('../../server/src/services/players.service.js', () => ({
 const mail = []
 vi.mock('../../server/src/utils/mailer.js', () => ({ mailConfigured: () => true, sendMail: vi.fn(async (m) => (mail.push(m), true)) }))
 
-const { FriendError, cancelRequest, claimedPlayerOf, listFriends, listRequests, onInviteeClaimed, recordInvite, requestEmail, requestFriend, resetEmailCap, respond, underEmailCap, unlink } = await import('../../server/src/services/friends.service.js')
+const { FriendError, cancelRequest, claimedPlayerOf, compareFriends, listFriends, listRequests, onInviteeClaimed, recordInvite, requestEmail, requestFriend, resetEmailCap, respond, underEmailCap, unlink } = await import('../../server/src/services/friends.service.js')
 
 beforeEach(() => {
   calls.length = 0
@@ -136,6 +136,40 @@ describe('the Friends tab', () => {
   it('has no link to share when the account owns no profile', async () => {
     expect(await claimedPlayerOf(7)).toBeNull()
     expect((await listFriends(7)).me).toBeNull()
+  })
+})
+
+describe('the friends comparison', () => {
+  it('puts you first, then your most active friends, with each skill\'s level, XP and this week\'s gain', async () => {
+    const { pool } = await import('../../server/src/db.js')
+    const { listPlayers } = await import('../../server/src/services/players.service.js')
+    const take = (rows) => pool.query.mockImplementationOnce(async (sql, params) => (calls.push({ sql: String(sql), params }), { rows, rowCount: rows.length }))
+    take([{ id: 1, username: 'dylan', display_name: 'Dylan', mode: 'main' }])
+    take(Array.from({ length: 10 }, (_, i) => ({ user_id: 20 + i, id: 10 + i, username: `f${i}`, display_name: `F${i}`, mode: 'main' })))
+    const stats = (level, xp) => ({ level, xp })
+    listPlayers.mockImplementationOnce(async ({ ids, skillGains }) =>
+      ids.map((id) => ({
+        id,
+        latest: { overallLevel: 1000 + id, overallXp: id * 1e6, skills: { Mining: stats(60 + id, id * 1000), Sailing: stats(1, 0) } },
+        gains: { week: { xp: id === 1 ? 500 : (id - 9) * 1000 } },
+        skillGains: skillGains ? { week: id === 12 ? { Mining: 4321 } : {} } : undefined,
+      })),
+    )
+    const out = await compareFriends(7)
+    expect(listPlayers.mock.calls.at(-1)[0].skillGains).toBe(true)
+    expect(out.me).toEqual({ username: 'dylan', displayName: 'Dylan', mode: 'main' })
+    // Room for eight friends: the ones with the most XP this week, and the rest are only counted.
+    expect(out.total).toBe(10)
+    expect(out.people).toHaveLength(9)
+    expect(out.people.map((p) => p.displayName)).toEqual(['Dylan', 'F9', 'F8', 'F7', 'F6', 'F5', 'F4', 'F3', 'F2'])
+    expect(out.people[0].weekGain).toBe(500)
+    const f2 = out.people.at(-1)
+    expect(f2.skills.Mining).toEqual({ level: 72, xp: 12000, week: 4321 })
+    expect(f2.skills.Sailing).toEqual({ level: 1, xp: 0, week: 0 })
+    expect(JSON.stringify(out)).not.toMatch(/@|email/i)
+  })
+  it('is empty for an account that owns no profile', async () => {
+    expect(await compareFriends(7)).toEqual({ me: null, total: 0, people: [] })
   })
 })
 

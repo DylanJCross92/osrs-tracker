@@ -77,8 +77,6 @@
 .dash .fol-tabs button { padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .dash .fol-tabs button:hover { background: var(--dsc-hover); color: var(--text); text-decoration: none; }
 .dash .fol-tabs button.active, .dash .fol-tabs button[aria-pressed='true'] { background: rgba(var(--gold-bright-rgb), 0.14); color: var(--gold-bright); }
-.dash .fol-day { padding: 16px 8px 4px; color: var(--muted); font-size: 0.7rem; }
-.dash .fol-day::before, .dash .fol-day::after { content: none; }
 .dash .fol-acts { margin: 0 -8px; padding: 0 8px; }
 .dash .fol-acts .fol-list { clip-path: none; }
 .dash .fol-act { margin-inline: 0; padding: 10px 8px; border-radius: 12px; }

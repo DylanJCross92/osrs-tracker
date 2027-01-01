@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import LeaderboardView from '../../src/views/LeaderboardView.vue'
+import { resetFriends } from '../../src/composables/useFriends'
 
 const route = { name: 'leaderboard', fullPath: '/leaderboard', params: {}, query: {} }
 const replace = vi.fn()
@@ -14,6 +15,11 @@ vi.mock('@/composables/useAuth', async () => {
 })
 const player = (id, username, xp, extra = {}) => ({ id, username, displayName: username, overallXp: id * 1000, overallLevel: 1000 + id, gains: xp ? { day: { xp, topSkill: 'Mining' } } : {}, ...extra })
 const players = [player(1, 'Alice', 9000), player(2, 'Bob', 7000, { accountType: 'ironman' }), player(3, 'Carl', 5000), player(4, 'Dina', 3000, { accountType: 'ultimate', build: 'skiller' }), player(5, 'Eve', 0)]
+// The friends of the viewer (Carl): nobody unless a test says so.
+const friendList = vi.hoisted(() => ({ friends: [] }))
+vi.mock('@/api/friends', () => ({
+  friendsApi: { list: vi.fn(async () => ({ me: { username: 'Carl' }, requests: { incoming: [], outgoing: [] }, invited: { total: 0, waiting: 0, joined: [] }, friends: friendList.friends })) },
+}))
 vi.mock('@/api/players', () => ({
   playersApi: {
     discover: vi.fn(async () => ({ generatedAt: new Date().toISOString(), players })),
@@ -42,6 +48,8 @@ describe('LeaderboardView', () => {
   beforeEach(() => {
     localStorage.clear()
     replace.mockClear()
+    friendList.friends = []
+    resetFriends()
   })
   afterEach(() => w?.unmount())
 
@@ -121,5 +129,47 @@ describe('LeaderboardView', () => {
     await open({ mode: 'boss' })
     expect(w.find('.lb-board').attributes('aria-label')).toBe('All clues')
     expect(names()).toEqual(['Bob'])
+  })
+
+  it('narrows the board to you and your friends, only for an account that has friends', async () => {
+    await open()
+    expect(w.find('[data-word="circle"]').exists()).toBe(false)
+    w.unmount()
+
+    friendList.friends = [{ username: 'Alice' }, { username: 'Dina' }]
+    resetFriends()
+    await open()
+    expect(w.find('[data-word="circle"]').text()).toBe('everyone')
+    expect(names()).toEqual(['Alice', 'Bob', 'Carl', 'Dina'])
+    await press('[data-word="circle"]')
+    expect(w.findAll('.lbw-item').map((o) => o.text())).toEqual(['Everyone5', 'You and your friends3'])
+    await press('[data-option="friends"]')
+    expect(w.find('[data-word="circle"]').text()).toBe('you and your friends')
+    expect(names()).toEqual(['Alice', 'Carl', 'Dina'])
+    expect(w.find('.lb-champ-name > small').text()).toBe('Leading you and your friends')
+    // Ranks and the list beside the board are within the friends too.
+    expect(w.find('.lb-place').text()).toContain('#2')
+    // Bob is an ironman too, but not a friend: only Dina counts here.
+    expect(w.find('[data-filter="type-iron"]').text()).toBe('Ironman1Dina+3K')
+    expect(replace).toHaveBeenLastCalledWith({ query: { mode: 'gains', skill: 'Overall', period: 'day', who: 'friends' } })
+    // Show everyone undoes it along with the other choices.
+    await press('[data-filter="type-group"]')
+    expect(w.find('.lb-empty').text()).toContain('None of you or your friends are in this group yet.')
+    await press('.lb-empty button')
+    expect(names()).toEqual(['Alice', 'Bob', 'Carl', 'Dina'])
+  })
+
+  it('opens on your friends from a shared link, and ignores the link for someone with no friends', async () => {
+    friendList.friends = [{ username: 'Bob' }]
+    await open({ who: 'friends' })
+    expect(names()).toEqual(['Bob', 'Carl'])
+    w.unmount()
+
+    friendList.friends = []
+    resetFriends()
+    replace.mockClear()
+    await open({ who: 'friends' })
+    expect(names()).toEqual(['Alice', 'Bob', 'Carl', 'Dina'])
+    expect(replace.mock.calls.some(([to]) => to.query.who)).toBe(false)
   })
 })

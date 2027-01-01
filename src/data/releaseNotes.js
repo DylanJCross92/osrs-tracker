@@ -18,6 +18,10 @@ export const RELEASE_NOTES = [
   {
     date: '2026-12-31',
     items: [
+      { kind: 'new', text: 'Friends compared: one table with all your skills, your friends\' levels, XP or this week\'s gains side by side, and a green or red arrow where a friend is ahead of you or behind.', link: go('Friends compared', '/friends') },
+      { kind: 'new', text: 'The home page has an Activity card: what your friends and the players you follow have been up to, as a timeline with their picture, the XP they gained and the skills it went into.', link: go('Home', '/') },
+      { kind: 'improved', text: 'Friends and Following are now two tabs in one Social card, so it is clear who agreed to be your friend and who you only follow.', link: go('Home', '/') },
+      { kind: 'new', text: 'The leaderboard can show just you and your friends.', link: go('Leaderboard', '/leaderboard') },
       { kind: 'new', text: 'Friends: on your home page, add a friend by name and they get a request to accept. Friends show up ranked by this week\'s XP.', link: go('Home', '/') },
       { kind: 'new', text: 'Every claimed profile has an invite link. A friend who opens it, signs up and claims their profile becomes your friend, and you are told when they join.', link: go('Home', '/') },
       { kind: 'improved', text: 'The Following list on the home page now leaves out your friends, who have their own card.', link: go('Home', '/') },

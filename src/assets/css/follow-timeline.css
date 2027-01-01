@@ -1,0 +1,25 @@
+/* The activity timeline (components/home/FollowActivityList.vue): a rail down the left with the player's picture on it for each line, the who-and-what line with how long ago (or the day, for a line with no exact time), and the detail under it. Kept flat: the rail and a soft fill for the detail, no boxes around rows. */
+.fol-acts .fol-list { display: block; clip-path: none; }
+.fol-acts .fol-list .fol-act { position: relative; display: block; min-height: 0; margin: 0; padding: 0 0 16px 42px; border-radius: 0; }
+.fol-acts .fol-list .fol-act:hover { background: none; }
+/* The rail: from under one icon to the next line's icon, and none after the last line */
+.fol-acts .fol-list .fol-act::after { content: ""; position: absolute; left: 13px; top: 34px; bottom: 4px; width: 1px; background: var(--border-strong); }
+.fol-acts .fol-list .fol-act:last-child { padding-bottom: 8px; }
+.fol-acts .fol-list .fol-act:last-child::after { content: none; }
+.fol-acts .fol-list .fol-act .ftl-node { position: absolute; left: 0; top: 0; z-index: 1; }
+.ftl-avatar { flex: none; display: flex; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; }
+.fol-acts .fol-act .fol-main { gap: 6px; }
+.ftl-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding-top: 2px; }
+.ftl-what { flex: 1; min-width: 0; margin: 0; font-size: 0.86rem; line-height: 1.45; }
+.fol-acts .fol-act .fol-line { font-size: inherit; }
+.ftl-ago { margin-left: 6px; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+/* The detail: a soft fill under the line, green for the XP in it */
+.fol-acts .fol-act .fol-sub { margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--muted); font-size: 0.82rem; line-height: 1.4; }
+.fol-acts .fol-act .fol-gz { margin: -2px 0 0; }
+/* "+697.8K XP" never splits across two lines: it moves down as one piece, and so does the time */
+.fol-acts .fol-act .fol-up { white-space: nowrap; }
+/* Skill icons with what each gained, on one line in the detail's fill */
+.fol-acts .fol-act .ftl-skills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.ftl-skill { display: inline-flex; align-items: center; gap: 6px; }
+.ftl-skill img { image-rendering: pixelated; }
+.ftl-skill b { font-size: 0.84rem; font-variant-numeric: tabular-nums; }

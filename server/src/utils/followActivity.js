@@ -27,6 +27,10 @@ function weight(m) {
 
 // A day of XP only makes the list from here up: a few thousand XP is just someone being online.
 export const MIN_XP_DAY = 100_000
+// How many of a day's skills are named on its line.
+export const TOP_SKILLS = 3
+// A skill needs this share of the day's XP to be named, so a few hundred XP of Smithing never shows beside a day of Mining.
+export const MIN_SKILL_SHARE = 0.05
 // The reading before a day must be recent, or a player who came back after weeks would show their whole break as one day.
 const MAX_GAP_MS = 60 * 3_600_000
 
@@ -44,13 +48,17 @@ export function xpDays(rows, days) {
     if (!before || !wanted.has(row.day) || Date.parse(row.at) - Date.parse(before.at) > MAX_GAP_MS) continue
     let xp = 0
     let top = null
+    const all = []
     for (const [name, s] of Object.entries(row.skills || {})) {
       const gained = before.skills?.[name] ? Number(s.xp) - Number(before.skills[name].xp) : 0
       if (name === 'Overall' || gained <= 0) continue
       xp += gained
+      all.push({ name, gained })
       if (!top || gained > top.gained) top = { name, gained }
     }
-    if (xp >= MIN_XP_DAY) out.push({ playerId: row.playerId, day: row.day, at: row.at, xp, top })
+    // The skills that gained most (up to TOP_SKILLS, and only those with a real share of the day), for showing where the day's XP went.
+    const tops = all.filter((t) => t.gained >= xp * MIN_SKILL_SHARE).sort((a, b) => b.gained - a.gained || a.name.localeCompare(b.name)).slice(0, TOP_SKILLS)
+    if (xp >= MIN_XP_DAY) out.push({ playerId: row.playerId, day: row.day, at: row.at, xp, top, tops })
   }
   return out
 }
@@ -117,10 +125,11 @@ export function buildActivity({ players, milestones = [], goals = [], bosses = [
   const days = new Set(activityDays(today))
   const byId = new Map(players.map((p) => [p.id, p]))
   const items = []
-  const add = (playerId, day, at, ref, text, detail, praise) => {
+  // `extra` is anything more a line carries (the skills of an XP day).
+  const add = (playerId, day, at, ref, text, detail, praise, extra = {}) => {
     const p = byId.get(playerId)
     if (!p || !days.has(day)) return
-    items.push({ playerId, username: p.username, displayName: p.displayName, badge: p.badge, claimed: p.claimed, day, at: at ? new Date(at).toISOString() : null, ref, text, detail, praise })
+    items.push({ playerId, username: p.username, displayName: p.displayName, badge: p.badge, claimed: p.claimed, day, at: at ? new Date(at).toISOString() : null, ref, text, detail, praise, ...extra })
   }
 
   // A reached goal says it better than the milestone for the same mark, so that milestone is left out.
@@ -163,7 +172,7 @@ export function buildActivity({ players, milestones = [], goals = [], bosses = [
     if (best.has(`${r.playerId}|${r.day}`)) continue
     const mostly = r.top && r.top.gained >= r.xp / 2
     const detail = r.top ? `${mostly ? 'Mostly' : 'Led by'} ${r.top.name}, +${shortXp(r.top.gained)}` : ''
-    add(r.playerId, r.day, r.at, { type: 'xp_day', skill: '', value: dayNumber(r.day) }, `gained +${shortXp(r.xp)} XP`, detail, 'your XP day')
+    add(r.playerId, r.day, r.at, { type: 'xp_day', skill: '', value: dayNumber(r.day) }, `gained +${shortXp(r.xp)} XP`, detail, 'your XP day', { skills: (r.tops || []).map((t) => ({ name: t.name, xp: t.gained })) })
   }
 
   for (const r of bestDays) {

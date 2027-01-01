@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { rateLimit } from '../utils/rateLimit.js'
 import { attachUser, requireUser } from './auth.routes.js'
-import { FriendError, cancelRequest, listFriends, requestFriend, respond, unlink } from '../services/friends.service.js'
+import { FriendError, cancelRequest, compareFriends, listFriends, requestFriend, respond, unlink } from '../services/friends.service.js'
 
 export const friendsRouter = Router()
 
@@ -25,6 +25,16 @@ friendsRouter.get('/friends', readLimiter, attachUser, requireUser, async (req, 
   try {
     res.set('Cache-Control', 'no-store')
     res.json(await listFriends(req.user.id, asOf(req)))
+  } catch (err) {
+    next(err)
+  }
+})
+
+// You and your most active friends, skill by skill (the friends comparison page).
+friendsRouter.get('/friends/compare', readLimiter, attachUser, requireUser, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store')
+    res.json(await compareFriends(req.user.id, asOf(req)))
   } catch (err) {
     next(err)
   }
