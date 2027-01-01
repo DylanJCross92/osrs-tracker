@@ -58,3 +58,5 @@
 .ap-side + .ap-side { padding-left: 0; border-left: 0; border-top: 1px solid var(--border); }
 .ap-side:first-child:not(:last-child) { padding-right: 0; }
 }
+
+.ap-off { color: var(--rose, #d98a7a); }

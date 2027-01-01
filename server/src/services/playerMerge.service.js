@@ -4,6 +4,7 @@ import { dropFromList, recordSnapshot, updatePlayerInList } from './players.serv
 import { syncMilestonesSafe } from './milestones.service.js'
 import { AuthError } from './auth.service.js'
 import { cleanNewName, continuesFrom } from '../utils/renameRules.js'
+import { OFF_HISCORES_DAYS } from '../utils/hiscoresMiss.js'
 
 // The site team's "change name": a player changed their name in game, so TickGains has the old profile (with the history, owner, followers) and
 // often a second, newer profile under the new name. This moves everything the newer one has into the older one, renames it, and keeps the old name
@@ -28,19 +29,21 @@ const likeSafe = (s) => s.replace(/[\\%_]/g, '\\$&')
 const NAME_CLAIMS = `FROM profile_claims c JOIN players cp ON cp.id = c.player_id WHERE lower(cp.username) = lower(p.username) AND c.status = 'verified'`
 
 /** Every player on the site (or only the claimed ones), a page at a time, found by their name or a name they used to have. */
-export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claimed = false } = {}) {
+export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claimed = false, unavailable = false } = {}) {
   const term = String(q ?? '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40)
   const at = Math.max(1, Math.floor(Number(page)) || 1)
   const params = []
   let where = ONE_PER_NAME
   if (claimed) where += ` AND EXISTS (SELECT 1 ${NAME_CLAIMS})`
+  // Not found on the hiscores for days in a row (most likely renamed in game), the same rule as the "Not on hiscores" tag on a profile.
+  if (unavailable) where += ` AND p.mode = 'main' AND p.not_found_days >= ${OFF_HISCORES_DAYS}`
   if (term) {
     params.push(`%${likeSafe(term)}%`)
     where += ` AND (lower(p.username) LIKE $1 OR EXISTS (SELECT 1 FROM player_names a WHERE a.player_id = p.id AND lower(a.username) LIKE $1))`
   }
   const count = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${where}`, params)
   const { rows } = await pool.query(
-    `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, s.overall_level, s.overall_xp,
+    `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, p.not_found_days, p.not_found_since, s.overall_level, s.overall_xp,
             f.overall_level AS first_level, f.overall_xp AS first_xp,
             EXISTS (SELECT 1 FROM players h WHERE lower(h.username) = lower(p.username) AND h.mode <> p.mode) AS both,
             (SELECT u.email FROM users u WHERE u.id IN (SELECT c.user_id ${NAME_CLAIMS}) LIMIT 1) AS owner,
@@ -77,6 +80,8 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claime
       owner: r.owner ?? null,
       followers: r.followers,
       oldNames: r.old_names ?? [],
+      // Not on the hiscores for this many days in a row and since when, or null.
+      unavailable: r.mode === 'main' && r.not_found_days >= OFF_HISCORES_DAYS ? { days: r.not_found_days, since: r.not_found_since } : null,
     })),
   }
 }

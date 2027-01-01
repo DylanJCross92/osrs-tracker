@@ -26,6 +26,18 @@ describe('Player Management list', () => {
     for (const [sql] of pool.query.mock.calls) expect(sql).toMatch(/WHERE .*EXISTS \(SELECT 1 FROM profile_claims.*?c\.status = 'verified'\)/s)
   })
 
+  it('can keep to the players not found on the hiscores for days in a row, and says for how long', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ n: 1 }] }).mockResolvedValueOnce({ rows: [{ ...row, not_found_days: 5, not_found_since: 'd0' }] })
+    const res = await listAllPlayers({ unavailable: true })
+    for (const [sql] of pool.query.mock.calls) expect(sql).toMatch(/WHERE .*p\.mode = 'main' AND p\.not_found_days >= 3/s)
+    expect(res.players[0].unavailable).toEqual({ days: 5, since: 'd0' })
+  })
+
+  it('has no unavailable mark on a player that is being found', async () => {
+    const [p] = await list([{ ...row, not_found_days: 0 }])
+    expect(p.unavailable).toBeNull()
+  })
+
   it('leaves the gain out until the hiscores have been read', async () => {
     const [p] = await list([{ ...row, first_level: null, first_xp: null }])
     expect(p).toMatchObject({ xpGained: null, levelsGained: null })

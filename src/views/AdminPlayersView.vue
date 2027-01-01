@@ -16,13 +16,14 @@
         <option value="checked">Recently checked</option>
       </select>
       <label class="ap-claimed"><input v-model="claimedOnly" type="checkbox" /> Claimed only</label>
+      <label class="ap-claimed"><input v-model="unavailableOnly" type="checkbox" /> Not on hiscores</label>
       <span v-if="total != null" class="ap-count">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'player' : 'players' }}</span>
     </div>
 
     <p v-if="notice" class="cl-banner" role="status">{{ notice }}</p>
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-if="total == null && !error" class="st-empty">Loading…</p>
-    <p v-else-if="total === 0" class="st-empty">{{ claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
+    <p v-else-if="total === 0" class="st-empty">{{ unavailableOnly ? 'No player that is not on the hiscores matches that.' : claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
 
     <ul v-else-if="total != null" class="ap-list">
       <li v-for="p in rows" :key="p.id">
@@ -34,6 +35,7 @@
           </span>
           <small v-if="p.oldNames.length">was {{ p.oldNames.join(', ') }}</small>
           <small v-if="p.owner">Owned by {{ p.owner }}</small>
+          <small v-if="p.unavailable" class="ap-off">Not on the hiscores for {{ p.unavailable.days }} {{ p.unavailable.days === 1 ? 'day' : 'days' }}, since {{ day(p.unavailable.since) }}</small>
         </span>
         <span class="ap-stat"><b>{{ p.level == null ? '–' : p.level.toLocaleString('en-US') }}</b><small>Total level</small></span>
         <span class="ap-stat"><b>{{ p.xp == null ? '–' : formatXp(p.xp) }}</b><small>Total XP</small></span>
@@ -76,6 +78,7 @@ setPageMeta({ title: 'Player Management', description: 'Every player on the site
 const query = ref('')
 const sort = ref('newest')
 const claimedOnly = ref(false)
+const unavailableOnly = ref(false)
 const rows = ref([])
 const total = ref(null) // null until the first answer
 const busy = ref(false)
@@ -134,7 +137,7 @@ async function read(wanted, from, count) {
     look()
   }
 }
-const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value, ...(claimedOnly.value && { claimed: true }) }, 1, count)
+const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value, ...(claimedOnly.value && { claimed: true }), ...(unavailableOnly.value && { unavailable: true }) }, 1, count)
 const more = () => {
   if (!busy.value && hasMore.value) read(shown, pagesRead.value + 1, 1)
 }
@@ -153,7 +156,7 @@ watch(query, () => {
   clearTimeout(timer)
   timer = setTimeout(() => load(), 250)
 })
-watch([sort, claimedOnly], () => load())
+watch([sort, claimedOnly, unavailableOnly], () => load())
 onMounted(() => {
   // Started a good way before the end is reached, so scrolling does not stop to wait.
   if (watches) observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), { rootMargin: '600px 0px' })
