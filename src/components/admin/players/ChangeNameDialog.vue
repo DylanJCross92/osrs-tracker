@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div class="modal-overlay ap-overlay" @pointerdown.self="close">
-      <div class="modal-card ap-card" role="dialog" aria-modal="true" :aria-label="`Change the name of ${player.displayName}`">
+      <div ref="card" class="modal-card ap-card" role="dialog" aria-modal="true" :aria-label="`Change the name of ${player.displayName}`">
         <div class="share-modal-header">
           <span class="ap-kicker">Change name</span>
           <button class="btn-text" type="button" aria-label="Close" @click="close">✕</button>
@@ -65,7 +65,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import PlannerPlayerBox from '@/components/planner/PlannerPlayerBox.vue'
 import { adminPlayersApi } from '@/api/adminPlayers'
 import { playersApi } from '@/api/players'
@@ -158,7 +158,13 @@ function close() {
   if (!saving.value) emit('close')
 }
 const onKey = (e) => e.key === 'Escape' && close()
-onMounted(() => document.addEventListener('keydown', onKey))
+const card = ref(null)
+onMounted(async () => {
+  document.addEventListener('keydown', onKey)
+  // The new name is the only thing to do first, so the box is ready to type in.
+  await nextTick()
+  card.value?.querySelector('input')?.focus()
+})
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)
   clearTimeout(timer)
