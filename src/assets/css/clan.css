@@ -200,11 +200,15 @@
 .cimp-bar i { display: block; height: 100%; background: var(--gold); transition: width 0.4s; }
 .cimp-toggle { align-self: flex-start; padding: 0; }
 .cimp-toggle:hover { text-decoration: none; color: var(--gold-bright); }
-.cimp-strip.is-quiet { flex-flow: row wrap; align-items: baseline; gap: 4px 14px; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+.cimp-strip.is-quiet { flex-flow: row wrap; align-items: center; gap: 4px 14px; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
 .cimp-strip.is-quiet > b { font-weight: 700; }
+.cimp-strip.is-quiet .cimp-toggle { align-self: center; }
 .cimp-strip.is-quiet > span { font-size: 0.88rem; }
 .cimp-strip.is-quiet .cimp-skipped { display: contents; }
-.cimp-strip.is-quiet .cimp-skipped ul, .cimp-strip.is-quiet .cimp-hint { flex: 0 0 100%; }
+.cimp-strip.is-quiet .cimp-skipped ul, .cimp-strip.is-quiet .cimp-hint { flex: 0 0 100%; order: 2; }
+.cimp-close { order: 1; margin-left: auto; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.cimp-close:hover { color: var(--gold-bright); background: rgba(var(--gold-rgb), 0.1); }
+.cimp-close:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 .cd-mods-toggle { padding: 0; color: inherit; font: inherit; }
 .cd-mods-toggle b { color: var(--text); font-weight: 600; }
 .cd-mods-toggle:hover { color: var(--gold-bright); text-decoration: none; }
@@ -230,8 +234,9 @@
 .cdsc-opt small { color: var(--muted); font-size: 0.82rem; }
 
 /* The clan page's banner, sections and overview */
-.cbn-tabs { display: flex; gap: 22px; margin: 0 0 22px; border-bottom: 1px solid var(--border); overflow-x: auto; }
-.cbn-tab { display: inline-flex; align-items: center; gap: 7px; padding: 10px 2px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+/* The tabs never scroll sideways: the owner's eight fit on one line, and a narrow screen wraps them onto a second */
+.cbn-tabs { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0 0 22px; border-bottom: 1px solid var(--border); }
+.cbn-tab { display: inline-flex; align-items: center; gap: 6px; padding: 10px 2px; font-size: 0.95rem; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .cbn-tab:hover { color: var(--text); }
 .cbn-tab.on { color: var(--gold-bright); border-bottom-color: var(--gold); }
 .cbn-n { padding: 0 7px; border-radius: 999px; background: rgba(var(--gold-rgb), 0.14); color: var(--gold-bright); font-size: 0.74rem; font-weight: 800; }
@@ -373,6 +378,8 @@
 
 /* The Activity tab: records as a flat grid, then the feed as plain rows */
 .cav-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 28px; }
+/* The records sit in one row, however many there are (two across on a phone, below) */
+@media (min-width: 561px) { .cav-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 20px; } .cav:not(.is-compact) .cav-rec-value { font-size: 1.3rem; } }
 .cav-rec { display: grid; gap: 3px; padding: 14px 4px; border-top: 1px solid var(--border); min-width: 0; }
 .cav-rec-label { color: var(--muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .cav-rec-value { color: var(--gold-bright); font-size: 1.5rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }

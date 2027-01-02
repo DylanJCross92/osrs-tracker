@@ -164,6 +164,9 @@
             </template>
           </section>
 
+          <!-- What the clan has planned -->
+          <ClanCalendar v-else-if="tab === 'calendar'" :slug="view.clan.slug" />
+
           <!-- Join requests -->
           <section v-else-if="tab === 'requests' && view.viewer.canManage" class="cl-sec clan-requests" aria-labelledby="clan-req-h">
             <header class="cl-sec-head">
@@ -315,6 +318,7 @@ import ClanDetailsSettings from '@/components/clans/ClanDetailsSettings.vue'
 import ClanRequirements from '@/components/clans/ClanRequirements.vue'
 import ClanReport from '@/components/clans/ClanReport.vue'
 import RequirementChecks from '@/components/clans/RequirementChecks.vue'
+import ClanCalendar from '@/components/clans/ClanCalendar.vue'
 import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
 import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'
@@ -610,14 +614,14 @@ const hiddenPast = computed(() => matching.value.length - shownEntries.value.len
 // --- the page's sections ---------------------------------------------------------------------------------------------
 // Members get an Invite tab; the owner's tab is Settings (invite link, Discord and the owner's controls).
 const TABS = computed(() => {
-  const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }, { key: 'activity', label: 'Activity' }]
+  const list = [{ key: 'overview', label: 'Overview' }, { key: 'members', label: 'Members' }, { key: 'competitions', label: 'Competitions' }, { key: 'calendar', label: 'Calendar' }, { key: 'activity', label: 'Activity' }]
   const role = view.value?.viewer.role
   if (role === 'owner' || role === 'mod') list.splice(2, 0, { key: 'requests', label: 'Requests' })
-  if (role === 'owner' || role === 'mod') list.push({ key: 'report', label: 'Member report' })
+  if (role === 'owner' || role === 'mod') list.push({ key: 'report', label: 'Report' })
   if (role) list.push({ key: 'settings', label: role === 'owner' ? 'Settings' : 'Invite' })
   return list
 })
-const TAB_KEYS = ['overview', 'members', 'requests', 'competitions', 'activity', 'report', 'settings']
+const TAB_KEYS = ['overview', 'members', 'requests', 'competitions', 'calendar', 'activity', 'report', 'settings']
 const tab = ref(TAB_KEYS.includes(route.query.tab) ? route.query.tab : 'overview')
 // A link that names a tab (the bell's Respond goes to ?tab=requests) opens it, also when this clan's page is already showing; the requests are fetched again so a new one is there.
 // ?request=<username> goes straight to that person's row: it scrolls into view and is highlighted until the leader answers or leaves.

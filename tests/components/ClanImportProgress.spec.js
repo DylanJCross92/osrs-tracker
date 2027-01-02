@@ -40,6 +40,28 @@ describe('the import progress strip', () => {
     expect(again.find('.cimp-edge').exists()).toBe(false)
   })
 
+  it('can be closed once the import is over, and stays closed for that clan', async () => {
+    clansApi.importProgress.mockResolvedValue(progress({ status: 'done', remaining: 0, skippedCount: 1, skipped: [{ name: 'Gone', reason: 'No such player' }] }))
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    await w.find('.cimp-close').trigger('click')
+    expect(w.find('.cimp-strip').exists()).toBe(false)
+    // Next visit, and a reload of the page: still closed. Another clan is not affected.
+    const again = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(again.find('.cimp-strip').exists()).toBe(false)
+    const other = mount(ClanImportProgress, { props: { slug: 'other' } })
+    await flushPromises()
+    expect(other.find('.cimp-strip').exists()).toBe(true)
+  })
+
+  it('cannot be closed while the import is still running', async () => {
+    clansApi.importProgress.mockResolvedValue(progress())
+    const w = mount(ClanImportProgress, { props: { slug: 'c' } })
+    await flushPromises()
+    expect(w.find('.cimp-close').exists()).toBe(false)
+  })
+
   it('shows nothing when the clan was not imported', async () => {
     clansApi.importProgress.mockResolvedValue({ import: null })
     const w = mount(ClanImportProgress, { props: { slug: 'c' } })

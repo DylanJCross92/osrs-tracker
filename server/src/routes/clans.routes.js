@@ -12,6 +12,7 @@ import { getClanActivity } from '../services/clanActivity.service.js'
 import { assignPlayer, cancelBingo, createBingo, getBingo, listClanBingo, tickTile, untickTile } from '../services/bingo.service.js'
 import { importProgress, previewWomGroup, startWomImport } from '../services/clanImport.service.js'
 import { connectWebhook, disconnectWebhook, sendTest, updateSettings } from '../services/clanDiscord.service.js'
+import { addEvent, calendarFor, deleteEvent, icsFor, skipOccurrence, updateEvent } from '../services/clanCalendar.service.js'
 import { pool } from '../db.js'
 
 export const clansRouter = Router()
@@ -256,6 +257,51 @@ clansRouter.post('/clans/:slug/competitions', attachUser, requireUser, manageLim
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
   res.status(201).json(await createCompetition(clan, req.user, req.body))
+}))
+
+// The clan calendar. Reading it (and subscribing to it) is public, like competitions; adding, changing and removing events is for the owner and moderators.
+// ?from and ?to are ISO times; the answer holds the clan's events (repeating ones written out for that window) and its competitions and bingos.
+clansRouter.get('/clans/:slug/calendar', attachUser, handle(async (req, res) => {
+  const clan = await clanAs(req, res)
+  if (!clan) return
+  const role = await roleOf(clan, req.user?.id)
+  res.set('Cache-Control', 'no-store')
+  res.json({ ...(await calendarFor(clan, Date.parse(String(req.query.from)), Date.parse(String(req.query.to)))), viewer: { role, canManage: canManage(role) } })
+}))
+
+clansRouter.get('/clans/:slug/calendar.ics', async (req, res, next) => {
+  try {
+    const clan = await clanBySlug(req.params.slug)
+    if (!clan) return res.status(404).json({ error: 'That clan does not exist.' })
+    res.set({ 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Disposition': `inline; filename="${clan.slug.replace(/[^a-z0-9-]/gi, '')}.ics"` })
+    res.send(await icsFor(clan))
+  } catch (err) {
+    next(err)
+  }
+})
+
+clansRouter.post('/clans/:slug/calendar', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.status(201).json(await addEvent(clan, req.user, req.body))
+}))
+
+clansRouter.post('/clans/:slug/calendar/:id', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await updateEvent(clan, req.params.id, req.body))
+}))
+
+clansRouter.post('/clans/:slug/calendar/:id/skip', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await skipOccurrence(clan, req.params.id, req.body?.at))
+}))
+
+clansRouter.post('/clans/:slug/calendar/:id/delete', attachUser, requireUser, manageLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res, { manage: true })
+  if (!clan) return
+  res.json(await deleteEvent(clan, req.params.id))
 }))
 
 // Bingo. Reading is public, like competitions; setting one up and ticking its manual tiles is for the owner and moderators.

@@ -8,6 +8,7 @@ import { metricLabel } from '../utils/competitions.js'
 import { APP_TIMEZONE } from '../utils/dates.js'
 import { evaluateRequirements, shapeRequirements, unmetOf } from '../utils/joinRequirements.js'
 import { checksForPlayers, statsForPlayers } from './clanRequirements.service.js'
+import { cleanSettings } from '../utils/clanDiscord.js'
 
 /** An error that is safe to show as-is. */
 export class ClanError extends Error {
@@ -18,7 +19,7 @@ export class ClanError extends Error {
 }
 
 // What the owner sees of the clan's Discord connection. The webhook itself is never part of it.
-const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: r.discord_settings || { competitions: true, milestones: true, weekly: true }, error: r.discord_error || null })
+const shapeDiscord = (r) => ({ connected: Boolean(r.discord_webhook), webhookName: r.discord_webhook ? r.discord_webhook_name || null : null, settings: cleanSettings({}, r.discord_settings), error: r.discord_error || null })
 
 const shapeClan = (r, memberCount) => ({ slug: r.slug, name: r.name, description: r.description, clanChat: r.clan_chat || '', homeworld: r.homeworld || null, visibility: r.visibility, createdAt: r.created_at, foundedAt: r.founded_at || null, links: r.links || {}, memberCount, acceptingRequests: r.accepting_requests !== false, openJoin: Boolean(r.open_join), official: Boolean(r.official), requirements: shapeRequirements(r.join_requirements) })
 

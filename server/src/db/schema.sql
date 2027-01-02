@@ -608,6 +608,29 @@ CREATE TABLE IF NOT EXISTS clan_events (
 CREATE UNIQUE INDEX IF NOT EXISTS clan_events_dedupe_idx ON clan_events (clan_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS clan_events_waiting_idx ON clan_events (clan_id, id) WHERE posted_at IS NULL;
 
+-- A clan's own calendar: events the owner or a moderator adds (a mass, a teaching session, a movie night). Competitions and bingos are shown on the
+-- calendar from their own tables. tz is the time zone the event was planned in, so a weekly event stays at the same wall-clock time across daylight
+-- saving. repeat_every is how many weeks apart a repeating event is (0 = once). skipped holds the start times (epoch milliseconds) of single
+-- occurrences taken off a repeating event. remind_minutes is how long before the start the clan's Discord channel is reminded (0 = never).
+CREATE TABLE IF NOT EXISTS clan_calendar_events (
+  id SERIAL PRIMARY KEY,
+  clan_id INTEGER NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'event',
+  description TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ,
+  tz TEXT NOT NULL DEFAULT 'UTC',
+  repeat_every INTEGER NOT NULL DEFAULT 0 CHECK (repeat_every BETWEEN 0 AND 4),
+  repeat_until TIMESTAMPTZ,
+  skipped JSONB NOT NULL DEFAULT '[]',
+  remind_minutes INTEGER NOT NULL DEFAULT 60 CHECK (remind_minutes BETWEEN 0 AND 10080),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS clan_calendar_clan_idx ON clan_calendar_events (clan_id, starts_at);
+
 -- A clan being filled from a Wise Old Man group. The members still to add wait in `pending` ([{ rsn, role }]); a job adds them a few at a
 -- time (each new name needs a hiscores check) and moves the ones it could not add, with the reason, to `skipped` ([{ name, reason }]).
 CREATE TABLE IF NOT EXISTS clan_imports (

@@ -1,0 +1,132 @@
+/* The clan calendar: a flat month of days with hairlines, and a plain list of what is on under it. Colours say what kind of thing it is. */
+.ccal { --ccal-event: var(--gold); --ccal-mass: #d9775f; --ccal-learner: #6aa6d8; --ccal-social: #b08fd8; --ccal-contest: #5fb8a8; --ccal-race: var(--muted); }
+.ccal [data-kind='event'] { --tone: var(--ccal-event); }
+.ccal [data-kind='mass'] { --tone: var(--ccal-mass); }
+.ccal [data-kind='learner'] { --tone: var(--ccal-learner); }
+.ccal [data-kind='social'] { --tone: var(--ccal-social); }
+.ccal [data-kind='contest'] { --tone: var(--ccal-contest); }
+.ccal [data-kind='race'] { --tone: var(--ccal-race); }
+
+.ccal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ccal-blurb { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; max-width: 62ch; }
+
+/* The window for an event: open space between the fields */
+.ccal-modal.modal-card { width: min(620px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.ccal-intro { margin: 0 0 16px; color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+.ccal-intro b { color: var(--text); font-weight: 700; }
+.ccal-form { display: grid; gap: 14px; }
+.ccal-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.ccal-row > .clan-field { flex: 0 1 230px; min-width: 0; }
+.ccal-row > .ccal-grow { flex: 1 1 260px; }
+.ccal-row > .ccal-kind { flex: 0 0 auto; }
+.ccal-hint { margin: 0; color: var(--muted); font-size: 0.84rem; line-height: 1.5; max-width: 70ch; }
+
+/* The toolbar: Today, back and forward and what is shown on the left, the view on the right */
+.ccal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 0 0 14px; }
+.ccal-when { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.ccal-today.btn { padding: 6px 14px; font-size: 0.88rem; }
+.ccal-today[aria-current='date'] { border-color: var(--gold); color: var(--gold-bright); }
+.ccal-steps { display: inline-flex; gap: 2px; }
+.ccal-step { display: grid; place-items: center; width: 32px; height: 32px; padding: 0 0 3px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.ccal-step:hover { background: rgba(var(--gold-rgb), 0.12); color: var(--gold-bright); }
+.ccal-step:focus-visible, .ccal-day:focus-visible, .ccal-today:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.ccal-period { margin: 0; min-width: 0; font-size: 1.25rem; font-weight: 800; }
+.ccal-views.cbg-tabs { margin: 0; flex-wrap: nowrap; }
+
+/* The days */
+.ccal-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); transition: opacity 0.15s; }
+.ccal-grid.is-loading { opacity: 0.55; }
+.ccal-dow { padding: 8px 6px; color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; }
+.ccal-cell { min-width: 0; border-top: 1px solid var(--border); }
+.ccal-day { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 92px; padding: 6px 6px 8px; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ccal-day:hover { background: rgba(var(--gold-rgb), 0.06); }
+.ccal-day.out { color: var(--muted); opacity: 0.55; }
+.ccal-day.on { background: rgba(var(--gold-rgb), 0.12); }
+.ccal-n { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 4px; border-radius: 12px; font-size: 0.86rem; font-weight: 700; }
+.ccal-day.today .ccal-n { background: var(--gold); color: var(--gold-ink); }
+.ccal-marks { display: none; gap: 3px; flex-wrap: wrap; }
+.ccal-marks i { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
+.ccal-marks i[data-kind='race'] { background: none; border: 1.5px solid var(--tone); box-sizing: border-box; }
+.ccal-chips { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; }
+.ccal-chip { display: block; min-width: 0; padding: 1px 0 1px 6px; border-left: 2px solid var(--tone); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; line-height: 1.35; }
+.ccal-chip[data-kind='race'] { color: var(--muted); }
+.ccal-more { color: var(--muted); font-size: 0.74rem; padding-left: 8px; }
+
+/* What is on, as a list */
+.ccal-agenda { margin: 26px 0 0; }
+.ccal-agenda-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; }
+.ccal-agenda-head h3 { margin: 0; font-size: 1.1rem; }
+.ccal-dayblock { padding: 14px 0 4px; border-top: 1px solid var(--border); }
+.ccal-dayblock h4 { margin: 0 0 8px; color: var(--gold-bright); font-size: 0.92rem; }
+.ccal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ccal-item { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding-left: 10px; border-left: 3px solid var(--tone); }
+.ccal-time { display: flex; flex-direction: column; font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+.ccal-time small { color: var(--muted); font-weight: 400; font-size: 0.8rem; }
+.ccal-what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.ccal-title { font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; }
+a.ccal-title { color: var(--text); text-decoration: none; }
+a.ccal-title:hover { color: var(--gold-bright); text-decoration: none; }
+.ccal-tag, .ccal-where { color: var(--muted); font-size: 0.84rem; }
+.ccal-desc { flex-basis: 100%; margin: 4px 0 0; color: var(--text); font-size: 0.92rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.ccal-manage { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.ccal .btn-text:hover { text-decoration: none; color: var(--gold-bright); }
+.ccal .ccal-danger { color: #f08a8a; }
+.ccal .ccal-danger:hover { color: #ffb3b3; }
+
+/* Week: seven days side by side, each with everything that is on */
+.ccal-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); transition: opacity 0.15s; }
+.ccal-week.is-loading { opacity: 0.55; }
+.ccal-wday { display: grid; align-content: start; gap: 10px; min-width: 0; min-height: 200px; padding: 8px 8px 14px; border-left: 1px solid var(--border); }
+.ccal-wday:first-child { border-left: 0; }
+.ccal-wday > header { display: flex; align-items: center; gap: 8px; }
+.ccal-wdow { color: var(--muted); font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.ccal-wday.today .ccal-n { background: var(--gold); color: var(--gold-ink); }
+.ccal-wlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.ccal-witem { display: grid; gap: 1px; min-width: 0; padding: 1px 0 1px 7px; border-left: 3px solid var(--tone); font-size: 0.86rem; line-height: 1.3; }
+.ccal-wtime { color: var(--muted); font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+.ccal-wname { font-weight: 700; overflow-wrap: anywhere; }
+.ccal-wsub { color: var(--muted); font-size: 0.74rem; }
+.ccal-agenda.is-list { margin-top: 6px; }
+
+/* Loading */
+.ccal-sk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; }
+.ccal-sk-day { display: block; height: 70px; border-radius: 4px; }
+
+/* On a narrow screen the days show dots, and the list below says what they are */
+@media (max-width: 720px) {
+  .ccal-views.cbg-tabs { width: 100%; }
+  .ccal-views .cbg-tab { flex: 1; justify-content: center; }
+  .ccal-week { grid-template-columns: minmax(0, 1fr); }
+  .ccal-wday { min-height: 0; grid-template-columns: 78px minmax(0, 1fr); padding: 10px 2px; border-left: 0; border-top: 1px solid var(--border); }
+  .ccal-wday:first-child { border-top: 0; }
+  .ccal-wday > header { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .ccal-day { min-height: 56px; align-items: center; gap: 6px; padding: 6px 2px; }
+  .ccal-marks { display: flex; justify-content: center; }
+  .ccal-chips { display: none; }
+  .ccal-dow { text-align: center; padding: 8px 0; font-size: 0.68rem; letter-spacing: 0.02em; }
+  .ccal-item { grid-template-columns: 1fr; gap: 2px; }
+  .ccal-time { flex-direction: row; gap: 6px; align-items: baseline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccal-grid { transition: none; }
+}
+
+/* The hover card: the same look as the site's player card, with the event's colour down its left edge */
+.ccal-card { --tone: var(--gold); position: fixed; z-index: 3900; display: grid; gap: 10px; width: 330px; max-width: calc(100vw - 16px); padding: 12px 16px 14px; border: 1px solid rgba(var(--gold-rgb), 0.45); border-left: 3px solid var(--tone); border-radius: 14px; background: #1f1b14; color: var(--text); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); pointer-events: none; animation: app-tip-in 0.12s ease-out; }
+.ccal-card.is-below { animation-name: app-tip-in-below; }
+.ccal-card[data-kind='mass'] { --tone: #d9775f; }
+.ccal-card[data-kind='learner'] { --tone: #6aa6d8; }
+.ccal-card[data-kind='social'] { --tone: #b08fd8; }
+.ccal-card[data-kind='contest'] { --tone: #5fb8a8; }
+.ccal-card[data-kind='race'] { --tone: var(--muted); }
+.ccal-card-head { display: grid; gap: 1px; min-width: 0; }
+.ccal-card-head b { color: var(--gold-bright); font-size: 1.02rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ccal-card-head small { color: var(--muted); font-size: 0.78rem; }
+.ccal-card-rows { margin: 0; display: grid; gap: 7px; }
+.ccal-card-rows > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+.ccal-card-rows dt { color: var(--muted); font-size: 0.78rem; }
+.ccal-card-rows dd { margin: 0; font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+.ccal-card-notes { margin: 0; padding-top: 9px; border-top: 1px solid var(--border); color: var(--text); font-size: 0.86rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .ccal-card { animation: none; }
+}

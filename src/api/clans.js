@@ -18,7 +18,7 @@ export const clansApi = {
   importProgress: (slug) => api.get(`/clans/${enc(slug)}/import`),
   // Owner only. Connects a Discord channel webhook (the address is sent once and never comes back): { connected, webhookName }.
   discordConnect: (slug, url) => api.post(`/clans/${enc(slug)}/discord`, { url }),
-  // Owner only. What is posted: { competitions, milestones, weekly } (booleans) -> { settings }.
+  // Owner only. What is posted: { competitions, milestones, weekly, calendar } (booleans) -> { settings }.
   discordSettings: (slug, settings) => api.post(`/clans/${enc(slug)}/discord/settings`, settings),
   discordTest: (slug) => api.post(`/clans/${enc(slug)}/discord/test`, {}),
   discordDisconnect: (slug) => api.post(`/clans/${enc(slug)}/discord/disconnect`, {}),
@@ -35,6 +35,18 @@ export const clansApi = {
   // Anyone. What happened in the clan lately and its records: { feed: [{ kind: 'milestone' | 'competition_started' | 'competition_finished', at, ... }],
   // records: [{ key, title, unit, value, holder: { username, displayName } | undefined, competition, start, end }] }.
   activity: (slug) => api.get(`/clans/${enc(slug)}/activity`),
+  // The clan calendar. Anyone: what is on between two ISO times (two months at most):
+  // { events: [{ id, title, kind, description, location, startsAt, endsAt, tz, repeatEvery, repeatUntil, remindMinutes, repeats, firstStartsAt }] (repeating ones written out),
+  //   races: [{ kind: 'competition' | 'bingo', id, title, status, startsAt, endsAt, url }], viewer: { role, canManage } }.
+  calendar: (slug, from, to) => api.get(`/clans/${enc(slug)}/calendar?from=${enc(from)}&to=${enc(to)}`),
+  // Owner or moderator. An event is { title, kind, description, location, startsAt, endsAt, repeatEvery (weeks, 0 = once), repeatUntil, remindMinutes, tz } -> { event }.
+  calendarAdd: (slug, event) => api.post(`/clans/${enc(slug)}/calendar`, event),
+  calendarUpdate: (slug, id, event) => api.post(`/clans/${enc(slug)}/calendar/${id}`, event),
+  // Takes the one occurrence that starts at `at` (ISO) off a repeating event.
+  calendarSkip: (slug, id, at) => api.post(`/clans/${enc(slug)}/calendar/${id}/skip`, { at }),
+  calendarDelete: (slug, id) => api.post(`/clans/${enc(slug)}/calendar/${id}/delete`, {}),
+  // The address Google, Apple and Outlook calendars subscribe to.
+  calendarFeed: (slug) => new URL(`${BASE_URL}/clans/${enc(slug)}/calendar.ics`, window.location.origin).href,
   // Bingo. Public: { events: [{ id, title, mode, size, status, startsAt, endsAt, teams, tilesTotal, leader: { name, tiles, blackout } | null }] }.
   bingoList: (slug) => api.get(`/clans/${enc(slug)}/bingo`),
   // Public: { event, tiles: [{ id, position, kind, name, target, note }], teams: [{ id, name, colour, members, progress: { [tileId]: { progress, goal, done, doneAt, source, proof } },

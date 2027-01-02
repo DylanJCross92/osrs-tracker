@@ -1,7 +1,7 @@
 <template>
   <!-- Shown to the owner and moderators of a clan that was imported: how the import is going (adding the members, then filling in their past
        progress), and what could not be added. -->
-  <section v-if="info && (running || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': !live, 'is-live': live, 'is-collapsed': live && !expanded }" aria-live="polite" aria-label="Import from Wise Old Man">
+  <section v-if="info && !dismissed && (running || info.skippedCount || info.historyFilling)" class="cimp-strip" :class="{ 'is-quiet': !live, 'is-live': live, 'is-collapsed': live && !expanded }" aria-live="polite" aria-label="Import from Wise Old Man">
     <template v-if="running || info.historyFilling">
       <div class="cimp-top">
         <span class="cimp-live" aria-hidden="true" />
@@ -63,6 +63,10 @@
       </ul>
       <p v-if="open" class="cimp-hint">A renamed player can be added by their new name with Add a player below.</p>
     </div>
+    <!-- Once the import is over the notice can be closed, and it stays closed for this clan in this browser -->
+    <button v-if="!live" type="button" class="cimp-close" aria-label="Close this notice" title="Close this notice" @click="dismiss">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
   </section>
 </template>
 
@@ -91,6 +95,22 @@ function toggle() {
     localStorage.setItem(KEY, expanded.value ? '0' : '1')
   } catch {
     // Not kept, but it still works for this visit.
+  }
+}
+// Closing the finished notice is remembered for this clan, for good (in this browser).
+const dismissKey = () => `tickgains-import-closed:${props.slug}`
+const dismissed = ref(false)
+try {
+  dismissed.value = localStorage.getItem(dismissKey()) === '1'
+} catch {
+  // Not readable: the notice simply shows.
+}
+function dismiss() {
+  dismissed.value = true
+  try {
+    localStorage.setItem(dismissKey(), '1')
+  } catch {
+    // Not kept, but it is closed for this visit.
   }
 }
 let timer = null

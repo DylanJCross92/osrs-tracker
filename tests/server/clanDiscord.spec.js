@@ -36,8 +36,8 @@ describe('the pasted webhook address', () => {
 describe('settings', () => {
   it('start with everything on, and change only what the body says', () => {
     expect(cleanSettings({})).toEqual(DEFAULT_SETTINGS)
-    expect(cleanSettings({ milestones: false })).toEqual({ competitions: true, milestones: false, weekly: true })
-    expect(cleanSettings({ weekly: false, nonsense: true, competitions: 'no' }, { competitions: true, milestones: false, weekly: true })).toEqual({ competitions: true, milestones: false, weekly: false })
+    expect(cleanSettings({ milestones: false })).toEqual({ competitions: true, milestones: false, weekly: true, calendar: true })
+    expect(cleanSettings({ weekly: false, nonsense: true, competitions: 'no' }, { competitions: true, milestones: false, weekly: true })).toEqual({ competitions: true, milestones: false, weekly: false, calendar: true })
   })
   it('say which setting an event belongs to', () => {
     expect([settingOf('competition_started'), settingOf('competition_finished'), settingOf('milestone'), settingOf('weekly'), settingOf('other')]).toEqual(['competitions', 'competitions', 'milestones', 'weekly', null])

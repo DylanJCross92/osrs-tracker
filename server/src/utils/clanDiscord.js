@@ -33,10 +33,10 @@ export function unpackWebhook(packed) {
 // What to post
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
-export const SETTING_KEYS = ['competitions', 'milestones', 'weekly']
-export const DEFAULT_SETTINGS = { competitions: true, milestones: true, weekly: true }
+export const SETTING_KEYS = ['competitions', 'milestones', 'weekly', 'calendar']
+export const DEFAULT_SETTINGS = { competitions: true, milestones: true, weekly: true, calendar: true }
 
-/** The three on/off choices, each kept as it was unless the body says true or false. */
+/** The on/off choices, each kept as it was unless the body says true or false. */
 export function cleanSettings(body, current = DEFAULT_SETTINGS) {
   const out = {}
   for (const k of SETTING_KEYS) out[k] = typeof body?.[k] === 'boolean' ? body[k] : current?.[k] !== false
@@ -44,7 +44,7 @@ export function cleanSettings(body, current = DEFAULT_SETTINGS) {
 }
 
 /** Which setting an event kind belongs to. */
-export const settingOf = (kind) => (kind.startsWith('competition') || kind.startsWith('bingo') ? 'competitions' : kind === 'milestone' ? 'milestones' : kind === 'weekly' ? 'weekly' : null)
+export const settingOf = (kind) => (kind.startsWith('competition') || kind.startsWith('bingo') ? 'competitions' : kind === 'milestone' ? 'milestones' : kind === 'weekly' ? 'weekly' : kind.startsWith('calendar') ? 'calendar' : null)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // Milestones
@@ -114,6 +114,17 @@ export function competitionFinishedMessage(clan, c, results) {
   })
 }
 
+/** A calendar event about to start. `e` is { title, kind, startsAt, endsAt, location, description } (times as ISO text or milliseconds). Discord shows the times in each reader's own time zone. */
+export function calendarReminderMessage(clan, e) {
+  const where = e.location ? `\n**Where:** ${safe(e.location)}` : ''
+  const note = e.description ? `\n\n${cut(safe(e.description), 600)}` : ''
+  return embed(clan, {
+    title: `${safe(e.title)} starts ${stamp(e.startsAt, 'R')}`,
+    description: `${stamp(e.startsAt, 'F')}${e.endsAt ? ` to ${stamp(e.endsAt, 't')}` : ''}${where}${note}`,
+    url: `${clanUrl(clan)}?tab=calendar`,
+  })
+}
+
 // Bingo. These follow the "competitions" switch: someone who wants competition updates wants these too.
 const bingoUrl = (clan, b) => `${clanUrl(clan)}/bingo/${b.id}`
 
@@ -178,6 +189,7 @@ export function messagesFor(clan, events) {
     if (ev.kind === 'competition_started') out.push({ ids: [ev.id], body: competitionStartedMessage(clan, p) })
     else if (ev.kind === 'competition_finished') out.push({ ids: [ev.id], body: competitionFinishedMessage(clan, p, p.results) })
     else if (ev.kind === 'weekly') out.push({ ids: [ev.id], body: weeklyRecapMessage(clan, p) })
+    else if (ev.kind === 'calendar_reminder') out.push({ ids: [ev.id], body: calendarReminderMessage(clan, p) })
     else if (ev.kind === 'bingo_started') out.push({ ids: [ev.id], body: bingoStartedMessage(clan, p) })
     else if (ev.kind === 'bingo_finished') out.push({ ids: [ev.id], body: bingoFinishedMessage(clan, p) })
     else if (ev.kind === 'bingo_tile') bingoTiles.push(ev)

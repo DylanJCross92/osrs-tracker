@@ -3,11 +3,11 @@
   <section class="cl-sec cdsc" aria-labelledby="cdsc-h">
     <header class="cl-sec-head">
       <h2 id="cdsc-h" class="sec-title">Discord</h2>
-      <p class="cl-sec-blurb">Competitions, 99s and a weekly recap, posted to a channel of yours.</p>
+      <p class="cl-sec-blurb">Competitions, 99s, a weekly recap and calendar reminders, posted to a channel of yours.</p>
     </header>
     <div class="cl-panel cl-panel-pad">
       <template v-if="!state.connected">
-        <p class="clan-note">Post this clan's competitions, 99s and a weekly recap into a Discord channel. In Discord, open the channel's settings, then Integrations, then Webhooks, make one and copy its URL.</p>
+        <p class="clan-note">Post this clan's competitions, 99s, a weekly recap and calendar reminders into a Discord channel. In Discord, open the channel's settings, then Integrations, then Webhooks, make one and copy its URL.</p>
         <form class="cdsc-form" novalidate @submit.prevent="connect">
           <label class="clan-field">
             <span>Webhook URL</span>
@@ -53,6 +53,7 @@ const OPTIONS = [
   { key: 'competitions', label: 'Competitions', help: 'When one starts, and the results when it ends' },
   { key: 'milestones', label: '99s and 200m XP', help: 'When a member reaches one' },
   { key: 'weekly', label: 'Weekly recap', help: 'Monday: the top gainers of the week' },
+  { key: 'calendar', label: 'Calendar reminders', help: 'Before an event on the clan calendar starts' },
 ]
 
 const state = reactive({ ...props.discord, settings: { ...props.discord.settings } })

@@ -7,7 +7,7 @@ import { clansApi } from '@/api/clans'
 vi.mock('@/api/clans', () => ({ clansApi: { discordConnect: vi.fn(), discordSettings: vi.fn(), discordTest: vi.fn(), discordDisconnect: vi.fn() } }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
-const off = { connected: false, webhookName: null, settings: { competitions: true, milestones: true, weekly: true }, error: null }
+const off = { connected: false, webhookName: null, settings: { competitions: true, milestones: true, weekly: true, calendar: true }, error: null }
 const on = { ...off, connected: true, webhookName: 'Captain Hook' }
 const URL_TEXT = 'https://discord.com/api/webhooks/123456789012345678/abcDEF_123-abcDEF_123-abcDEF_123'
 
@@ -42,14 +42,14 @@ describe('the clan Discord settings', () => {
   })
 
   it('switches what is posted, one setting at a time', async () => {
-    clansApi.discordSettings.mockResolvedValue({ settings: { competitions: true, milestones: false, weekly: true } })
+    clansApi.discordSettings.mockResolvedValue({ settings: { competitions: true, milestones: false, weekly: true, calendar: true } })
     const w = mount(ClanDiscordSettings, { props: { slug: 'c', discord: on } })
     const switches = w.findAll('[role="switch"]')
-    expect(switches.map((s) => s.attributes('aria-checked'))).toEqual(['true', 'true', 'true'])
+    expect(switches.map((s) => s.attributes('aria-checked'))).toEqual(['true', 'true', 'true', 'true'])
     await switches[1].trigger('click')
     await flushPromises()
     expect(clansApi.discordSettings).toHaveBeenCalledWith('c', { milestones: false })
-    expect(w.findAll('[role="switch"]').map((s) => s.attributes('aria-checked'))).toEqual(['true', 'false', 'true'])
+    expect(w.findAll('[role="switch"]').map((s) => s.attributes('aria-checked'))).toEqual(['true', 'false', 'true', 'true'])
   })
 
   it('needs a second press to disconnect', async () => {
