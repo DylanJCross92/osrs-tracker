@@ -7,12 +7,12 @@
       </div>
     </header>
 
-    <!-- The site owner also has the review queue: profiles set aside because their new name could not be verified. -->
+    <!-- The site owner also has the review queue: players whose previous name could not be found. -->
     <div v-if="isOwner" class="ap-modes" role="tablist" aria-label="Which list">
       <button type="button" role="tab" class="ap-mode" :class="{ 'is-on': !queueMode }" :aria-selected="!queueMode" @click="queueMode = false">All players</button>
-      <button type="button" role="tab" class="ap-mode" :class="{ 'is-on': queueMode }" :aria-selected="queueMode" @click="queueMode = true">Not found queue<span v-if="queued" class="ap-mode-n">{{ queued }}</span></button>
+      <button type="button" role="tab" class="ap-mode" :class="{ 'is-on': queueMode }" :aria-selected="queueMode" @click="queueMode = true">Not Found<span v-if="queued" class="ap-mode-n">{{ queued }}</span></button>
     </div>
-    <p v-if="queueMode" class="ap-queue-note">Profiles you could not verify a new name for. Correct the name when you find it, or move one back to the main list.</p>
+    <p v-if="queueMode" class="ap-queue-note">Players whose previous name you could not find. Use Change name when you work out what they are called now, or move one back to the main list.</p>
 
     <div class="ap-tools">
       <input v-model="query" class="st-search ap-search" type="search" placeholder="Name or old name" aria-label="Search players by name or old name" />
@@ -30,7 +30,7 @@
     <p v-if="notice" class="cl-banner" role="status">{{ notice }}</p>
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-if="total == null && !error" class="st-empty">Loading…</p>
-    <p v-else-if="total === 0" class="st-empty">{{ queueMode ? 'Nothing is waiting in the queue.' : unavailableOnly ? 'No player that is not on the hiscores matches that.' : claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
+    <p v-else-if="total === 0" class="st-empty">{{ queueMode ? 'No player is marked Not Found.' : unavailableOnly ? 'No player that is not on the hiscores matches that.' : claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
 
     <ul v-else-if="total != null" class="ap-list">
       <li v-for="p in rows" :key="p.id">
@@ -57,7 +57,7 @@
         <span class="ap-actions">
           <button class="btn btn-ghost ap-change" type="button" :aria-label="`Change the name of ${p.displayName}`" @click="changing = p">Change name</button>
           <button v-if="isOwner && queueMode" class="btn btn-ghost ap-change" type="button" :disabled="acting === p.id" :aria-label="`Move ${p.displayName} back to the main list`" @click="unmark(p)">Move back</button>
-          <button v-else-if="isOwner" class="btn btn-ghost ap-change" type="button" :disabled="acting === p.id" title="Set this profile aside in the not found queue, because its new name could not be verified" :aria-label="`Mark ${p.displayName} as not found`" @click="mark(p)">Not found</button>
+          <button v-else-if="isOwner" class="btn btn-ghost ap-change" type="button" :disabled="acting === p.id" title="Mark this player Not Found, because you cannot find their previous name" :aria-label="`Mark ${p.displayName} as not found`" @click="mark(p)">Not found</button>
         </span>
       </li>
     </ul>
@@ -192,7 +192,7 @@ async function mark(p) {
   acting.value = p.id
   try {
     await adminPlayersApi.markNotFound(p.id)
-    notice.value = `${p.displayName} is in the not found queue.`
+    notice.value = `${p.displayName} is now under Not Found.`
     error.value = ''
     await load(Math.max(1, pagesRead.value))
   } catch (err) {
