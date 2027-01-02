@@ -44,6 +44,7 @@
             <template v-else>Nothing is tracked under <b>{{ preview.newName }}</b> yet, so this profile is renamed. "{{ player.displayName }}" keeps leading to it.</template>
           </p>
           <p v-if="preview.leftOut" class="ap-note">{{ preview.leftOut }} of the newer profile's {{ preview.to.snapshots }} snapshots repeat or contradict the older history and are left out.</p>
+          <p v-if="preview.verified" class="ap-verified" role="status">Every skill has at least as much experience as this profile already had, so it is likely the same character.</p>
           <p v-for="w in preview.blockers" :key="w" class="cl-banner is-error" role="alert">{{ w }}</p>
           <template v-if="!preview.blockers.length && preview.warnings.length">
             <ul class="ap-warnings">

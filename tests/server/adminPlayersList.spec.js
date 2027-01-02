@@ -33,6 +33,18 @@ describe('Player Management list', () => {
     expect(res.players[0].unavailable).toEqual({ days: 5, since: 'd0' })
   })
 
+  it('keeps the profiles set aside as not found out of the main list, and shows only those in the review queue', async () => {
+    pool.query.mockResolvedValueOnce({ rows: [{ n: 0, queued: 2 }] }).mockResolvedValueOnce({ rows: [] })
+    const main = await listAllPlayers()
+    expect(pool.query.mock.calls[0][0]).toContain('p.nf_marked_at IS NULL')
+    expect(main.queued).toBe(2)
+    pool.query.mockClear()
+    pool.query.mockResolvedValueOnce({ rows: [{ n: 1, queued: 2 }] }).mockResolvedValueOnce({ rows: [{ ...row, nf_marked_at: 'd9' }] })
+    const queue = await listAllPlayers({ queue: true })
+    for (const [sql] of pool.query.mock.calls) expect(sql).toContain('p.nf_marked_at IS NOT NULL')
+    expect(queue.players[0].markedNotFound).toBe('d9')
+  })
+
   it('has no unavailable mark on a player that is being found', async () => {
     const [p] = await list([{ ...row, not_found_days: 0 }])
     expect(p.unavailable).toBeNull()

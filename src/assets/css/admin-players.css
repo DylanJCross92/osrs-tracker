@@ -47,10 +47,10 @@
 /* Phone and tablet: the name on its own line, the figures two by two under it. */
 @media (max-width: 900px) {
 .ap-list li { grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.4fr); row-gap: 8px; }
-.ap-who, .ap-change { grid-column: 2 / -1; }
+.ap-who, .ap-actions { grid-column: 2 / -1; }
 .ap-list li > .ap-stat:nth-child(odd) { grid-column: 2; }
 .ap-list li > .ap-stat:nth-child(even) { grid-column: 3; }
-.ap-change { justify-self: start; }
+.ap-actions { justify-content: flex-start; }
 }
 @media (max-width: 520px) {
 .ap-count { margin-left: 0; }
@@ -60,3 +60,12 @@
 }
 
 .ap-off { color: var(--rose, #d98a7a); }
+
+.ap-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ap-modes { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--border); }
+.ap-mode { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.ap-mode.is-on { color: var(--gold-bright); border-bottom-color: var(--gold); }
+.ap-mode-n { min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--panel-alt); color: var(--text); font-size: 0.74rem; text-align: center; font-variant-numeric: tabular-nums; }
+.ap-queue-note { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+
+.ap-verified { margin: 10px 0; color: var(--xp-green); font-size: 0.9rem; font-weight: 600; }

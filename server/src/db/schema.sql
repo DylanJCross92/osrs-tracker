@@ -1170,3 +1170,9 @@ FROM (
   ORDER BY pn.id, s2.captured_at
 ) g
 WHERE s.id = g.id AND s.gap_from IS NULL AND g.prev_at IS NOT NULL AND g.captured_at - g.prev_at > interval '36 hours';
+
+-- Player Management (site owner only): a profile whose new name could not be verified after a name change is set aside here, out of the main list, to be
+-- reviewed and corrected by hand. Cleared when the profile is found on the hiscores again or its name is changed.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS nf_marked_at TIMESTAMPTZ;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS nf_marked_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS players_nf_marked_idx ON players (nf_marked_at) WHERE nf_marked_at IS NOT NULL;

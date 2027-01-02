@@ -3,7 +3,7 @@ import { fetchHiscores, PlayerNotFoundError, HiscoresUnavailableError } from './
 import { dropFromList, recordSnapshot, updatePlayerInList } from './players.service.js'
 import { syncMilestonesSafe } from './milestones.service.js'
 import { AuthError } from './auth.service.js'
-import { cleanNewName, continuesFrom } from '../utils/renameRules.js'
+import { cleanNewName, continuesFrom, lowerSkills } from '../utils/renameRules.js'
 import { OFF_HISCORES_DAYS } from '../utils/hiscoresMiss.js'
 
 // The site team's "change name": a player changed their name in game, so TickGains has the old profile (with the history, owner, followers) and
@@ -29,11 +29,13 @@ const likeSafe = (s) => s.replace(/[\\%_]/g, '\\$&')
 const NAME_CLAIMS = `FROM profile_claims c JOIN players cp ON cp.id = c.player_id WHERE lower(cp.username) = lower(p.username) AND c.status = 'verified'`
 
 /** Every player on the site (or only the claimed ones), a page at a time, found by their name or a name they used to have. */
-export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claimed = false, unavailable = false } = {}) {
+export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claimed = false, unavailable = false, queue = false } = {}) {
   const term = String(q ?? '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40)
   const at = Math.max(1, Math.floor(Number(page)) || 1)
   const params = []
   let where = ONE_PER_NAME
+  // The review queue (profiles the owner could not verify) is its own list: they are in it, and not in the main one.
+  where += queue ? ' AND p.nf_marked_at IS NOT NULL' : ' AND p.nf_marked_at IS NULL'
   if (claimed) where += ` AND EXISTS (SELECT 1 ${NAME_CLAIMS})`
   // Not found on the hiscores for days in a row (most likely renamed in game), the same rule as the "Not on hiscores" tag on a profile.
   if (unavailable) where += ` AND p.mode = 'main' AND p.not_found_days >= ${OFF_HISCORES_DAYS}`
@@ -41,9 +43,9 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claime
     params.push(`%${likeSafe(term)}%`)
     where += ` AND (lower(p.username) LIKE $1 OR EXISTS (SELECT 1 FROM player_names a WHERE a.player_id = p.id AND lower(a.username) LIKE $1))`
   }
-  const count = await pool.query(`SELECT count(*)::int AS n FROM players p WHERE ${where}`, params)
+  const count = await pool.query(`SELECT count(*)::int AS n, (SELECT count(*)::int FROM players WHERE nf_marked_at IS NOT NULL) AS queued FROM players p WHERE ${where}`, params)
   const { rows } = await pool.query(
-    `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, p.not_found_days, p.not_found_since, s.overall_level, s.overall_xp,
+    `SELECT p.id, p.username, p.display_name, p.mode, p.created_at, p.last_checked_at, p.last_xp_gain_at, p.not_found_days, p.not_found_since, p.nf_marked_at, s.overall_level, s.overall_xp,
             f.overall_level AS first_level, f.overall_xp AS first_xp,
             EXISTS (SELECT 1 FROM players h WHERE lower(h.username) = lower(p.username) AND h.mode <> p.mode) AS both,
             (SELECT u.email FROM users u WHERE u.id IN (SELECT c.user_id ${NAME_CLAIMS}) LIMIT 1) AS owner,
@@ -61,6 +63,8 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claime
   )
   return {
     total: count.rows[0].n,
+    // How many profiles are waiting in the review queue.
+    queued: count.rows[0].queued ?? 0,
     page: at,
     pageSize: PAGE_SIZE,
     players: rows.map((r) => ({
@@ -81,6 +85,8 @@ export async function listAllPlayers({ q = '', sort = 'newest', page = 1, claime
       followers: r.followers,
       oldNames: r.old_names ?? [],
       // Not on the hiscores for this many days in a row and since when, or null.
+      // When the owner set it aside as not found (it is in the review queue), or null.
+      markedNotFound: r.nf_marked_at ?? null,
       unavailable: r.mode === 'main' && r.not_found_days >= OFF_HISCORES_DAYS ? { days: r.not_found_days, since: r.not_found_since } : null,
     })),
   }
@@ -143,6 +149,9 @@ async function plan(fromId, rawNewName) {
   const blockers = []
   let stats = null
   let odd = 0
+  let notAnswering = false
+  let notFound = false
+  let verified = false
 
   for (const t of to) {
     const f = from.find((r) => r.mode === t.mode)
@@ -160,16 +169,29 @@ async function plan(fromId, rawNewName) {
     try {
       stats = await fetchHiscores(newName, mode)
     } catch (err) {
-      if (err instanceof PlayerNotFoundError) warnings.push(`"${newName}" is not on the hiscores. Check the spelling; a new name can also take a while to show up.`)
-      else if (err instanceof HiscoresUnavailableError) warnings.push('The hiscores are not answering, so the new name could not be checked against them.')
+      // The new name has to be checked against the hiscores before anything is merged: without them there is nothing to show it is the same character.
+      if (err instanceof PlayerNotFoundError) notFound = true
+      if (err instanceof PlayerNotFoundError) blockers.push(`"${newName}" is not on the hiscores, so it cannot be verified as the same character. Check the spelling; a new name can also take a while to show up.`)
+      else if (err instanceof HiscoresUnavailableError) notAnswering = true
       else throw err
     }
     const latest = async (id) => (await pool.query('SELECT skills FROM snapshots WHERE player_id = $1 ORDER BY captured_at DESC LIMIT 1', [id])).rows[0]?.skills
     const before = await latest(main.id)
     const newer = to.find((r) => r.mode === mode)
     const after = stats?.skills ?? (newer ? await latest(newer.id) : null)
-    if (before && after && !continuesFrom(before, after)) {
-      warnings.push(`"${newName}" has less experience than "${main.username}" already had in at least one skill, so it looks like a different character.`)
+    // Is it the same character? Experience only goes up, so every skill must have at least as much XP under the new name as the profile already had.
+    // A skill with less is a different character's stats: that stops the change, there is no going ahead anyway.
+    const lower = before && after ? lowerSkills(before, after) : []
+    if (lower.length) {
+      const list = lower.slice(0, 3).map((l) => `${l.skill} ${l.after.toLocaleString('en-US')} against ${l.before.toLocaleString('en-US')}`).join(', ')
+      blockers.push(`"${newName}" cannot be the same character as "${main.username}": it has less experience in ${lower.length === 1 ? 'a skill' : `${lower.length} skills`} (${list}${lower.length > 3 ? ', …' : ''}).`)
+    } else if (!after) {
+      // (Not being on the hiscores has its own message already.)
+      if (!notFound) blockers.push(notAnswering ? 'The hiscores are not answering, so the new name cannot be verified right now. Try again in a few minutes.' : `"${newName}" could not be checked against anything, so it cannot be verified as the same character.`)
+    } else if (!before) {
+      warnings.push(`"${main.username}" has no saved stats to compare "${newName}" with, so nothing shows they are the same character.`)
+    } else {
+      verified = true
     }
     const { rows: alias } = await pool.query(
       `SELECT p.username FROM player_names a JOIN players p ON p.id = a.player_id
@@ -179,7 +201,7 @@ async function plan(fromId, rawNewName) {
     if (alias.length) warnings.push(`"${newName}" is an old name of ${alias[0].username}. Merging stops it from pointing there.`)
   }
 
-  return { newName, chosen, from, to, stats, odd, warnings, blockers }
+  return { newName, chosen, from, to, stats, odd, warnings, blockers, verified }
 }
 
 /** What the admin is shown before pressing Merge. */
@@ -193,6 +215,8 @@ export async function mergePreview(fromId, rawNewName) {
     leftOut: p.odd,
     warnings: p.warnings,
     blockers: p.blockers,
+    // Every skill has at least as much XP as the profile already had: likely the same character.
+    verified: p.verified && !p.blockers.length,
   }
 }
 
@@ -289,6 +313,8 @@ export async function mergePlayers(admin, fromId, rawNewName, { force = false } 
     await client.query('UPDATE players SET username = $2, display_name = $2 WHERE id = ANY($1::int[])', [kept.map((r) => r.id), newName])
     await client.query('UPDATE notifications SET subject = $2 WHERE lower(subject) = lower($1)', [chosen.username, newName])
     await client.query('UPDATE shared_plans SET rsn = $2 WHERE lower(rsn) = lower($1)', [chosen.username, newName])
+    // A corrected name takes the profile out of the review queue.
+    await client.query('UPDATE players SET nf_marked_at = NULL, nf_marked_by = NULL WHERE id = ANY($1::int[])', [kept.map((r) => r.id)])
     await client.query('COMMIT')
   } catch (err) {
     await client.query('ROLLBACK')
@@ -306,4 +332,18 @@ export async function mergePlayers(admin, fromId, rawNewName, { force = false } 
   }
   console.log(`[merge] "${chosen.username}" is now "${newName}" (player ${main.id}, ${gone.length} merged in, by account ${admin.id})`)
   return { username: newName, merged: gone.length > 0 }
+}
+
+/** The site owner sets a profile aside as "not found": its new name could not be verified. It leaves the main list for the review queue. */
+export async function markNotFound(owner, playerId) {
+  const { rows } = await pool.query('UPDATE players SET nf_marked_at = COALESCE(nf_marked_at, now()), nf_marked_by = $2 WHERE id = $1 RETURNING username', [playerId, owner.id])
+  if (!rows[0]) throw new AuthError('That player is not tracked.', 404)
+  return { username: rows[0].username }
+}
+
+/** Puts a profile from the review queue back in the main list. */
+export async function unmarkNotFound(playerId) {
+  const { rows } = await pool.query('UPDATE players SET nf_marked_at = NULL, nf_marked_by = NULL WHERE id = $1 RETURNING username', [playerId])
+  if (!rows[0]) throw new AuthError('That player is not tracked.', 404)
+  return { username: rows[0].username }
 }

@@ -387,7 +387,7 @@ export async function recordSnapshot(playerId, stats) {
   // The hiscores fetch already succeeded, note the check even if nothing changed (and that a Hardcore Worlds character was on the table).
   const checked = await pool.query(
     `WITH old AS (SELECT not_found_days, last_checked_at FROM players WHERE id = $1)
-     UPDATE players SET last_checked_at = now(), hardcore_misses = 0, hardcore_miss_at = NULL, not_found_days = 0, not_found_since = NULL, not_found_at = NULL
+     UPDATE players SET last_checked_at = now(), hardcore_misses = 0, hardcore_miss_at = NULL, not_found_days = 0, not_found_since = NULL, not_found_at = NULL, nf_marked_at = NULL, nf_marked_by = NULL
      WHERE id = $1 RETURNING mode, hardcore_status, (SELECT not_found_days FROM old) AS was_missing_days, (SELECT last_checked_at FROM old) AS was_checked_at`,
     [playerId],
   )

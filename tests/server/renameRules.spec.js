@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RENAME_COOLDOWN_DAYS, cleanNewName, continuesFrom, renameWaitDays } from '../../server/src/utils/renameRules.js'
+import { RENAME_COOLDOWN_DAYS, cleanNewName, continuesFrom, lowerSkills, renameWaitDays } from '../../server/src/utils/renameRules.js'
 
 describe('cleanNewName', () => {
   it('keeps a name the game allows, trimmed and with single spaces', () => {
@@ -41,5 +41,13 @@ describe('renameWaitDays', () => {
   it('counts the days left, rounding up', () => {
     expect(renameWaitDays(new Date(now - 1 * day), now)).toBe(RENAME_COOLDOWN_DAYS - 1)
     expect(renameWaitDays(new Date(now - RENAME_COOLDOWN_DAYS * day + 1000), now)).toBe(1)
+  })
+})
+
+describe('lowerSkills', () => {
+  it('names each skill with less XP now than before', () => {
+    expect(lowerSkills({ Attack: { xp: 1000 }, Magic: { xp: 900 } }, { Attack: { xp: 999 }, Magic: { xp: 9000 } })).toEqual([{ skill: 'Attack', before: 1000, after: 999 }])
+    expect(lowerSkills({ Attack: { xp: 1000 } }, { Attack: { xp: 1000 } })).toEqual([])
+    expect(lowerSkills({}, {})).toEqual([])
   })
 })

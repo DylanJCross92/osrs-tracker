@@ -7,6 +7,13 @@
       </div>
     </header>
 
+    <!-- The site owner also has the review queue: profiles set aside because their new name could not be verified. -->
+    <div v-if="isOwner" class="ap-modes" role="tablist" aria-label="Which list">
+      <button type="button" role="tab" class="ap-mode" :class="{ 'is-on': !queueMode }" :aria-selected="!queueMode" @click="queueMode = false">All players</button>
+      <button type="button" role="tab" class="ap-mode" :class="{ 'is-on': queueMode }" :aria-selected="queueMode" @click="queueMode = true">Not found queue<span v-if="queued" class="ap-mode-n">{{ queued }}</span></button>
+    </div>
+    <p v-if="queueMode" class="ap-queue-note">Profiles you could not verify a new name for. Correct the name when you find it, or move one back to the main list.</p>
+
     <div class="ap-tools">
       <input v-model="query" class="st-search ap-search" type="search" placeholder="Name or old name" aria-label="Search players by name or old name" />
       <select v-model="sort" class="su-sort" aria-label="Sort by">
@@ -16,14 +23,14 @@
         <option value="checked">Recently checked</option>
       </select>
       <label class="ap-claimed"><input v-model="claimedOnly" type="checkbox" /> Claimed only</label>
-      <label class="ap-claimed"><input v-model="unavailableOnly" type="checkbox" /> Not on hiscores</label>
+      <label v-if="!queueMode" class="ap-claimed"><input v-model="unavailableOnly" type="checkbox" /> Not on hiscores</label>
       <span v-if="total != null" class="ap-count">{{ total.toLocaleString('en-US') }} {{ total === 1 ? 'player' : 'players' }}</span>
     </div>
 
     <p v-if="notice" class="cl-banner" role="status">{{ notice }}</p>
     <p v-if="error" class="cl-banner is-error" role="alert">{{ error }}</p>
     <p v-if="total == null && !error" class="st-empty">Loading…</p>
-    <p v-else-if="total === 0" class="st-empty">{{ unavailableOnly ? 'No player that is not on the hiscores matches that.' : claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
+    <p v-else-if="total === 0" class="st-empty">{{ queueMode ? 'Nothing is waiting in the queue.' : unavailableOnly ? 'No player that is not on the hiscores matches that.' : claimedOnly ? 'No claimed player matches that.' : 'No player matches that.' }}</p>
 
     <ul v-else-if="total != null" class="ap-list">
       <li v-for="p in rows" :key="p.id">
@@ -35,6 +42,7 @@
           </span>
           <small v-if="p.oldNames.length">was {{ p.oldNames.join(', ') }}</small>
           <small v-if="p.owner">Owned by {{ p.owner }}</small>
+          <small v-if="p.markedNotFound" class="ap-off">Marked not found on {{ day(p.markedNotFound) }}</small>
           <small v-if="p.unavailable" class="ap-off">Not on the hiscores for {{ p.unavailable.days }} {{ p.unavailable.days === 1 ? 'day' : 'days' }}, since {{ day(p.unavailable.since) }}</small>
         </span>
         <span class="ap-stat"><b>{{ p.level == null ? '–' : p.level.toLocaleString('en-US') }}</b><small>Total level</small></span>
@@ -46,7 +54,11 @@
         <span class="ap-stat"><b>{{ p.checked ? ago(p.checked) : '–' }}</b><small>Last checked</small></span>
         <span class="ap-stat ap-more"><b>{{ p.followers }}</b><small>Followers</small></span>
         <span class="ap-stat ap-more"><b>{{ day(p.added) }}</b><small>Added</small></span>
-        <button class="btn btn-ghost ap-change" type="button" :aria-label="`Change the name of ${p.displayName}`" @click="changing = p">Change name</button>
+        <span class="ap-actions">
+          <button class="btn btn-ghost ap-change" type="button" :aria-label="`Change the name of ${p.displayName}`" @click="changing = p">Change name</button>
+          <button v-if="isOwner && queueMode" class="btn btn-ghost ap-change" type="button" :disabled="acting === p.id" :aria-label="`Move ${p.displayName} back to the main list`" @click="unmark(p)">Move back</button>
+          <button v-else-if="isOwner" class="btn btn-ghost ap-change" type="button" :disabled="acting === p.id" title="Set this profile aside in the not found queue, because its new name could not be verified" :aria-label="`Mark ${p.displayName} as not found`" @click="mark(p)">Not found</button>
+        </span>
       </li>
     </ul>
 
@@ -69,12 +81,19 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import HardcoreTag from '@/components/HardcoreTag.vue'
 import ChangeNameDialog from '@/components/admin/players/ChangeNameDialog.vue'
 import { adminPlayersApi } from '@/api/adminPlayers'
+import { useAuth } from '@/composables/useAuth'
 import { formatXp } from '@/utils/osrsSkills'
 import { formatRelative } from '@/utils/time'
 import { setPageMeta } from '@/utils/pageMeta'
 
 setPageMeta({ title: 'Player Management', description: 'Every player on the site.', path: '/admin/players', noindex: true })
 
+const { user } = useAuth()
+// Only the site owner can set profiles aside and see the queue (the server enforces it too).
+const isOwner = computed(() => !!user.value?.roles?.includes('owner'))
+const queueMode = ref(false)
+const queued = ref(0)
+const acting = ref(null)
 const query = ref('')
 const sort = ref('newest')
 const claimedOnly = ref(false)
@@ -121,6 +140,7 @@ async function read(wanted, from, count) {
     } while (++page < from + count && (page - 1) * answer.pageSize < answer.total)
     rows.value = unique(from === 1 ? found : [...rows.value, ...found])
     total.value = answer.total
+    queued.value = answer.queued ?? 0
     pageSize.value = answer.pageSize
     pagesRead.value = page - 1
     shown = wanted
@@ -137,7 +157,7 @@ async function read(wanted, from, count) {
     look()
   }
 }
-const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value, ...(claimedOnly.value && { claimed: true }), ...(unavailableOnly.value && { unavailable: true }) }, 1, count)
+const load = (count = 1) => read({ q: query.value.trim(), sort: sort.value, ...(claimedOnly.value && { claimed: true }), ...(unavailableOnly.value && !queueMode.value && { unavailable: true }), ...(queueMode.value && { queue: true }) }, 1, count)
 const more = () => {
   if (!busy.value && hasMore.value) read(shown, pagesRead.value + 1, 1)
 }
@@ -156,7 +176,7 @@ watch(query, () => {
   clearTimeout(timer)
   timer = setTimeout(() => load(), 250)
 })
-watch([sort, claimedOnly, unavailableOnly], () => load())
+watch([sort, claimedOnly, unavailableOnly, queueMode], () => load())
 onMounted(() => {
   // Started a good way before the end is reached, so scrolling does not stop to wait.
   if (watches) observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && more(), { rootMargin: '600px 0px' })
@@ -166,6 +186,32 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   observer?.disconnect()
 })
+
+// Sets a profile aside in the queue (or puts it back). It leaves this list at once, and the list is read again to keep the place in it.
+async function mark(p) {
+  acting.value = p.id
+  try {
+    await adminPlayersApi.markNotFound(p.id)
+    notice.value = `${p.displayName} is in the not found queue.`
+    error.value = ''
+    await load(Math.max(1, pagesRead.value))
+  } catch (err) {
+    error.value = err.message
+  }
+  acting.value = null
+}
+async function unmark(p) {
+  acting.value = p.id
+  try {
+    await adminPlayersApi.unmarkNotFound(p.id)
+    notice.value = `${p.displayName} is back in the main list.`
+    error.value = ''
+    await load(Math.max(1, pagesRead.value))
+  } catch (err) {
+    error.value = err.message
+  }
+  acting.value = null
+}
 
 function done(message) {
   changing.value = null

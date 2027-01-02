@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pool } from '../../server/src/db.js'
-import { fetchHiscores, PlayerNotFoundError } from '../../server/src/services/osrsHiscores.service.js'
+import { fetchHiscores, HiscoresUnavailableError, PlayerNotFoundError } from '../../server/src/services/osrsHiscores.service.js'
 import { dropFromList, recordSnapshot } from '../../server/src/services/players.service.js'
 import { mergePlayers, mergePreview } from '../../server/src/services/playerMerge.service.js'
 
@@ -65,15 +65,33 @@ describe('changing a player\'s name for them', () => {
     expect((await mergePreview(1, 'New Name')).blockers).toEqual([])
   })
 
-  it('asks for a go-ahead when the new name looks like someone else or is not on the hiscores', async () => {
+  it('stops, even with a go-ahead, when the new name has less experience than the profile already had: it cannot be the same character', async () => {
     database({ before: xp(5000) })
-    await expect(mergePlayers(admin, 1, 'New Name')).rejects.toMatchObject({ status: 409, code: 'needs_force' })
+    const preview = await mergePreview(1, 'New Name')
+    expect(preview.verified).toBe(false)
+    expect(preview.blockers[0]).toMatch(/cannot be the same character.*less experience/)
+    await expect(mergePlayers(admin, 1, 'New Name')).rejects.toMatchObject({ status: 409 })
+    await expect(mergePlayers(admin, 1, 'New Name', { force: true })).rejects.toMatchObject({ status: 409 })
     expect(pool.connect).not.toHaveBeenCalled()
+  })
+
+  it('stops when the new name is not on the hiscores, or they are not answering, because nothing shows it is the same character', async () => {
     fetchHiscores.mockRejectedValue(new PlayerNotFoundError('New Name'))
+    database({ to: [] })
+    const preview = await mergePreview(1, 'New Name')
+    expect(preview.blockers[0]).toMatch(/not on the hiscores, so it cannot be verified/)
+    await expect(mergePlayers(admin, 1, 'New Name', { force: true })).rejects.toMatchObject({ status: 409 })
+    fetchHiscores.mockRejectedValue(new HiscoresUnavailableError())
+    database({ to: [] })
+    expect((await mergePreview(1, 'New Name')).blockers[0]).toMatch(/not answering, so the new name cannot be verified/)
+    expect(pool.connect).not.toHaveBeenCalled()
+  })
+
+  it('says it is likely the same character when every skill has at least as much experience', async () => {
     database()
     const preview = await mergePreview(1, 'New Name')
-    expect(preview.warnings[0]).toMatch(/not on the hiscores/)
-    await expect(mergePlayers(admin, 1, 'New Name', { force: true })).resolves.toMatchObject({ merged: true })
+    expect(preview.verified).toBe(true)
+    expect(preview.blockers).toEqual([])
   })
 
   it('refuses a name the game does not allow, the same name, and a player that is gone', async () => {
