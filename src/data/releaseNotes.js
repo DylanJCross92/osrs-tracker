@@ -16,6 +16,13 @@ const mine = (label, tab = '') => ({ label, profile: tab })
 
 export const RELEASE_NOTES = [
   {
+    date: '2027-01-02',
+    items: [
+      { kind: 'new', text: 'Clan members can now say Going or Maybe to an event on the clan calendar, one day at a time. Everyone sees how many are coming, and members see who when they hover the event.', link: go('Clans', '/clans') },
+      { kind: 'new', text: 'A clan\'s Overview now has a Coming up section with the next few events, competitions and bingos, so you can say you are coming without opening the calendar.', link: go('Clans', '/clans') },
+    ],
+  },
+  {
     date: '2027-01-01',
     items: [
       { kind: 'new', text: 'Clans now have a calendar. The owner and moderators add events (a mass, a learner session, a movie night, a weekly Boss of the Week), and everyone sees them in their own time zone next to the clan\'s competitions and bingos, by week, month or as a list, with the details when you hover an event. Repeating events keep the same time of day through daylight saving, and the calendar can be subscribed to from Google Calendar, Apple Calendar or Outlook. Clans with a Discord channel connected get a reminder before each event starts (this can be switched off in the clan settings).', link: go('Clans', '/clans') },

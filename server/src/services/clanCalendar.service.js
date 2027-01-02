@@ -1,5 +1,5 @@
 import { pool } from '../db.js'
-import { ClanError } from './clans.service.js'
+import { ClanError, ownedPlayerIds } from './clans.service.js'
 import { enqueueClanEvent } from './clanEvents.service.js'
 import { buildIcs, cleanEvent, occurrences, remindersDue } from '../utils/clanCalendar.js'
 
@@ -60,7 +60,7 @@ async function racesIn(clan, from, to) {
 }
 
 /** What is on in a window (milliseconds, at most 62 days): the clan's events (repeating ones expanded) and its competitions and bingos. */
-export async function calendarFor(clan, fromMs, toMs) {
+export async function calendarFor(clan, fromMs, toMs, viewer = {}) {
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || toMs <= fromMs) throw new ClanError('Ask for a range of dates.')
   if (toMs - fromMs > 62 * DAY) throw new ClanError('Ask for two months at most.')
   const events = await eventsOf(clan.id)
@@ -71,6 +71,8 @@ export async function calendarFor(clan, fromMs, toMs) {
     }
   }
   items.sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  const answers = await rsvpsFor(items, viewer)
+  for (const it of items) it.rsvp = answers.get(`${it.id}:${Date.parse(it.startsAt)}`) || { going: 0, maybe: 0, mine: null, names: null }
   const races = (await racesIn(clan, fromMs, toMs)).map((r) => ({ ...r, startsAt: new Date(r.startsAt).toISOString(), endsAt: new Date(r.endsAt).toISOString() }))
   return { events: items, races }
 }
@@ -117,13 +119,15 @@ async function ownEvent(clan, id) {
 
 /** Changes an event. Taking away its old skipped days is right: a new start time makes the old ones meaningless. */
 export async function updateEvent(clan, id, body) {
-  await ownEvent(clan, id)
+  const existing = asEvent(await ownEvent(clan, id))
   const v = checked(body)
   const { rows } = await pool.query(
     `UPDATE clan_calendar_events SET title = $3, kind = $4, description = $5, location = $6, starts_at = $7, ends_at = $8, tz = $9, repeat_every = $10, repeat_until = $11,
        remind_minutes = $12, skipped = '[]'::jsonb WHERE id = $1 AND clan_id = $2 RETURNING *`,
     [Number(id), clan.id, v.title, v.kind, v.description, v.location, new Date(v.startsAt), v.endsAt != null ? new Date(v.endsAt) : null, v.tz, v.repeatEvery, v.repeatUntil != null ? new Date(v.repeatUntil) : null, v.remindMinutes],
   )
+  // Answers belong to the days as they were: when the start time moves they no longer mean anything.
+  if (new Date(v.startsAt).getTime() !== existing.startsAt) await pool.query('DELETE FROM clan_event_rsvps WHERE event_id = $1', [Number(id)])
   return { event: shape(asEvent(rows[0])) }
 }
 
@@ -135,6 +139,7 @@ export async function skipOccurrence(clan, id, at) {
   if (!e.repeatEvery) throw new ClanError('Only a repeating event can skip one day. Delete this event instead.')
   if (!occurrences(e, start, start + 1).some((o) => o.start === start)) throw new ClanError('That event does not happen then.')
   await pool.query(`UPDATE clan_calendar_events SET skipped = skipped || $3::jsonb WHERE id = $1 AND clan_id = $2`, [e.id, clan.id, JSON.stringify([start])])
+  await pool.query('DELETE FROM clan_event_rsvps WHERE event_id = $1 AND starts_at = $2', [e.id, new Date(start)])
   return { skipped: true }
 }
 
@@ -144,6 +149,67 @@ export async function deleteEvent(clan, id) {
   return { deleted: true }
 }
 
+// --- saying you are coming ---------------------------------------------------------------------------------------------------------------
+
+const ANSWERS = ['going', 'maybe']
+// How long an event with no end time counts as still on, for answering and for "next up".
+export const OPEN_AFTER_MS = 3 * 3_600_000
+const NAMES_SHOWN = 12
+
+/**
+ * The answers for the days in `items` (their `id` and `startsAt`), as a Map of "id:startMs" -> { going, maybe, mine, names }. Everyone gets the counts;
+ * `names` (up to a dozen each, by the time they answered) only goes to clan members (`viewer.member`), and `mine` is the viewer's own answer.
+ */
+export async function rsvpsFor(items, viewer = {}) {
+  const out = new Map()
+  const ids = [...new Set(items.map((i) => i.id).filter(Number.isInteger))]
+  if (!ids.length) return out
+  const starts = items.map((i) => Date.parse(i.startsAt))
+  const { rows } = await pool.query(
+    `SELECT r.event_id, r.starts_at, r.user_id, r.answer, p.display_name AS name FROM clan_event_rsvps r LEFT JOIN players p ON p.id = r.player_id
+     WHERE r.event_id = ANY($1::int[]) AND r.starts_at >= $2 AND r.starts_at <= $3 ORDER BY r.created_at`,
+    [ids, new Date(Math.min(...starts)), new Date(Math.max(...starts))],
+  )
+  for (const r of rows) {
+    const key = `${r.event_id}:${new Date(r.starts_at).getTime()}`
+    const got = out.get(key) || { going: 0, maybe: 0, mine: null, names: viewer.member ? { going: [], maybe: [] } : null }
+    got[r.answer]++
+    if (viewer.userId && r.user_id === viewer.userId) got.mine = r.answer
+    if (got.names && got.names[r.answer].length < NAMES_SHOWN) got.names[r.answer].push(r.name || 'A member')
+    out.set(key, got)
+  }
+  return out
+}
+
+/**
+ * A member's answer for one day of an event: 'going', 'maybe', or 'none' to take it back. Only members answer, only for days that are on the calendar and
+ * not over. Returns the day's counts so the page can show them at once.
+ */
+export async function setRsvp(clan, user, role, id, at, answer) {
+  if (!role) throw new ClanError('Only members of this clan can say they are coming.', 403)
+  if (answer !== 'none' && !ANSWERS.includes(answer)) throw new ClanError('Say going, maybe or none.')
+  const row = await ownEvent(clan, id)
+  const e = asEvent(row)
+  const start = new Date(at).getTime()
+  const day = Number.isFinite(start) ? occurrences(e, start, start + 1).find((o) => o.start === start) : null
+  if (!day) throw new ClanError('That event does not happen then.')
+  if ((day.end ?? day.start + OPEN_AFTER_MS) < Date.now()) throw new ClanError('That event is over.')
+  if (answer === 'none') {
+    await pool.query('DELETE FROM clan_event_rsvps WHERE event_id = $1 AND starts_at = $2 AND user_id = $3', [e.id, new Date(start), user.id])
+  } else {
+    // The answer is filed under the member's own player in this clan (the owner may have none there).
+    const owned = await ownedPlayerIds(user.id)
+    const { rows: mine } = owned.length ? await pool.query('SELECT player_id FROM clan_members WHERE clan_id = $1 AND player_id = ANY($2::int[]) LIMIT 1', [clan.id, owned]) : { rows: [] }
+    await pool.query(
+      `INSERT INTO clan_event_rsvps (event_id, starts_at, user_id, player_id, answer) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (event_id, starts_at, user_id) DO UPDATE SET answer = EXCLUDED.answer, player_id = EXCLUDED.player_id`,
+      [e.id, new Date(start), user.id, mine[0]?.player_id ?? null, answer],
+    )
+  }
+  const got = (await rsvpsFor([{ id: e.id, startsAt: new Date(start).toISOString() }], { userId: user.id, member: true })).get(`${e.id}:${start}`)
+  return { rsvp: got || { going: 0, maybe: 0, mine: null, names: { going: [], maybe: [] } } }
+}
+
 // --- Discord reminders ------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -151,6 +217,8 @@ export async function deleteEvent(clan, id) {
  * only ever reminded once per occurrence (the key holds the event and its start). An event added after its reminder time gets no late reminder.
  */
 export async function queueCalendarReminders(now = Date.now()) {
+  // Answers for days well in the past are of no use any more.
+  await pool.query(`DELETE FROM clan_event_rsvps WHERE starts_at < $1`, [new Date(now - 60 * DAY)])
   const { rows } = await pool.query(
     `SELECT e.* FROM clan_calendar_events e JOIN clans c ON c.id = e.clan_id
      WHERE c.discord_webhook IS NOT NULL AND COALESCE((c.discord_settings ->> 'calendar')::boolean, true) AND e.remind_minutes > 0

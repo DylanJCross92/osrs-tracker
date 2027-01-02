@@ -12,7 +12,7 @@ import { getClanActivity } from '../services/clanActivity.service.js'
 import { assignPlayer, cancelBingo, createBingo, getBingo, listClanBingo, tickTile, untickTile } from '../services/bingo.service.js'
 import { importProgress, previewWomGroup, startWomImport } from '../services/clanImport.service.js'
 import { connectWebhook, disconnectWebhook, sendTest, updateSettings } from '../services/clanDiscord.service.js'
-import { addEvent, calendarFor, deleteEvent, icsFor, skipOccurrence, updateEvent } from '../services/clanCalendar.service.js'
+import { addEvent, calendarFor, deleteEvent, icsFor, setRsvp, skipOccurrence, updateEvent } from '../services/clanCalendar.service.js'
 import { pool } from '../db.js'
 
 export const clansRouter = Router()
@@ -21,6 +21,7 @@ const createLimiter = rateLimit({ windowMs: 3_600_000, max: 10, message: 'Too ma
 // Joining may add a player and ask the hiscores about them, so it is limited per address.
 const joinLimiter = rateLimit({ windowMs: 3_600_000, max: 30, message: 'Too many join attempts, please try again later.' })
 const checkLimiter = rateLimit({ windowMs: 3_600_000, max: 200, message: 'Too many checks, please try again later.' })
+const rsvpLimiter = rateLimit({ windowMs: 3_600_000, max: 300, message: 'Too many answers, please try again later.' })
 const manageLimiter = rateLimit({ windowMs: 3_600_000, max: 120, message: 'Too many changes, please try again later.' })
 
 const handle = (fn) => async (req, res, next) => {
@@ -266,7 +267,7 @@ clansRouter.get('/clans/:slug/calendar', attachUser, handle(async (req, res) => 
   if (!clan) return
   const role = await roleOf(clan, req.user?.id)
   res.set('Cache-Control', 'no-store')
-  res.json({ ...(await calendarFor(clan, Date.parse(String(req.query.from)), Date.parse(String(req.query.to)))), viewer: { role, canManage: canManage(role) } })
+  res.json({ ...(await calendarFor(clan, Date.parse(String(req.query.from)), Date.parse(String(req.query.to)), { userId: req.user?.id, member: Boolean(role) })), viewer: { role, canManage: canManage(role) } })
 }))
 
 clansRouter.get('/clans/:slug/calendar.ics', async (req, res, next) => {
@@ -290,6 +291,13 @@ clansRouter.post('/clans/:slug/calendar/:id', attachUser, requireUser, manageLim
   const clan = await clanAs(req, res, { manage: true })
   if (!clan) return
   res.json(await updateEvent(clan, req.params.id, req.body))
+}))
+
+// Members say whether they are coming to one day of an event: { at: the day's start, answer: 'going' | 'maybe' | 'none' }.
+clansRouter.post('/clans/:slug/calendar/:id/rsvp', attachUser, requireUser, rsvpLimiter, handle(async (req, res) => {
+  const clan = await clanAs(req, res)
+  if (!clan) return
+  res.json(await setRsvp(clan, req.user, await roleOf(clan, req.user.id), req.params.id, req.body?.at, req.body?.answer))
 }))
 
 clansRouter.post('/clans/:slug/calendar/:id/skip', attachUser, requireUser, manageLimiter, handle(async (req, res) => {

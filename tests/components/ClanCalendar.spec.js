@@ -4,13 +4,15 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ClanCalendar from '@/components/clans/ClanCalendar.vue'
 import { clansApi } from '@/api/clans'
 
-vi.mock('@/api/clans', () => ({ clansApi: { calendar: vi.fn(), calendarAdd: vi.fn(), calendarUpdate: vi.fn(), calendarSkip: vi.fn(), calendarDelete: vi.fn(), calendarFeed: vi.fn(() => 'https://tickgains.com/api/clans/c/calendar.ics') } }))
+vi.mock('@/api/clans', () => ({ clansApi: { calendar: vi.fn(), calendarRsvp: vi.fn(), calendarAdd: vi.fn(), calendarUpdate: vi.fn(), calendarSkip: vi.fn(), calendarDelete: vi.fn(), calendarFeed: vi.fn(() => 'https://tickgains.com/api/clans/c/calendar.ics') } }))
 vi.mock('@/utils/analytics', () => ({ track: vi.fn() }))
 
 const now = new Date()
 const soon = (days, hour = 19) => new Date(now.getFullYear(), now.getMonth(), Math.min(now.getDate() + days, 27), hour).toISOString()
 const botw = { id: 5, title: 'BOTW', kind: 'contest', description: '', location: 'World 330', startsAt: soon(0), endsAt: null, tz: 'UTC', repeatEvery: 1, repeatUntil: null, remindMinutes: 60, repeats: true, firstStartsAt: soon(0) }
 const movie = { id: 6, title: 'Movie night', kind: 'social', description: 'Bring snacks', location: '', startsAt: soon(0, 21), endsAt: null, tz: 'UTC', repeatEvery: 0, repeatUntil: null, remindMinutes: 0, repeats: false, firstStartsAt: soon(0, 21) }
+// An event still to come, whatever day of the month the tests run on (the month's own fixtures above stop at the 27th).
+const inTwoHours = new Date(Date.now() + 2 * 3_600_000).toISOString()
 const race = { kind: 'competition', id: 9, title: 'Mining race', status: 'running', startsAt: soon(0, 6), endsAt: soon(0, 8), url: '/competitions/9' }
 
 const mountIt = (viewer = { canManage: true }, extra = {}, options = {}) => {
@@ -102,6 +104,26 @@ describe('the clan calendar', () => {
     const [, from, to] = clansApi.calendar.mock.calls.at(-1)
     expect(Math.round((new Date(to) - new Date(from)) / 86_400_000)).toBe(42)
     expect(w.find('[aria-label="Next 6 weeks"]').exists()).toBe(true)
+  })
+
+  it('lets a member say they are coming, and shows the new count at once', async () => {
+    const mine = { going: 1, maybe: 0, mine: 'going', names: { going: ['Me'], maybe: [] } }
+    clansApi.calendarRsvp.mockResolvedValue({ rsvp: mine })
+    const w = mountIt({ role: 'member', canManage: false }, { events: [{ ...movie, startsAt: inTwoHours, repeats: false, rsvp: { going: 0, maybe: 0, mine: null, names: { going: [], maybe: [] } } }], races: [] })
+    await flushPromises()
+    expect(w.find('.crsvp-count').exists()).toBe(false)
+    await w.findAll('.crsvp-btn')[0].trigger('click')
+    await flushPromises()
+    expect(clansApi.calendarRsvp).toHaveBeenCalledWith('c', 6, inTwoHours, 'going')
+    expect(w.find('.crsvp-count').text()).toBe('1 going')
+    expect(w.find('.crsvp-btn.on').text()).toBe('Going')
+  })
+
+  it('shows a visitor the counts but no buttons', async () => {
+    const w = mountIt({ role: null, canManage: false }, { events: [{ ...movie, startsAt: inTwoHours, repeats: false, rsvp: { going: 4, maybe: 0, mine: null, names: null } }], races: [] })
+    await flushPromises()
+    expect(w.find('.crsvp-btn').exists()).toBe(false)
+    expect(w.find('.crsvp-count').text()).toBe('4 going')
   })
 
   it('remembers the view for next time', async () => {

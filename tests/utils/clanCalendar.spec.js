@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIST_DAYS, blankForm, bodyFromForm, dayKey, formFromEvent, fromLocalInput, itemDetails, itemsByDay, monthGrid, rangeTitle, toLocalInput, weekDays, weekStart } from '@/utils/clanCalendar'
+import { LIST_DAYS, isOpen, nextUp, rsvpText, whenText, whoText, blankForm, bodyFromForm, dayKey, formFromEvent, fromLocalInput, itemDetails, itemsByDay, monthGrid, rangeTitle, toLocalInput, weekDays, weekStart } from '@/utils/clanCalendar'
 
 describe('the month grid', () => {
   it('starts on a Sunday and fills whole weeks', () => {
@@ -124,5 +124,54 @@ describe('weeks and stretches of days', () => {
   })
   it('shows six weeks of the list at a time', () => {
     expect(LIST_DAYS).toBe(42)
+  })
+})
+
+describe('answers and what is coming up', () => {
+  it('writes who is coming, with names only when there are some', () => {
+    expect(whoText(3, ['Ann', 'Bob', 'Cy'])).toBe('Ann, Bob, Cy')
+    expect(whoText(15, ['Ann', 'Bob'])).toBe('Ann, Bob and 13 more')
+    expect(whoText(4, null)).toBe('4')
+    expect(rsvpText({ going: 5, maybe: 2 })).toBe('5 going · 2 maybe')
+    expect(rsvpText({ going: 0, maybe: 1 })).toBe('1 maybe')
+    expect(rsvpText({ going: 0, maybe: 0 })).toBe('')
+    expect(rsvpText(null)).toBe('')
+  })
+  it('adds who is coming to an event\'s hover card, naming them when the names are there', () => {
+    const at = new Date(2027, 1, 5, 13).getTime()
+    const item = { type: 'event', title: 'Mass', at, kind: 'mass', repeats: false, location: '', description: '', raw: {}, rsvp: { going: 3, maybe: 1, names: { going: ['Ann', 'Bob'], maybe: ['Cy'] } } }
+    expect(Object.fromEntries(itemDetails(item).rows)).toMatchObject({ Going: 'Ann, Bob and 1 more', Maybe: 'Cy' })
+    expect(Object.fromEntries(itemDetails({ ...item, rsvp: { going: 3, maybe: 0, names: null } }).rows)).toMatchObject({ Going: '3' })
+    expect(itemDetails({ ...item, rsvp: null }).rows.map(([l]) => l)).toEqual(['When'])
+  })
+  it('lets a day be answered until it is over (three hours after the start when there is no end)', () => {
+    const now = Date.parse('2027-02-05T12:00:00Z')
+    expect(isOpen({ at: now + 3_600_000, endsAt: null }, now)).toBe(true)
+    expect(isOpen({ at: now - 2 * 3_600_000, endsAt: null }, now)).toBe(true)
+    expect(isOpen({ at: now - 4 * 3_600_000, endsAt: null }, now)).toBe(false)
+    expect(isOpen({ at: now - 4 * 3_600_000, endsAt: now + 1 }, now)).toBe(true)
+  })
+  it('picks the next few things: events still on or to come, and competitions that have not started', () => {
+    const now = Date.parse('2027-02-05T12:00:00Z')
+    const iso = (h) => new Date(now + h * 3_600_000).toISOString()
+    const events = [
+      { id: 1, title: 'Over', kind: 'mass', startsAt: iso(-10), endsAt: iso(-9) },
+      { id: 2, title: 'On now', kind: 'mass', startsAt: iso(-1), endsAt: iso(1) },
+      { id: 3, title: 'Later', kind: 'social', startsAt: iso(30) },
+      { id: 4, title: 'Soon', kind: 'learner', startsAt: iso(2) },
+    ]
+    const races = [{ kind: 'competition', id: 9, title: 'Race', status: 'scheduled', startsAt: iso(5), endsAt: iso(50), url: '/competitions/9' }, { kind: 'bingo', id: 8, title: 'Running', status: 'running', startsAt: iso(-20), endsAt: iso(50), url: '/x' }]
+    const out = nextUp(events, races, now, 3)
+    expect(out.map((i) => i.title)).toEqual(['On now', 'Soon', 'Race'])
+    expect(nextUp(events, races, now, 10).map((i) => i.title)).toEqual(['On now', 'Soon', 'Race', 'Later'])
+  })
+  it('says when: on now, today, tomorrow or the day', () => {
+    const now = new Date(2027, 1, 5, 12)
+    const at = (d, h) => new Date(2027, 1, d, h).getTime()
+    expect(whenText({ type: 'event', at: at(5, 11) }, now)).toBe('On now')
+    expect(whenText({ type: 'event', at: at(5, 19) }, now)).toMatch(/^Today, /)
+    expect(whenText({ type: 'event', at: at(6, 19) }, now)).toMatch(/^Tomorrow, /)
+    expect(whenText({ type: 'event', at: at(9, 19) }, now)).toMatch(/^Tue, Feb 9, /)
+    expect(whenText({ type: 'race', at: at(5, 11) }, now)).toMatch(/^Today, /)
   })
 })

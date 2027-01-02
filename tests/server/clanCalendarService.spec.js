@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const query = vi.fn()
 vi.mock('../../server/src/db.js', () => ({ pool: { query } }))
 const enqueue = vi.fn(async () => true)
+const ownedPlayerIds = vi.fn(async () => [7])
+vi.mock('../../server/src/services/clans.service.js', async (orig) => ({ ...(await orig()), ownedPlayerIds }))
 vi.mock('../../server/src/services/clanEvents.service.js', () => ({ enqueueClanEvent: enqueue }))
 
-const { addEvent, calendarFor, deleteEvent, queueCalendarReminders, skipOccurrence, updateEvent } = await import('../../server/src/services/clanCalendar.service.js')
+const { addEvent, calendarFor, deleteEvent, queueCalendarReminders, rsvpsFor, setRsvp, skipOccurrence, updateEvent } = await import('../../server/src/services/clanCalendar.service.js')
 
 const clan = { id: 3, slug: 'iron-clan', name: 'Iron Clan' }
 const HOUR = 3_600_000
@@ -73,7 +75,10 @@ describe('changing it', () => {
   it('skips one real occurrence of a repeating event and refuses anything else', async () => {
     query.mockResolvedValue({ rows: [row()] })
     await expect(skipOccurrence(clan, 11, '2027-02-12T00:00:00Z')).resolves.toEqual({ skipped: true })
-    expect(JSON.parse(query.mock.calls.at(-1)[1][2])).toEqual([Date.parse('2027-02-12T00:00:00Z')])
+    const set = query.mock.calls.find((c) => /SET skipped = skipped/.test(c[0]))
+    expect(JSON.parse(set[1][2])).toEqual([Date.parse('2027-02-12T00:00:00Z')])
+    // The answers for the day that was taken off go with it.
+    expect(query.mock.calls.some((c) => /DELETE FROM clan_event_rsvps WHERE event_id = \$1 AND starts_at = \$2/.test(c[0]) && c[1][0] === 11)).toBe(true)
     await expect(skipOccurrence(clan, 11, '2027-02-13T00:00:00Z')).rejects.toThrow('does not happen')
     query.mockResolvedValue({ rows: [row({ repeat_every: 0 })] })
     await expect(skipOccurrence(clan, 11, '2027-02-05T00:00:00Z')).rejects.toThrow('Delete')
@@ -104,7 +109,75 @@ describe('Discord reminders', () => {
   it('only asks for connected clans that have calendar posts on', async () => {
     query.mockResolvedValue({ rows: [] })
     await queueCalendarReminders(start)
-    expect(query.mock.calls[0][0]).toMatch(/discord_webhook IS NOT NULL/)
-    expect(query.mock.calls[0][0]).toMatch(/'calendar'/)
+    const ask = query.mock.calls.find((c) => /discord_webhook IS NOT NULL/.test(c[0]))[0]
+    expect(ask).toMatch(/'calendar'/)
+  })
+})
+
+describe('saying you are coming', () => {
+  const day = '2027-02-12T00:00:00.000Z'
+  const future = () => vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-02-10T00:00:00Z'))
+  const answered = (rows) => query.mockImplementation(async (sql) => {
+    if (/FROM clan_calendar_events/.test(sql)) return { rows: [row()] }
+    if (/FROM clan_members/.test(sql)) return { rows: [{ player_id: 7 }] }
+    if (/FROM clan_event_rsvps/.test(sql)) return { rows }
+    return { rows: [] }
+  })
+  const vote = (user_id, answer, name) => ({ event_id: 11, starts_at: new Date(day), user_id, answer, name })
+
+  it('counts the answers for a day, names them for members only, and marks the viewer\'s own', async () => {
+    answered([vote(1, 'going', 'Ann'), vote(2, 'going', 'Bob'), vote(3, 'maybe', null)])
+    const items = [{ id: 11, startsAt: day }]
+    const member = (await rsvpsFor(items, { userId: 2, member: true })).get(`11:${Date.parse(day)}`)
+    expect(member).toEqual({ going: 2, maybe: 1, mine: 'going', names: { going: ['Ann', 'Bob'], maybe: ['A member'] } })
+    const outsider = (await rsvpsFor(items, {})).get(`11:${Date.parse(day)}`)
+    expect(outsider).toEqual({ going: 2, maybe: 1, mine: null, names: null })
+  })
+  it('asks nothing when there are no events to answer for', async () => {
+    expect((await rsvpsFor([], {})).size).toBe(0)
+    expect(query).not.toHaveBeenCalled()
+  })
+  it('puts the answers on the days of the calendar', async () => {
+    answered([vote(1, 'maybe', 'Ann')])
+    const out = await calendarFor(clan, Date.parse('2027-02-01T00:00:00Z'), Date.parse('2027-03-01T00:00:00Z'), { userId: 1, member: true })
+    expect(out.events.find((e) => e.startsAt === day).rsvp).toMatchObject({ going: 0, maybe: 1, mine: 'maybe' })
+    expect(out.events[0].rsvp).toMatchObject({ going: 0, maybe: 0, mine: null })
+  })
+
+  it('saves a member\'s answer under their player in the clan and gives the counts back', async () => {
+    future()
+    answered([vote(1, 'going', 'Ann')])
+    const out = await setRsvp(clan, { id: 1 }, 'member', 11, day, 'going')
+    const insert = query.mock.calls.find((c) => /INSERT INTO clan_event_rsvps/.test(c[0]))
+    expect(insert[1]).toEqual([11, new Date(day), 1, 7, 'going'])
+    expect(out.rsvp).toMatchObject({ going: 1, mine: 'going' })
+    vi.restoreAllMocks()
+  })
+  it('takes an answer back with "none"', async () => {
+    future()
+    answered([])
+    await setRsvp(clan, { id: 1 }, 'member', 11, day, 'none')
+    expect(query.mock.calls.some((c) => /DELETE FROM clan_event_rsvps WHERE event_id = \$1 AND starts_at = \$2 AND user_id = \$3/.test(c[0]))).toBe(true)
+    expect(query.mock.calls.some((c) => /INSERT INTO clan_event_rsvps/.test(c[0]))).toBe(false)
+    vi.restoreAllMocks()
+  })
+  it('is for members only, and only for real answers on days that are on and not over', async () => {
+    future()
+    answered([])
+    await expect(setRsvp(clan, { id: 1 }, null, 11, day, 'going')).rejects.toThrow('Only members')
+    await expect(setRsvp(clan, { id: 1 }, 'member', 11, day, 'yes')).rejects.toThrow('going, maybe or none')
+    await expect(setRsvp(clan, { id: 1 }, 'member', 11, '2027-02-13T00:00:00.000Z', 'going')).rejects.toThrow('does not happen')
+    await expect(setRsvp(clan, { id: 1 }, 'member', 11, 'nonsense', 'going')).rejects.toThrow('does not happen')
+    await expect(setRsvp(clan, { id: 1 }, 'member', 11, '2027-02-05T00:00:00.000Z', 'going')).rejects.toThrow('over')
+    expect(query.mock.calls.some((c) => /INSERT INTO clan_event_rsvps/.test(c[0]))).toBe(false)
+    vi.restoreAllMocks()
+  })
+  it('drops all answers when an event\'s start time changes, and keeps them when it does not', async () => {
+    query.mockImplementation(async (sql) => (/FROM clan_calendar_events|UPDATE clan_calendar_events/.test(sql) ? { rows: [row()] } : { rows: [] }))
+    const sameStart = { title: 'BOTW', startsAt: '2027-02-05T00:00:00Z', tz: 'UTC', repeatEvery: 1, remindMinutes: 60 }
+    await updateEvent(clan, 11, sameStart)
+    expect(query.mock.calls.some((c) => /DELETE FROM clan_event_rsvps/.test(c[0]))).toBe(false)
+    await updateEvent(clan, 11, { ...sameStart, startsAt: '2027-02-05T01:00:00Z' })
+    expect(query.mock.calls.some((c) => /DELETE FROM clan_event_rsvps WHERE event_id = \$1$/.test(c[0]))).toBe(true)
   })
 })

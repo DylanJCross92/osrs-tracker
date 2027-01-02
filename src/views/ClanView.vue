@@ -96,6 +96,9 @@
               <p v-else class="dash-empty">{{ view.viewer.canManage ? 'No competition is on. Start one and everyone in the clan takes part.' : 'No competition is on right now.' }}</p>
             </section>
 
+            <!-- The next few things on the clan's calendar -->
+            <ClanNextUp class="chx-ov-comp" :slug="view.clan.slug" :can-manage="view.viewer.canManage" @more="setTab('calendar')" />
+
             <!-- What the clan has done so far, as big numbers -->
             <dl class="chx-glance" aria-label="The clan so far">
               <div><dt>Total XP</dt><dd>{{ formatXp(totalXp) }}</dd></div>
@@ -319,6 +322,7 @@ import ClanRequirements from '@/components/clans/ClanRequirements.vue'
 import ClanReport from '@/components/clans/ClanReport.vue'
 import RequirementChecks from '@/components/clans/RequirementChecks.vue'
 import ClanCalendar from '@/components/clans/ClanCalendar.vue'
+import ClanNextUp from '@/components/clans/ClanNextUp.vue'
 import ClanDiscordSettings from '@/components/clans/ClanDiscordSettings.vue'
 import ClanImportProgress from '@/components/clans/ClanImportProgress.vue'
 import ClanInviteModal from '@/components/clans/ClanInviteModal.vue'

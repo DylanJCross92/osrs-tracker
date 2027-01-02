@@ -58,7 +58,7 @@ export function itemsByDay(events, races, window) {
   const items = []
   for (const e of events || []) {
     const at = new Date(e.startsAt).getTime()
-    items.push({ type: 'event', key: `e${e.id}:${at}`, id: e.id, at, endsAt: e.endsAt ? new Date(e.endsAt).getTime() : null, title: e.title, kind: e.kind, location: e.location, description: e.description, repeats: e.repeats, raw: e })
+    items.push({ type: 'event', key: `e${e.id}:${at}`, id: e.id, at, endsAt: e.endsAt ? new Date(e.endsAt).getTime() : null, title: e.title, kind: e.kind, location: e.location, description: e.description, repeats: e.repeats, rsvp: e.rsvp || null, raw: e })
   }
   for (const r of races || []) {
     const start = new Date(r.startsAt).getTime()
@@ -93,6 +93,47 @@ export const browserZone = () => {
   }
 }
 
+/** "Ann, Bob and 3 more" from a count and the first few names (members get names; everyone else just the count). */
+export const whoText = (count, names) => (names?.length ? (count > names.length ? `${names.join(', ')} and ${count - names.length} more` : names.join(', ')) : String(count))
+
+/** "5 going · 2 maybe", or '' when nobody has answered. */
+export const rsvpText = (rsvp) => [rsvp?.going ? `${rsvp.going} going` : '', rsvp?.maybe ? `${rsvp.maybe} maybe` : ''].filter(Boolean).join(' · ')
+
+/** How long an event with no end time counts as on (the same as the server's). */
+export const OPEN_AFTER_MS = 3 * 3_600_000
+
+/** Whether a day of an event can still be answered: it has not ended. */
+export const isOpen = (item, now = Date.now()) => (item.endsAt ?? item.at + OPEN_AFTER_MS) >= now
+
+/**
+ * What is coming up: the events still on or not yet started, and competitions and bingos that have not started, soonest first, at most `limit`.
+ * Gives items like itemsByDay's, with a competition or bingo appearing once (as its start).
+ */
+export function nextUp(events, races, now = Date.now(), limit = 3) {
+  const items = []
+  for (const e of events || []) {
+    const at = new Date(e.startsAt).getTime()
+    const endsAt = e.endsAt ? new Date(e.endsAt).getTime() : null
+    if ((endsAt ?? at + OPEN_AFTER_MS) < now) continue
+    items.push({ type: 'event', key: `e${e.id}:${at}`, id: e.id, at, endsAt, title: e.title, kind: e.kind, location: e.location, description: e.description, repeats: e.repeats, rsvp: e.rsvp || null, raw: e })
+  }
+  for (const r of races || []) {
+    const at = new Date(r.startsAt).getTime()
+    if (at < now) continue
+    items.push({ type: 'race', key: `${r.kind}${r.id}:start`, kind: r.kind, id: r.id, title: r.title, url: r.url, status: r.status, at, label: 'starts' })
+  }
+  return items.sort((a, b) => a.at - b.at).slice(0, limit)
+}
+
+/** "On now", "Today, 7:00 PM", "Tomorrow, 7:00 PM" or "Sat, Jan 9, 7:00 PM" (the reader's own time). */
+export function whenText(item, now = new Date()) {
+  if (item.type === 'event' && item.at <= now.getTime()) return 'On now'
+  const at = new Date(item.at)
+  const days = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
+  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
+  return `${day}, ${timeText(item.at)}`
+}
+
 /**
  * What the hover card on an item of the month says: { title, tag, kind, rows: [[label, value]], notes }. An event gets when it is, how it repeats, where, and
  * when Discord is reminded, with its notes in full; a competition or bingo gets when it starts or ends and how it stands. `item` is one of itemsByDay's.
@@ -118,6 +159,10 @@ export function itemDetails(item) {
   }
   if (item.location) rows.push(['Where', item.location])
   if (e.remindMinutes) rows.push(['Discord reminder', REMIND_OPTIONS.find((r) => r.value === e.remindMinutes)?.label || `${e.remindMinutes} minutes before`])
+  for (const [label, key] of [['Going', 'going'], ['Maybe', 'maybe']]) {
+    const n = item.rsvp?.[key] || 0
+    if (n) rows.push([label, whoText(n, item.rsvp.names?.[key])])
+  }
   return { title: item.title, tag: kindLabel(item.kind), kind: item.kind, rows, notes: item.description || '' }
 }
 

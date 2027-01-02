@@ -631,6 +631,19 @@ CREATE TABLE IF NOT EXISTS clan_calendar_events (
 );
 CREATE INDEX IF NOT EXISTS clan_calendar_clan_idx ON clan_calendar_events (clan_id, starts_at);
 
+-- Who says they are coming to an event, for one day of it (`starts_at` is that day's start, as the calendar writes it out). A member answers 'going' or
+-- 'maybe'; no row means no answer. `player_id` is the member's player in this clan, so the list can name them.
+CREATE TABLE IF NOT EXISTS clan_event_rsvps (
+  event_id INTEGER NOT NULL REFERENCES clan_calendar_events(id) ON DELETE CASCADE,
+  starts_at TIMESTAMPTZ NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  player_id INTEGER REFERENCES players(id) ON DELETE SET NULL,
+  answer TEXT NOT NULL CHECK (answer IN ('going', 'maybe')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, starts_at, user_id)
+);
+CREATE INDEX IF NOT EXISTS clan_event_rsvps_when_idx ON clan_event_rsvps (starts_at);
+
 -- A clan being filled from a Wise Old Man group. The members still to add wait in `pending` ([{ rsn, role }]); a job adds them a few at a
 -- time (each new name needs a hiscores check) and moves the ones it could not add, with the reason, to `skipped` ([{ name, reason }]).
 CREATE TABLE IF NOT EXISTS clan_imports (

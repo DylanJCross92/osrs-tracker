@@ -95,6 +95,7 @@
                   <span class="ccal-tag">{{ kindLabel(it.kind) }}<template v-if="it.repeats"> · repeats</template></span>
                   <span v-if="it.location" class="ccal-where">{{ it.location }}</span>
                   <p v-if="it.description" class="ccal-desc">{{ it.description }}</p>
+                  <ClanRsvp :slug="slug" :item="it" :member="isMember" @changed="setRsvp(it, $event)" />
                   <span v-if="canManage" class="ccal-manage">
                     <button class="btn-text" type="button" :disabled="busy" @click="edit(it)">{{ it.repeats ? 'Change every one' : 'Change' }}</button>
                     <button v-if="it.repeats" class="btn-text" type="button" :disabled="busy" @click="skip(it)">{{ asking === `skip:${it.key}` ? 'Skip this day?' : 'Skip this day' }}</button>
@@ -130,6 +131,7 @@ import { ApiError } from '@/api/client'
 import { clansApi } from '@/api/clans'
 import CopyButton from '@/components/CopyButton.vue'
 import ClanCalendarEventModal from '@/components/clans/ClanCalendarEventModal.vue'
+import ClanRsvp from '@/components/clans/ClanRsvp.vue'
 import { track } from '@/utils/analytics'
 import { LIST_DAYS, blankForm, bodyFromForm, dayKey, dayTitle, formFromEvent, itemDetails, itemsByDay, kindLabel, monthGrid, monthTitle, rangeTitle, timeText, weekDays, weekStart, zoneName } from '@/utils/clanCalendar'
 import { tooltipPosition } from '@/utils/tooltipPosition'
@@ -159,6 +161,7 @@ const view = ref(storedView())
 const anchor = ref(midnight(today))
 const data = ref({ events: [], races: [] })
 const canManage = ref(false)
+const isMember = ref(false)
 const loaded = ref(false)
 const loading = ref(false)
 const selected = ref('')
@@ -209,6 +212,7 @@ async function load() {
     if (mine !== latest) return
     data.value = { events: out.events || [], races: out.races || [] }
     canManage.value = Boolean(out.viewer?.canManage)
+    isMember.value = Boolean(out.viewer?.role)
     error.value = ''
   } catch (err) {
     if (mine !== latest) return
@@ -255,6 +259,12 @@ function pick(key) {
     anchor.value = new Date(cell.date.getFullYear(), cell.date.getMonth(), 1)
     selected.value = key
   }
+}
+
+// A member's answer for a day of an event: the counts come back and replace the ones on the page.
+function setRsvp(item, rsvp) {
+  const found = data.value.events.find((e) => e.id === item.id && Date.parse(e.startsAt) === item.at)
+  if (found) found.rsvp = rsvp
 }
 
 // --- the hover card ---------------------------------------------------------------------------------------------------------------------

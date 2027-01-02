@@ -44,6 +44,8 @@ export const clansApi = {
   calendarUpdate: (slug, id, event) => api.post(`/clans/${enc(slug)}/calendar/${id}`, event),
   // Takes the one occurrence that starts at `at` (ISO) off a repeating event.
   calendarSkip: (slug, id, at) => api.post(`/clans/${enc(slug)}/calendar/${id}/skip`, { at }),
+  // A member says whether they are coming to the day of an event that starts at `at` (ISO): answer is 'going', 'maybe' or 'none'. Gives that day's counts back.
+  calendarRsvp: (slug, id, at, answer) => api.post(`/clans/${enc(slug)}/calendar/${id}/rsvp`, { at, answer }),
   calendarDelete: (slug, id) => api.post(`/clans/${enc(slug)}/calendar/${id}/delete`, {}),
   // The address Google, Apple and Outlook calendars subscribe to.
   calendarFeed: (slug) => new URL(`${BASE_URL}/clans/${enc(slug)}/calendar.ics`, window.location.origin).href,
