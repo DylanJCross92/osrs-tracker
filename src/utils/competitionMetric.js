@@ -1,5 +1,5 @@
 import { activityIcon, activityLabel, isBoss, isClue } from '@/utils/hiscoreActivities'
-import { SKILL_NAMES, formatXp, skillIconSrc } from '@/utils/osrsSkills'
+import { SKILL_NAMES, formatXp, skillIconLarge, skillIconSrc } from '@/utils/osrsSkills'
 
 // What a competition measures and how a gain is written, for every kind: XP in a skill, overall XP, or the score in a hiscores activity (the server
 // keeps the same words, utils/competitions.js). `c` is anything with { metric, skill }.
@@ -37,13 +37,13 @@ export function nobodyText(c) {
 }
 
 /** The picture for a skill or activity by name (a skill's icon, or the hiscores picture of an activity). */
-export function iconForName(name) {
-  return name === 'Overall' || SKILL_NAMES.includes(name) ? skillIconSrc(name) : activityIcon(name) || skillIconSrc('Overall')
+export function iconForName(name, size = 28) {
+  return name === 'Overall' || SKILL_NAMES.includes(name) ? skillIconSrc(name) : activityIcon(name, size) || skillIconSrc('Overall')
 }
 
 /** The picture for a competition: the skill's icon, the Overall icon, or the activity's. */
-export function metricIcon(c) {
+export function metricIcon(c, size = 28) {
   if (c.metric === 'overall_xp') return skillIconSrc('Overall')
-  if (c.metric === 'activity') return activityIcon(c.skill) || skillIconSrc('Overall')
-  return skillIconSrc(c.skill)
+  if (c.metric === 'activity') return activityIcon(c.skill, size) || skillIconSrc('Overall')
+  return size >= 40 ? skillIconLarge(c.skill) : skillIconSrc(c.skill)
 }

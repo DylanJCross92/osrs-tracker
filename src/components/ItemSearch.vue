@@ -23,7 +23,7 @@
     </div>
     <ul v-if="showList" id="gxs-list" class="gxs-list" role="listbox" aria-label="Matching items">
       <li v-for="(r, i) in results" :id="`gxs-opt-${i}`" :key="r.id" role="option" :aria-selected="i === active" :class="{ on: i === active }" @mouseenter="active = i" @mousedown.prevent="pick(r)">
-        <img :src="itemImage(r.icon, r.name)" alt="" width="28" height="28" @error="hideImage" />
+        <ItemPicture :icon="r.icon" :name="r.name" :size="28" width="28" height="28" />
         <span class="gxs-name"><b>{{ r.name }}</b><small v-if="r.members">Members</small></span>
         <span class="gxs-price">{{ gpText(r.price) }} <small>gp</small></span>
         <span class="gxs-change" :class="changeClass(r.change7)">{{ pctText(r.change7) }}</span>
@@ -36,8 +36,9 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { changeClass, gpText, itemImage, pctText } from '@/utils/geFormat'
+import { changeClass, gpText, pctText } from '@/utils/geFormat'
 import { searchItems } from '@/utils/geTrending'
 
 const props = defineProps({
@@ -99,9 +100,6 @@ function onKey(e) {
 }
 const onOutside = (e) => {
   if (root.value && !root.value.contains(e.target)) open.value = false
-}
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
 }
 onMounted(() => {
   document.addEventListener('pointerdown', onOutside)

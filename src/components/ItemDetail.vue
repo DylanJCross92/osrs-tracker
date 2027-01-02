@@ -5,7 +5,7 @@
     <PageSkeleton v-else-if="!item" kind="items" />
     <template v-else>
       <header class="gxp">
-        <span class="gxp-icon"><img :src="itemImage(item.icon, item.name)" alt="" width="56" height="56" @error="hideImage" /></span>
+        <span class="gxp-icon"><ItemPicture :icon="item.icon" :name="item.name" :size="56" width="56" height="56" /></span>
         <div class="gxp-name">
           <component :is="variant === 'page' ? 'h1' : 'h2'" class="gxp-h">{{ item.name }}<span v-if="variant === 'page'" class="gxp-sub"> – OSRS Grand Exchange</span></component>
           <p class="gxp-meta">
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import '@/assets/css/shared-item+planner+4more.css'
 import '@/assets/css/item.css'
 import '@/assets/css/item-tools.css'
@@ -127,7 +128,7 @@ import { geApi } from '@/api/ge'
 import { ApiError } from '@/api/client'
 import { track } from '@/utils/analytics'
 import { ago } from '@/components/admin/stats/statsFormat'
-import { changeClass, gpAxis, gpText, itemImage, pctText, signedGp } from '@/utils/geFormat'
+import { changeClass, gpAxis, gpText, pctText, signedGp } from '@/utils/geFormat'
 import { MIN_PRICE } from '@/utils/geTrending'
 import { summarizeHistory } from '@/utils/geSummary'
 import { methodsUsingItem } from '@/utils/itemMethods'
@@ -253,10 +254,6 @@ async function loadHistory() {
   } finally {
     if (mine === historyTicket) historyLoading.value = false
   }
-}
-
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
 }
 
 watch(() => props.slug, loadItem)

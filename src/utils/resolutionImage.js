@@ -3,7 +3,7 @@
 // with "...", and the height grows with the number of resolutions.
 import { capeImage } from '@/utils/capeImage'
 import { skillIconSrc } from '@/utils/osrsSkills'
-import { itemImage } from '@/utils/geFormat'
+import { itemArt, itemImage } from '@/utils/geFormat'
 
 export const RESOLUTION_IMAGE_WIDTH = 1200
 const PAD = 60
@@ -142,7 +142,20 @@ export async function drawResolutionImage(model) {
   } catch {
     /* the fallback font is fine */
   }
-  const icons = await Promise.all(model.rows.map((r) => (iconSrc(r) ? loadImage(iconSrc(r)) : null)))
+  // An item is drawn 120 pixels wide, far more than its small inventory icon: use the wiki's large drawing, and the icon only when there is none.
+  const big = new Set()
+  const icons = await Promise.all(
+    model.rows.map(async (r, i) => {
+      if (r.item) {
+        const art = await loadImage(itemArt(r.item.icon, r.item.name, 120))
+        if (art) {
+          big.add(i)
+          return art
+        }
+      }
+      return iconSrc(r) ? loadImage(iconSrc(r)) : null
+    }),
+  )
   const W = RESOLUTION_IMAGE_WIDTH
   const H = resolutionImageHeight(model)
   const scale = 2
@@ -243,8 +256,12 @@ export async function drawResolutionImage(model) {
     ctx.shadowBlur = 10
     ctx.shadowOffsetY = 6
     if (icon) {
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(icon, cx - 60, mid - 60, 120, 120)
+      ctx.imageSmoothingEnabled = big.has(i)
+      // The large drawing keeps its shape inside the box; the small icon is a square.
+      const fit = Math.min(120 / icon.width, 120 / icon.height)
+      const w = big.has(i) ? icon.width * fit : 120
+      const h = big.has(i) ? icon.height * fit : 120
+      ctx.drawImage(icon, cx - w / 2, mid - h / 2, w, h)
       ctx.imageSmoothingEnabled = true
     } else {
       star(ctx, cx, mid, 40, C.gold)

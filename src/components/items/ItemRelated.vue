@@ -4,7 +4,7 @@
     <ul class="gxr-list">
       <li v-for="r in shown" :key="r.slug">
         <RouterLink :to="`/items/${r.slug}`" class="gxr-item" @click="track('item_related_click', { item_id: item.id, to: r.slug })">
-          <img :src="itemImage(r.icon, r.name)" alt="" width="36" height="36" loading="lazy" @error="hide" />
+          <ItemPicture :icon="r.icon" :name="r.name" :size="36" width="36" height="36" loading="lazy" />
           <span class="gxr-tx"><span class="gxr-name">{{ r.name }}</span><b v-if="r.price != null" class="gxr-price">{{ gpText(r.price) }} gp</b></span>
           <span class="gxr-go" aria-hidden="true">›</span>
         </RouterLink>
@@ -14,8 +14,9 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed, onBeforeUnmount, watch } from 'vue'
-import { gpText, itemImage } from '@/utils/geFormat'
+import { gpText } from '@/utils/geFormat'
 import { iconOf, midOf, priceVersion, slugOf, usePrices } from '@/utils/priceBook'
 import { track } from '@/utils/analytics'
 
@@ -38,7 +39,4 @@ const shown = computed(() => {
     .map((name) => ({ name, slug: slugOf(name), icon: iconOf(name), price: midOf(name) }))
     .filter((r) => r.slug && r.slug !== props.item.slug)
 })
-const hide = (e) => {
-  e.target.style.visibility = 'hidden'
-}
 </script>

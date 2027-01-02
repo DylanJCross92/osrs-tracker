@@ -1,5 +1,4 @@
 import { itemGoalById } from '@/data/itemGoals'
-import { itemImage } from '@/utils/geFormat'
 
 // The sums behind the item goals page. A drop that is "1 in N" each kill has no memory: however many kills have gone by, the next one is
 // still 1 in N, so there is no such thing as being "due". What changes is the chance of having it by now, and how lucky or dry the run has been.
@@ -154,7 +153,8 @@ export function itemGoalRows(goals, { activities = [], prices = {}, hasPlayer = 
         odds: item.kind === 'completion' ? null : oddsLine(item.rate, kills),
         price: p && p[0] != null && p[1] != null ? Math.round((p[0] + p[1]) / 2) : null,
         slug: p?.[2] || '',
-        image: itemImage(p?.[3] || item.icon || '', item.name),
+        // The icon file name the picture is made from (the price book's when there is one).
+        iconFile: p?.[3] || item.icon || '',
       }
     })
     .filter(Boolean)

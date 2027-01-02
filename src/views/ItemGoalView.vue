@@ -7,7 +7,7 @@
     </div>
 
     <header class="ip-head">
-      <span class="ip-pic"><ItemWiki :item="item" picture><img :src="row.image" alt="" width="96" height="96" referrerpolicy="no-referrer" /></ItemWiki></span>
+      <span class="ip-pic"><ItemWiki :item="item" picture><ItemPicture :icon="row.iconFile" :name="item.name" :size="96" width="96" height="96" /></ItemWiki></span>
       <div class="ip-title">
         <h1>{{ name }} <ItemWiki :item="item"><span /></ItemWiki></h1>
         <p>{{ item.source }}<template v-if="item.rate"> · {{ rateText(item.rate, item.approx) }}<template v-if="item.kind !== 'completion'">{{ ` ${/^[aeiou]/.test(row.unit) ? 'an' : 'a'} ${row.unit}` }}</template></template></p>
@@ -119,6 +119,7 @@ import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
 import ItemOddsChart from '@/components/itemgoals/ItemOddsChart.vue'
 import ItemPriceHistory from '@/components/itemgoals/ItemPriceHistory.vue'
 import ItemTraining from '@/components/itemgoals/ItemTraining.vue'
+import ItemPicture from '@/components/ItemPicture.vue'
 import ItemWiki from '@/components/itemgoals/ItemWiki.vue'
 import { useItemGoals } from '@/composables/useItemGoals'
 import { useMyItemGoals } from '@/composables/useMyItemGoals'

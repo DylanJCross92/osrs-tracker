@@ -10,7 +10,7 @@
     <ul class="frs-list">
       <li v-for="p in patches" :key="p.id" class="frs-row">
         <span class="frs-name">
-          <img class="frs-ico" :src="seedIcon(p.seedOf)" alt="" width="28" height="28" loading="lazy" @error="hide" />
+          <ItemPicture class="frs-ico" :icon="iconOf(p.seedOf)" :name="p.seedOf" :size="28" width="28" height="28" loading="lazy" />
           <span class="frs-name-text">
             {{ p.name }}
             <small>{{ p.note }}</small>
@@ -33,6 +33,7 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed } from 'vue'
 import SiteSelect from '@/components/SiteSelect.vue'
 import CropSelect from '@/components/planner/CropSelect.vue'
@@ -56,7 +57,6 @@ const BEST = 'best'
 // The seed or sapling's picture and its Grand Exchange price now (the live prices the rest of the planner uses).
 const seedIcon = (name) => itemImage(iconOf(name), name)
 const priceText = (name) => (buyOf(name) == null ? 'no price' : `${gpText(buyOf(name))} gp`)
-const hide = (e) => (e.target.style.visibility = 'hidden')
 const growthText = (p) => {
   const crop = cropAt(p, props.level, runs.value) || p.crops[0]
   const h = crop.growth / 60

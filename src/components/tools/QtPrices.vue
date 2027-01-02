@@ -8,7 +8,7 @@
       <header class="qt-sec-head"><h3>Price</h3></header>
       <div class="qt-item" role="status">
         <div class="qt-item-top">
-          <img :src="itemImage(item.icon, item.name)" alt="" width="36" height="36" @error="hideImage" />
+          <ItemPicture :icon="item.icon" :name="item.name" :size="36" width="36" height="36" />
           <div>
             <b>{{ item.name }}</b>
             <small v-if="item.members">Members</small>
@@ -36,13 +36,14 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import '@/assets/css/tools-qt-prices+items.css'
 import '@/assets/css/tools-qt-prices.css'
 import { computed, onMounted, ref } from 'vue'
 import ItemSearch from '@/components/ItemSearch.vue'
 import { geApi } from '@/api/ge'
 import { openItemModal } from '@/composables/useItemModal'
-import { changeClass, gpText, itemImage, pctText, rowsFromIndex } from '@/utils/geFormat'
+import { changeClass, gpText, pctText, rowsFromIndex } from '@/utils/geFormat'
 import { searchItems } from '@/utils/geTrending'
 import { track } from '@/utils/analytics'
 
@@ -84,9 +85,6 @@ function show(r) {
 function onSubmit(text) {
   const first = searchItems(QT_PRICES.rows, text, 1)[0]
   if (first) show(first)
-}
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
 }
 </script>
 

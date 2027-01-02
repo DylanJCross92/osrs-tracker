@@ -15,7 +15,7 @@
       <li v-for="(r, i) in rows" :key="`${period}-${r.id}`" :style="{ '--i': i }">
         <RouterLink :to="{ name: 'item', params: { slug: r.slug } }" :class="{ 'is-top': i === 0 }" @click="$emit('open', r)">
           <span class="gxt-rank">{{ i + 1 }}</span>
-          <img :src="itemImage(r.icon, r.name)" alt="" :width="i === 0 ? 36 : 28" :height="i === 0 ? 36 : 28" loading="lazy" @error="hideImage" />
+          <ItemPicture :icon="r.icon" :name="r.name" :size="i === 0 ? 36 : 28" :width="i === 0 ? 36 : 28" :height="i === 0 ? 36 : 28" loading="lazy" />
           <span class="gxt-name"><b>{{ r.name }}</b><small>{{ gpText(r.price) }} gp</small></span>
           <span class="gxt-pill" :class="metric(r).tone">{{ metric(r).text }}</span>
         </RouterLink>
@@ -26,7 +26,8 @@
 </template>
 
 <script setup>
-import { gpText, itemImage } from '@/utils/geFormat'
+import ItemPicture from '@/components/ItemPicture.vue'
+import { gpText } from '@/utils/geFormat'
 
 // kind: rise, fall or traded. metric(row) gives the pill on the right: { text, tone } with tone up, down or flat.
 defineProps({
@@ -40,7 +41,4 @@ defineProps({
 })
 defineEmits(['open'])
 
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
-}
 </script>

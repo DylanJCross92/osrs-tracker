@@ -18,6 +18,7 @@ export const RELEASE_NOTES = [
   {
     date: '2027-01-01',
     items: [
+      { kind: 'improved', text: 'Items and bosses now use the game\'s full-size pictures instead of tiny icons, drawn at the size they are shown so they stay sharp on high-resolution screens: in item goal lists and pages, Grand Exchange prices, the planner, and the boss list on profiles.', link: go('Item goals', '/planner/new?type=items') },
       { kind: 'new', text: 'If the name of a profile you own cannot be found on the hiscores for three days in a row, you now get a notification and an email with the steps to rename the profile after a name change in game.', link: go('Your profiles', '/account?tab=profiles') },
       { kind: 'fixed', text: 'When a player had not been tracked for more than a day (for example after a name change), all the XP gained in the meantime was counted as one huge day. It is now left out of daily and weekly gains, records, leaderboards and champions, and the week chart shows those days as unavailable with how much XP came in meanwhile.' },
       { kind: 'new', text: 'Item goals now include the solo wilderness bosses: the tyrannical ring and Voidwaker hilt from Artio, the treasonous ring and Voidwaker gem from Spindel, and the ring of the gods and Voidwaker blade from Calvar\'ion. Each uses that boss\'s own kill count and its lower drop rate.', link: go('Tyrannical ring (Artio)', '/planner/item/tyrannical-ring-artio') },

@@ -38,7 +38,7 @@
             <tr v-for="r in shown" :key="r.id">
               <td>
                 <RouterLink class="gx-item" :to="{ name: 'item', params: { slug: r.slug } }" @click="track('items_item_click', { source: 'browse' })">
-                  <img :src="itemImage(r.icon, r.name)" alt="" width="24" height="24" loading="lazy" @error="hideImage" />
+                  <ItemPicture :icon="r.icon" :name="r.name" :size="24" width="24" height="24" loading="lazy" />
                   <span>{{ r.name }}<small v-if="r.members" class="gx-badge" title="Members only">M</small></span>
                 </RouterLink>
               </td>
@@ -60,11 +60,12 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { track } from '@/utils/analytics'
 import { ago } from '@/components/admin/stats/statsFormat'
-import { changeClass, gpText, itemImage, pctText, signedGp } from '@/utils/geFormat'
+import { changeClass, gpText, pctText, signedGp } from '@/utils/geFormat'
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -158,7 +159,4 @@ onBeforeUnmount(() => {
   clearTimeout(searchTimer)
 })
 
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
-}
 </script>

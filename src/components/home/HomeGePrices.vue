@@ -3,7 +3,7 @@
     <ul v-if="items.length" class="hf-ge-items">
       <li v-for="it in items" :key="it.slug">
         <RouterLink :to="{ name: 'item', params: { slug: it.slug } }" @click="track('home_ge_band', { target: 'item' })">
-          <img :src="itemImage(it.icon, it.name)" alt="" width="28" height="28" loading="lazy" @error="hide" />
+          <ItemPicture :icon="it.icon" :name="it.name" :size="28" width="28" height="28" loading="lazy" />
           <span><b>{{ it.name }}</b><small>{{ gpText(it.price) }} gp</small></span>
         </RouterLink>
       </li>
@@ -18,9 +18,10 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { onMounted, ref } from 'vue'
 import { geApi } from '@/api/ge'
-import { gpText, itemImage } from '@/utils/geFormat'
+import { gpText } from '@/utils/geFormat'
 import { ago } from '@/components/admin/stats/statsFormat'
 import { track } from '@/utils/analytics'
 
@@ -30,10 +31,6 @@ const NAMES = ['Abyssal whip', 'Dragon bones', 'Shark', 'Nature rune', 'Magic lo
 const items = ref([])
 const updatedAt = ref(null)
 const loaded = ref(false)
-
-const hide = (e) => {
-  e.target.style.visibility = 'hidden'
-}
 
 onMounted(async () => {
   try {

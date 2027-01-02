@@ -47,6 +47,7 @@
         <li v-for="r in nextSteps" :key="r.key" class="pf-step" :class="`is-${r.kind}`">
           <span class="pf-pic" aria-hidden="true">
             <PlanKindIcon v-if="r.kind === 'ready'" kind="plan" :size="24" />
+            <ItemPicture v-else-if="r.item" :icon="r.item.icon || ''" :name="r.item.name" :size="28" width="28" height="28" loading="lazy" />
             <img v-else-if="r.image" :src="r.image" alt="" width="28" height="28" loading="lazy" />
             <QuestScrollIcon v-else :size="24" />
           </span>
@@ -87,7 +88,7 @@
       </header>
       <ul class="pf-list">
         <li v-for="r in choiceRows" :key="r.id" class="pf-row pf-goal can-open is-skill">
-          <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
+          <span class="pf-pic" aria-hidden="true"><ItemPicture v-if="r.item" :icon="r.item.icon || ''" :name="r.item.name" :size="40" width="40" height="40" /><img v-else :src="r.image" alt="" width="40" height="40" /></span>
           <span class="pf-main">
             <button type="button" class="pf-name pf-open pf-pick" @click="query = r.say">{{ r.name }}</button>
             <small>{{ r.sub }}</small>
@@ -137,7 +138,7 @@
       </header>
       <ul v-if="typed.rows.length" class="pf-list">
         <li v-for="r in typed.rows" :key="r.key" class="pf-row pf-goal is-skill" :class="{ 'can-open': !r.disabled && !typed.viaCommand }">
-          <span class="pf-pic" aria-hidden="true"><img :src="r.image" alt="" width="40" height="40" /></span>
+          <span class="pf-pic" aria-hidden="true"><ItemPicture v-if="r.item" :icon="r.item.icon || ''" :name="r.item.name" :size="40" width="40" height="40" /><img v-else :src="r.image" alt="" width="40" height="40" /></span>
           <span class="pf-main">
             <!-- Under "Here's what I'll do" the goal is only what was understood: the button above is the one way to go on -->
             <b v-if="r.disabled || typed.viaCommand" class="pf-name">{{ r.title }}</b>
@@ -190,7 +191,7 @@
         <li v-for="r in g.rows" :key="r.key" class="pf-row" :class="[`is-${r.kind}`, { 'is-rec': r.rec, 'is-item-row': r.item }]" @click="openRow($event, r)">
           <span class="pf-pic" :aria-hidden="r.item ? undefined : 'true'">
             <PlanKindIcon v-if="r.kind === 'ready'" :kind="r.rec ? 'ready' : 'plan'" :size="24" />
-            <ItemWiki v-else-if="r.item" :item="r.item" picture><button type="button" class="iw-go" tabindex="-1" aria-hidden="true" @click="openItem(r.item)"><img :src="r.image" alt="" width="40" height="40" loading="lazy" /></button></ItemWiki>
+            <ItemWiki v-else-if="r.item" :item="r.item" picture><button type="button" class="iw-go" tabindex="-1" aria-hidden="true" @click="openItem(r.item)"><ItemPicture :icon="r.item.icon || ''" :name="r.item.name" :size="40" width="40" height="40" loading="lazy" /></button></ItemWiki>
             <img v-else-if="r.image" :src="r.image" alt="" width="40" height="40" loading="lazy" />
             <QuestScrollIcon v-else :size="24" />
             <span v-if="r.rec && r.kind !== 'ready'" class="pf-spark"><PlanKindIcon kind="ready" :size="12" /></span>
@@ -293,7 +294,7 @@ import { usePlanTray } from '@/composables/usePlanTray'
 import { usePlayerActivities } from '@/composables/usePlayerActivities'
 import { useRequirements } from '@/composables/useRequirements'
 import { applyRules, lockReason, lockedSkills } from '@/utils/builds'
-import { itemImage } from '@/utils/geFormat'
+import ItemPicture from '@/components/ItemPicture.vue'
 import { difficultyRank, killsFor, rateText } from '@/utils/itemGoals'
 import { freeMethodIds } from '@/utils/membership'
 import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
@@ -505,7 +506,6 @@ const itemRow = (i) => ({
   item: i,
   ...itemTraining(i),
   title: itemName(i),
-  image: itemImage(i.icon || '', i.name),
   sub: `${i.source}${i.rate ? ` · ${rateText(i.rate, i.approx)}` : ''}`,
   added: tray.items.value.includes(i.id),
   chasing: chasingItem(i.id) && !tray.items.value.includes(i.id),

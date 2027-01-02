@@ -184,7 +184,7 @@ import { skillIconSrc } from '@/utils/osrsSkills'
 import SmartPlanReport from '@/components/planner/SmartPlanReport.vue'
 import { formatGp, formatHours } from '@/utils/planner'
 import { track } from '@/utils/analytics'
-import { itemImage } from '@/utils/geFormat'
+import { itemArt } from '@/utils/geFormat'
 
 // The skills that stand for each goal, drawn beside it
 const GOAL_ART = {
@@ -194,7 +194,7 @@ const GOAL_ART = {
   quests: ['Magic', 'Slayer', 'Crafting'],
   afk: ['Woodcutting', 'Fishing', 'Hitpoints'],
   hardcore: ['Runecraft', 'Agility', 'Mining'],
-  items: [itemImage('', 'Twisted bow'), itemImage('', 'Bandos chestplate'), itemImage('', 'Fire cape')],
+  items: [itemArt('', 'Twisted bow', 26), itemArt('', 'Bandos chestplate', 26), itemArt('', 'Fire cape', 26)],
 }
 
 // The Smart Planner, one question at a time: who, a little about you, the goal, time and gp, then the plan (see utils/smartPlanner.js). Each

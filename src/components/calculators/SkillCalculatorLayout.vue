@@ -9,7 +9,7 @@
           <span v-else>{{ skill }}</span>
         </nav>
         <div class="calc-title">
-          <span class="calc-icon"><img :src="skillIconSrc(skill)" :alt="`${skill} icon`" width="52" height="52" /></span>
+          <span class="calc-icon"><img :src="skillIconLarge(skill)" :alt="`${skill} icon`" width="52" height="52" /></span>
           <div>
             <span class="calc-eyebrow">{{ info.category }} skill</span>
             <h1>OSRS <span class="home-accent">{{ skill }}</span> {{ goalPage ? `${goalPage.label} ` : '' }}Calculator</h1>
@@ -245,7 +245,7 @@ import CalcPlayerLookup from '@/components/calculators/CalcPlayerLookup.vue'
 import CalcSkillSummary from '@/components/calculators/CalcSkillSummary.vue'
 import { useToast } from '@/composables/useToast'
 import { track } from '@/utils/analytics'
-import { skillIconSrc } from '@/utils/osrsSkills'
+import { skillIconLarge } from '@/utils/osrsSkills'
 import { getMethod, methodsForSkill } from '@/data/trainingMethods'
 import { questsForSkill } from '@/data/quests'
 import { useDoneQuests } from '@/composables/useDoneQuests'

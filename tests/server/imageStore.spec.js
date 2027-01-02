@@ -41,4 +41,12 @@ describe('the site\'s own copies of game pictures', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(query.mock.calls.some(([sql]) => sql.startsWith('INSERT'))).toBe(false)
   })
+
+  it('has the wiki make a drawing at one of the allowed widths, and keeps each width apart', async () => {
+    expect(await storedImage('w128', 'Twisted bow_detail.png')).toEqual(png)
+    expect(fetch.mock.calls[0][0]).toBe('https://oldschool.runescape.wiki/images/thumb/Twisted_bow_detail.png/128px-Twisted_bow_detail.png')
+    expect(query.mock.calls.find(([sql]) => sql.startsWith('INSERT INTO images'))[1][0]).toBe('w128/Twisted_bow_detail.png')
+    for (const kind of ['w100', 'w9999', 'w', 'w12', 'w32']) expect(await storedImage(kind, 'Twisted_bow_detail.png')).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
 })

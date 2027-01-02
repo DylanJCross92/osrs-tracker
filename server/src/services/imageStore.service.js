@@ -16,14 +16,24 @@ export const SOURCES = {
   game: (file) => `https://www.runescape.com/img/rsp777/${encodeURI(file)}`,
 }
 
+// A drawing at one of a few widths ('w128'), made by the wiki from the full one: a page asks for the width it is about to draw, doubled for sharp
+// screens, so it never downloads more picture than it shows. Only these widths, so a stranger cannot ask for endless variants.
+export const WIDTHS = [64, 96, 128, 192, 256]
+const SIZED = /^w(\d{2,3})$/
+function sourceUrl(kind, file) {
+  const width = SIZED.exec(kind)?.[1]
+  if (width) return WIDTHS.includes(Number(width)) ? `${WIKI}thumb/${encodeURI(file)}/${width}px-${encodeURI(file)}` : null
+  return Object.hasOwn(SOURCES, kind) ? SOURCES[kind](file) : null
+}
+
 // Item names, as file names: letters, numbers and the few marks the game uses. Nothing that could point anywhere else.
 const FILE = /^(?!\.)[\p{L}\p{N}_\-'().,+&!%]{1,110}\.png$/u
 const PNG = 0x89504e47
 const USER_AGENT = process.env.GE_USER_AGENT || 'TickGains (https://tickgains.com) - keeps its own copy of game pictures'
 const TIMEOUT_MS = 6000
 const MAX_BYTES = 300_000
-// Far more than the site uses (some 4,500 items), so a stranger asking for made-up files cannot fill the database.
-const MAX_IMAGES = 12_000
+// More than the site uses (some 4,500 items, each at a few widths), so a stranger asking for made-up files cannot fill the database.
+const MAX_IMAGES = 40_000
 // A picture that could not be had is not asked for again for a while.
 const MISSING_MS = 3_600_000
 const FAILED_MS = 60_000
@@ -74,7 +84,7 @@ function setAside(key, ms) {
 
 async function fetchImage(kind, file, key) {
   try {
-    const res = await fetch(SOURCES[kind](file), { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const res = await fetch(sourceUrl(kind, file), { headers: { 'User-Agent': USER_AGENT }, signal: AbortSignal.timeout(TIMEOUT_MS) })
     const bytes = res.ok ? Buffer.from(await res.arrayBuffer()) : null
     if (bytes && bytes.length > 24 && bytes.length <= MAX_BYTES && bytes.readUInt32BE(0) === PNG) return bytes
     setAside(key, res.status >= 500 || res.status === 429 ? FAILED_MS : MISSING_MS)
@@ -111,7 +121,7 @@ async function load(kind, file, key) {
 /** The PNG bytes of a picture, or null when there is no such kind, name or picture. */
 export async function storedImage(kind, name) {
   const file = String(name || '').replace(/ /g, '_')
-  if (!Object.hasOwn(SOURCES, kind) || !FILE.test(file)) return null
+  if (!sourceUrl(kind, file) || !FILE.test(file)) return null
   const key = `${kind}/${file}`
   const hit = memory.get(key)
   if (hit) return hit

@@ -9,7 +9,8 @@
 .ig-row:last-child { border-bottom: 1px solid rgba(64, 54, 31, 0.55); }
 .ig-row.is-got { opacity: 0.78; }
 .ig-pic { display: flex; align-items: center; justify-content: center; width: 56px; height: 52px; }
-.ig-pic img { max-width: 52px; max-height: 50px; width: auto; height: auto; image-rendering: pixelated; }
+.ig-pic img { max-width: 52px; max-height: 50px; width: auto; height: auto; }
+.ig-pic img[data-icon] { image-rendering: pixelated; }
 .ig-main { min-width: 0; }
 .ig-main p { margin: 0; }
 .ig-name { font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }

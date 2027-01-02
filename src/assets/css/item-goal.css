@@ -6,7 +6,8 @@
 .ip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
 .ip-pic { display: flex; flex: none; align-items: center; justify-content: center; width: 104px; height: 104px; }
 /* the wiki's pictures are small: drawn up to fill the space, keeping their hard edges */
-.ip-pic img { width: 96px; height: 96px; object-fit: contain; image-rendering: pixelated; }
+.ip-pic img { width: 96px; height: 96px; object-fit: contain; }
+.ip-pic img[data-icon] { image-rendering: pixelated; }
 .ip-title { flex: 1 1 160px; min-width: 0; }
 .ip .po-menu { position: relative; top: auto; right: auto; }
 /* (no underline on hover anywhere on this page) */

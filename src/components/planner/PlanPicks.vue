@@ -39,7 +39,7 @@
       <h3><PlanKindIcon kind="items" />{{ items.length === 1 ? 'Item' : `Items (${items.length})` }}</h3>
       <ul>
         <li v-for="i in items" :key="i.id" class="pks-item">
-          <ItemWiki :item="i.item" picture><RouterLink class="iw-go" :to="itemGoalTo(i.item)" tabindex="-1" aria-hidden="true"><img :src="i.image" alt="" width="28" height="28" /></RouterLink></ItemWiki>
+          <ItemWiki :item="i.item" picture><RouterLink class="iw-go" :to="itemGoalTo(i.item)" tabindex="-1" aria-hidden="true"><ItemPicture :icon="i.item.icon || ''" :name="i.item.name" :size="28" width="28" height="28" /></RouterLink></ItemWiki>
           <span class="pks-name"><b><ItemWiki :item="i.item"><RouterLink class="iw-go" :to="itemGoalTo(i.item)">{{ i.name }}</RouterLink></ItemWiki></b><small>{{ i.source }}</small></span>
           <span v-if="i.got" class="pks-got">Completed ✓</span>
           <ItemDifficulty v-else :item="i.item" />
@@ -61,7 +61,7 @@ import { itemGoalTo } from '@/utils/itemWiki'
 import { getQuest } from '@/data/quests'
 import { useItemGoals } from '@/composables/useItemGoals'
 import { useRequirements } from '@/composables/useRequirements'
-import { itemImage } from '@/utils/geFormat'
+import ItemPicture from '@/components/ItemPicture.vue'
 import { skillIconSrc } from '@/utils/osrsSkills'
 import { MAX_XP, levelAtXp, xpAtLevel } from '@/utils/planner'
 import { questRequirements } from '@/utils/requirementPlan'
@@ -106,7 +106,7 @@ const items = computed(() =>
     .map((id) => {
       const item = itemGoalById(id)
       const goal = itemGoals.value.find((g) => g.id === id)
-      return goal && item ? { id, item, got: !!goal.got, name: (item.label || item.name).replace(' (uncharged)', ''), source: `${item.source}${item.rate ? ` · ${rateText(item.rate, item.approx)}` : ''}`, image: itemImage(item.icon || '', item.name) } : null
+      return goal && item ? { id, item, got: !!goal.got, name: (item.label || item.name).replace(' (uncharged)', ''), source: `${item.source}${item.rate ? ` · ${rateText(item.rate, item.approx)}` : ''}` } : null
     })
     .filter(Boolean),
 )

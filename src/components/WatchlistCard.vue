@@ -6,7 +6,7 @@
     <ul class="wl-list">
       <li v-for="r in rows" :key="r.id">
         <RouterLink class="wl-item" :to="{ name: 'item', params: { slug: r.slug } }" @click="onItemLinkClick($event, r.slug, 'watchlist')">
-          <img :src="itemImage(r.icon, r.name)" alt="" width="28" height="28" loading="lazy" @error="hideImage" />
+          <ItemPicture :icon="r.icon" :name="r.name" :size="28" width="28" height="28" loading="lazy" />
           <span class="wl-name"><b>{{ r.name }}</b><small>{{ r.price == null ? 'no price yet' : `${gpText(r.price)} gp` }}</small></span>
           <PriceSpark class="wl-spark" :values="sparks[r.slug]" :label="`${r.name} price over the last 30 days`" />
           <span v-if="r.price >= MIN_PRICE && r.change1 != null" class="wl-chg"><span class="gxt-pill" :class="r.change1 > 0 ? 'up' : r.change1 < 0 ? 'down' : 'flat'">{{ pctText(r.change1) }}</span></span>
@@ -20,7 +20,8 @@
 </template>
 
 <script setup>
-import { gpText, itemImage, pctText } from '@/utils/geFormat'
+import ItemPicture from '@/components/ItemPicture.vue'
+import { gpText, pctText } from '@/utils/geFormat'
 import PriceSpark from '@/components/PriceSpark.vue'
 import { geApi } from '@/api/ge'
 import { MIN_PRICE } from '@/utils/geTrending'
@@ -51,7 +52,4 @@ watch(
   },
   { immediate: true },
 )
-const hideImage = (e) => {
-  e.target.style.visibility = 'hidden'
-}
 </script>

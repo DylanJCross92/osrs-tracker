@@ -30,7 +30,7 @@
           <span class="cmt-mode-text"><b>Skill of the Week</b><small>This week: {{ weekSkill }}</small></span>
         </button>
         <button type="button" class="cmt-mode" :class="{ on: kind === 'botw' }" role="radio" :aria-checked="kind === 'botw'" @click="setKind('botw')">
-          <span class="cmt-mode-icon" aria-hidden="true"><img :src="activityIcon(weekBoss)" alt="" width="30" height="30" /></span>
+          <span class="cmt-mode-icon" aria-hidden="true"><img :src="activityIcon(weekBoss, 30)" alt="" width="30" height="30" /></span>
           <span class="cmt-mode-text"><b>Boss of the Week</b><small>This week: {{ weekBoss }}</small></span>
         </button>
         <button type="button" class="cmt-mode" :class="{ on: kind === 'bingo' }" role="radio" :aria-checked="kind === 'bingo'" @click="setKind('bingo')">

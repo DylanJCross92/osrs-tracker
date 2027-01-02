@@ -86,7 +86,8 @@
 
 .gx .gxp { display: flex; align-items: flex-start; gap: 18px 22px; flex-wrap: wrap; margin-top: 4px; }
 .gxp-icon { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: 20px; border: 1px solid var(--border-strong); background: var(--panel); }
-.gxp-icon img { image-rendering: pixelated; object-fit: contain; }
+.gxp-icon img { object-fit: contain; }
+.gxp-icon img[data-icon] { image-rendering: pixelated; }
 .gxp-name { flex: 1 1 260px; min-width: 0; }
 .gx .gxp-h { margin: 0; font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.1; letter-spacing: -0.01em; color: var(--text); background: none; -webkit-text-fill-color: currentColor; display: block; overflow-wrap: anywhere; }
 .gxp-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

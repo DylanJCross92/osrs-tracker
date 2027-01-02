@@ -28,8 +28,9 @@ describe('names and pictures', () => {
     expect(activityLabel('Theatre of Blood: Hard Mode')).toBe('Theatre of Blood: Hard Mode')
   })
 
-  it("uses the official hiscores' picture, where there is one", () => {
-    expect(activityIcon("K'ril Tsutsaroth")).toBe(gameImage('game', 'game_icon_kriltsutsaroth.png'))
+  it("uses the wiki's drawing where there is one, and otherwise the official hiscores' small picture", () => {
+    expect(decodeURIComponent(activityIcon("K'ril Tsutsaroth"))).toMatch(/\/images\/w64\/K'ril_Tsutsaroth\.png$/)
+    expect(activityIcon('LMS - Rank')).toBe(gameImage('game', 'game_icon_lmsrank.png'))
     expect(activityIcon('League Points')).toBeNull()
   })
 })

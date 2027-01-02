@@ -6,7 +6,7 @@
     <div class="mc-top">
       <!-- The picture, ringed by the chance of having had it by now -->
       <span class="mc-ring is-pic" :style="{ '--p': ringPct }">
-        <ItemWiki :item="row.item" picture><RouterLink class="iw-go" :to="itemGoalTo(row.item)" tabindex="-1" aria-hidden="true"><img :src="row.image" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" /></RouterLink></ItemWiki>
+        <ItemWiki :item="row.item" picture><RouterLink class="iw-go" :to="itemGoalTo(row.item)" tabindex="-1" aria-hidden="true"><ItemPicture :icon="row.iconFile" :name="row.item.name" :size="40" width="40" height="40" loading="lazy" /></RouterLink></ItemWiki>
       </span>
       <div class="mc-title">
         <span class="mc-kind"><PlanKindIcon kind="items" :size="11" />Item goal<span v-if="canShare && row.goal.hidden" class="mc-hidden">· Hidden</span></span>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed } from 'vue'
 import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'
 import ItemWiki from '@/components/itemgoals/ItemWiki.vue'

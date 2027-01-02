@@ -1,4 +1,5 @@
 import { startOfGameDay } from '@/utils/gameDay'
+import { gameImage } from '@/utils/gameImage'
 
 // Mirrors server/src/services/osrsHiscores.service.js's SKILL_NAMES.
 export const SKILL_NAMES = [
@@ -75,6 +76,11 @@ export const SKILL_ICON_FILES = {
 
 export function skillIconSrc(skill) {
   return `/icons/skills/${SKILL_ICON_FILES[skill]}.gif`
+}
+
+/** The skill's picture for where it is shown 40 pixels across or more: the wiki's 50-pixel icon, not the 16-pixel one (Overall and Sailing have none). */
+export function skillIconLarge(skill) {
+  return skill !== 'Overall' && skill !== 'Sailing' && SKILL_ICON_FILES[skill] ? gameImage('wiki', `${skill}_icon_(detail).png`) : skillIconSrc(skill)
 }
 
 /** 3_746_000_000 -> "3.75B", 4_200_000 -> "4.2M", 12_000 -> "12K", 850 -> "850". Trailing zeros are dropped; a value that rounds up to the next unit uses it. */

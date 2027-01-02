@@ -3812,3 +3812,10 @@ tab-ghost { display: none; }
 .phc-skill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .phc-none { margin: 0; color: var(--muted); font-size: 0.85rem; }
 .phc-load .phc-head { margin-bottom: 14px; }
+
+/* A game item's picture (components/ItemPicture.vue): a large drawing kept whole inside its box and smoothed; the small inventory icon, used only when
+   an item has no drawing, stays crisp. Beats the older per-place pixelated rules. */
+.item-pic { object-fit: contain; }
+.item-pic[data-icon] { image-rendering: pixelated !important; }
+/* Every drawing made at a width (items, bosses: /images/w64, w128, w256) is smooth and whole in its box, whatever older rule the place it sits in has. */
+img[src*="/images/w64/"], img[src*="/images/w96/"], img[src*="/images/w128/"], img[src*="/images/w192/"], img[src*="/images/w256/"] { image-rendering: auto !important; object-fit: contain; }

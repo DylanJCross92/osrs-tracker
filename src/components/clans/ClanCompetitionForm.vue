@@ -40,7 +40,7 @@
         <template v-else-if="mode === 'botw'">
           <div class="cmt-sotw">
             <button type="button" class="cmt-sotw-icon" :class="{ open: bossPickerOpen }" :aria-expanded="bossPickerOpen" :aria-label="`${form.activity}. Choose a different boss`" @click="bossPickerOpen = !bossPickerOpen">
-              <img :src="activityIcon(form.activity)" alt="" width="44" height="44" />
+              <img :src="activityIcon(form.activity, 44)" alt="" width="44" height="44" />
               <span class="cmt-sotw-edit" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
             </button>
             <div class="cmt-sotw-text">

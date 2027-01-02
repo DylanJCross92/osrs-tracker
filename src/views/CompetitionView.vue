@@ -29,7 +29,7 @@
         </div>
 
         <div class="cr-hero-main">
-          <span class="cr-icon" aria-hidden="true"><img :src="metricIcon(c)" alt="" width="44" height="44" /></span>
+          <span class="cr-icon" aria-hidden="true"><img :src="metricIcon(c, 44)" alt="" width="44" height="44" /></span>
           <div class="cr-title">
             <h1>{{ c.title }}</h1>
             <p v-if="goal" class="cr-goal">{{ goal }}</p>

@@ -35,3 +35,15 @@ export function rowsFromIndex(list) {
 
 /** The wiki's picture of an item from its icon file name (or its name when that is not known). */
 export const itemImage = (icon, name) => gameImage('wiki', icon || `${name}.png`)
+
+/** The widths the site keeps of every drawing (server/services/imageStore.service.js WIDTHS). */
+const ART_WIDTHS = [64, 96, 128, 192, 256]
+/** The smallest kept width that is sharp on a screen with twice the pixels, for a picture drawn `size` CSS pixels across. */
+export const artWidth = (size) => ART_WIDTHS.find((w) => w >= size * 2) || ART_WIDTHS[ART_WIDTHS.length - 1]
+
+/**
+ * The wiki's large drawing of an item ('Scythe_of_vitur_detail.png'), made at about the size it is shown (twice it, for sharp screens), so a picture
+ * is never blurry and never bigger than needed. The small inventory icon is only ~36 pixels and goes blurry when enlarged; it is used only by
+ * ItemPicture, when an item has no drawing.
+ */
+export const itemArt = (icon, name, size = 28) => gameImage(`w${artWidth(size)}`, (icon || `${name}.png`).replace(/\.png$/i, '_detail.png'))

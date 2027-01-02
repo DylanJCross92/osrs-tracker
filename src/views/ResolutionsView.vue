@@ -65,7 +65,7 @@
         </button>
         <button v-for="g in ownGoals" :key="g.id" type="button" class="rsl-chip is-on" aria-pressed="true" :title="'Tap to remove'" @click="toggle(g.id)">
           <img v-if="g.skill" :src="skillIconSrc(g.skill)" alt="" width="28" height="28" />
-          <img v-else :src="itemImage(g.item.icon, g.item.name)" class="rsl-chip-item" alt="" width="28" height="28" />
+          <ItemPicture v-else :icon="g.item.icon" :name="g.item.name" :size="28" class="rsl-chip-item" width="28" height="28" />
           <span class="rsl-chip-text"><b>{{ g.title }}</b><small>{{ g.blurb }}</small></span>
           <span class="rsl-chip-x" aria-hidden="true">×</span>
         </button>
@@ -78,7 +78,7 @@
           <button v-for="t in OWN_TILES" :key="t.id" type="button" class="rsl-more-tile" :class="{ 'is-on': ownPanel === t.id }" :aria-expanded="ownPanel === t.id" :aria-controls="`rsl-own-${t.id}`" @click="togglePanel(t.id)">
             <span class="rsl-more-icons" aria-hidden="true">
               <template v-if="t.id === 'skills'"><img v-for="s in PREVIEW_SKILLS" :key="s" :src="skillIconSrc(s)" alt="" width="28" height="28" /></template>
-              <template v-else><img v-for="i in previewItems" :key="i.id" :src="itemImage(i.icon, i.name)" alt="" width="28" height="28" /></template>
+              <template v-else><ItemPicture v-for="i in previewItems" :key="i.id" :icon="i.icon" :name="i.name" :size="28" width="28" height="28" /></template>
             </span>
             <span class="rsl-more-head"><b>{{ t.title }}</b><em v-if="ownCount[t.id]">{{ ownCount[t.id] }} added</em></span>
             <small>{{ t.blurb }}</small>
@@ -135,14 +135,14 @@
         <div ref="itemsWrap" class="rsl-skills-wrap">
           <div class="rsl-itemgrid" role="group" aria-label="Items">
             <button v-for="it in shownItems" :key="it.id" type="button" class="rsl-item" :class="{ 'is-on': ownItem === it.id, 'is-picked': itemPicked(it.id) }" :aria-pressed="itemPicked(it.id)" :aria-expanded="ownItem === it.id" @click="pickItem(it, $event)">
-              <img :src="itemImage(it.icon, it.name)" alt="" width="28" height="28" loading="lazy" />
+              <ItemPicture :icon="it.icon" :name="it.name" :size="28" width="28" height="28" loading="lazy" />
               <span>{{ it.name.replace(/ \((uncharged|empty)\)$/, '') }}</span>
             </button>
           </div>
           <form v-if="itemPop" class="rsl-pop" :style="itemPopStyle" role="dialog" :aria-label="`${itemPop.name} goal`" @submit.prevent="addItem()" @keydown.esc="closeItemPop">
             <span class="rsl-pop-arrow" :style="{ left: itemPopArrow }" aria-hidden="true" />
             <div class="rsl-pop-head">
-              <img :src="itemImage(itemPop.icon, itemPop.name)" alt="" width="28" height="28" />
+              <ItemPicture :icon="itemPop.icon" :name="itemPop.name" :size="28" width="28" height="28" />
               <b>{{ itemPop.name.replace(/ \((uncharged|empty)\)$/, '') }}</b>
               <button type="button" class="rsl-pop-x" aria-label="Close" @click="closeItemPop">×</button>
             </div>
@@ -230,7 +230,7 @@
           </li>
           <li v-for="it in schedule.rolling" :key="it.id" class="rsl-row rsl-gantt-row is-rolling" :class="`is-${verdictOf(it.id).tone}`">
             <div class="rsl-row-main rsl-gantt-label">
-              <img :src="itemImage(it.item.icon, it.item.name)" class="rsl-chip-item" alt="" width="24" height="24" />
+              <ItemPicture :icon="it.item.icon" :name="it.item.name" :size="24" class="rsl-chip-item" width="24" height="24" />
               <span><b>{{ it.title }}</b><small>{{ verdictOf(it.id).headline }}</small></span>
             </div>
             <div class="rsl-gantt-track" aria-hidden="true"><i class="rsl-gbar is-rolling" :class="{ 'is-over': !it.fits }" style="left: 0%; width: 100%" /></div>
@@ -305,6 +305,7 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import '@/assets/css/resolutions.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -327,7 +328,6 @@ import { SKILL_NAMES, skillIconSrc } from '@/utils/osrsSkills'
 import { readSavedResolutions, writeSavedResolutions } from '@/utils/savedResolutions'
 import { saveRouteImage } from '@/utils/routeImage'
 import { ITEM_GROUPS } from '@/data/itemGoals'
-import { itemImage } from '@/utils/geFormat'
 import { rateText, unitOf } from '@/utils/itemGoals'
 import { drawResolutionImage, resolutionFileName } from '@/utils/resolutionImage'
 import {

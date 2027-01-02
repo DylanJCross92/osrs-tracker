@@ -1,6 +1,6 @@
 <template>
   <li class="ig-row" :class="{ 'is-got': row.got }">
-    <span class="ig-pic"><ItemWiki :item="row.item" picture><img :src="row.image" alt="" width="48" height="44" loading="lazy" referrerpolicy="no-referrer" /></ItemWiki></span>
+    <span class="ig-pic"><ItemWiki :item="row.item" picture><ItemPicture :icon="row.iconFile" :name="row.item.name" :size="52" width="48" height="44" loading="lazy" /></ItemWiki></span>
 
     <div class="ig-main">
       <p class="ig-name">
@@ -40,6 +40,7 @@
 </template>
 
 <script setup>
+import ItemPicture from '@/components/ItemPicture.vue'
 import { computed } from 'vue'
 import { gpText } from '@/utils/geFormat'
 import ItemDifficulty from '@/components/itemgoals/ItemDifficulty.vue'

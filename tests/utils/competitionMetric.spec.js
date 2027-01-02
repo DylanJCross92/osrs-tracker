@@ -22,11 +22,11 @@ describe('competition metric words (site)', () => {
   it('finds a picture for each kind', () => {
     expect(metricIcon({ metric: 'overall_xp' })).toContain('overall')
     expect(metricIcon({ metric: 'skill_xp', skill: 'Mining' })).toContain('mining')
-    expect(metricIcon(boss)).toContain('vorkath')
+    expect(metricIcon(boss)).toContain('Vorkath')
     expect(iconForName('Mining')).toContain('mining')
     // The weekly race is about overall XP, which is not one of the 24 skills.
     expect(iconForName('Overall')).toBe('/icons/skills/overall.gif')
-    expect(iconForName('Vorkath')).toContain('vorkath')
+    expect(iconForName('Vorkath')).toContain('Vorkath')
   })
 
   it('agrees with the server on which scores can be raced', () => {

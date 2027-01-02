@@ -1,4 +1,6 @@
+import { ACTIVITY_ART } from '@/data/activityArt'
 import { gameImage } from '@/utils/gameImage'
+import { artWidth } from '@/utils/geFormat'
 
 // How the hiscores' activity scores are laid out on a profile: bosses, clue scrolls, and everything else. Anything not named below is a boss,
 // so a new one shows up in the right place the day the hiscores add it.
@@ -35,11 +37,17 @@ export function activityLabel(name) {
   return LABELS[name] || name
 }
 
-/** The picture the official hiscores use for an activity, or null. */
-export function activityIcon(name) {
+/**
+ * The picture for an activity, or null: the wiki's drawing at about the width it is shown (`size` CSS pixels, doubled for sharp screens; see
+ * data/activityArt.js), or the official hiscores icon for an activity with no drawing. That icon is only 18 pixels wide, so it is the last resort.
+ */
+export function activityIcon(name, size = 28) {
   if (NO_ICON.has(name)) return null
-  return gameImage('game', `game_icon_${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.png`)
+  return ACTIVITY_ART[name] ? gameImage(`w${artWidth(size)}`, ACTIVITY_ART[name]) : activityHiscoresIcon(name)
 }
+
+/** The official hiscores' own small icon (18 pixels wide) for an activity. */
+export const activityHiscoresIcon = (name) => gameImage('game', `game_icon_${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.png`)
 
 // Most first; the tables with a set order keep it.
 const SORTS = {
